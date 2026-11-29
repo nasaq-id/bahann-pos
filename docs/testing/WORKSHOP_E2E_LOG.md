@@ -20,6 +20,25 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-11-29 · Quick cashier offline copy moved from localStorage to IndexedDB (local app → production DB, try-out tenant)
+
+The quick cashier kept its offline copy of products, outlets and stock per outlet in localStorage (about 5 MB per
+site; a write that did not fit failed silently). It now lives in IndexedDB: Dexie v3 adds `posCache` (one row per list,
+`owner` = the signed-in email), read and written through `src/lib/offline/posCache.ts`. An old localStorage copy is
+moved over on first read and removed. Offline sales were already in IndexedDB and are unchanged.
+
+| # | Step | Expected | Actual |
+|---|---|---|---|
+| 35.1 | Open `/pos/sales` online | lists saved to IndexedDB, nothing in localStorage | ✅ `products` (15), `outlets` (1), `inventory:<outlet>` (15); no `lakupos-*-cache` keys |
+| 35.2 | Reload with `products.getAll`, `outlets.getAll`, `stock.getInventoryList` failing as offline | products from IndexedDB shown | ✅ first product shown |
+| 35.3 | Old localStorage copy only (IndexedDB cleared), lists failing | shown, then moved | ✅ shown; rows back in IndexedDB; localStorage keys removed |
+| 35.4 | Rows marked with another login's email, lists failing | not shown | ✅ |
+| 35.5 | Online again | copy rewritten for this login | ✅ all three rows owned by the current login |
+
+Not tested on a real phone yet.
+
+---
+
 ## 2026-11-28 · Superadmin login refused: "Failed to check tenant suspension" (local app → production DB)
 
 Reported by the owner on production `/login` with the superadmin account: the red box said

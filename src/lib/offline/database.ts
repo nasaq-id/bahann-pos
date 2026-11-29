@@ -88,6 +88,19 @@ export interface SyncQueueItem {
   priority: 'high' | 'normal' | 'low'
 }
 
+/**
+ * The quick cashier's copy of what it last loaded from the server (catalogue, outlets, stock per outlet),
+ * used while offline. One row per list; `owner` is the signed-in user's email, so another login on the same
+ * device does not see it. Lived in localStorage before, which caps out at about 5 MB.
+ */
+export interface PosCacheEntry {
+  /** 'products', 'outlets' or 'inventory:<outletId>' */
+  key: string
+  owner: string
+  value: unknown
+  savedAt: number
+}
+
 // ─── Workshop cashier station (offline mode) ────────────────────────────────
 
 export interface WsProduct {
@@ -210,6 +223,7 @@ class OfflineDatabase extends Dexie {
   wsNotes!: Table<WsNote, string>
   wsOutbox!: Table<WsOutboxItem, number>
   wsMeta!: Table<WsMeta, string>
+  posCache!: Table<PosCacheEntry, string>
 
   constructor() {
     super('LakuPOSOfflineDB')
@@ -239,6 +253,11 @@ class OfflineDatabase extends Dexie {
         t.synced = t.synced ? 1 : 0
       }),
     )
+
+    // v3: the quick cashier's offline copy of products, outlets and stock (was localStorage).
+    this.version(3).stores({
+      posCache: 'key',
+    })
   }
 
   /**

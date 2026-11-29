@@ -12,6 +12,7 @@ import type { PaidTransaction } from '@/components/payment/PaymentModal'
 import { printHtmlDocument } from '@/lib/print/printHtmlDocument'
 import { formatCurrency, generateTransactionId } from '@/lib/utils'
 import { offlineDb } from '@/lib/offline/database'
+import { readPosCache, writePosCache } from '@/lib/offline/posCache'
 import { useOffline } from '@/hooks/useOffline'
 import { AlertTriangle, BadgePercent, Ban, Check, CloudOff, CreditCard, Eye, LayoutGrid, List, MessageCircle, Package, Pencil, Printer, RefreshCw, ScanLine, Search, ShoppingCart, Store, Sunrise, Trash2, WalletCards, X } from 'lucide-react'
 import { PriceOverrideModal, type PriceChange } from '@/components/discount/PriceOverrideModal'
@@ -169,37 +170,28 @@ export default function SalesTransactionPage() {
   const { data: productsResponse, isLoading: productsLoading } = trpc.products.getAll.useQuery({ all: true })
   const { data: outletsResponse, isLoading: outletsLoading } = trpc.outlets.getAll.useQuery()
 
-  // Cache products and outlets to localStorage for offline use
+  type Products = NonNullable<typeof productsResponse>['products']
+  type Outlets = NonNullable<typeof outletsResponse>['outlets']
+  // Offline copy in IndexedDB: shown until the server answers, and while offline.
+  const [cachedProducts, setCachedProducts] = useState<Products>([])
+  const [cachedOutlets, setCachedOutlets] = useState<Outlets>([])
   useEffect(() => {
-    if (productsResponse?.products) {
-      try { localStorage.setItem('lakupos-products-cache', JSON.stringify(productsResponse.products)) } catch {}
-    }
+    readPosCache<Products>('products').then((value) => { if (value) setCachedProducts(value) })
+    readPosCache<Outlets>('outlets').then((value) => { if (value) setCachedOutlets(value) })
+  }, [])
+  useEffect(() => {
+    if (productsResponse?.products) void writePosCache('products', productsResponse.products)
   }, [productsResponse])
   useEffect(() => {
-    if (outletsResponse?.outlets) {
-      try { localStorage.setItem('lakupos-outlets-cache', JSON.stringify(outletsResponse.outlets)) } catch {}
-    }
+    if (outletsResponse?.outlets) void writePosCache('outlets', outletsResponse.outlets)
   }, [outletsResponse])
   const { data: userProfile } = trpc.auth.getProfile.useQuery()
 
   const { isOnline, syncStatus, pendingTransactions } = useOffline()
   const isOffline = !isOnline
 
-  // Products: use API data if available, otherwise fallback to cached data
-  const products: NonNullable<typeof productsResponse>['products'] = productsResponse?.products || (() => {
-    if (isOffline || !productsResponse) {
-      try { return JSON.parse(localStorage.getItem('lakupos-products-cache') || '[]') } catch { return [] }
-    }
-    return []
-  })()
-
-  // Outlets: use API data if available, otherwise fallback to cached data
-  const outlets: NonNullable<typeof outletsResponse>['outlets'] = outletsResponse?.outlets || (() => {
-    if (isOffline || !outletsResponse) {
-      try { return JSON.parse(localStorage.getItem('lakupos-outlets-cache') || '[]') } catch { return [] }
-    }
-    return []
-  })()
+  const products: Products = productsResponse?.products ?? cachedProducts
+  const outlets: Outlets = outletsResponse?.outlets ?? cachedOutlets
   const showProductsLoading = productsLoading && products.length === 0 && !isOffline
   const showOutletsLoading = outletsLoading && outlets.length === 0 && !isOffline
 
@@ -223,28 +215,19 @@ export default function SalesTransactionPage() {
   const [cachedInventoryList, setCachedInventoryList] = useState<CachedInventoryItem[]>([])
 
   useEffect(() => {
-    if (!selectedOutletId) {
-      setCachedInventoryList([])
-      return
-    }
-
-    try {
-      const cached = localStorage.getItem(`lakupos-inventory-cache:${selectedOutletId}`)
-      setCachedInventoryList(cached ? JSON.parse(cached) as CachedInventoryItem[] : [])
-    } catch {
-      setCachedInventoryList([])
-    }
+    setCachedInventoryList([])
+    if (!selectedOutletId) return
+    let current = true
+    readPosCache<CachedInventoryItem[]>(`inventory:${selectedOutletId}`).then((value) => {
+      if (current && value) setCachedInventoryList(value)
+    })
+    return () => { current = false }
   }, [selectedOutletId])
 
   useEffect(() => {
     if (!selectedOutletId || !inventoryList) return
-
-    try {
-      localStorage.setItem(`lakupos-inventory-cache:${selectedOutletId}`, JSON.stringify(inventoryList))
-      setCachedInventoryList(inventoryList as CachedInventoryItem[])
-    } catch {
-      // Ignore cache write failures; live inventory still works.
-    }
+    void writePosCache(`inventory:${selectedOutletId}`, inventoryList)
+    setCachedInventoryList(inventoryList as CachedInventoryItem[])
   }, [inventoryList, selectedOutletId])
 
   const { data: recentTransactions, refetch: refetchTransactions } = trpc.dashboard.getRecentTransactions.useQuery({ limit: 5 })
