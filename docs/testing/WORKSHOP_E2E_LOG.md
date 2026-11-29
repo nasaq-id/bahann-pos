@@ -20,6 +20,22 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-11-29 · Store name and logo in the sidebar, migration 071 (production DB, localhost app)
+
+A store's owner or admin sets the name and logo shown at the top of the sidebar (Pengaturan → Jenis Usaha →
+Tampilan toko). `tenants.display_name` / `tenants.logo_url`, public bucket `tenant-logos` (PNG/JPEG/WebP, 512 KB).
+
+| # | Environment | Scenario | Result |
+|---|---|---|---|
+| 46.1 | Production | Apply 071, record; checkout smoke test 7/7 ten seconds after; bucket public with the 512 KB limit | ✅ |
+| 46.2 | Localhost app, workshop test tenant (`brand-api.mjs`) | Set name and upload a PNG: `branding` returns both, the file is public as image/png; SVG refused (`LOGO_TYPE`), 1 MB refused, 41-character name refused; sidebar shows the name and logo; remove both: back to Laku POS | ✅ 7/8 |
+| 46.3 | same | "A new logo replaces the old file": the old URL still answered 200 | Not a bug: the bucket held no files afterwards (checked in `storage.objects`); the 200 came from the storage CDN cache |
+| 46.4 | Contrast QA desk and phone | | ✅ 0 findings |
+
+The test tenant was put back to the Laku POS name and logo afterwards.
+
+---
+
 ## 2026-11-29 · Corrections without a PIN, notices for the owner, migration 070 (local Postgres, then production DB and localhost app)
 
 Asked by the client (Mr Bengkel): the owner is rarely in the store, so voids, refunds and exchanges should not wait

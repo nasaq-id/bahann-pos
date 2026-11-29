@@ -12,6 +12,25 @@ import { supabaseAdmin } from '@/infra/supabase/server';
 
 const profileRepo = new SupabaseBusinessProfileRepository();
 
+const LOGO_BUCKET = 'tenant-logos';
+const LOGO_TYPES: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+const LOGO_MAX_BYTES = 512 * 1024;
+
+/** The object path of a logo in the tenant-logos bucket, from its public URL; null for anything else. */
+function logoPath(url: string | null | undefined, tenantId: string): string | null {
+  const marker = `/object/public/${LOGO_BUCKET}/`;
+  const i = url?.indexOf(marker) ?? -1;
+  if (!url || i < 0) return null;
+  const path = decodeURIComponent(url.slice(i + marker.length).split('?')[0]);
+  return path.startsWith(`${tenantId}/`) ? path : null;
+}
+
+async function currentBranding(tenantId: string) {
+  const { data, error } = await supabaseAdmin.from('tenants').select('display_name, logo_url').eq('id', tenantId).maybeSingle();
+  if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
+  return { displayName: (data?.display_name as string | null) ?? null, logoUrl: (data?.logo_url as string | null) ?? null };
+}
+
 export const businessProfileRouter = router({
   /**
    * Get current user's business profile
@@ -155,6 +174,73 @@ export const businessProfileRouter = router({
 
       return updated;
     }),
+
+  /** The store's name and logo for the sidebar (migration 071); null fields mean the Laku POS ones. */
+  branding: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = ctx.session?.tenantId;
+    if (!tenantId) return { displayName: null, logoUrl: null };
+    return currentBranding(tenantId);
+  }),
+
+  /** The name shown in the sidebar; empty goes back to "Laku POS". Owner or admin. */
+  setDisplayName: adminProcedure
+    .input(z.object({ displayName: z.string().trim().max(40) }))
+    .mutation(async ({ input, ctx }) => {
+      const tenantId = ctx.session?.tenantId;
+      if (!tenantId) throw new TRPCError({ code: 'NOT_FOUND', message: 'Business profile not found. Complete the setup first.' });
+      const before = await currentBranding(tenantId);
+      const displayName = input.displayName || null;
+      const { error } = await supabaseAdmin.from('tenants').update({ display_name: displayName }).eq('id', tenantId);
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
+      await createAuditLog({
+        userId: ctx.userId!, userEmail: ctx.session?.email || 'unknown', action: 'UPDATE', entityType: 'tenant', entityId: tenantId,
+        changes: { before: { displayName: before.displayName }, after: { displayName } }, metadata: { action: 'set_display_name' },
+      });
+      return { displayName };
+    }),
+
+  /** Uploads the sidebar logo (PNG, JPEG or WebP, up to 512 KB) and replaces the previous one. Owner or admin. */
+  uploadLogo: adminProcedure
+    .input(z.object({ base64: z.string().max(800_000), mimeType: z.string() }))
+    .mutation(async ({ input, ctx }) => {
+      const tenantId = ctx.session?.tenantId;
+      if (!tenantId) throw new TRPCError({ code: 'NOT_FOUND', message: 'Business profile not found. Complete the setup first.' });
+      const extension = LOGO_TYPES[input.mimeType];
+      if (!extension) throw new TRPCError({ code: 'BAD_REQUEST', message: 'LOGO_TYPE' });
+      const buffer = Buffer.from(input.base64.replace(/^data:[^,]*,/, ''), 'base64');
+      if (buffer.length === 0 || buffer.length > LOGO_MAX_BYTES) throw new TRPCError({ code: 'BAD_REQUEST', message: 'LOGO_SIZE' });
+
+      const before = await currentBranding(tenantId);
+      const path = `${tenantId}/${Date.now()}.${extension}`;
+      const { error: uploadError } = await supabaseAdmin.storage.from(LOGO_BUCKET).upload(path, buffer, { contentType: input.mimeType, upsert: false });
+      if (uploadError) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: uploadError.message });
+      const logoUrl = supabaseAdmin.storage.from(LOGO_BUCKET).getPublicUrl(path).data.publicUrl;
+      const { error } = await supabaseAdmin.from('tenants').update({ logo_url: logoUrl }).eq('id', tenantId);
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
+      const old = logoPath(before.logoUrl, tenantId);
+      if (old) await supabaseAdmin.storage.from(LOGO_BUCKET).remove([old]);
+      await createAuditLog({
+        userId: ctx.userId!, userEmail: ctx.session?.email || 'unknown', action: 'UPDATE', entityType: 'tenant', entityId: tenantId,
+        changes: { before: { logoUrl: before.logoUrl }, after: { logoUrl } }, metadata: { action: 'upload_logo', bytes: buffer.length },
+      });
+      return { logoUrl };
+    }),
+
+  /** Back to the Laku POS logo. Owner or admin. */
+  removeLogo: adminProcedure.mutation(async ({ ctx }) => {
+    const tenantId = ctx.session?.tenantId;
+    if (!tenantId) throw new TRPCError({ code: 'NOT_FOUND', message: 'Business profile not found. Complete the setup first.' });
+    const before = await currentBranding(tenantId);
+    const { error } = await supabaseAdmin.from('tenants').update({ logo_url: null }).eq('id', tenantId);
+    if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
+    const old = logoPath(before.logoUrl, tenantId);
+    if (old) await supabaseAdmin.storage.from(LOGO_BUCKET).remove([old]);
+    await createAuditLog({
+      userId: ctx.userId!, userEmail: ctx.session?.email || 'unknown', action: 'UPDATE', entityType: 'tenant', entityId: tenantId,
+      changes: { before: { logoUrl: before.logoUrl }, after: { logoUrl: null } }, metadata: { action: 'remove_logo' },
+    });
+    return { logoUrl: null };
+  }),
 
   /**
    * Whether cashiers' voids, refunds and exchanges wait for a manager's PIN (true, the default) or run at once with

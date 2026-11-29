@@ -2623,7 +2623,9 @@ export type Database = {
           trial_store: boolean
           corrections_need_approval: boolean
           created_at: string
+          display_name: string | null
           id: string
+          logo_url: string | null
           name: string
           owner_user_id: string | null
           plan: string
@@ -2635,7 +2637,9 @@ export type Database = {
           trial_store?: boolean
           corrections_need_approval?: boolean
           created_at?: string
+          display_name?: string | null
           id?: string
+          logo_url?: string | null
           name: string
           owner_user_id?: string | null
           plan?: string
@@ -2647,7 +2651,9 @@ export type Database = {
           trial_store?: boolean
           corrections_need_approval?: boolean
           created_at?: string
+          display_name?: string | null
           id?: string
+          logo_url?: string | null
           name?: string
           owner_user_id?: string | null
           plan?: string

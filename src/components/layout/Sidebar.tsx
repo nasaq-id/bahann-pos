@@ -160,6 +160,10 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
 
   const { data: planData } = trpc.auth.getPlan.useQuery(undefined, { retry: false, staleTime: 5 * 60 * 1000 })
   const { alertCount, pendingApprovalsCount, canUseInventory, canUseWorkshop, canSeeNotices, unreadNotices } = useOpsBadges()
+  // The store's own name and logo when its owner set them (Pengaturan → Jenis Usaha), else Laku POS.
+  const { data: branding } = trpc.businessProfile.branding.useQuery(undefined, { retry: false, staleTime: 5 * 60 * 1000 })
+  const brandName = branding?.displayName || 'Laku POS'
+  const brandLogo = branding?.logoUrl || '/logo.svg'
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -268,8 +272,8 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
             {showCollapsed ? (
               // Icon rail: the logo shows at rest; hovering the header (or focusing the button) swaps it for the expand button.
               <div className="relative h-8 w-8">
-                <img src="/logo.svg" alt="Laku POS"
-                  className="h-8 w-8 p-1 transition-opacity duration-150 group-hover/header:opacity-0 group-focus-within/header:opacity-0" />
+                <img src={brandLogo} alt={brandName}
+                  className="h-8 w-8 rounded-md object-contain p-1 transition-opacity duration-150 group-hover/header:opacity-0 group-focus-within/header:opacity-0" />
                 <button type="button" onClick={onToggleDesktop}
                   aria-label={t('sidebar.expand')}
                   title={`${t('sidebar.expand')} (${shortcut})`}
@@ -281,8 +285,8 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
             ) : (
               <>
                 <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5 rounded-md">
-                  <img src="/logo.svg" alt="" className="h-7 w-7 flex-shrink-0" />
-                  <span className="truncate whitespace-nowrap text-[15px] font-semibold text-[#17201d]">Laku POS</span>
+                  <img src={brandLogo} alt="" className="h-7 w-7 flex-shrink-0 rounded-md object-contain" />
+                  <span className="truncate whitespace-nowrap text-[15px] font-semibold text-[#17201d]">{brandName}</span>
                 </Link>
                 <button type="button" onClick={onToggleDesktop}
                   aria-label={t('sidebar.collapse')}
