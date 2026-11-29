@@ -6,6 +6,7 @@ import type {
 import { InsufficientStockError } from '@/domain/errors/DomainException'
 import type {
   StockShortage,
+  TransactionEvent,
   TransactionRepository,
   TransactionFilters,
   TransactionWithRelations,
@@ -170,28 +171,52 @@ export class SupabaseTransactionRepository implements TransactionRepository {
     return data as { id: string; replayed: boolean; shortages: StockShortage[] }
   }
 
-  async finalizeSale(tenantId: string, id: string, amountPaid: number | undefined): Promise<{ alreadyCompleted: boolean; shortages: StockShortage[] }> {
+  async finalizeSale(tenantId: string, id: string, amountPaid: number | undefined, actorId: string): Promise<{ alreadyCompleted: boolean; shortages: StockShortage[] }> {
     const { data, error } = await supabase.rpc('pos_finalize_sale', {
       p_tenant_id: tenantId,
       p_id: id,
       // NULL means "the total": the function reads it under the row lock.
       p_amount_paid: (amountPaid ?? null) as number,
+      p_actor_id: actorId,
     })
 
     if (error) throw saleError(error.message, 'finalize transaction')
     return data as { alreadyCompleted: boolean; shortages: StockShortage[] }
   }
 
-  async voidSale(tenantId: string, id: string, reason: string, voidedBy: string): Promise<string> {
+  async voidSale(tenantId: string, id: string, reason: string, voidedBy: string, operationId?: string): Promise<string> {
     const { data, error } = await supabase.rpc('pos_void_sale', {
       p_tenant_id: tenantId,
       p_id: id,
       p_reason: reason,
       p_voided_by: voidedBy,
+      ...(operationId ? { p_operation_id: operationId } : {}),
     })
 
     if (error) throw saleError(error.message, 'void transaction')
     return data as string
+  }
+
+  async findEvents(tenantId: string, id: string): Promise<TransactionEvent[]> {
+    const { data, error } = await supabase
+      .from('transaction_events')
+      .select('seq, event_type, actor_id, occurred_at, recorded_at, reason, changes, snapshot, actor:users!transaction_events_actor_id_fkey(name)')
+      .eq('tenant_id', tenantId)
+      .eq('transaction_id', id)
+      .order('seq', { ascending: true })
+
+    if (error) throw new Error(`Failed to fetch transaction history: ${error.message}`)
+    return (data ?? []).map((row) => ({
+      seq: row.seq,
+      type: row.event_type as TransactionEvent['type'],
+      actorId: row.actor_id,
+      actorName: (row.actor as unknown as { name: string } | null)?.name ?? null,
+      occurredAt: new Date(row.occurred_at),
+      recordedAt: new Date(row.recorded_at),
+      reason: row.reason,
+      changes: row.changes as Record<string, unknown> | null,
+      snapshot: row.snapshot as Record<string, unknown>,
+    }))
   }
 
   async findById(id: string): Promise<TransactionWithRelations | null> {

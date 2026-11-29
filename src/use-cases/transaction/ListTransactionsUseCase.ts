@@ -1,9 +1,4 @@
-import type {
-  TransactionRepository,
-  TransactionFilters,
-  TransactionWithRelations,
-  TransactionSummary,
-} from '@/domain/repositories/TransactionRepository'
+import type { TransactionRepository, TransactionFilters, TransactionWithRelations, TransactionSummary, TransactionEvent } from '@/domain/repositories/TransactionRepository'
 
 export interface PlanUsage {
   plan: string
@@ -39,6 +34,12 @@ export class ListTransactionsUseCase {
     }
 
     return transaction
+  }
+
+  /** A sale's append-only history, for a sale at one of the user's outlets. */
+  async getHistory(id: string, tenantId: string, tenantOutletIds: string[]): Promise<TransactionEvent[]> {
+    const transaction = await this.getById(id, tenantOutletIds)
+    return this.transactionRepo.findEvents(tenantId, transaction.id)
   }
 
   async list(

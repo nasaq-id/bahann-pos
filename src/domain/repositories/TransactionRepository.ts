@@ -28,6 +28,19 @@ export interface TransactionSummary {
   ewalletSales: number
 }
 
+/** One entry of a sale's append-only history. */
+export interface TransactionEvent {
+  seq: number
+  type: 'SALE_CREATED' | 'SALE_COMPLETED' | 'SALE_VOIDED' | 'STOCK_SHORTAGE' | 'LEGACY_SNAPSHOT'
+  actorId: string | null
+  actorName: string | null
+  occurredAt: Date
+  recordedAt: Date
+  reason: string | null
+  changes: Record<string, unknown> | null
+  snapshot: Record<string, unknown>
+}
+
 /** A line of an already paid sale that was short: stock went down to 0 instead. */
 export interface StockShortage {
   productId: string
@@ -49,9 +62,14 @@ export interface TransactionRepository {
     allowShortStock: boolean,
   ): Promise<{ id: string; replayed: boolean; shortages: StockShortage[] }>
   /** A pending sale becomes completed, with its stock and daily sales, in one database transaction. */
-  finalizeSale(tenantId: string, id: string, amountPaid: number | undefined): Promise<{ alreadyCompleted: boolean; shortages: StockShortage[] }>
-  /** Voids a sale in one database transaction; a completed one gives back its stock and daily sales. Returns its previous status. */
-  voidSale(tenantId: string, id: string, reason: string, voidedBy: string): Promise<string>
+  finalizeSale(tenantId: string, id: string, amountPaid: number | undefined, actorId: string): Promise<{ alreadyCompleted: boolean; shortages: StockShortage[] }>
+  /**
+   * Voids a sale in one database transaction; a completed one gives back its stock and daily sales. Returns its
+   * previous status. operationId (the approval) keeps a retried void from recording its event twice.
+   */
+  voidSale(tenantId: string, id: string, reason: string, voidedBy: string, operationId?: string): Promise<string>
+  /** The sale's append-only history (transaction_events), oldest first. */
+  findEvents(tenantId: string, id: string): Promise<TransactionEvent[]>
   findById(id: string): Promise<TransactionWithRelations | null>
   findByTransactionId(transactionId: string): Promise<TransactionWithRelations | null>
   findByOutletIds(outletIds: string[], filters: TransactionFilters): Promise<{ transactions: TransactionWithRelations[]; total: number }>

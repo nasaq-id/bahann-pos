@@ -20,6 +20,35 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-11-29 · Append-only sale history, migration 062 (local Postgres, then local app → production DB, workshop test tenant)
+
+Phase 2b of `docs/ACID_AUDIT_REPORT.md`.
+- **Ledger:** `transaction_events` is written by the sale functions in the same database transaction as the change: `SALE_CREATED`, `SALE_COMPLETED`, `SALE_VOIDED`, `STOCK_SHORTAGE`. Each event carries the sale's snapshot (ids and amounts, no customer names or sale notes), its actor and its operation key.
+- **Old sales:** each of the 159 existing production sales got one `LEGACY_SNAPSHOT`.
+- **Read endpoint:** `transactions.history`.
+- **Reset:** tenant "Reset data" is off (menu hidden, endpoint refuses, page explains); the superadmin version comes in phase 4.
+
+| # | Environment | Scenario | Result |
+|---|---|---|---|
+| 37.1 | Local Postgres, production schema | Migration applies, and applies again; old sales backfilled | ✅ 80 local sales → 80 `LEGACY_SNAPSHOT` |
+| 37.2 | same | The 17 scenarios of entry 36 again | ✅ 17/17 |
+| 37.3 | same | Events per sale: completed; refused (short / bad item); replay; offline short; pending → finalize ×2 → void ×2; pending voided | ✅ `SALE_CREATED`; none; none extra; `SALE_CREATED, STOCK_SHORTAGE`; `SALE_CREATED, SALE_COMPLETED, SALE_VOIDED`; `SALE_CREATED, SALE_VOIDED` |
+| 37.4 | same | Void event content; snapshot content; offline sale dated on the device | ✅ actor, reason, status change; 4 items with prices, no `notes`; `offline: true`, `occurred_at` a day before `recorded_at` |
+| 37.5 | same | UPDATE / DELETE / TRUNCATE on events as owner, `service_role`, `anon` | ✅ refused (trigger; no privilege; no privilege) |
+| 37.6 | same | Purge with `lakupos.ledger_purge` inside a transaction | ✅ only with the setting (rolled back) |
+| 37.7 | same | The ledger insert fails (temporary trigger) | ✅ no sale, no items, no stock change |
+| 37.8 | same | 80 parallel sales; 20 pending sales each finalized and voided twice at the same moment | ✅ 80 events; every sale voided once, `seq` without gaps, stock exactly 20; finalize refused when the void came first (7) |
+| 37.9 | Production | Apply 062, record in `_migrations` | ✅ 159 sales, 159 events; `anon` cannot read, `service_role` cannot delete; one version of each changed function |
+| 37.10 | Local app → prod, workshop test tenant | `pnpm test:e2e:workshop`, full | ✅ 13/13 |
+| 37.11 | same | Events of that run's sales | ✅ instant and offline note sales `SALE_CREATED > SALE_COMPLETED`; quick cashier offline `SALE_CREATED`; void `… > SALE_VOIDED` with the reason; all with an actor |
+| 37.12 | same | `transactions.history` own sale / unknown id / another tenant's sale; `admin.resetAllData` | ✅ 3 events with names; NOT_FOUND; NOT_FOUND; FORBIDDEN with the Indonesian message |
+| 37.13 | same | Contrast QA desktop and 390 px, `/settings/reset` screenshots | ✅ 0 and 0 |
+
+`scripts/e2e-delete-tenants.sql` and `e2e-reset-tenants.sql` now purge the throwaway tenants' events first, with the
+setting.
+
+---
+
 ## 2026-11-29 · Atomic sales and locked stock, migration 061 (local Postgres, then local app → production DB, workshop test tenant)
 
 **Before:** a sale was written in separate requests (transaction, items, stock per product, daily sales). A failure half way

@@ -275,6 +275,7 @@ export const transactionApprovalsRouter = router({
           transactionId: approval.transaction_id,
           reason: approval.reason,
           voidedBy: ctx.userId,
+          approvalId: approval.id,
         })
         if (previousStatus === 'completed') {
           await reverseWorkshopSale(tenantId, approval.transaction_id, 'void')

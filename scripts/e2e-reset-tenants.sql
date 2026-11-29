@@ -9,6 +9,9 @@ BEGIN;
 CREATE TEMP TABLE e2e ON COMMIT DROP AS
   SELECT t.id FROM tenants t JOIN users u ON u.id = t.owner_user_id
   WHERE t.name LIKE 'E2E Toko %' AND u.email LIKE '%+e2e-%';
+-- transaction_events is append-only; a purge of throwaway test tenants is the one allowed delete (062).
+SET LOCAL lakupos.ledger_purge = 'on';
+DELETE FROM transaction_events WHERE tenant_id IN (SELECT id FROM e2e);
 DELETE FROM transaction_approvals WHERE tenant_id IN (SELECT id FROM e2e);
 DELETE FROM payment_confirmations WHERE tenant_id IN (SELECT id FROM e2e);
 DELETE FROM payments WHERE tenant_id IN (SELECT id FROM e2e);

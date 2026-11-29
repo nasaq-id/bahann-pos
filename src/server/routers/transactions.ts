@@ -378,6 +378,22 @@ export const transactionsRouter = router({
       }
     }),
 
+  /** The sale's append-only history (transaction_events), oldest first. */
+  history: protectedProcedure
+    .input(z.object({ id: z.string().uuid() }))
+    .query(async ({ input, ctx }) => {
+      const tenantId = ctx.session.tenantId!
+      const tenantOutlets = await getUserOutletIds(ctx.userId, tenantId)
+      try {
+        return await container.listTransactionsUseCase().getHistory(input.id, tenantId, tenantOutlets)
+      } catch (error) {
+        if (error instanceof Error && error.message === 'Transaction not found') {
+          throw new TRPCError({ code: 'NOT_FOUND', message: 'Transaction not found' })
+        }
+        throw error
+      }
+    }),
+
   list: protectedProcedure
     .input(
       z.object({

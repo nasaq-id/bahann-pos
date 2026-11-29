@@ -2575,6 +2575,79 @@ export type Database = {
           },
         ]
       }
+      transaction_events: {
+        Row: {
+          actor_id: string | null
+          changes: Json | null
+          event_id: string
+          event_type: string
+          metadata: Json | null
+          occurred_at: string
+          operation_id: string | null
+          reason: string | null
+          recorded_at: string
+          schema_version: number
+          seq: number
+          snapshot: Json
+          tenant_id: string
+          transaction_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          changes?: Json | null
+          event_id?: string
+          event_type: string
+          metadata?: Json | null
+          occurred_at: string
+          operation_id?: string | null
+          reason?: string | null
+          recorded_at?: string
+          schema_version?: number
+          seq: number
+          snapshot: Json
+          tenant_id: string
+          transaction_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          changes?: Json | null
+          event_id?: string
+          event_type?: string
+          metadata?: Json | null
+          occurred_at?: string
+          operation_id?: string | null
+          reason?: string | null
+          recorded_at?: string
+          schema_version?: number
+          seq?: number
+          snapshot?: Json
+          tenant_id?: string
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transaction_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transaction_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transaction_events_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transaction_items: {
         Row: {
           created_at: string | null
@@ -3283,11 +3356,11 @@ export type Database = {
         Returns: Json
       }
       pos_finalize_sale: {
-        Args: { p_amount_paid: number; p_id: string; p_tenant_id: string }
+        Args: { p_actor_id?: string; p_amount_paid: number; p_id: string; p_tenant_id: string }
         Returns: Json
       }
       pos_void_sale: {
-        Args: { p_id: string; p_reason: string; p_tenant_id: string; p_voided_by: string }
+        Args: { p_id: string; p_operation_id?: string; p_reason: string; p_tenant_id: string; p_voided_by: string }
         Returns: string
       }
       release_member_voucher: {

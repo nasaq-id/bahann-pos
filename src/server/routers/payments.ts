@@ -272,6 +272,7 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
         tenantId,
         transactionId: transactionResult.transaction.id,
         amountPaid,
+        actorId: ctx.userId,
       })
 
       await supabaseAdmin.from('payment_confirmations').insert({
@@ -434,6 +435,7 @@ export const paymentsRouter = router({
         tenantId,
         transactionId: transaction.id,
         amountPaid: payment.amount,
+        actorId: ctx.userId,
       })
       const loyalty = await completeWorkshopSale(tenantId, transaction.id)
 

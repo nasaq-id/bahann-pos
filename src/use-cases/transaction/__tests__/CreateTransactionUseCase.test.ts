@@ -124,17 +124,17 @@ describe('CreateTransactionUseCase finalize and void', () => {
   it('completes a pending sale in one call and returns it reloaded', async () => {
     const { useCase, transactionRepo, stored } = makeUseCase();
 
-    await expect(useCase.finalizePendingTransaction({ tenantId: 'tenant-1', transactionId: 'tx-1', amountPaid: 10000 }))
+    await expect(useCase.finalizePendingTransaction({ tenantId: 'tenant-1', transactionId: 'tx-1', amountPaid: 10000, actorId: 'user-2' }))
       .resolves.toBe(stored);
-    expect(transactionRepo.finalizeSale).toHaveBeenCalledWith('tenant-1', 'tx-1', 10000);
+    expect(transactionRepo.finalizeSale).toHaveBeenCalledWith('tenant-1', 'tx-1', 10000, 'user-2');
   });
 
   it('voids through the database and reports the previous status', async () => {
     const { useCase, transactionRepo } = makeUseCase();
 
-    await expect(useCase.voidSale({ tenantId: 'tenant-1', transactionId: 'tx-1', reason: 'salah input', voidedBy: 'user-2' }))
+    await expect(useCase.voidSale({ tenantId: 'tenant-1', transactionId: 'tx-1', reason: 'salah input', voidedBy: 'user-2', approvalId: 'appr-1' }))
       .resolves.toBe('completed');
-    expect(transactionRepo.voidSale).toHaveBeenCalledWith('tenant-1', 'tx-1', 'salah input', 'user-2');
+    expect(transactionRepo.voidSale).toHaveBeenCalledWith('tenant-1', 'tx-1', 'salah input', 'user-2', 'appr-1');
   });
 });
 

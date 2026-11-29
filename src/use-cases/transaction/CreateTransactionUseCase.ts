@@ -211,8 +211,10 @@ export class CreateTransactionUseCase {
     tenantId: string
     transactionId: string
     amountPaid?: number
+    /** Who took the payment, for the sale's history. */
+    actorId: string
   }): Promise<Transaction> {
-    const result = await this.transactionRepo.finalizeSale(input.tenantId, input.transactionId, input.amountPaid)
+    const result = await this.transactionRepo.finalizeSale(input.tenantId, input.transactionId, input.amountPaid, input.actorId)
     logShortages(result.shortages, input.transactionId)
 
     const finalizedTransaction = await this.transactionRepo.findById(input.transactionId)
@@ -227,8 +229,8 @@ export class CreateTransactionUseCase {
    * Voids a sale in one database transaction. A completed sale gives its tracked items back to today's stock
    * and leaves the daily sales of the day it was made. Returns the status the sale had before.
    */
-  async voidSale(input: { tenantId: string; transactionId: string; reason: string; voidedBy: string }): Promise<string> {
-    return this.transactionRepo.voidSale(input.tenantId, input.transactionId, input.reason, input.voidedBy)
+  async voidSale(input: { tenantId: string; transactionId: string; reason: string; voidedBy: string; approvalId?: string }): Promise<string> {
+    return this.transactionRepo.voidSale(input.tenantId, input.transactionId, input.reason, input.voidedBy, input.approvalId)
   }
 
   private async resolveItems(

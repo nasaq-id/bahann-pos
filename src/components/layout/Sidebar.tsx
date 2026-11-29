@@ -13,7 +13,7 @@ import { Inbox,
   LayoutDashboard, Package, ClipboardList, BarChart3,
   ShoppingCart, History, DollarSign, ArrowLeftRight,
   CreditCard, Ticket, Briefcase, Bell,
-  Tag, Store, Users, Shield, Trash2, Star,
+  Tag, Store, Users, Shield, Star,
   User, HelpCircle, Info,
   LogOut, Download,
   Settings, ChevronDown, Crown,
@@ -462,10 +462,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
                             <SidebarItem href="/settings/audit-logs"    icon={<Shield />}     label={t('sidebar.settings.auditLogs')}    isCollapsed={false} />
                           )}
                           {canManageSettings && (
-                            <>
-                              <SidebarItem href="/settings/reset"         icon={<Trash2 />}     label={t('sidebar.settings.reset')}         isCollapsed={false} />
-                              <SidebarItem href="/settings/subscriptions" icon={<Star />}       label={t('sidebar.settings.subscriptions')} isCollapsed={false} />
-                            </>
+                            <SidebarItem href="/settings/subscriptions" icon={<Star />}       label={t('sidebar.settings.subscriptions')} isCollapsed={false} />
                           )}
                         </div>
                       </div>

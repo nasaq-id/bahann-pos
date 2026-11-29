@@ -1,14 +1,9 @@
 import { z } from 'zod'
 import { TRPCError } from '@trpc/server'
 import { router, adminProcedure } from '../trpc'
-import { container } from '@/infra/container'
-import { createAuditLog } from '@/lib/audit'
 
 export const adminRouter = router({
-  /**
-   * Reset all operational data — for fresh customer setup.
-   * Deletes in FK-safe order. Preserves users and outlets.
-   */
+  /** Was a tenant admin's "reset all data"; now refused (see below). Kept so older screens get a clear answer. */
   resetAllData: adminProcedure
     .input(
       z.object({
@@ -17,30 +12,10 @@ export const adminRouter = router({
         keepUsers: z.boolean().default(true),
       })
     )
-    .mutation(async ({ input, ctx }) => {
-      const ownerId = ctx.session.tenantId!
-      if (!ownerId) throw new TRPCError({ code: 'FORBIDDEN', message: 'Cannot determine tenant' })
-
-      const resetAllDataUseCase = container.resetAllDataUseCase()
-      const counts = await resetAllDataUseCase.execute(ownerId, {
-        keepOutlets: input.keepOutlets,
-        keepUsers: input.keepUsers,
-      })
-
-      await createAuditLog({
-        userId: ctx.userId,
-        userEmail: ctx.session?.email || 'unknown',
-        action: 'DELETE',
-        entityType: 'auth',
-        entityId: 'reset',
-        changes: { reset: counts },
-        metadata: {
-          keepOutlets: input.keepOutlets,
-          keepUsers: input.keepUsers,
-          performedBy: ctx.session?.email,
-        },
-      })
-
-      return { success: true, counts }
+    .mutation(async () => {
+      // Reset deleted part of a tenant's data and stopped silently when payments or approvals referenced a sale,
+      // and it would wipe the append-only sale history. It moves to the superadmin panel as one database
+      // transaction for trial tenants only (docs/ACID_AUDIT_REPORT.md, decision 2); until then it is off.
+      throw new TRPCError({ code: 'FORBIDDEN', message: 'Reset data sekarang hanya bisa dilakukan oleh tim Laku POS. Hubungi kami.' })
     }),
 })
