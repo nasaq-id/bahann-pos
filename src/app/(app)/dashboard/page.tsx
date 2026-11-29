@@ -28,6 +28,56 @@ const PERIODS = [
 const pct = (share: number) => `${Math.round(share * 100)}%`
 
 /** A glass card with a title row; every dashboard block uses it. */
+const QUIET_AFTER_MS = 30 * 60 * 1000
+
+/**
+ * Cashier devices and what they last reported: sales still waiting on the device, or refused by the server.
+ * Only the owner/admins can read it; for anyone else the query fails and the panel stays hidden.
+ */
+function DeviceSyncPanel() {
+  const { t } = useLanguage()
+  const { data: devices, dataUpdatedAt: now } = trpc.posDevices.syncStatus.useQuery(undefined, { retry: false, refetchInterval: 60_000 })
+  if (!devices) return null
+  // "Now" is when the list was fetched (every minute), which keeps rendering pure.
+  const ago = (iso: string) => {
+    const minutes = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60_000))
+    if (minutes < 1) return t('dashboard.devices.now')
+    if (minutes < 60) return t('dashboard.devices.minutes').replace('{n}', String(minutes))
+    const hours = Math.round(minutes / 60)
+    return hours < 48 ? t('dashboard.devices.hours').replace('{n}', String(hours)) : t('dashboard.devices.days').replace('{n}', String(Math.round(hours / 24)))
+  }
+  return (
+    <Panel title={t('dashboard.devices.title')}>
+      {devices.length === 0 ? (
+        <p className="text-sm text-[#5F675F]">{t('dashboard.devices.empty')}</p>
+      ) : (
+        <ul className="divide-y divide-[#17201D]/[0.06]">
+          {devices.slice(0, 6).map((d) => {
+            const waiting = d.pendingSales + d.pendingOps
+            const refused = d.failedSales + d.failedOps
+            const quiet = waiting > 0 && now - new Date(d.lastSeenAt).getTime() > QUIET_AFTER_MS
+            return (
+              <li key={d.deviceKey} className="py-2.5 first:pt-0 last:pb-0">
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="min-w-0 truncate text-sm font-medium text-[#17201D]">{d.userName ?? '—'}{d.outletName ? ` · ${d.outletName}` : ''}</p>
+                  <span className="shrink-0 text-xs text-[#5F675F]">{t('dashboard.devices.lastSeen').replace('{time}', ago(d.lastSeenAt))}</span>
+                </div>
+                <p className={`mt-0.5 text-xs font-medium ${refused > 0 || quiet ? 'text-red-700' : waiting > 0 ? 'text-amber-700' : 'text-[#5F675F]'}`}>
+                  {refused > 0 && `${t('dashboard.devices.failed').replace('{count}', String(refused))}`}
+                  {refused > 0 && waiting > 0 && ' · '}
+                  {waiting > 0 && t('dashboard.devices.pending').replace('{count}', String(waiting))}
+                  {refused === 0 && waiting === 0 && t('dashboard.devices.ok')}
+                  {quiet && ` · ${t('dashboard.devices.quiet')}`}
+                </p>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </Panel>
+  )
+}
+
 function Panel({ title, note, action, children, className = '' }: {
   title?: string; note?: ReactNode; action?: ReactNode; children: ReactNode; className?: string
 }) {
@@ -276,26 +326,29 @@ export default function DashboardPage() {
             )}
           </Panel>
 
-          <Panel title={t('dashboard.mechanics.title')}>
-            {loading || !o ? <Skeleton className="h-[120px]" /> : o.mechanicsToday.length === 0 ? (
-              <p className="text-sm text-[#8A9188]">{t('dashboard.mechanics.empty')}</p>
-            ) : (
-              <ul className="divide-y divide-[#17201D]/[0.06]">
-                {o.mechanicsToday.map((m) => (
-                  <li key={m.mechanicId} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-[#17201D]">{m.name}</p>
-                      <p className="text-xs text-[#8A9188]">{t('dashboard.mechanics.done').replace('{n}', String(m.paidToday))}</p>
-                    </div>
-                    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${m.openNotes > 0 ? 'text-amber-700' : 'text-[#5F675F]'}`}>
-                      <span className={`h-1.5 w-1.5 rounded-full ${m.openNotes > 0 ? 'bg-amber-500' : 'bg-[#5FB3A6]'}`} />
-                      {m.openNotes > 0 ? t('dashboard.mechanics.busy').replace('{n}', String(m.openNotes)) : t('dashboard.mechanics.idle')}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
+          <div className="flex flex-col gap-3 md:gap-4">
+            <Panel title={t('dashboard.mechanics.title')}>
+              {loading || !o ? <Skeleton className="h-[120px]" /> : o.mechanicsToday.length === 0 ? (
+                <p className="text-sm text-[#8A9188]">{t('dashboard.mechanics.empty')}</p>
+              ) : (
+                <ul className="divide-y divide-[#17201D]/[0.06]">
+                  {o.mechanicsToday.map((m) => (
+                    <li key={m.mechanicId} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-[#17201D]">{m.name}</p>
+                        <p className="text-xs text-[#8A9188]">{t('dashboard.mechanics.done').replace('{n}', String(m.paidToday))}</p>
+                      </div>
+                      <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${m.openNotes > 0 ? 'text-amber-700' : 'text-[#5F675F]'}`}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${m.openNotes > 0 ? 'bg-amber-500' : 'bg-[#5FB3A6]'}`} />
+                        {m.openNotes > 0 ? t('dashboard.mechanics.busy').replace('{n}', String(m.openNotes)) : t('dashboard.mechanics.idle')}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+            <DeviceSyncPanel />
+          </div>
         </div>
 
         {/* What sells, by item and by category, and what is running out */}

@@ -5,7 +5,9 @@
  * Auto-syncs every 30 seconds when online.
  */
 
+import { TRPCClientError } from '@trpc/client'
 import { offlineDb, type OfflineTransaction } from './database'
+import { stationId, stationOwner } from './workshop/station'
 import { vanillaTrpc } from '@/lib/trpc/client'
 import { logger } from '@/lib/logger'
 
@@ -13,6 +15,16 @@ export type SyncStatus = 'idle' | 'syncing' | 'success' | 'error'
 
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Unknown error'
+}
+
+/**
+ * The server answered and refused the sale as sent (4xx), so sending it again unchanged will not help. A signed-out
+ * session (401), a timeout (408) and rate limiting (429) are temporary; so is no answer at all or a server fault.
+ */
+function isRefusal(error: unknown): boolean {
+  if (!(error instanceof TRPCClientError)) return false
+  const status = (error.data as { httpStatus?: number } | undefined)?.httpStatus
+  return !!status && status >= 400 && status < 500 && ![401, 408, 429].includes(status)
 }
 
 function toTransactionCreateInput(transaction: OfflineTransaction) {
@@ -146,6 +158,7 @@ export class SyncManager {
 
       logger.success(`Sync completed: ${syncedTransactions} transactions, ${syncedQueue} queue items`)
       this.notifyStatus('success')
+      await this.reportStatus()
 
       // Dispatch event for UI updates
       if (typeof window !== 'undefined') {
@@ -175,19 +188,21 @@ export class SyncManager {
    * Sync offline transactions
    */
   private async syncTransactions(): Promise<number> {
+    // Waiting sales, oldest first. A refused one waits for the cashier (retryFailed); every other failure is
+    // retried on each run, however many times: the customer has paid, so the sale must reach the server.
     const pendingTransactions: OfflineTransaction[] = await offlineDb.transactions
       .where('synced')
       .equals(0) // 0 = false in IndexedDB
-      .filter(tx => tx.syncAttempts < 5) // Max 5 attempts
-      .toArray()
+      .filter(tx => tx.failed !== 1)
+      .sortBy('timestamp')
 
     let syncedCount = 0
 
     for (const transaction of pendingTransactions) {
       try {
+        // The promotion travels with the sale and is recorded in the same checkout.
         await vanillaTrpc.transactions.create.mutate(toTransactionCreateInput(transaction))
 
-        // Mark as synced
         await offlineDb.transactions.update(transaction.id!, {
           synced: 1,
           syncError: undefined,
@@ -197,16 +212,53 @@ export class SyncManager {
         logger.success(`Synced transaction: ${transaction.transactionId}`)
       } catch (error: unknown) {
         const errorMessage = getErrorMessage(error)
-        // Increment attempts and log error
+        const refused = isRefusal(error)
         await offlineDb.transactions.update(transaction.id!, {
           syncError: errorMessage,
           syncAttempts: transaction.syncAttempts + 1,
+          failed: refused ? 1 : 0,
         })
-        logger.error(`Failed to sync transaction ${transaction.transactionId}:`, undefined, { error: errorMessage })
+        logger.error(`Failed to sync transaction ${transaction.transactionId}:`, undefined, { error: errorMessage, refused })
       }
     }
 
     return syncedCount
+  }
+
+  /** The cashier asks to send refused sales again (for example after the product was set up again). */
+  async retryFailed(): Promise<void> {
+    await offlineDb.transactions.where('synced').equals(0).filter((t) => t.failed === 1).modify({ failed: 0 })
+    window.dispatchEvent(new CustomEvent('offline-queue-updated'))
+    await this.syncAll()
+  }
+
+  /**
+   * Tells the server what this device still holds (device_sync_status), so the owner can see unsent or refused
+   * sales on a device. Best effort: a failure here never stops the sync.
+   */
+  private async reportStatus(): Promise<void> {
+    try {
+      const owner = stationOwner()
+      const waiting = await offlineDb.transactions.where('synced').equals(0).toArray()
+      const pending = waiting.filter((t) => t.failed !== 1)
+      const [pendingOps, failedOps] = await Promise.all([
+        offlineDb.wsOutbox.where('status').equals('pending').filter((o) => o.owner === owner).count(),
+        offlineDb.wsOutbox.where('status').equals('failed').filter((o) => o.owner === owner).count(),
+      ])
+      const oldest = pending.reduce<number | null>((min, t) => (min === null || t.timestamp < min ? t.timestamp : min), null)
+      const outletId = waiting[0]?.outletId ?? (typeof localStorage !== 'undefined' ? localStorage.getItem('lakupos-outlet') : null) ?? undefined
+      await vanillaTrpc.posDevices.reportSync.mutate({
+        deviceKey: await stationId(),
+        outletId: outletId || undefined,
+        pendingSales: pending.length,
+        failedSales: waiting.length - pending.length,
+        pendingOps,
+        failedOps,
+        oldestPendingAt: oldest ? new Date(oldest).toISOString() : undefined,
+      })
+    } catch (error) {
+      logger.warn('Could not report the sync status', { error: getErrorMessage(error) })
+    }
   }
 
   /**

@@ -20,6 +20,31 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-11-29 · Offline sales the server refuses, device sync status on the dashboard, migration 067 (local app → production DB, workshop test tenant)
+
+Phase 5 of `docs/ACID_AUDIT_REPORT.md` (F10, backlog 2).
+
+**Refused vs. temporary failures.** The quick cashier sync no longer stops after 5 failed tries.
+- A sale the server refuses (4xx except 401/408/429) is marked `failed`, kept on the device, and listed in the offline indicator with the reason and a "Kirim ulang" button.
+- Every other failure (no answer, 5xx) is retried on every run.
+
+**Device reports.** Each run, the device reports its queues to `device_sync_status`: pending and refused sales and service-note operations, and the oldest waiting sale.
+- The dashboard shows "Perangkat kasir" to admins: last seen, what is waiting or refused, and a warning when a device with unsent sales has been quiet for 30 minutes.
+- The server cannot see sales that never reached it; this is what the device says about itself.
+
+| # | Environment | Scenario | Result |
+|---|---|---|---|
+| 42.1 | Production | Apply 067, record in `_migrations`; checkout smoke test | ✅ table, `anon` cannot read; 7/7 |
+| 42.2 | Local app → prod, browser | `transactions.create` unreachable, 7 sync runs | ✅ sale still pending, not failed, 7 tries |
+| 42.3 | same | A sale with a product that does not exist and a good one (`E2E-OF-MX1NLE3W-*`) | ✅ bad one kept and marked failed; good one and the earlier one sent (2 sales + 2 payments on the server, the bad one not) |
+| 42.4 | same | Indicator, list, "Kirim ulang" | ✅ "1 penjualan offline ditolak server", list with the sale and reason; sent again, refused again, still kept |
+| 42.5 | Production DB | `device_sync_status` row of that device | ✅ failed_sales 1, pending 0, seen 6 s before |
+| 42.6 | Local app | Dashboard "Perangkat kasir", desktop and 390 px; contrast QA both sizes | ✅ "1 ditolak", last seen; 0 and 0 |
+
+The refusal reason for a deleted product used to say "reload the page". It now says that an item is no longer in the catalogue and should be added back before sending again.
+
+---
+
 ## 2026-11-29 · Stock history for every change, offline shortfalls below zero, trial store reset, migration 066 (local Postgres, then local app → production DB, workshop test tenant)
 
 Phase 4 of `docs/ACID_AUDIT_REPORT.md` (F11; decisions 2, 6 and 7).

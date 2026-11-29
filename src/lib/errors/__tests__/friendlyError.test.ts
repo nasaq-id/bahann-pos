@@ -74,3 +74,9 @@ describe('friendlyError: void and refund codes', () => {
     expect(friendlyError(asError('REFUND_ITEM_TOO_MANY:Busi NGK:1'), undefined, 'id')).toBe('"Busi NGK" yang masih bisa direfund tinggal 1.')
   })
 })
+
+describe('friendlyMessage: a refused offline sale', () => {
+  it('says the product is gone instead of asking to reload', () => {
+    expect(friendlyMessage('Product not found: 00000000-0000-4000-8000-000000000000', 'id')).toMatch(/^Ada barang di penjualan ini yang sudah tidak ada di katalog/)
+  })
+})

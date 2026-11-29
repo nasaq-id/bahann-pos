@@ -51,6 +51,11 @@ export interface OfflineTransaction {
   synced: 0 | 1
   syncError?: string
   syncAttempts: number
+  /**
+   * 1 = the server refused it (a 4xx: the sale itself is not acceptable as sent). It is kept, shown to the
+   * cashier and not retried until they ask; a sale that failed for a network or server error stays pending.
+   */
+  failed?: 0 | 1
 }
 
 // Cached Product Data for offline access
@@ -321,14 +326,16 @@ class OfflineDatabase extends Dexie {
    * Get sync statistics
    */
   async getSyncStats() {
-    const [pendingTransactions, queuedItems, totalProducts] = await Promise.all([
-      this.transactions.where('synced').equals(0).count(), // 0 = false in IndexedDB
+    const [pendingTransactions, failedTransactions, queuedItems, totalProducts] = await Promise.all([
+      this.transactions.where('synced').equals(0).filter((t) => t.failed !== 1).count(), // 0 = false in IndexedDB
+      this.transactions.where('synced').equals(0).filter((t) => t.failed === 1).count(),
       this.syncQueue.count(),
       this.products.count()
     ])
 
     return {
       pendingTransactions,
+      failedTransactions,
       queuedItems,
       totalProducts
     }

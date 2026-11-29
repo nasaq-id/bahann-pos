@@ -549,6 +549,70 @@ export type Database = {
           },
         ]
       }
+      device_sync_status: {
+        Row: {
+          device_key: string
+          failed_ops: number
+          failed_sales: number
+          last_seen_at: string
+          oldest_pending_at: string | null
+          outlet_id: string | null
+          pending_ops: number
+          pending_sales: number
+          tenant_id: string
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          device_key: string
+          failed_ops?: number
+          failed_sales?: number
+          last_seen_at?: string
+          oldest_pending_at?: string | null
+          outlet_id?: string | null
+          pending_ops?: number
+          pending_sales?: number
+          tenant_id: string
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          device_key?: string
+          failed_ops?: number
+          failed_sales?: number
+          last_seen_at?: string
+          oldest_pending_at?: string | null
+          outlet_id?: string | null
+          pending_ops?: number
+          pending_sales?: number
+          tenant_id?: string
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "device_sync_status_outlet_id_fkey"
+            columns: ["outlet_id"]
+            isOneToOne: false
+            referencedRelation: "outlets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "device_sync_status_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "device_sync_status_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       impersonation_sessions: {
         Row: {
           end_reason: string | null

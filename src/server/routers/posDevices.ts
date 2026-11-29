@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { router, protectedProcedure, adminProcedure } from '../trpc'
 import { supabaseAdmin } from '@/infra/supabase/server'
 import { TRPCError } from '@trpc/server'
+import { assertOutletAccessible } from '@/server/lib/tenant'
 
 export const posDevicesRouter = router({
   /**
@@ -204,6 +205,64 @@ export const posDevicesRouter = router({
 
       return updated
     }),
+
+  /**
+   * A device's report on its offline queues: sales and service-note operations waiting to be sent or refused by
+   * the server. Sent by the sync manager each run; one row per device (device_sync_status).
+   */
+  reportSync: protectedProcedure
+    .input(z.object({
+      deviceKey: z.string().min(8).max(64),
+      outletId: z.string().uuid().optional(),
+      pendingSales: z.number().int().min(0).max(100000),
+      failedSales: z.number().int().min(0).max(100000),
+      pendingOps: z.number().int().min(0).max(100000),
+      failedOps: z.number().int().min(0).max(100000),
+      oldestPendingAt: z.string().datetime().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const tenantId = ctx.session.tenantId!
+      if (input.outletId) await assertOutletAccessible(ctx.userId, tenantId, input.outletId)
+      const { error } = await supabaseAdmin.from('device_sync_status').upsert({
+        tenant_id: tenantId,
+        device_key: input.deviceKey,
+        user_id: ctx.userId,
+        outlet_id: input.outletId ?? null,
+        pending_sales: input.pendingSales,
+        failed_sales: input.failedSales,
+        pending_ops: input.pendingOps,
+        failed_ops: input.failedOps,
+        oldest_pending_at: input.oldestPendingAt ?? null,
+        user_agent: (ctx.req?.headers.get('user-agent') ?? '').slice(0, 200) || null,
+        last_seen_at: new Date().toISOString(),
+      }, { onConflict: 'tenant_id,device_key' })
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
+      return { success: true }
+    }),
+
+  /** Devices of the tenant and what they last reported, most recently seen first (owner dashboard). */
+  syncStatus: adminProcedure.query(async ({ ctx }) => {
+    const tenantId = ctx.session!.tenantId!
+    const { data, error } = await supabaseAdmin
+      .from('device_sync_status')
+      .select('device_key, pending_sales, failed_sales, pending_ops, failed_ops, oldest_pending_at, user_agent, last_seen_at, user:users!device_sync_status_user_id_fkey(name), outlet:outlets!device_sync_status_outlet_id_fkey(name)')
+      .eq('tenant_id', tenantId)
+      .order('last_seen_at', { ascending: false })
+      .limit(50)
+    if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
+    return (data ?? []).map((d) => ({
+      deviceKey: d.device_key,
+      userName: (d.user as unknown as { name: string } | null)?.name ?? null,
+      outletName: (d.outlet as unknown as { name: string } | null)?.name ?? null,
+      pendingSales: d.pending_sales,
+      failedSales: d.failed_sales,
+      pendingOps: d.pending_ops,
+      failedOps: d.failed_ops,
+      oldestPendingAt: d.oldest_pending_at,
+      userAgent: d.user_agent,
+      lastSeenAt: d.last_seen_at,
+    }))
+  }),
 
   /**
    * Delete a POS device

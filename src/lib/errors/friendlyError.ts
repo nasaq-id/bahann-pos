@@ -72,6 +72,7 @@ const rupiah = (value: string) => `Rp ${Number(value).toLocaleString('id-ID')}`
 /** Codes raised by the void and refund functions (064), with their numbers, in the reader's language. */
 function approvalCode(message: string, language: Language): string | null {
   const m = message.trim()
+  if (m.startsWith('Product not found')) return word('errors.productGone', language)
   if (m === 'VOID_WINDOW_CLOSED') return word('errors.voidWindowClosed', language)
   if (m === 'VOID_AFTER_REFUND') return word('errors.voidAfterRefund', language)
   if (m === 'REFUND_NOTHING_LEFT') return word('errors.refundNothingLeft', language)

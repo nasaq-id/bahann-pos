@@ -14,9 +14,12 @@ export interface OfflineStatus {
   isOnline: boolean
   syncStatus: SyncStatus
   pendingTransactions: number
+  /** Offline sales the server refused; kept on the device until the cashier sends them again. */
+  failedTransactions: number
   queuedItems: number
   totalCachedProducts: number
   forceSync: () => Promise<void>
+  retryFailed: () => Promise<void>
 }
 
 export function useOffline(): OfflineStatus {
@@ -25,6 +28,7 @@ export function useOffline(): OfflineStatus {
   )
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle')
   const [pendingTransactions, setPendingTransactions] = useState(0)
+  const [failedTransactions, setFailedTransactions] = useState(0)
   const [queuedItems, setQueuedItems] = useState(0)
   const [totalCachedProducts, setTotalCachedProducts] = useState(0)
 
@@ -33,6 +37,7 @@ export function useOffline(): OfflineStatus {
       try {
         const stats = await offlineDb.getSyncStats()
         setPendingTransactions(stats.pendingTransactions)
+        setFailedTransactions(stats.failedTransactions)
         setQueuedItems(stats.queuedItems)
         setTotalCachedProducts(stats.totalProducts)
       } catch (error) {
@@ -92,8 +97,10 @@ export function useOffline(): OfflineStatus {
     isOnline,
     syncStatus,
     pendingTransactions,
+    failedTransactions,
     queuedItems,
     totalCachedProducts,
-    forceSync: () => syncManager.forceSync()
+    forceSync: () => syncManager.forceSync(),
+    retryFailed: () => syncManager.retryFailed()
   }
 }
