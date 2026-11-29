@@ -69,11 +69,13 @@ export class PromotionUseCase {
     };
   }
 
-  /** The caller has already checked the sale belongs to the tenant. */
+  /**
+   * Records a promotion on a sale made before checkouts carried it (older cached screens). Counted once per sale;
+   * the sale already happened, so its limit is not enforced. Checkouts now record it themselves (pos_checkout).
+   */
   async recordUsage(tenantId: string, data: { promotionId: string; transactionId: string; userId?: string; discountApplied: number }): Promise<void> {
     await this.getById(data.promotionId, tenantId);
-    await this.promoRepo.incrementUses(data.promotionId, tenantId);
-    await this.promoRepo.recordUsage(data);
+    await this.promoRepo.recordUsage(tenantId, data);
   }
 
   async create(tenantId: string, data: CreatePromotionData): Promise<Promotion> {

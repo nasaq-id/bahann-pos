@@ -34,6 +34,10 @@ const SERVER_MESSAGES_ID: Record<string, string> = {
   'Business profile not found. Complete the setup first.': 'Profil usaha belum dibuat. Selesaikan pengaturan awal dulu.',
   'A business profile already exists. Use update to change it.': 'Profil usaha sudah ada. Ubah lewat Pengaturan → Usaha.',
   'Not available while impersonating a tenant. Exit impersonation first.': 'Tidak bisa saat sedang masuk sebagai tenant. Keluar dari mode tenant dulu.',
+  'A promo discount needs its promo code': 'Diskon promo harus memakai kode promo. Terapkan ulang kodenya lalu bayar.',
+  'Promotion usage limit reached': 'Kuota promo ini sudah habis. Hapus promonya lalu bayar.',
+  'Payment has expired': 'Waktu pembayaran ini sudah habis. Buat pembayaran baru.',
+  'Payment is not pending': 'Pembayaran ini sudah tidak menunggu konfirmasi (sudah dibatalkan atau dibayar).',
 }
 
 const CODE_TO_KEY: Record<string, ErrorKey> = {

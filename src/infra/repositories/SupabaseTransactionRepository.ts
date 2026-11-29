@@ -1,10 +1,14 @@
 import { supabaseAdmin as supabase } from '../supabase/server'
+import type { Database } from '../database.types'
 import type {
   Transaction,
   TransactionItem,
 } from '@/domain/entities/Transaction'
 import { InsufficientStockError } from '@/domain/errors/DomainException'
 import type {
+  CheckoutWrite,
+  CheckoutWriteResult,
+  LoyaltyOutcome,
   StockShortage,
   TransactionEvent,
   TransactionRepository,
@@ -115,7 +119,12 @@ function toTransactionItem(row: TransactionItemRow): TransactionItem {
 }
 
 // Messages the sale functions raise (061_atomic_sales.sql) that callers act on; anything else is a server fault.
-const PASS_THROUGH = ['Transaction not found', 'Insufficient payment amount', 'Cannot finalize transaction']
+const PASS_THROUGH = [
+  'Transaction not found', 'Insufficient payment amount', 'Cannot finalize transaction',
+  'Payment not found', 'Payment has expired', 'Payment is not pending', 'Payment is not linked to a transaction',
+  'Promotion usage limit reached', 'SERVICE_ORDER_NOT_FOUND', 'SERVICE_ORDER_NOT_OPEN',
+  'VOUCHER_NOT_FOUND', 'VOUCHER_OTHER_CUSTOMER', 'VOUCHER_NOT_AVAILABLE', 'VOUCHER_EXPIRED',
+]
 
 function saleError(message: string, action: string): Error {
   const short = /^INSUFFICIENT_STOCK:([0-9a-f-]+):(-?\d+):(\d+)$/.exec(message)
@@ -125,34 +134,36 @@ function saleError(message: string, action: string): Error {
 }
 
 export class SupabaseTransactionRepository implements TransactionRepository {
-  async createSale(
-    transaction: Omit<Transaction, 'id' | 'createdAt'> & { createdAt?: Date },
-    items: Omit<TransactionItem, 'id' | 'transactionId' | 'tenantId'>[],
-    allowShortStock: boolean,
-  ): Promise<{ id: string; replayed: boolean; shortages: StockShortage[] }> {
-    const { data, error } = await supabase.rpc('pos_create_sale', {
+  async checkout(input: CheckoutWrite): Promise<CheckoutWriteResult> {
+    const t = input.transaction
+    const { data, error } = await supabase.rpc('pos_checkout', {
       p_tx: {
-        transaction_id: transaction.transactionId,
-        tenant_id: transaction.tenantId,
-        outlet_id: transaction.outletId,
-        cashier_id: transaction.cashierId,
-        device_id: transaction.deviceId,
-        shift_id: transaction.shiftId,
-        status: transaction.status,
-        subtotal: transaction.subtotal,
-        discount_amount: transaction.discountAmount,
-        manual_discount: transaction.manualDiscount ?? 0,
-        discount_reason: transaction.discountReason ?? null,
-        discount_note: transaction.discountNote ?? null,
-        tax_amount: transaction.taxAmount,
-        total_amount: transaction.totalAmount,
-        payment_method: transaction.paymentMethod,
-        amount_paid: transaction.amountPaid,
-        change_amount: transaction.changeAmount,
-        notes: transaction.notes,
-        created_at: transaction.createdAt?.toISOString() ?? null,
+        transaction_id: t.transactionId,
+        tenant_id: t.tenantId,
+        outlet_id: t.outletId,
+        cashier_id: t.cashierId,
+        device_id: t.deviceId,
+        shift_id: t.shiftId,
+        status: t.status,
+        subtotal: t.subtotal,
+        discount_amount: t.discountAmount,
+        manual_discount: t.manualDiscount ?? 0,
+        discount_reason: t.discountReason ?? null,
+        discount_note: t.discountNote ?? null,
+        tax_amount: t.taxAmount,
+        total_amount: t.totalAmount,
+        payment_method: t.paymentMethod,
+        amount_paid: t.amountPaid,
+        change_amount: t.changeAmount,
+        notes: t.notes,
+        created_at: t.createdAt?.toISOString() ?? null,
+        customer_id: t.customerId ?? null,
+        vehicle_id: t.vehicleId ?? null,
+        service_order_id: t.serviceOrderId ?? null,
+        voucher_id: t.voucherId ?? null,
+        voucher_discount: t.voucherDiscount ?? 0,
       },
-      p_items: items.map((item) => ({
+      p_items: input.items.map((item) => ({
         product_id: item.productId,
         product_name: item.productName,
         product_sku: item.productSku,
@@ -164,24 +175,67 @@ export class SupabaseTransactionRepository implements TransactionRepository {
         discount_reason: item.discountReason ?? null,
         discount_note: item.discountNote ?? null,
       })),
-      p_allow_short: allowShortStock,
-    })
+      p_payment: {
+        instant: input.payment.instant,
+        method_code: input.payment.methodCode,
+        payment_method_id: input.payment.paymentMethodId,
+        qris_content: input.payment.qrisContent ?? null,
+        expired_at: input.payment.expiresAt?.toISOString() ?? null,
+        customer_name: input.payment.customerName ?? null,
+        customer_phone: input.payment.customerPhone ?? null,
+        notes: input.payment.notes ?? null,
+      },
+      p_note: input.note
+        ? {
+            service_order_id: input.note.serviceOrderId,
+            customer_id: input.note.customerId,
+            voucher_id: input.note.voucher?.id ?? null,
+            voucher_code: input.note.voucher?.code ?? null,
+          }
+        : null,
+      p_promo: input.promotion
+        ? { promotion_id: input.promotion.promotionId, discount: input.promotion.discount, enforce_limit: input.promotion.enforceLimit }
+        : null,
+      p_allow_short: input.allowShortStock,
+      p_actor_id: input.actorId,
+    } as unknown as Database['public']['Functions']['pos_checkout']['Args'])
 
-    if (error) throw saleError(error.message, 'create transaction')
-    return data as { id: string; replayed: boolean; shortages: StockShortage[] }
+    if (error) throw saleError(error.message, 'check out')
+    const result = data as unknown as CheckoutWriteResult
+    return { ...result, amount: Number(result.amount) }
   }
 
-  async finalizeSale(tenantId: string, id: string, amountPaid: number | undefined, actorId: string): Promise<{ alreadyCompleted: boolean; shortages: StockShortage[] }> {
-    const { data, error } = await supabase.rpc('pos_finalize_sale', {
+  async replayCheckout(id: string): Promise<CheckoutWriteResult> {
+    const { data, error } = await supabase.rpc('pos_checkout_replay', { p_transaction_id: id })
+    if (error) throw saleError(error.message, 'read checkout')
+    const result = data as unknown as CheckoutWriteResult
+    return { ...result, amount: Number(result.amount) }
+  }
+
+  async confirmPayment(tenantId: string, paymentId: string, actorId: string, proofUrl: string | null, notes: string | null) {
+    const { data, error } = await supabase.rpc('pos_confirm_payment', {
       p_tenant_id: tenantId,
-      p_id: id,
-      // NULL means "the total": the function reads it under the row lock.
-      p_amount_paid: (amountPaid ?? null) as number,
+      p_payment_id: paymentId,
+      p_actor_id: actorId,
+      p_proof_url: proofUrl as string,
+      p_notes: notes as string,
+    })
+
+    if (error) throw saleError(error.message, 'confirm payment')
+    return data as unknown as { alreadyPaid: boolean; transactionId: string; shortages: StockShortage[]; loyalty: LoyaltyOutcome | null }
+  }
+
+  async cancelNoteCheckouts(tenantId: string, serviceOrderId: string, onlyPaymentId: string | null, actorId: string): Promise<number> {
+    const { data, error } = await supabase.rpc('pos_cancel_note_checkouts', {
+      p_tenant_id: tenantId,
+      p_service_order_id: serviceOrderId,
+      p_except_number: null as unknown as string,
+      p_only_payment: onlyPaymentId as string,
       p_actor_id: actorId,
     })
 
-    if (error) throw saleError(error.message, 'finalize transaction')
-    return data as { alreadyCompleted: boolean; shortages: StockShortage[] }
+    if (error) throw saleError(error.message, 'cancel note checkouts')
+    return (data as number | null) ?? 0
   }
 
   async voidSale(tenantId: string, id: string, reason: string, voidedBy: string, operationId?: string): Promise<string> {

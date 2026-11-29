@@ -121,7 +121,7 @@ export const container = {
   listStockUseCase: () => new ListStockUseCase(container.productRepo(), container.dailyStockRepo(), container.stockMovementRepo()),
 
   // ── Transaction Use Cases ──
-  createTransactionUseCase: () => new CreateTransactionUseCase(container.transactionRepo(), container.dailyStockRepo(), container.productRepo()),
+  createTransactionUseCase: () => new CreateTransactionUseCase(container.transactionRepo(), container.dailyStockRepo(), container.productRepo(), container.promotionUseCase()),
   voidTransactionUseCase: () => new VoidTransactionUseCase(container.transactionRepo()),
   refundTransactionUseCase: () => new RefundTransactionUseCase(container.transactionRepo()),
   listTransactionsUseCase: () => new ListTransactionsUseCase(container.transactionRepo()),

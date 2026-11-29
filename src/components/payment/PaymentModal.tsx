@@ -65,6 +65,8 @@ interface PaymentModalProps {
   amount: number
   items: CheckoutItem[]
   discountAmount?: number
+  /** The promotion's code: the server prices its discount (discountAmount is only shown). */
+  promotionCode?: string
   /** The cashier's amount off the whole sale, with its reason (not for service notes). */
   manualDiscount?: ManualDiscount | null
   notes?: string
@@ -100,6 +102,7 @@ export function PaymentModal({
   amount,
   items,
   discountAmount = 0,
+  promotionCode,
   manualDiscount,
   notes,
   customerName,
@@ -136,6 +139,7 @@ export function PaymentModal({
       amountPaid,
       items,
       discountAmount,
+      promotionCode,
       manualDiscount: manualDiscount ?? undefined,
       notes,
       customerName,

@@ -20,6 +20,38 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-11-29 · Atomic checkout and payments, migration 063 (local Postgres, then local app → production DB, workshop test tenant)
+
+Phase 3a of `docs/ACID_AUDIT_REPORT.md` (findings F1, F2, F6, F7, F8).
+
+**One checkout = one database transaction.** `pos_checkout` writes the sale, items, note link, voucher claim, promo, payment and ledger events. For cash and card it also writes completion, stock, daily sales, the confirmation, the note closed and the stamp. `pos_confirm_payment` does the same when a transfer or QRIS is confirmed. Both lock first, so a retry or a second confirmation gets the stored result.
+
+**Changes in how it behaves:**
+- The stamp runs in a savepoint: if it fails, the paid sale still commits and `LOYALTY_PENDING` is recorded.
+- Every sale now gets a `payments` row, including offline quick cashier sales.
+- A promo discount is priced on the server from its code. An amount sent without a code is refused.
+
+**Found while doing it:**
+- `promotion_usage` (migration 009) never existed in production, so recording a promo always failed. It is created here, with tenant and a once-per-sale constraint.
+- The promo count used read-then-write. It is now a conditional update that cannot pass the limit.
+- The client's promo discount was taken as sent.
+
+| # | Environment | Scenario | Result |
+|---|---|---|---|
+| 38.1 | Local Postgres, production schema | Migration applies, and applies again; sale (17), ledger (13) suites | ✅ |
+| 38.2 | same | Instant sale with promo / its retry / promo over its limit / short stock | ✅ 1 sale, 1 paid payment, 1 confirmation, 1 promo use, events `SALE_CREATED, PROMO_APPLIED, PAYMENT_RECORDED`; same payment back, nothing written; refused with nothing written (×2) |
+| 38.3 | same | Note by QRIS with voucher; checked out again with a new number; the same number again | ✅ pending with note/customer/voucher, voucher claimed and linked; first voided, payment cancelled, voucher moved; replay, nothing voided (F2) |
+| 38.4 | same | Confirm twice; confirm a cancelled payment; stamp fails; paid note checked out again | ✅ paid once, stock, note paid, stamp; refused; sale kept + `LOYALTY_PENDING`; refused |
+| 38.5 | same | 5 identical checkouts at once; 5 identical note checkouts; 5 confirmations at once; 5 sales racing for a promo's last use | ✅ 1 sale + 1 payment each (4 replays); 1 confirmation (4 "already paid"); 1 promo use (4 refused) |
+| 38.6 | Production | Apply 063, record in `_migrations` | ✅ 6 functions, `anon` cannot execute, `promotion_usage` created |
+| 38.7 | Local app → prod, workshop test tenant | `pnpm test:e2e:workshop`, full | ✅ 13/13 (stamps and vouchers now through the checkout) |
+| 38.8 | same | API (`E2E-CK-MX1K5QZ2-*`): cash checkout sent twice; bank transfer sent twice, then two confirmations at once; promo priced with 999999 sent by the client; promo past its limit; discount without code; offline sale with promo | ✅ 1 payment; pending → 1 payment, 1 confirmation, `…, SALE_COMPLETED, PAYMENT_CONFIRMED`; total 14.000; refused; refused; payment row + promo use (counted past the limit, as paid offline) |
+| 38.9 | same | Browser: quick cashier, promo code applied, cash | ✅ `TRX-MX1K6WU5-NS3K6`: 15.000 − 2.000 = 13.000, 1 paid payment, promo use 2.000 |
+
+Test promotions `E2EMX1K5QZ2` and `UIMX1K6PWD` were deactivated afterwards.
+
+---
+
 ## 2026-11-29 · Append-only sale history, migration 062 (local Postgres, then local app → production DB, workshop test tenant)
 
 Phase 2b of `docs/ACID_AUDIT_REPORT.md`.

@@ -1,6 +1,17 @@
 # Audit integritas transaksi LakuPOS
 
-Tanggal: 29 Nov 2026. Brief: `docs/ACID_AUDIT_BRIEF.md`. Kondisi kode: commit `30791d1` (sudah live), migrasi produksi sampai `061_atomic_sales.sql`.
+Tanggal: 29 Nov 2026. Brief: `docs/ACID_AUDIT_BRIEF.md`.
+
+**Status pengerjaan:**
+- **Tahap 2b (ledger, migrasi 062):** selesai.
+- **Tahap 3a (checkout atomik, migrasi 063):** selesai. F1, F2, F6, F7, dan F8 sudah diperbaiki dan diuji (log E2E entri 37–38). F4 sementara dimatikan untuk admin toko.
+- **Temuan tambahan saat tahap 3a:**
+  - `promotion_usage` tidak ada di produksi;
+  - diskon promo dari klien diterima apa adanya;
+  - hitungan pemakaian promo baca-lalu-tulis.
+
+  Ketiganya sudah diperbaiki di 063.
+ Kondisi kode: commit `30791d1` (sudah live), migrasi produksi sampai `061_atomic_sales.sql`.
 
 Tahap ini hanya audit dan rencana. Tidak ada kode, migrasi, atau data yang diubah selama audit.
 

@@ -1689,6 +1689,65 @@ export type Database = {
           },
         ]
       }
+      promotion_usage: {
+        Row: {
+          created_at: string
+          discount_applied: number
+          id: string
+          promotion_id: string
+          tenant_id: string
+          transaction_id: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          discount_applied: number
+          id?: string
+          promotion_id: string
+          tenant_id: string
+          transaction_id: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          discount_applied?: number
+          id?: string
+          promotion_id?: string
+          tenant_id?: string
+          transaction_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promotion_usage_promotion_id_fkey"
+            columns: ["promotion_id"]
+            isOneToOne: false
+            referencedRelation: "promotions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "promotion_usage_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "promotion_usage_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "promotion_usage_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       promotions: {
         Row: {
           applicable_categories: string[] | null
@@ -3351,6 +3410,42 @@ export type Database = {
         Args: { u: Database["public"]["Tables"]["users"]["Row"] }
         Returns: string
       }
+      pos_cancel_note_checkouts: {
+        Args: {
+          p_actor_id: string
+          p_except_number: string
+          p_only_payment: string
+          p_service_order_id: string
+          p_tenant_id: string
+        }
+        Returns: number
+      }
+      pos_checkout: {
+        Args: {
+          p_actor_id: string
+          p_allow_short: boolean
+          p_items: Json
+          p_note: Json
+          p_payment: Json
+          p_promo: Json
+          p_tx: Json
+        }
+        Returns: Json
+      }
+      pos_checkout_replay: {
+        Args: { p_transaction_id: string }
+        Returns: Json
+      }
+      pos_confirm_payment: {
+        Args: {
+          p_actor_id: string
+          p_notes: string
+          p_payment_id: string
+          p_proof_url: string
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
       pos_create_sale: {
         Args: { p_allow_short: boolean; p_items: Json; p_tx: Json }
         Returns: Json
@@ -3362,6 +3457,17 @@ export type Database = {
       pos_void_sale: {
         Args: { p_id: string; p_operation_id?: string; p_reason: string; p_tenant_id: string; p_voided_by: string }
         Returns: string
+      }
+      promo_record_usage: {
+        Args: {
+          p_discount: number
+          p_enforce_limit?: boolean
+          p_promotion_id: string
+          p_tenant_id: string
+          p_transaction_id: string
+          p_user_id: string
+        }
+        Returns: boolean
       }
       release_member_voucher: {
         Args: { p_voucher_id: string }

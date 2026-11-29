@@ -5,7 +5,6 @@ import { container } from '@/infra/container'
 import { createAuditLog } from '@/lib/audit'
 import { run, workshopAdminProcedure, workshopProcedure } from '@/server/lib/workshopProcedures'
 import { assertOutletAccessible, getUserOutletIds } from '@/server/lib/tenant'
-import { cancelPendingNoteCheckouts } from '@/server/lib/workshopSale'
 import { workshopOfflineRouter } from './workshopOffline'
 import { DISCOUNT_NOTE_MAX } from '@/domain/sales/manualDiscount'
 import { discountReasonSchema } from '@/shared/schemas/manualDiscount'
@@ -223,7 +222,9 @@ const notesRouter = router({
     .mutation(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
       await noteInAccessibleOutlet(ctx.userId, tenantId, input.id)
-      await cancelPendingNoteCheckouts(tenantId, input.id, input.paymentId)
+      await container.createTransactionUseCase().cancelNoteCheckouts({
+        tenantId, serviceOrderId: input.id, paymentId: input.paymentId, actorId: ctx.userId,
+      })
       return { success: true }
     }),
 

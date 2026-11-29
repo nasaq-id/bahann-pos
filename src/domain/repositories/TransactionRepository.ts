@@ -28,10 +28,57 @@ export interface TransactionSummary {
   ewalletSales: number
 }
 
+/** The stamp-card result of a paid sale, as loyalty_award_stamps returns it. */
+export interface LoyaltyOutcome {
+  awarded: boolean
+  balance?: number
+  required?: number
+  vouchers?: string[]
+}
+
+export interface CheckoutWrite {
+  transaction: Omit<Transaction, 'id' | 'createdAt'> & {
+    createdAt?: Date
+    customerId?: string | null
+    vehicleId?: string | null
+    serviceOrderId?: string | null
+    voucherId?: string | null
+    voucherDiscount?: number
+  }
+  items: Omit<TransactionItem, 'id' | 'transactionId' | 'tenantId'>[]
+  payment: {
+    /** Cash and card: paid now. QRIS and transfers wait for confirmation. */
+    instant: boolean
+    methodCode: string
+    paymentMethodId: string | null
+    qrisContent?: string | null
+    expiresAt?: Date | null
+    customerName?: string | null
+    customerPhone?: string | null
+    notes?: string | null
+  }
+  /** Paying a service note; the voucher is claimed inside the checkout. */
+  note?: { serviceOrderId: string; customerId: string | null; voucher: { id: string; code: string } | null } | null
+  promotion?: { promotionId: string; discount: number; enforceLimit: boolean } | null
+  allowShortStock: boolean
+  actorId: string
+}
+
+export interface CheckoutWriteResult {
+  id: string
+  replayed: boolean
+  shortages: StockShortage[]
+  paymentId: string | null
+  paymentStatus: string | null
+  amount: number
+  loyalty: LoyaltyOutcome | null
+}
+
 /** One entry of a sale's append-only history. */
 export interface TransactionEvent {
   seq: number
   type: 'SALE_CREATED' | 'SALE_COMPLETED' | 'SALE_VOIDED' | 'STOCK_SHORTAGE' | 'LEGACY_SNAPSHOT'
+    | 'PAYMENT_RECORDED' | 'PAYMENT_CONFIRMED' | 'LOYALTY_PENDING' | 'PROMO_APPLIED'
   actorId: string | null
   actorName: string | null
   occurredAt: Date
@@ -51,18 +98,23 @@ export interface StockShortage {
 
 export interface TransactionRepository {
   /**
-   * Writes a sale and its items in one database transaction; a completed sale also moves stock and daily sales
-   * there. A transactionId the tenant already used returns that sale as replayed and writes nothing.
+   * One checkout in one database transaction (pos_checkout): the sale and its items, its note, voucher and promo,
+   * its payment, and for an instant payment also completion, stock, daily sales, the note closed and the stamp.
+   * A transactionId the tenant already used returns that sale and its payment as replayed and writes nothing.
    * Throws InsufficientStockError for a short tracked line unless allowShortStock.
-   * createdAt is set only for a sale made offline and recorded later.
    */
-  createSale(
-    transaction: Omit<Transaction, 'id' | 'createdAt'> & { createdAt?: Date },
-    items: Omit<TransactionItem, 'id' | 'transactionId' | 'tenantId'>[],
-    allowShortStock: boolean,
-  ): Promise<{ id: string; replayed: boolean; shortages: StockShortage[] }>
-  /** A pending sale becomes completed, with its stock and daily sales, in one database transaction. */
-  finalizeSale(tenantId: string, id: string, amountPaid: number | undefined, actorId: string): Promise<{ alreadyCompleted: boolean; shortages: StockShortage[] }>
+  checkout(input: CheckoutWrite): Promise<CheckoutWriteResult>
+  /** What a retried checkout gets: the sale and its first payment, nothing written. */
+  replayCheckout(id: string): Promise<CheckoutWriteResult>
+  /** A pending payment confirmed, with the sale's completion, in one database transaction (pos_confirm_payment). */
+  confirmPayment(tenantId: string, paymentId: string, actorId: string, proofUrl: string | null, notes: string | null): Promise<{
+    alreadyPaid: boolean
+    transactionId: string
+    shortages: StockShortage[]
+    loyalty: LoyaltyOutcome | null
+  }>
+  /** Cancels a note's unpaid checkouts (all, or the one of onlyPaymentId), returning their vouchers. */
+  cancelNoteCheckouts(tenantId: string, serviceOrderId: string, onlyPaymentId: string | null, actorId: string): Promise<number>
   /**
    * Voids a sale in one database transaction; a completed one gives back its stock and daily sales. Returns its
    * previous status. operationId (the approval) keeps a retried void from recording its event twice.

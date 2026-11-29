@@ -8,7 +8,7 @@ import { assertOutletAccessible, requirePermission } from '@/server/lib/tenant'
 import { createAuditLog } from '@/lib/audit'
 import { MONTHLY_TRANSACTION_LIMITS } from '@/lib/plans'
 import { manualDiscountInput, priceOverrideInput } from '@/shared/schemas/manualDiscount'
-import { attachSaleToNote, completeWorkshopSale, prepareNoteCheckout, releaseVoucher, type NoteCheckout } from '@/server/lib/workshopSale'
+import { readNoteCheckout, workshopCheckoutError, type NoteCheckout } from '@/server/lib/workshopSale'
 
 type CheckoutMethod = 'cash' | 'qris' | 'bank_transfer' | 'ewallet' | 'debit' | 'credit'
 
@@ -90,6 +90,8 @@ export const startCheckoutInput = z.object({
   notes: z.string().optional(),
   customerName: z.string().optional(),
   customerPhone: z.string().optional(),
+  /** A promotion applied at the counter; its discount is priced on the server. */
+  promotionCode: z.string().max(50).optional(),
   /** Paying a workshop service note: items, prices and discount then come from the note. */
   serviceOrderId: z.string().uuid().optional(),
   voucherCode: z.string().max(40).optional(),
@@ -198,9 +200,15 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
       : await container.listTransactionsUseCase().getPlanUsage(input.outletId, plan, planLimits)
 
     const note: NoteCheckout | null = input.serviceOrderId
-      ? await prepareNoteCheckout(tenantId, input.outletId, input.serviceOrderId, input.voucherCode)
+      ? await readNoteCheckout(tenantId, input.outletId, input.serviceOrderId, input.voucherCode)
       : null
 
+    // A promo discount is priced on the server from its code; an amount without a code is not accepted.
+    if (!note && !input.promotionCode && input.discountAmount > 0) {
+      throw new TRPCError({ code: 'BAD_REQUEST', message: 'A promo discount needs its promo code' })
+    }
+
+    const instant = isInstantMethod(input.method)
     let transactionResult: Awaited<ReturnType<ReturnType<typeof container.createTransactionUseCase>['execute']>>
     try {
       transactionResult = await container.createTransactionUseCase().execute({
@@ -210,11 +218,23 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
         cashierId: ctx.userId,
         deviceId: input.deviceId,
         shiftId: input.shiftId,
-        status: 'pending',
         items: note ? note.items : input.items,
         paymentMethod: methodToTransactionPaymentMethod(input.method),
-        amountPaid: 0,
-        discountAmount: note ? (note.voucher?.discount ?? 0) : input.discountAmount,
+        payment: {
+          instant,
+          methodCode: input.method,
+          paymentMethodId: paymentMethod?.id ?? null,
+          qrisContent: qrisImage,
+          expiresAt: expiresAt ? new Date(expiresAt) : null,
+          customerName: input.customerName ?? null,
+          customerPhone: input.customerPhone ?? null,
+          notes: input.notes ?? null,
+        },
+        amountPaid: input.amountPaid,
+        promotion: !note && input.promotionCode ? { code: input.promotionCode } : null,
+        note: note
+          ? { serviceOrderId: note.serviceOrderId, customerId: note.customerId, vehicleId: note.vehicleId, voucher: note.voucher }
+          : null,
         manualDiscount: note ? note.manualDiscount : input.manualDiscount,
         notes: note?.voucher ? `Voucher ${note.voucher.code}${input.notes ? ` | ${input.notes}` : ''}` : input.notes,
         planLimit: limit === Infinity || options.offline ? null : limit,
@@ -222,69 +242,20 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
         occurredAt: options.offline?.occurredAt,
         allowShortStock: !!options.offline,
       })
-      if (note) await attachSaleToNote(tenantId, transactionResult.transaction.id, note)
     } catch (err) {
-      // The sale was not recorded, so a voucher claimed for it goes back to the member.
-      if (note?.voucher) await releaseVoucher(note.voucher.id)
+      const workshopError = err instanceof Error ? workshopCheckoutError(err.message) : null
+      if (workshopError) throw workshopError
+      if (err instanceof Error && err.message === 'Promotion usage limit reached') {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: err.message })
+      }
       throw err
     }
 
-    const paymentId = crypto.randomUUID()
-    const instant = isInstantMethod(input.method)
-    const paidAt = instant ? new Date().toISOString() : null
-    const amountPaid = input.amountPaid ?? transactionResult.transaction.totalAmount
-
-    const { data: payment, error: paymentError } = await supabaseAdmin
-      .from('payments')
-      .insert({
-        id: paymentId,
-        tenant_id: tenantId,
-        transaction_id: transactionResult.transaction.id,
-        payment_method_id: paymentMethod?.id ?? null,
-        amount: transactionResult.transaction.totalAmount,
-        fee: null,
-        reference_number: null,
-        payment_proof_url: null,
-        qris_content: qrisImage,
-        status: instant ? 'paid' : 'pending',
-        confirmed_by: instant ? ctx.userId : null,
-        confirmed_at: paidAt,
-        confirmation_notes: input.notes ?? null,
-        customer_name: input.customerName ?? null,
-        customer_phone: input.customerPhone ?? null,
-        customer_email: null,
-        wa_message_id: null,
-        wa_status: null,
-        wa_sent_at: null,
-        expired_at: expiresAt,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      })
-      .select()
-      .single()
-
-    if (paymentError) {
-      throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: paymentError.message })
+    const payment = transactionResult.payment
+    if (!payment) {
+      throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Checkout has no payment' })
     }
-
-    if (instant) {
-      await container.createTransactionUseCase().finalizePendingTransaction({
-        tenantId,
-        transactionId: transactionResult.transaction.id,
-        amountPaid,
-        actorId: ctx.userId,
-      })
-
-      await supabaseAdmin.from('payment_confirmations').insert({
-        tenant_id: tenantId,
-        payment_id: payment.id,
-        action: 'confirmed',
-        performed_by: ctx.userId,
-        reason: 'Instant checkout',
-        metadata: { method: input.method },
-      })
-    }
-    const loyalty = instant ? await completeWorkshopSale(tenantId, transactionResult.transaction.id) : null
+    const loyalty = transactionResult.loyalty
 
     await createAuditLog({
       userId: ctx.userId,
@@ -297,6 +268,7 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
         checkoutMethod: input.method,
         transactionId: transactionResult.transaction.id,
         instant,
+        replayed: transactionResult.replayed,
       },
     })
 
@@ -400,44 +372,27 @@ export const paymentsRouter = router({
       await assertOutletAccessible(ctx.userId, tenantId, transaction.outlet_id)
       await requirePermission(ctx.userId, tenantId, 'pos.transaction.create', transaction.outlet_id)
 
-      const confirmedAt = new Date().toISOString()
-      const { error: updateError } = await supabaseAdmin
-        .from('payments')
-        .update({
-          status: 'paid',
-          confirmed_by: ctx.userId,
-          confirmed_at: confirmedAt,
-          payment_proof_url: input.proofImage ?? null,
-          confirmation_notes: input.notes ?? null,
-          updated_at: confirmedAt,
+      // Payment, completion, stock, daily sales, note and stamp in one database transaction; the payment row is
+      // locked first, so a second confirmation gets alreadyPaid.
+      let confirmed: Awaited<ReturnType<ReturnType<typeof container.createTransactionUseCase>['confirmPayment']>>
+      try {
+        confirmed = await container.createTransactionUseCase().confirmPayment({
+          tenantId,
+          paymentId: input.paymentId,
+          actorId: ctx.userId,
+          proofUrl: input.proofImage ?? null,
+          notes: input.notes ?? null,
         })
-        .eq('id', input.paymentId)
-        .eq('tenant_id', tenantId)
-
-      if (updateError) {
-        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: updateError.message })
+      } catch (err) {
+        const message = err instanceof Error ? err.message : ''
+        if (message === 'Payment not found') throw new TRPCError({ code: 'NOT_FOUND', message })
+        if (/^Payment (has expired|is not pending|is not linked)/.test(message)) throw new TRPCError({ code: 'BAD_REQUEST', message })
+        throw err
       }
-
-      const { error: confirmationError } = await supabaseAdmin.from('payment_confirmations').insert({
-        tenant_id: tenantId,
-        payment_id: input.paymentId,
-        action: 'confirmed',
-        performed_by: ctx.userId,
-        reason: input.notes ?? null,
-        metadata: input.proofImage ? { proof_url: input.proofImage } : null,
-      })
-
-      if (confirmationError) {
-        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: confirmationError.message })
+      if (confirmed.alreadyPaid) {
+        return { success: true, loyalty: null }
       }
-
-      await container.createTransactionUseCase().finalizePendingTransaction({
-        tenantId,
-        transactionId: transaction.id,
-        amountPaid: payment.amount,
-        actorId: ctx.userId,
-      })
-      const loyalty = await completeWorkshopSale(tenantId, transaction.id)
+      const loyalty = confirmed.loyalty
 
       await createAuditLog({
         userId: ctx.userId,

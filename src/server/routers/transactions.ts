@@ -197,7 +197,9 @@ export const transactionsRouter = router({
         items: z.array(transactionItemInput).min(1),
         paymentMethod: z.enum(['cash', 'card', 'transfer', 'ewallet']),
         amountPaid: z.number().nonnegative().optional(),
+        /** The promo discount; only with promotionId (a sale already made offline with that promotion). */
         discountAmount: z.number().nonnegative().default(0),
+        promotionId: z.string().uuid().optional(),
         manualDiscount: manualDiscountInput.optional(),
         notes: z.string().optional(),
         /**
@@ -213,6 +215,10 @@ export const transactionsRouter = router({
 
       await assertOutletAccessible(ctx.userId, tenantId, input.outletId)
       await requirePermission(ctx.userId, tenantId, 'pos.transaction.create', input.outletId)
+
+      if (input.discountAmount > 0 && !input.promotionId) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'A promo discount needs its promo code' })
+      }
 
       if (input.shiftId) {
         const { data: shift, error: shiftError } = await supabaseAdmin
@@ -264,11 +270,16 @@ export const transactionsRouter = router({
           cashierId: ctx.userId,
           deviceId: input.deviceId,
           shiftId: input.shiftId,
-          status: input.status,
           items: input.items,
           paymentMethod: input.paymentMethod,
+          // Every sale gets its payment record. A sale sent here was paid at the counter unless it is pending.
+          payment: {
+            instant: (input.status ?? 'completed') === 'completed',
+            methodCode: input.paymentMethod,
+            paymentMethodId: null,
+          },
           amountPaid: input.amountPaid,
-          discountAmount: input.discountAmount,
+          promotion: input.promotionId ? { promotionId: input.promotionId, discount: input.discountAmount } : null,
           manualDiscount: input.manualDiscount,
           notes: input.notes,
           planLimit: limit === Infinity || input.offline ? null : limit,

@@ -4,7 +4,12 @@ import type {
   ProductRepository,
   ProductRow,
 } from '@/domain/repositories/ProductRepository'
-import type { StockShortage, TransactionRepository } from '@/domain/repositories/TransactionRepository'
+import type {
+  CheckoutWrite,
+  LoyaltyOutcome,
+  StockShortage,
+  TransactionRepository,
+} from '@/domain/repositories/TransactionRepository'
 import { StockBehavior } from '@/domain/catalog/value-objects/stock-behavior'
 import { InsufficientStockError } from '@/domain/errors/DomainException'
 import { logger } from '@/lib/logger'
@@ -21,7 +26,6 @@ export interface CreateTransactionInput {
   cashierId: string
   deviceId?: string
   shiftId?: string
-  status?: 'pending' | 'completed'
   items: {
     productId: string
     productName?: string
@@ -43,10 +47,22 @@ export interface CreateTransactionInput {
     priceOverride?: { unitPrice: number; reason?: string | null; note?: string | null }
   }[]
   paymentMethod: 'cash' | 'card' | 'transfer' | 'ewallet'
+  /** How it is paid. An instant payment completes the sale now; another waits for confirmPayment. */
+  payment: CheckoutWrite['payment']
   amountPaid?: number
-  /** Promo or voucher discount. */
-  discountAmount: number
-  /** An amount the cashier takes off the whole sale, with a reason; added to discountAmount. */
+  /**
+   * A promotion. Online it is a code, priced here from the promotion itself. An offline sale sends the promotion
+   * and the discount it already gave (the money was taken), which is recorded even past the promotion's limit.
+   */
+  promotion?: { code: string } | { promotionId: string; discount: number } | null
+  /** Paying a service note: read from the note on the server, with its voucher (claimed inside the checkout). */
+  note?: {
+    serviceOrderId: string
+    customerId: string | null
+    vehicleId: string
+    voucher: { id: string; code: string; discount: number } | null
+  } | null
+  /** An amount the cashier takes off the whole sale, with a reason; added to the other discounts. */
   manualDiscount?: { amount: number; reason?: string | null; note?: string | null } | null
   notes?: string
   planLimit: number | null
@@ -65,6 +81,13 @@ export interface CreateTransactionResult {
   transaction: Transaction
   transactionId: string
   replayed: boolean
+  payment: { id: string; status: string; amount: number } | null
+  loyalty: LoyaltyOutcome | null
+}
+
+/** Prices a promotion code for a cart (PromotionUseCase.validate). */
+export interface PromotionPricer {
+  validate(input: { code: string; cartTotal: number }, tenantId: string): Promise<{ discountAmount: number; promoId: string }>
 }
 
 type ResolvedTransactionItem = {
@@ -88,8 +111,10 @@ export class CreateTransactionUseCase {
     private readonly transactionRepo: TransactionRepository,
     private readonly dailyStockRepo: DailyStockRepository,
     private readonly productRepo: ProductRepository,
+    private readonly promotions: PromotionPricer,
   ) {}
 
+  /** One checkout: everything is written by pos_checkout in one database transaction. */
   async execute(input: CreateTransactionInput): Promise<CreateTransactionResult> {
     if (input.transactionId) {
       const existingTransaction = await this.transactionRepo.findByTransactionId(input.transactionId)
@@ -98,13 +123,8 @@ export class CreateTransactionUseCase {
         if (existingTransaction.outletId !== input.outletId) {
           throw new Error('Transaction ID conflict')
         }
-
-        return {
-          success: true,
-          transaction: existingTransaction,
-          transactionId: existingTransaction.transactionId,
-          replayed: true,
-        }
+        // Same answer as the database gives a retry: the sale and its payment, nothing written.
+        return this.result(await this.transactionRepo.replayCheckout(existingTransaction.id), input.outletId)
       }
     }
 
@@ -117,37 +137,38 @@ export class CreateTransactionUseCase {
       (sum, item) => sum + item.quantity * item.unitPrice,
       0,
     )
+    const voucherDiscount = input.note?.voucher?.discount ?? 0
+    const promotion = await this.pricePromotion(input, subtotal - voucherDiscount)
     const taxAmount = 0
-    const manual = checkManualDiscount(input.manualDiscount, subtotal - input.discountAmount)
-    const discountAmount = input.discountAmount + (manual?.amount ?? 0)
+    const manual = checkManualDiscount(input.manualDiscount, subtotal - voucherDiscount - (promotion?.discount ?? 0))
+    const discountAmount = voucherDiscount + (promotion?.discount ?? 0) + (manual?.amount ?? 0)
     const totalAmount = subtotal - discountAmount + taxAmount
-    const status = input.status ?? 'completed'
-    const amountPaid = status === 'pending' ? 0 : input.amountPaid ?? totalAmount
-    const changeAmount = status === 'pending' ? 0 : amountPaid - totalAmount
+    const instant = input.payment.instant
+    const amountPaid = instant ? input.amountPaid ?? totalAmount : 0
+    const changeAmount = instant ? amountPaid - totalAmount : 0
 
-    if (status === 'completed' && changeAmount < 0) {
+    if (instant && changeAmount < 0) {
       throw new Error('Insufficient payment amount')
     }
 
-    // POS checkouts are created pending and completed once the payment is recorded, when a shortfall can only
-    // be logged. Refuse a short line here, before the payment step. A completed sale is checked again under
-    // the stock lock as it moves stock.
+    // Refuse a short line before anything is written. The database checks again under the stock lock as it
+    // moves stock; a payment confirmed later (QRIS) can then only log a shortfall.
     if (!input.allowShortStock) await this.checkStock(resolvedItems, input.outletId, input.tenantId)
 
     const transactionId = input.transactionId
       ?? `TRX-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`
 
-    let sale: Awaited<ReturnType<TransactionRepository['createSale']>>
+    let sale: Awaited<ReturnType<TransactionRepository['checkout']>>
     try {
-      sale = await this.transactionRepo.createSale(
-        {
+      sale = await this.transactionRepo.checkout({
+        transaction: {
           transactionId,
           tenantId: input.tenantId,
           outletId: input.outletId,
           cashierId: input.cashierId,
           deviceId: input.deviceId ?? null,
           shiftId: input.shiftId ?? null,
-          status,
+          status: instant ? 'completed' : 'pending',
           subtotal,
           discountAmount,
           manualDiscount: manual?.amount ?? 0,
@@ -167,8 +188,13 @@ export class CreateTransactionUseCase {
           refundedAt: null,
           refundAmount: null,
           createdAt: input.occurredAt,
+          customerId: input.note?.customerId ?? null,
+          vehicleId: input.note?.vehicleId ?? null,
+          serviceOrderId: input.note?.serviceOrderId ?? null,
+          voucherId: input.note?.voucher?.id ?? null,
+          voucherDiscount,
         },
-        resolvedItems.map((item) => ({
+        items: resolvedItems.map((item) => ({
           productId: item.productId,
           productName: item.productName,
           productSku: item.productSku,
@@ -180,49 +206,41 @@ export class CreateTransactionUseCase {
           discountReason: item.justification?.reason ?? null,
           discountNote: item.justification?.note ?? null,
         })),
-        !!input.allowShortStock,
-      )
+        payment: input.payment,
+        note: input.note
+          ? {
+              serviceOrderId: input.note.serviceOrderId,
+              customerId: input.note.customerId,
+              voucher: input.note.voucher ? { id: input.note.voucher.id, code: input.note.voucher.code } : null,
+            }
+          : null,
+        promotion,
+        allowShortStock: !!input.allowShortStock,
+        actorId: input.cashierId,
+      })
     } catch (error) {
       throw withProductName(error, resolvedItems)
     }
     logShortages(sale.shortages, transactionId)
 
-    const transaction = await this.transactionRepo.findById(sale.id)
-    if (!transaction) {
-      throw new Error('Failed to reload transaction')
-    }
-    if (sale.replayed && transaction.outletId !== input.outletId) {
-      throw new Error('Transaction ID conflict')
-    }
-
-    return {
-      success: true,
-      transaction,
-      transactionId: transaction.transactionId,
-      replayed: sale.replayed,
-    }
+    return this.result(sale, input.outletId)
   }
 
   /**
-   * A pending sale becomes completed: payment amounts, stock and daily sales in one database transaction.
-   * The payment was already taken, so a short line takes stock down to 0 and is logged instead of refused.
+   * A pending payment (QRIS, transfer) confirmed: payment, completion, stock, daily sales, note and stamp in one
+   * database transaction. The money is in, so a short line takes stock down and is logged instead of refused.
    */
-  async finalizePendingTransaction(input: {
-    tenantId: string
-    transactionId: string
-    amountPaid?: number
-    /** Who took the payment, for the sale's history. */
-    actorId: string
-  }): Promise<Transaction> {
-    const result = await this.transactionRepo.finalizeSale(input.tenantId, input.transactionId, input.amountPaid, input.actorId)
-    logShortages(result.shortages, input.transactionId)
+  async confirmPayment(input: { tenantId: string; paymentId: string; actorId: string; proofUrl?: string | null; notes?: string | null }) {
+    const result = await this.transactionRepo.confirmPayment(
+      input.tenantId, input.paymentId, input.actorId, input.proofUrl ?? null, input.notes ?? null,
+    )
+    logShortages(result.shortages, result.transactionId)
+    return result
+  }
 
-    const finalizedTransaction = await this.transactionRepo.findById(input.transactionId)
-    if (!finalizedTransaction) {
-      throw new Error('Failed to reload finalized transaction')
-    }
-
-    return finalizedTransaction
+  /** Cancels a note's unpaid checkouts (a closed QRIS screen): payments cancelled, sales voided, vouchers back. */
+  async cancelNoteCheckouts(input: { tenantId: string; serviceOrderId: string; paymentId?: string | null; actorId: string }) {
+    return this.transactionRepo.cancelNoteCheckouts(input.tenantId, input.serviceOrderId, input.paymentId ?? null, input.actorId)
   }
 
   /**
@@ -231,6 +249,33 @@ export class CreateTransactionUseCase {
    */
   async voidSale(input: { tenantId: string; transactionId: string; reason: string; voidedBy: string; approvalId?: string }): Promise<string> {
     return this.transactionRepo.voidSale(input.tenantId, input.transactionId, input.reason, input.voidedBy, input.approvalId)
+  }
+
+  private async pricePromotion(input: CreateTransactionInput, cartTotal: number): Promise<CheckoutWrite['promotion']> {
+    if (!input.promotion) return null
+    if ('code' in input.promotion) {
+      const priced = await this.promotions.validate({ code: input.promotion.code, cartTotal }, input.tenantId)
+      return { promotionId: priced.promoId, discount: priced.discountAmount, enforceLimit: true }
+    }
+    return { promotionId: input.promotion.promotionId, discount: input.promotion.discount, enforceLimit: false }
+  }
+
+  private async result(sale: Awaited<ReturnType<TransactionRepository['checkout']>>, outletId: string): Promise<CreateTransactionResult> {
+    const transaction = await this.transactionRepo.findById(sale.id)
+    if (!transaction) {
+      throw new Error('Failed to reload transaction')
+    }
+    if (sale.replayed && transaction.outletId !== outletId) {
+      throw new Error('Transaction ID conflict')
+    }
+    return {
+      success: true,
+      transaction,
+      transactionId: transaction.transactionId,
+      replayed: sale.replayed,
+      payment: sale.paymentId ? { id: sale.paymentId, status: sale.paymentStatus ?? 'pending', amount: sale.amount } : null,
+      loyalty: sale.loyalty,
+    }
   }
 
   private async resolveItems(

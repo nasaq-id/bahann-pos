@@ -96,6 +96,7 @@ export default function SalesTransactionPage() {
     discountAmount: number
     promoName: string
     promoId: string
+    promoCode: string
   } | null>(null)
 
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false)
@@ -233,7 +234,6 @@ export default function SalesTransactionPage() {
   const { data: recentTransactions, refetch: refetchTransactions } = trpc.dashboard.getRecentTransactions.useQuery({ limit: 5 })
 
   const validatePromoMutation = trpc.promotions.validate.useMutation()
-  const recordPromoUsageMutation = trpc.promotions.recordUsage.useMutation()
 
   const { data: planUsage, refetch: refetchPlanUsage } = trpc.transactions.getPlanUsage.useQuery(
     { outletId: selectedOutletId },
@@ -534,14 +534,10 @@ export default function SalesTransactionPage() {
         window.dispatchEvent(new CustomEvent('offline-queue-updated'))
         result = { transactionId: stableTransactionId, transaction: { id: stableTransactionId } }
       } else {
+        // The checkout already recorded the promotion with the sale.
         result = {
           transactionId: stableTransactionId,
           transaction: { id: transaction?.id ?? stableTransactionId },
-        }
-        if (appliedPromo && transaction?.id) {
-          await recordPromoUsageMutation.mutateAsync({
-            promotionId: appliedPromo.promoId, transactionId: transaction.id, discountApplied: discountAmount,
-          })
         }
       }
       const now = new Date()
@@ -1475,6 +1471,7 @@ export default function SalesTransactionPage() {
           priceOverride: priceOverrideOf(item),
         }))}
         discountAmount={discountAmount}
+        promotionCode={appliedPromo?.promoCode}
         manualDiscount={manualDiscount}
         notes={appliedPromo ? `Promo applied: ${appliedPromo.promoName}` : undefined}
         customerName={selectedOutlet?.name}

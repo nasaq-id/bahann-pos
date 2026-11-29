@@ -88,23 +88,6 @@ export class SupabasePromotionRepository implements PromotionRepository {
     return (promo as Promotion | null) ?? null;
   }
 
-  async incrementUses(id: string, tenantId: string): Promise<void> {
-    const { data: promo } = await supabaseAdmin
-      .from('promotions')
-      .select('uses_count')
-      .eq('id', id)
-      .eq('tenant_id', tenantId)
-      .maybeSingle();
-
-    if (promo) {
-      await supabaseAdmin
-        .from('promotions')
-        .update({ uses_count: (promo.uses_count ?? 0) + 1 })
-        .eq('id', id)
-        .eq('tenant_id', tenantId);
-    }
-  }
-
   async countUsageByUser(promotionId: string, userId: string): Promise<number> {
     const { count } = await supabaseAdmin
       .from('promotion_usage')
@@ -115,12 +98,14 @@ export class SupabasePromotionRepository implements PromotionRepository {
     return count ?? 0;
   }
 
-  async recordUsage(data: { promotionId: string; transactionId: string; userId?: string; discountApplied: number }): Promise<void> {
-    const { error } = await supabaseAdmin.from('promotion_usage').insert({
-      promotion_id: data.promotionId,
-      transaction_id: data.transactionId,
-      user_id: data.userId,
-      discount_applied: data.discountApplied,
+  async recordUsage(tenantId: string, data: { promotionId: string; transactionId: string; userId?: string; discountApplied: number }): Promise<void> {
+    const { error } = await supabaseAdmin.rpc('promo_record_usage', {
+      p_tenant_id: tenantId,
+      p_promotion_id: data.promotionId,
+      p_transaction_id: data.transactionId,
+      p_user_id: data.userId as string,
+      p_discount: data.discountApplied,
+      p_enforce_limit: false,
     });
 
     if (error) throw new Error(`Failed to record promotion usage: ${error.message}`);

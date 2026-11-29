@@ -34,6 +34,8 @@ function toTransactionCreateInput(transaction: OfflineTransaction) {
     amountPaid: transaction.amountPaid,
     // `discount` holds every discount; the manual part travels on its own.
     discountAmount: transaction.discount - (transaction.manualDiscount?.amount ?? 0),
+    // The promotion is recorded with the sale, in the same checkout.
+    promotionId: transaction.promotionId,
     manualDiscount: transaction.manualDiscount ?? undefined,
     notes: transaction.notes,
     // Already paid at the counter: recorded at its own time, never refused for stock.
@@ -183,21 +185,7 @@ export class SyncManager {
 
     for (const transaction of pendingTransactions) {
       try {
-        const result = await vanillaTrpc.transactions.create.mutate(toTransactionCreateInput(transaction))
-
-        if (transaction.promotionId) {
-          try {
-            await vanillaTrpc.promotions.recordUsage.mutate({
-              promotionId: transaction.promotionId,
-              transactionId: result.transaction.id,
-              discountApplied: transaction.discount,
-            })
-          } catch (promotionError) {
-            logger.warn(`Failed to sync promo usage for ${transaction.transactionId}`, {
-              error: getErrorMessage(promotionError),
-            })
-          }
-        }
+        await vanillaTrpc.transactions.create.mutate(toTransactionCreateInput(transaction))
 
         // Mark as synced
         await offlineDb.transactions.update(transaction.id!, {

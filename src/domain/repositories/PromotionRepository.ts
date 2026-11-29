@@ -59,8 +59,8 @@ export interface PromotionRepository {
   findById(id: string, tenantId: string): Promise<PromotionWithCreator | null>;
   create(tenantId: string, data: CreatePromotionData): Promise<Promotion>;
   update(id: string, tenantId: string, data: { isActive?: boolean; endDate?: string; maxUses?: number }): Promise<Promotion | null>;
-  incrementUses(id: string, tenantId: string): Promise<void>;
   countUsageByUser(promotionId: string, userId: string): Promise<number>;
-  recordUsage(data: { promotionId: string; transactionId: string; userId?: string; discountApplied: number }): Promise<void>;
+  /** Counted once per sale (promo_record_usage), without the limit check. */
+  recordUsage(tenantId: string, data: { promotionId: string; transactionId: string; userId?: string; discountApplied: number }): Promise<void>;
   getUsageStats(promotionId: string): Promise<PromotionUsageStats>;
 }
