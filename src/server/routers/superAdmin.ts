@@ -135,6 +135,47 @@ export const superAdminRouter = router({
       return { success: true, counts: counts as Record<string, number> }
     }),
 
+  /**
+   * The latest reconciliation of each tenant (migration 068): differences between the sales and what was built
+   * from them (daily sales, stock, payments, history, refunds). Tenants with differences first.
+   */
+  reconciliation: superAdminProcedure.query(async () => {
+    const { supabaseAdmin } = await import('@/infra/supabase/server')
+    const { data, error } = await supabaseAdmin
+      .from('reconciliation_runs')
+      .select('tenant_id, run_at, issue_count, issues, tenant:tenants!reconciliation_runs_tenant_id_fkey(name)')
+      .order('run_at', { ascending: false })
+      .limit(500)
+    if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
+    const latest = new Map<string, NonNullable<typeof data>[number]>()
+    for (const run of data ?? []) if (!latest.has(run.tenant_id)) latest.set(run.tenant_id, run)
+    return [...latest.values()]
+      .map((r) => ({
+        tenantId: r.tenant_id,
+        tenantName: (r.tenant as unknown as { name: string } | null)?.name ?? r.tenant_id,
+        runAt: r.run_at,
+        issueCount: r.issue_count,
+        issues: r.issues as { check: string; [key: string]: unknown }[],
+      }))
+      .sort((a, b) => b.issueCount - a.issueCount)
+  }),
+
+  /** Runs the reconciliation now for every tenant (it also runs nightly). */
+  runReconciliation: superAdminProcedure.mutation(async ({ ctx }) => {
+    const { supabaseAdmin } = await import('@/infra/supabase/server')
+    const { data, error } = await supabaseAdmin.rpc('reconcile_all')
+    if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
+    await createAuditLog({
+      userId: ctx.userId,
+      userEmail: ctx.session?.email || 'unknown',
+      action: 'CREATE',
+      entityType: 'reconciliation',
+      entityId: 'all',
+      changes: { result: data },
+    })
+    return data as { tenantsChecked: number; tenantsWithIssues: number }
+  }),
+
   getGrowthChart: superAdminProcedure
     .input(z.object({ days: z.number().default(30) }).optional())
     .query(async ({ input }) => {

@@ -20,6 +20,32 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-11-29 · Nightly reconciliation, migration 068 (local Postgres, then production DB)
+
+Phase 6 of `docs/ACID_AUDIT_REPORT.md` (section 5.7).
+
+`reconcile_tenant` compares what was built from the sales with the sales themselves:
+- daily sales;
+- the stock movement chain and the current level;
+- paid payments against completed sales;
+- the last history snapshot against the status;
+- refund totals against refund records.
+
+`reconcile_all` runs it for every tenant with sales and keeps the result in `reconciliation_runs`. It runs nightly (Vercel cron `/api/cron/reconcile`, 03:00 WIB) and from the superadmin panel ("Cek sekarang"). It reads only and repairs nothing.
+
+The stock, payment, history and refund checks cover rows from 2026-11-29 10:00 UTC, once all of 061–067 was deployed.
+
+| # | Environment | Scenario | Result |
+|---|---|---|---|
+| 43.1 | Local Postgres | Migration applies, and applies again; data written by the sale, checkout and refund suites | ✅ no differences |
+| 43.2 | same | Inside a rolled-back transaction, with triggers off, break one of each: a daily sales row, a stock level, a movement out of chain, a payment cancelled, a status changed without history, a refund total | ✅ all six checks report it |
+| 43.3 | Production | Apply 068, record in `_migrations`, run `reconcile_all`; checkout smoke test | ✅ 3 tenants with sales, 0 differences each; 7/7 |
+| 43.4 | Local app | `/api/cron/reconcile` without and with the cron secret | ✅ 401; `{"tenantsChecked":3,"tenantsWithIssues":0}` |
+
+**Not tested in a browser:** the superadmin card, which needs the owner's own superadmin account.
+
+---
+
 ## 2026-11-29 · Offline sales the server refuses, device sync status on the dashboard, migration 067 (local app → production DB, workshop test tenant)
 
 Phase 5 of `docs/ACID_AUDIT_REPORT.md` (F10, backlog 2).

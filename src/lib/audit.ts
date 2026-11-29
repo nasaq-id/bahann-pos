@@ -50,6 +50,7 @@ export type AuditEntity =
   | 'service_order'
   | 'loyalty_program'
   | 'voucher'
+  | 'reconciliation'
 
 export interface AuditLogData {
   userId: string

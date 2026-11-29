@@ -1989,6 +1989,38 @@ export type Database = {
         }
         Relationships: []
       }
+      reconciliation_runs: {
+        Row: {
+          id: string
+          issue_count: number
+          issues: Json
+          run_at: string
+          tenant_id: string
+        }
+        Insert: {
+          id?: string
+          issue_count: number
+          issues?: Json
+          run_at?: string
+          tenant_id: string
+        }
+        Update: {
+          id?: string
+          issue_count?: number
+          issues?: Json
+          run_at?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reconciliation_runs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       refresh_tokens: {
         Row: {
           created_at: string
@@ -3158,6 +3190,8 @@ export type Database = {
           },
         ]
       }
+      reconcile_all: { Args: never; Returns: Json }
+      reconcile_tenant: { Args: { p_tenant_id: string }; Returns: Json }
       user_role_assignments: {
         Row: {
           created_at: string

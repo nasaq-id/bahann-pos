@@ -1,5 +1,7 @@
 'use client'
 
+import { useLanguage } from '@/lib/i18n/LanguageContext'
+
 import { useEffect, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { trpc } from '@/lib/trpc/client'
@@ -48,6 +50,44 @@ const PLAN_COLORS: Record<string, string> = {
   professional: 'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300',
   business: 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300',
   enterprise: 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300',
+}
+
+/** The latest nightly check of each tenant: projections that no longer agree with the sales (migration 068). */
+function ReconciliationCard() {
+  const { t } = useLanguage()
+  const utils = trpc.useUtils()
+  const { data: runs } = trpc.superAdmin.reconciliation.useQuery()
+  const run = trpc.superAdmin.runReconciliation.useMutation({ onSuccess: () => utils.superAdmin.reconciliation.invalidate() })
+  const withIssues = (runs ?? []).filter((r) => r.issueCount > 0)
+  const lastRun = runs?.reduce<string | null>((max, r) => (!max || r.runAt > max ? r.runAt : max), null)
+  return (
+    <div className="glass-surface rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:p-5">
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-bold text-gray-900">{t('admin.reconcile.title')}</h2>
+          <p className="mt-0.5 text-xs text-gray-600">
+            {lastRun ? t('admin.reconcile.lastRun').replace('{time}', new Date(lastRun).toLocaleString('id-ID')) : t('admin.reconcile.never')}
+          </p>
+        </div>
+        <button onClick={() => run.mutate()} disabled={run.isPending}
+          className="rounded-lg bg-gray-100 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-200 disabled:opacity-50">
+          {run.isPending ? '...' : t('admin.reconcile.run')}
+        </button>
+      </div>
+      {!runs ? null : withIssues.length === 0 ? (
+        <p className="text-sm text-gray-700">{runs.length ? t('admin.reconcile.clean').replace('{n}', String(runs.length)) : t('admin.reconcile.never')}</p>
+      ) : (
+        <ul className="divide-y divide-gray-100">
+          {withIssues.map((r) => (
+            <li key={r.tenantId} className="py-2.5">
+              <p className="text-sm font-medium text-gray-900">{r.tenantName} · <span className="text-red-700">{t('admin.reconcile.issues').replace('{n}', String(r.issueCount))}</span></p>
+              <p className="text-xs text-gray-600">{[...new Set(r.issues.map((i) => t(`admin.reconcile.check.${i.check}`)))].join(', ')}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
 }
 
 export default function AdminDashboardPage() {
@@ -166,6 +206,8 @@ export default function AdminDashboardPage() {
           )}
         </div>
       </div>
+
+      <ReconciliationCard />
 
       {/* Recent Tenants */}
       <div className="glass-surface bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm overflow-hidden">
