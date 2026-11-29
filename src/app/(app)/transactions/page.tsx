@@ -15,6 +15,7 @@ import { formatCurrency, formatDateTime } from '@/lib/utils'
 import type { TransactionStatus } from '@/types'
 import { friendlyError } from '@/lib/errors/friendlyError'
 import { RefundModal } from '@/components/transactions/RefundModal'
+import { ExchangeModal, type ExchangeOutcome } from '@/components/transactions/ExchangeModal'
 
 // Upper bound for one export request; larger ranges should be narrowed by date.
 const EXPORT_LIMIT = 5000
@@ -74,6 +75,7 @@ export default function TransactionsPage() {
   const [voidReason,   setVoidReason]   = useState('')
   const [showVoid,     setShowVoid]     = useState(false)
   const [showRefund,   setShowRefund]   = useState(false)
+  const [showExchange, setShowExchange] = useState(false)
 
   const { data, isLoading, refetch } = trpc.transactions.list.useQuery(filters)
   const { data: outletsData }        = trpc.outlets.getAll.useQuery()
@@ -93,8 +95,9 @@ export default function TransactionsPage() {
     } catch (err) { showToast(friendlyError(err, 'Gagal void transaksi. Periksa koneksi dan coba lagi.'), 'error') }
   }
 
-  const canVoid = (tx: { status: string; createdAt: string | Date; refundAmount?: number | null }): boolean =>
-    tx.status === 'completed' && !(tx.refundAmount ?? 0) &&
+  // A sale from an exchange is refunded, never voided (pos_request_approval refuses it).
+  const canVoid = (tx: { status: string; createdAt: string | Date; refundAmount?: number | null; exchangeCredit?: number }): boolean =>
+    tx.status === 'completed' && !(tx.refundAmount ?? 0) && !(tx.exchangeCredit ?? 0) &&
     new Date(tx.createdAt).toDateString() === new Date().toDateString() &&
     !!actions?.canRequestVoid
 
@@ -161,6 +164,16 @@ export default function TransactionsPage() {
 
   const closeVoid = () => { setShowVoid(false); setVoidReason(''); setSelectedTx(null) }
   const closeRefund = () => { setShowRefund(false); setSelectedTx(null) }
+  const closeExchange = () => { setShowExchange(false); setSelectedTx(null) }
+  const exchangeDone = (outcome: ExchangeOutcome) => {
+    refetch()
+    closeExchange()
+    if (outcome.status === 'pending') { showToast(t('transactions.exchange.requested'), 'success'); return }
+    const paid = outcome.difference > 0
+      ? ` ${t('transactions.exchange.donePaid').replace('{amount}', formatCurrency(outcome.difference))}${outcome.change ? ` ${t('transactions.exchange.doneChange').replace('{amount}', formatCurrency(outcome.change))}` : ''}`
+      : ''
+    showToast(`${t('transactions.exchange.done').replace('{number}', outcome.newNumber ?? '')}${paid}`, 'success')
+  }
 
   return (
     <div className="space-y-4 md:space-y-6">
@@ -266,6 +279,9 @@ export default function TransactionsPage() {
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${STATUS_BADGE[tx.status as TransactionStatus]}`}>
                         {tx.status.toUpperCase()}
                       </span>
+                      {(tx.exchangeCredit ?? 0) > 0 && (
+                        <span className="mt-1 block text-[10px] font-medium text-teal-700">{t('transactions.exchange.badge')}</span>
+                      )}
                       {tx.status === 'completed' && (tx.refundAmount ?? 0) > 0 && (
                         <span className="mt-1 block text-[10px] font-medium text-blue-700">
                           {t('transactions.partialRefund')} {formatCurrency(tx.refundAmount ?? 0)}
@@ -279,6 +295,9 @@ export default function TransactionsPage() {
                         )}
                         {canRefund(tx) && (
                           <Button variant="outline" size="sm" onClick={() => { setSelectedTx(tx.id); setShowRefund(true) }}>Refund</Button>
+                        )}
+                        {canRefund(tx) && (
+                          <Button variant="outline" size="sm" onClick={() => { setSelectedTx(tx.id); setShowExchange(true) }}>{t('transactions.exchange.button')}</Button>
                         )}
                       </div>
                     </td>
@@ -311,6 +330,10 @@ export default function TransactionsPage() {
             </SectionCard>
           </div>
         </div>
+      )}
+
+      {showExchange && selectedTx && (
+        <ExchangeModal transactionId={selectedTx} onClose={closeExchange} onDone={exchangeDone} />
       )}
 
       {/* Refund Modal */}

@@ -509,6 +509,12 @@ Diputuskan 29 Nov 2026.
 8. **Void hanya untuk hari bisnis yang sama dan selama shift penjualannya masih buka.** Setelah itu harus refund.
    - Toast dan Stripe membedakan void (sebelum tutup buku hari itu) dari refund (sesudahnya) ([Toast](https://support.toasttab.com/en/article/Understand-when-to-void-vs-refund?lang=en_US), [Stripe](https://stripe.com/resources/more/what-are-void-transactions-why-they-happen-what-they-mean-and-how-to-handle-them)).
    - Di LakuPOS, "tutup buku" = shift ditutup. Aturan ini juga menjaga hitungan laci yang sudah ditutup tidak berubah.
+9. **Tukar barang (exchange), migrasi 069.** Ditambahkan 29 Nov atas persetujuan pemilik ("ikut alur exchange Square dan Shopify").
+   - **Satu langkah:** barang yang kembali di-refund di nota asal (kembali ke stok atau tidak, per baris), barang pengganti jadi penjualan baru yang dibayar oleh nilai barang yang kembali, dan hanya selisihnya yang berpindah tangan. Square menghitung selisih otomatis: positif dibayar pelanggan, setara tanpa bayar, negatif dikembalikan ([Square](https://squareup.com/help/us/en/article/6350-process-a-return-or-exchange-with-square)); Shopify POS sama, sisa saldo ditagih atau di-refund ([Shopify](https://help.shopify.com/en/manual/sell-in-person/shopify-pos/order-management/exchange-item)).
+   - **PIN hanya kalau uang keluar.** Selisih dibayar pelanggan atau setara langsung jalan; selisih yang dikembalikan menunggu persetujuan Pemilik/Kepala Toko seperti refund.
+   - **Laci hanya menghitung uang yang benar-benar masuk/keluar** (`transactions.exchange_credit`, `transaction_refunds.cash_amount`).
+   - **Nota hasil tukar tidak bisa di-void,** hanya refund. Stempel member tidak dicabut dan tidak ditambah.
+   - Nota baru membawa member dan motor nota asal; riwayat servis motor menampilkan barang yang dikembalikan dan penggantinya.
 
 ## Backlog terpisah (brief bagian 8)
 

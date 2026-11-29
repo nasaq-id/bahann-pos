@@ -24,6 +24,7 @@ type FilterTab = 'all' | ApprovalStatus
 const ACTION_LABELS: Record<string, string> = {
   void: 'Void',
   refund: 'Refund',
+  exchange: 'Tukar Barang',
   discount_override: 'Diskon Manual',
   cash_drawer_open: 'Buka Laci',
   payment_correction: 'Koreksi Pembayaran',
@@ -33,6 +34,7 @@ const ACTION_LABELS: Record<string, string> = {
 const ACTION_ICONS: Record<string, React.ReactNode> = {
   void: <ShieldAlert className="w-4 h-4" />,
   refund: <RotateCcw className="w-4 h-4" />,
+  exchange: <RotateCcw className="w-4 h-4" />,
   discount_override: <Percent className="w-4 h-4" />,
   cash_drawer_open: <ShieldAlert className="w-4 h-4" />,
   payment_correction: <ShieldAlert className="w-4 h-4" />,
@@ -48,11 +50,19 @@ const STATUS_MAP: Record<ApprovalStatus, 'pending' | 'active' | 'rejected'> = {
 export default function ApprovalsPage() {
   const { t } = useLanguage()
   // The items a refund request asks for, as the approver should read them.
+  // An exchange also lists what the customer takes instead.
   const refundDetails = (details: unknown): string[] | undefined => {
-    const lines = (details as { lines?: { name: string; quantity: number; restock: boolean }[] } | null)?.lines
+    const d = details as {
+      lines?: { name: string; quantity: number; restock: boolean }[]
+      newItems?: { productName: string; quantity: number }[]
+    } | null
+    const lines = d?.lines
     if (!lines?.length) return undefined
-    return lines.map((l) => `${t('approvals.refundLine').replace('{quantity}', String(l.quantity)).replace('{name}', l.name)} · ${
-      t(l.restock ? 'approvals.refundRestock' : 'approvals.refundNoRestock')}`)
+    return [
+      ...lines.map((l) => `${t('approvals.refundLine').replace('{quantity}', String(l.quantity)).replace('{name}', l.name)} · ${
+        t(l.restock ? 'approvals.refundRestock' : 'approvals.refundNoRestock')}`),
+      ...(d?.newItems ?? []).map((n) => t('approvals.exchangeNewLine').replace('{quantity}', String(n.quantity)).replace('{name}', n.productName)),
+    ]
   }
   const [activeTab, setActiveTab] = useState<FilterTab>('all')
   const [rejectModal, setRejectModal] = useState<{ open: boolean; approvalId: string | null }>({

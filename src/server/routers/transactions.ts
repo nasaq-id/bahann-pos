@@ -5,7 +5,7 @@
 
 import { z } from 'zod'
 import { TRPCError } from '@trpc/server'
-import { createApprovalRequest } from '@/server/lib/approvals'
+import { approvalError, approvalErrorWithNames, createApprovalRequest } from '@/server/lib/approvals'
 import { router, protectedProcedure } from '../trpc'
 import { createAuditLog } from '@/lib/audit'
 import { DomainException } from '@/domain/errors/DomainException'
@@ -32,6 +32,57 @@ const transactionItemInput = z.object({
   unitPrice: z.number().nonnegative().optional(),
   priceOverride: priceOverrideInput.optional(),
 })
+
+const exchangeInput = z.object({
+  transactionId: z.string().uuid(),
+  /** The new sale's number, made once on the device so a retry returns the same exchange. */
+  number: z.string().min(6).max(60),
+  returnLines: z.array(z.object({
+    itemId: z.string().uuid(),
+    quantity: z.number().int().positive(),
+    restock: z.boolean(),
+  })).min(1).max(200),
+  newItems: z.array(z.object({
+    productId: z.string().uuid(),
+    quantity: z.number().int().positive().max(10000),
+  })).min(1).max(200),
+  paymentMethod: z.enum(['cash', 'card', 'transfer', 'ewallet']).optional(),
+  tendered: z.number().nonnegative().optional(),
+  reason: z.string().trim().min(10, 'Reason must be at least 10 characters').max(500),
+})
+
+interface ExchangePlan {
+  lines: { itemId: string; productId: string | null; quantity: number; amount: number; restock: boolean }[]
+  returned: number
+  newItems: { productId: string; productName: string; productSku: string | null; quantity: number; unitPrice: number; lineTotal: number }[]
+  newTotal: number
+  difference: number
+}
+
+interface ExchangeResult {
+  exchangeId: string
+  replayed: boolean
+  newSaleId: string
+  newNumber: string
+  returned: number
+  newTotal: number
+  difference: number
+  change: number
+}
+
+/** The sale to exchange from, in an outlet the user can reach, by someone allowed to take returns. */
+async function saleForExchange(userId: string, tenantId: string, transactionId: string) {
+  const { data: sale, error } = await supabaseAdmin
+    .from('transactions')
+    .select('id, outlet_id')
+    .eq('id', transactionId)
+    .eq('tenant_id', tenantId)
+    .maybeSingle()
+  if (error || !sale) throw new TRPCError({ code: 'NOT_FOUND', message: 'Transaction not found' })
+  await assertOutletAccessible(userId, tenantId, sale.outlet_id)
+  await requirePermission(userId, tenantId, 'pos.refund.request', sale.outlet_id)
+  return sale
+}
 
 export const transactionsRouter = router({
   /**
@@ -276,6 +327,96 @@ export const transactionsRouter = router({
         refundAmount: input.refundAmount,
         refundLines: input.lines,
       })
+    }),
+
+  /**
+   * Prices an exchange before it is made (pos_exchange_plan): what the returned lines are worth, the new items at
+   * their current prices, and the difference (positive: the customer pays; negative: money goes back, which needs
+   * a manager's approval).
+   */
+  exchangePreview: protectedProcedure
+    .input(exchangeInput.omit({ number: true, reason: true, paymentMethod: true, tendered: true }))
+    .query(async ({ input, ctx }) => {
+      await saleForExchange(ctx.userId, ctx.session.tenantId!, input.transactionId)
+      const { data, error } = await supabaseAdmin.rpc('pos_exchange_plan', {
+        p_transaction_id: input.transactionId,
+        p_return_lines: input.returnLines as never,
+        p_new_items: input.newItems as never,
+      })
+      if (error) throw approvalError(error)
+      return data as unknown as ExchangePlan
+    }),
+
+  /**
+   * Exchanges items of a paid sale for others, as Square and Shopify POS do (migration 069): the returned lines are
+   * refunded, the new items become a new sale paid by them, and only the difference changes hands. When money would
+   * go back to the customer, this asks a manager instead (status 'pending'); the approval runs the exchange.
+   */
+  exchange: protectedProcedure
+    .input(exchangeInput)
+    .mutation(async ({ input, ctx }) => {
+      const tenantId = ctx.session.tenantId!
+      await saleForExchange(ctx.userId, tenantId, input.transactionId)
+      const exchangeSale = (plan: unknown) => supabaseAdmin.rpc('pos_exchange_sale', {
+        p_tenant_id: tenantId,
+        p_transaction_id: input.transactionId,
+        p_number: input.number,
+        p_plan: plan as never,
+        p_payment_method: (input.paymentMethod ?? null) as string,
+        p_tendered: (input.tendered ?? null) as number,
+        p_reason: input.reason,
+        p_requested_by: ctx.userId,
+        p_decided_by: null as unknown as string,
+        p_approval_id: null as unknown as string,
+      })
+
+      // A retry after a lost response: the exchange already happened (the sale may have nothing left to price now),
+      // so pos_exchange_sale returns the stored one.
+      const { data: existing } = await supabaseAdmin.from('transactions').select('id')
+        .eq('tenant_id', tenantId).eq('transaction_id', input.number).maybeSingle()
+      if (existing) {
+        const { data, error } = await exchangeSale({})
+        if (error) throw approvalError(error)
+        const done = data as unknown as ExchangeResult
+        return { status: 'done' as const, result: done, plan: { lines: [], returned: done.returned, newItems: [], newTotal: done.newTotal, difference: done.difference } }
+      }
+
+      const { data: plan, error: planError } = await supabaseAdmin.rpc('pos_exchange_plan', {
+        p_transaction_id: input.transactionId,
+        p_return_lines: input.returnLines as never,
+        p_new_items: input.newItems as never,
+      })
+      if (planError) throw approvalError(planError)
+      const priced = plan as unknown as ExchangePlan
+
+      if (priced.difference < 0) {
+        const { approval } = await createApprovalRequest({
+          tenantId,
+          userId: ctx.userId,
+          userEmail: ctx.session.email || 'unknown',
+          transactionId: input.transactionId,
+          actionType: 'exchange',
+          reason: input.reason,
+          exchange: { returnLines: input.returnLines, newItems: input.newItems, number: input.number },
+        })
+        return { status: 'pending' as const, approvalId: approval.id, plan: priced }
+      }
+
+      const { data, error } = await exchangeSale(plan)
+      if (error) throw await approvalErrorWithNames(error)
+      const done = data as unknown as ExchangeResult
+      if (!done.replayed) {
+        await createAuditLog({
+          userId: ctx.userId,
+          userEmail: ctx.session.email || 'unknown',
+          action: 'CREATE',
+          entityType: 'transaction',
+          entityId: done.newSaleId,
+          changes: { exchange: done },
+          metadata: { exchangeOf: input.transactionId, difference: done.difference },
+        })
+      }
+      return { status: 'done' as const, result: done, plan: priced }
     }),
 
   getById: protectedProcedure

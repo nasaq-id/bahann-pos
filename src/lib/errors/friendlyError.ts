@@ -69,12 +69,19 @@ function word(key: string, language: Language): string {
 
 const rupiah = (value: string) => `Rp ${Number(value).toLocaleString('id-ID')}`
 
-/** Codes raised by the void and refund functions (064), with their numbers, in the reader's language. */
+/** Codes raised by the void, refund and exchange functions (064, 069), with their numbers, in the reader's language. */
 function approvalCode(message: string, language: Language): string | null {
   const m = message.trim()
   if (m.startsWith('Product not found')) return word('errors.productGone', language)
   if (m === 'VOID_WINDOW_CLOSED') return word('errors.voidWindowClosed', language)
   if (m === 'VOID_AFTER_REFUND') return word('errors.voidAfterRefund', language)
+  if (m === 'VOID_EXCHANGE_SALE') return word('errors.voidExchangeSale', language)
+  if (m === 'EXCHANGE_NEEDS_APPROVAL' || m === 'EXCHANGE_NO_APPROVAL_NEEDED') return word('errors.exchangeChanged', language)
+  if (m === 'EXCHANGE_SALE_NOT_COMPLETED') return word('errors.exchangeSaleNotCompleted', language)
+  if (m === 'EXCHANGE_NOTHING_RETURNED') return word('errors.exchangeNothingReturned', language)
+  if (m === 'EXCHANGE_NOTHING_NEW') return word('errors.exchangeNothingNew', language)
+  if (m === 'EXCHANGE_PAYMENT_METHOD') return word('errors.exchangePaymentMethod', language)
+  if (m === 'Insufficient payment amount') return word('errors.exchangeTenderedShort', language)
   if (m === 'REFUND_NOTHING_LEFT') return word('errors.refundNothingLeft', language)
   if (m === 'REFUND_ITEM_NOT_IN_SALE') return word('errors.refundItemNotInSale', language)
   let match = /^REFUND_TOO_LARGE:(-?[\d.]+)$/.exec(m)

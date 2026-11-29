@@ -2931,6 +2931,59 @@ export type Database = {
           },
         ]
       }
+      transaction_exchanges: {
+        Row: {
+          approval_id: string | null
+          created_at: string
+          created_by: string
+          difference: number
+          id: string
+          new_amount: number
+          new_transaction_id: string
+          payment_method: string | null
+          refund_id: string
+          returned_amount: number
+          tenant_id: string
+          transaction_id: string
+        }
+        Insert: {
+          approval_id?: string | null
+          created_at?: string
+          created_by: string
+          difference: number
+          id?: string
+          new_amount: number
+          new_transaction_id: string
+          payment_method?: string | null
+          refund_id: string
+          returned_amount: number
+          tenant_id: string
+          transaction_id: string
+        }
+        Update: {
+          approval_id?: string | null
+          created_at?: string
+          created_by?: string
+          difference?: number
+          id?: string
+          new_amount?: number
+          new_transaction_id?: string
+          payment_method?: string | null
+          refund_id?: string
+          returned_amount?: number
+          tenant_id?: string
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transaction_exchanges_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transaction_items: {
         Row: {
           created_at: string | null
@@ -3012,6 +3065,7 @@ export type Database = {
           created_at: string | null
           customer_id: string | null
           device_id: string | null
+          exchange_credit: number
           discount_amount: number | null
           discount_note: string | null
           discount_reason: string | null
@@ -3047,6 +3101,7 @@ export type Database = {
           created_at?: string | null
           customer_id?: string | null
           device_id?: string | null
+          exchange_credit?: number
           discount_amount?: number | null
           discount_note?: string | null
           discount_reason?: string | null
@@ -3082,6 +3137,7 @@ export type Database = {
           created_at?: string | null
           customer_id?: string | null
           device_id?: string | null
+          exchange_credit?: number
           discount_amount?: number | null
           discount_note?: string | null
           discount_reason?: string | null
@@ -3190,8 +3246,6 @@ export type Database = {
           },
         ]
       }
-      reconcile_all: { Args: never; Returns: Json }
-      reconcile_tenant: { Args: { p_tenant_id: string }; Returns: Json }
       user_role_assignments: {
         Row: {
           created_at: string
@@ -3680,6 +3734,25 @@ export type Database = {
         Args: { p_approval_id: string; p_approve: boolean; p_decided_by: string; p_note: string; p_tenant_id: string }
         Returns: Json
       }
+      pos_exchange_plan: {
+        Args: { p_new_items: Json; p_return_lines: Json; p_transaction_id: string }
+        Returns: Json
+      }
+      pos_exchange_sale: {
+        Args: {
+          p_approval_id: string
+          p_decided_by: string
+          p_number: string
+          p_payment_method: string
+          p_plan: Json
+          p_reason: string
+          p_requested_by: string
+          p_tenant_id: string
+          p_tendered: number
+          p_transaction_id: string
+        }
+        Returns: Json
+      }
       pos_finalize_sale: {
         Args: { p_actor_id?: string; p_amount_paid: number; p_id: string; p_tenant_id: string }
         Returns: Json
@@ -3715,6 +3788,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      reconcile_all: { Args: never; Returns: Json }
+      reconcile_tenant: { Args: { p_tenant_id: string }; Returns: Json }
       release_member_voucher: {
         Args: { p_voucher_id: string }
         Returns: undefined

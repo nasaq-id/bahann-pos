@@ -49,5 +49,7 @@ export type Transaction = {
   refundedBy: string | null
   refundedAt: Date | null
   refundAmount: number | null
+  /** The part of this sale paid with items returned from another one (an exchange). */
+  exchangeCredit?: number
   createdAt: Date
 }

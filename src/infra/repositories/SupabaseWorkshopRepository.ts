@@ -499,7 +499,53 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
       .order('closed_at', { ascending: false })
       .limit(limit)
     if (error) fail('list service history', error)
-    return (data as Row[]).map(toServiceOrder)
+    const orders = (data as Row[]).map(toServiceOrder)
+    return this.withAfterSale(orders)
+  }
+
+  /** Adds what came back from each note's sale (refunds and exchanges) and the items taken in exchange. */
+  private async withAfterSale(orders: ServiceOrder[]): Promise<ServiceOrder[]> {
+    const saleIds = orders.map((o) => o.transactionId).filter((id): id is string => !!id)
+    if (saleIds.length === 0) return orders
+    const [{ data: items, error: itemsError }, { data: exchanges, error: exError }] = await Promise.all([
+      supabase.from('transaction_items').select('id, transaction_id, product_name').in('transaction_id', saleIds),
+      supabase.from('transaction_exchanges').select('transaction_id, new_transaction_id').in('transaction_id', saleIds),
+    ])
+    if (itemsError) fail('read note sale items', itemsError)
+    if (exError) fail('read exchanges', exError)
+    const itemRows = (items ?? []) as Row[]
+    const exchangeRows = (exchanges ?? []) as Row[]
+    const newSaleIds = exchangeRows.map((e) => e.new_transaction_id as string)
+    const [{ data: refunded, error: refundError }, { data: newItems, error: newError }] = await Promise.all([
+      supabase.from('transaction_refund_items').select('transaction_item_id, quantity').in('transaction_item_id', itemRows.map((i) => i.id as string)),
+      newSaleIds.length
+        ? supabase.from('transaction_items').select('transaction_id, product_name, quantity').in('transaction_id', newSaleIds)
+        : Promise.resolve({ data: [] as Row[], error: null }),
+    ])
+    if (refundError) fail('read refunded items', refundError)
+    if (newError) fail('read exchange items', newError)
+
+    const itemById = new Map(itemRows.map((i) => [i.id as string, i]))
+    const sum = (list: { name: string; quantity: number }[], name: string, quantity: number) => {
+      const found = list.find((x) => x.name === name)
+      if (found) found.quantity += quantity
+      else list.push({ name, quantity })
+    }
+    const bySale = new Map<string, NonNullable<ServiceOrder['afterSale']>>()
+    const entry = (saleId: string) => {
+      if (!bySale.has(saleId)) bySale.set(saleId, { returned: [], replacements: [] })
+      return bySale.get(saleId)!
+    }
+    for (const r of (refunded ?? []) as Row[]) {
+      const item = itemById.get(r.transaction_item_id as string)
+      if (item) sum(entry(item.transaction_id as string).returned, item.product_name as string, Number(r.quantity))
+    }
+    const originalOf = new Map(exchangeRows.map((e) => [e.new_transaction_id as string, e.transaction_id as string]))
+    for (const n of (newItems ?? []) as Row[]) {
+      const original = originalOf.get(n.transaction_id as string)
+      if (original) sum(entry(original).replacements, n.product_name as string, Number(n.quantity))
+    }
+    return orders.map((o) => (o.transactionId && bySale.has(o.transactionId) ? { ...o, afterSale: bySale.get(o.transactionId) } : o))
   }
 
   async reservedQuantities(tenantId: string, productIds: string[]): Promise<Record<string, number>> {

@@ -79,6 +79,7 @@ export interface TransactionEvent {
   seq: number
   type: 'SALE_CREATED' | 'SALE_COMPLETED' | 'SALE_VOIDED' | 'STOCK_SHORTAGE' | 'LEGACY_SNAPSHOT'
     | 'PAYMENT_RECORDED' | 'PAYMENT_CONFIRMED' | 'LOYALTY_PENDING' | 'PROMO_APPLIED'
+    | 'APPROVAL_REQUESTED' | 'APPROVAL_REJECTED' | 'REFUND_ISSUED' | 'EXCHANGE_ISSUED'
   actorId: string | null
   actorName: string | null
   occurredAt: Date

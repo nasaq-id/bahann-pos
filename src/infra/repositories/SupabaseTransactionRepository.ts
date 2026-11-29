@@ -44,6 +44,7 @@ interface TransactionRow {
   refunded_by: string | null
   refunded_at: string | null
   refund_amount: number | null
+  exchange_credit?: number | null
   created_at: string | null
 }
 
@@ -97,6 +98,7 @@ function toTransaction(row: TransactionRow): Transaction {
     refundedBy: row.refunded_by,
     refundedAt: row.refunded_at ? new Date(row.refunded_at) : null,
     refundAmount: row.refund_amount,
+    exchangeCredit: Number(row.exchange_credit ?? 0),
     createdAt: row.created_at ? new Date(row.created_at) : new Date(),
   }
 }

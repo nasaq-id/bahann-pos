@@ -86,6 +86,8 @@ export interface ServiceOrder {
   items: ServiceOrderItem[]
   /** An amount off the whole note, given by the cashier with a reason. */
   manualDiscount: ManualDiscount | null
+  /** After it was paid: items brought back (refunded or exchanged) and what was taken instead. Service history only. */
+  afterSale?: { returned: { name: string; quantity: number }[]; replacements: { name: string; quantity: number }[] }
 }
 
 /** A row in the open-notes list. */

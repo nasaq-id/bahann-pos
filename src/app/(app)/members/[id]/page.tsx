@@ -249,6 +249,16 @@ function ServiceHistory({ vehicleId }: { vehicleId: string }) {
               {[s.mechanic?.name, s.odometerKm != null ? `${s.odometerKm.toLocaleString('id-ID')} km` : null].filter(Boolean).join(' · ')}
             </p>
             <p>{s.items.map((i) => `${i.productName}${i.quantity > 1 ? ` ×${i.quantity}` : ''}`).join(', ')}</p>
+            {s.afterSale && s.afterSale.returned.length > 0 && (
+              <p className="text-amber-800">
+                {t('workshop.members.returned')}: {s.afterSale.returned.map((i) => `${i.name}${i.quantity > 1 ? ` ×${i.quantity}` : ''}`).join(', ')}
+              </p>
+            )}
+            {s.afterSale && s.afterSale.replacements.length > 0 && (
+              <p className="text-teal-800">
+                {t('workshop.members.replacedBy')}: {s.afterSale.replacements.map((i) => `${i.name}${i.quantity > 1 ? ` ×${i.quantity}` : ''}`).join(', ')}
+              </p>
+            )}
             {s.complaint && <p className="text-gray-500 italic">{s.complaint}</p>}
           </div>
         )

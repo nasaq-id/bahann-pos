@@ -79,7 +79,7 @@ const STATES = [
   ['/products', /^Tambah$/], ['/products', /Import Excel/], ['/outlets', /^Tambah Outlet$/],
   ['/members', /Pelanggan baru/], ['/settings/users', /Tambah Pengguna/],
   ['/pos/notes', /Nota baru/], ['/pos/sales', /^Buka Shift$/], ['/pos/sales', /Checkout/, 'phone'],
-  ['/transactions', /^Refund$/],
+  ['/transactions', /^Refund$/], ['/transactions', /^Tukar$/],
 ]
 const all = [], skipped = []
 let opened = 0

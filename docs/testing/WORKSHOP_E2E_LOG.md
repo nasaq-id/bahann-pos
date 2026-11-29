@@ -20,6 +20,25 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-11-29 · Exchanges (tukar barang), migration 069 (local Postgres, then production DB and localhost app)
+
+Exchange flow as in Square and Shopify POS (`docs/ACID_AUDIT_REPORT.md` section 12, item 9).
+
+| # | Environment | Scenario | Result |
+|---|---|---|---|
+| 44.1 | Local Postgres (`acid/test-exchange.sql`) | 21 checks: up-exchange with change, drawer +difference only, stock both ways, history on both sales, replay, even exchange, money back refused without approval and run by the approval (cash out of the drawer), no void of an exchange sale, over-return / short cash / missing stock undo everything, reconciliation clean, trial reset | ✅ 21/21; earlier suites (sales 17, ledger 13, checkout 14, refund 18, guards 13, stock ledger 6, reconcile 3) still pass |
+| 44.2 | same | **Bug found:** the second history event of an exchange reused the first one's operation id and was dropped as a duplicate | fixed before production (`exchange-sale:` id) |
+| 44.3 | same | **Bug found in 068:** two stock movements of one product in one transaction (exchange of the same product) got the same timestamp, so the nightly stock-chain check reported a false gap | fixed in 069: `stock_movements.created_at` defaults to `clock_timestamp()` |
+| 44.4 | Production | Apply 069, record; checkout smoke test 7/7 ten seconds after; sale list with embeds reads; `reconcile_all` 0 differences on 3 tenants | ✅ |
+| 44.5 | Localhost app, workshop test tenant (`exchange-api.mjs`) | Preview prices both sides; up-exchange paid cash with change; retry returns the same exchange; original refunded, new sale credit; history shows EXCHANGE_ISSUED; void of the exchange sale refused; money back waits for approval then runs on PIN; even exchange | ✅ 9/9 (E2E-EX-MX1RW2Q8-*) |
+| 44.6 | same | **Bug found:** a retry after the exchange went through was refused (the router priced the exchange again, and the original had nothing left) | fixed: the router returns the stored exchange first |
+| 44.7 | same | Exchange from a paid service note (TRX-MX1M86DR-6QN0U → E2E-EXN-MX1S0DW0): new sale keeps the motor, is not a note checkout; service history lists the returned part and the replacements | ✅ |
+| 44.8 | Browser, localhost (`exchange-ui.mjs`) | /transactions → Tukar: return 1 labour, add a spark plug, server difference Rp 10.000, cash 20.000, change 10.000, reason chip, complete; toast and "Hasil tukar barang" mark | ✅ 3/3 (E2E-EXUI-MX1RYPLW) |
+| 44.9 | same | **Bugs found:** the reason `<label>` wrapped the reason chips, so the first chip took the label's name; Void showed on exchange sales | fixed |
+| 44.10 | Browser | /approvals card for a money-back exchange: returned lines and "Ganti dengan 1× Jasa Ganti Oli"; rejected afterwards (E2E-EXAP-MX1S0RS2) | ✅ |
+
+---
+
 ## 2026-11-29 · Nightly reconciliation, migration 068 (local Postgres, then production DB)
 
 Phase 6 of `docs/ACID_AUDIT_REPORT.md` (section 5.7).

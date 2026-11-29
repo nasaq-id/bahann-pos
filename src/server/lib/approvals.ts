@@ -1,4 +1,4 @@
-// Void and refund requests and their decisions. The writes happen in pos_request_approval and pos_decide_approval
+// Void, refund and exchange requests and their decisions. The writes happen in pos_request_approval and pos_decide_approval
 // (supabase/migrations/064_atomic_approvals_refunds.sql), each in one database transaction; this module checks who
 // may do it, calls them, maps their errors and writes the audit log.
 import { TRPCError } from '@trpc/server'
@@ -6,7 +6,7 @@ import { supabaseAdmin } from '@/infra/supabase/server'
 import { createAuditLog } from '@/lib/audit'
 import { assertOutletAccessible, requirePermission } from '@/server/lib/tenant'
 
-export type ApprovalActionType = 'void' | 'refund'
+export type ApprovalActionType = 'void' | 'refund' | 'exchange'
 
 /** One line of a refund: which sold item, how many, and whether it goes back to stock. */
 export interface RefundLineInput {
@@ -15,8 +15,15 @@ export interface RefundLineInput {
   restock: boolean
 }
 
+/** An exchange: what comes back from the sale, what the customer takes instead, and the new sale's number. */
+export interface ExchangeInput {
+  returnLines: RefundLineInput[]
+  newItems: { productId: string; quantity: number }[]
+  number: string
+}
+
 /** Errors the approval functions raise, as tRPC errors; the screens translate the codes (friendlyError). */
-function approvalError(error: { message: string }): TRPCError {
+export function approvalError(error: { message: string }): TRPCError {
   const message = error.message
   if (message === 'Transaction not found' || message === 'Approval request not found') {
     return new TRPCError({ code: 'NOT_FOUND', message })
@@ -26,11 +33,29 @@ function approvalError(error: { message: string }): TRPCError {
   }
   if (
     message === 'Approval request is not pending' || message === 'VOID_WINDOW_CLOSED' || message === 'VOID_AFTER_REFUND'
+    || message === 'VOID_EXCHANGE_SALE' || message.startsWith('EXCHANGE_') || message === 'Insufficient payment amount'
     || message.startsWith('REFUND_') || message.startsWith('Can only ') || message.startsWith('Reason must be')
+    || message === 'Transaction ID conflict'
   ) {
     return new TRPCError({ code: 'BAD_REQUEST', message })
   }
+  if (message.startsWith('INSUFFICIENT_STOCK')) return new TRPCError({ code: 'BAD_REQUEST', message })
+  if (message === 'Product not found') return new TRPCError({ code: 'NOT_FOUND', message })
   return new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message })
+}
+
+/**
+ * approvalError, but a stock shortfall names the product the way InsufficientStockError does, so the screens show
+ * "Stok <name> tidak cukup" instead of an id.
+ */
+export async function approvalErrorWithNames(error: { message: string }): Promise<TRPCError> {
+  const short = /^INSUFFICIENT_STOCK:([0-9a-f-]+):(-?\d+):(\d+)$/.exec(error.message)
+  if (!short) return approvalError(error)
+  const { data } = await supabaseAdmin.from('products').select('name').eq('id', short[1]).maybeSingle()
+  return new TRPCError({
+    code: 'BAD_REQUEST',
+    message: `Insufficient stock for "${data?.name ?? short[1]}": ${short[2]} available, ${short[3]} requested`,
+  })
 }
 
 export async function createApprovalRequest(input: {
@@ -42,6 +67,7 @@ export async function createApprovalRequest(input: {
   reason: string
   refundAmount?: number
   refundLines?: RefundLineInput[]
+  exchange?: ExchangeInput
   /** When the caller names the outlet, the sale must be there. */
   outletId?: string
 }) {
@@ -59,7 +85,7 @@ export async function createApprovalRequest(input: {
   await requirePermission(
     input.userId,
     input.tenantId,
-    input.actionType === 'void' ? 'pos.transaction.void.request' : 'pos.refund.request',
+    input.actionType === 'void' ? 'pos.transaction.void.request' : 'pos.refund.request', // an exchange is a return
     transaction.outlet_id,
   )
 
@@ -70,7 +96,8 @@ export async function createApprovalRequest(input: {
     p_reason: input.reason,
     p_requested_by: input.userId,
     p_amount: (input.refundAmount ?? null) as number,
-    p_lines: (input.refundLines?.length ? input.refundLines : null) as never,
+    // For an exchange the request travels in p_lines (see pos_request_approval in 069).
+    p_lines: (input.exchange ?? (input.refundLines?.length ? input.refundLines : null)) as never,
   })
   if (error) throw approvalError(error)
   const approval = data as unknown as { id: string; amount: number | null; details: unknown }
@@ -112,7 +139,7 @@ export async function decideApproval(input: {
 
   await assertOutletAccessible(input.userId, input.tenantId, approval.outlet_id)
   const permission = approval.action_type === 'void' ? 'pos.transaction.void.approve'
-    : approval.action_type === 'refund' ? 'pos.refund.approve' : null
+    : approval.action_type === 'refund' || approval.action_type === 'exchange' ? 'pos.refund.approve' : null
   if (!permission) {
     throw new TRPCError({ code: 'BAD_REQUEST', message: `Unsupported approval action: ${approval.action_type}` })
   }
@@ -125,8 +152,12 @@ export async function decideApproval(input: {
     p_approve: input.approve,
     p_note: (input.note ?? null) as string,
   })
-  if (error) throw approvalError(error)
-  const outcome = data as unknown as { status: 'approved' | 'rejected'; action: string; refund?: { refundId: string; amount: number } }
+  if (error) throw await approvalErrorWithNames(error)
+  const outcome = data as unknown as {
+    status: 'approved' | 'rejected'; action: string
+    refund?: { refundId: string; amount: number }
+    exchange?: { exchangeId: string; newSaleId: string; newNumber: string; difference: number }
+  }
 
   await createAuditLog({
     userId: input.userId,
@@ -135,7 +166,7 @@ export async function decideApproval(input: {
     entityType: 'transaction_approval',
     entityId: input.approvalId,
     changes: { before: { status: 'pending' }, after: { status: outcome.status } },
-    metadata: { actionType: approval.action_type, transactionId: approval.transaction_id, note: input.note ?? undefined, refund: outcome.refund },
+    metadata: { actionType: approval.action_type, transactionId: approval.transaction_id, note: input.note ?? undefined, refund: outcome.refund, exchange: outcome.exchange },
   })
 
   return outcome
