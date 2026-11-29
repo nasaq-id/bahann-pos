@@ -16,6 +16,7 @@ import {
   KeyRound,
 } from 'lucide-react'
 import { friendlyError } from '@/lib/errors/friendlyError'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
 
 type ApprovalStatus = 'pending' | 'approved' | 'rejected'
 type FilterTab = 'all' | ApprovalStatus
@@ -45,6 +46,14 @@ const STATUS_MAP: Record<ApprovalStatus, 'pending' | 'active' | 'rejected'> = {
 }
 
 export default function ApprovalsPage() {
+  const { t } = useLanguage()
+  // The items a refund request asks for, as the approver should read them.
+  const refundDetails = (details: unknown): string[] | undefined => {
+    const lines = (details as { lines?: { name: string; quantity: number; restock: boolean }[] } | null)?.lines
+    if (!lines?.length) return undefined
+    return lines.map((l) => `${t('approvals.refundLine').replace('{quantity}', String(l.quantity)).replace('{name}', l.name)} · ${
+      t(l.restock ? 'approvals.refundRestock' : 'approvals.refundNoRestock')}`)
+  }
   const [activeTab, setActiveTab] = useState<FilterTab>('all')
   const [rejectModal, setRejectModal] = useState<{ open: boolean; approvalId: string | null }>({
     open: false,
@@ -248,6 +257,7 @@ export default function ApprovalsPage() {
                 actorName={approval.requester?.name || 'Unknown'}
                 referenceId={approval.transaction?.transaction_id || approval.transaction_id || '-'}
                 amount={approval.amount ? formatCurrency(Number(approval.amount)) : approval.transaction?.total_amount ? formatCurrency(Number(approval.transaction.total_amount)) : undefined}
+                details={refundDetails(approval.details)}
                 reason={approval.reason || ''}
                 onApprove={() => handleApprove(approval.id)}
                 onReject={() => handleRejectClick(approval.id)}

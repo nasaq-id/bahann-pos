@@ -41,8 +41,6 @@ import { ResendVerificationUseCase } from '@/use-cases/auth/ResendVerificationUs
 import { GetEmailVerifiedUseCase } from '@/use-cases/auth/GetEmailVerifiedUseCase';
 import { CompleteRegistrationUseCase } from '@/use-cases/auth/CompleteRegistrationUseCase';
 import { CreateTransactionUseCase } from '@/use-cases/transaction/CreateTransactionUseCase';
-import { VoidTransactionUseCase } from '@/use-cases/transaction/VoidTransactionUseCase';
-import { RefundTransactionUseCase } from '@/use-cases/transaction/RefundTransactionUseCase';
 import { ListTransactionsUseCase } from '@/use-cases/transaction/ListTransactionsUseCase';
 import { CreatePaymentUseCase } from '@/use-cases/payment/CreatePaymentUseCase';
 import { ListPaymentsUseCase } from '@/use-cases/payment/ListPaymentsUseCase';
@@ -122,8 +120,6 @@ export const container = {
 
   // ── Transaction Use Cases ──
   createTransactionUseCase: () => new CreateTransactionUseCase(container.transactionRepo(), container.dailyStockRepo(), container.productRepo(), container.promotionUseCase()),
-  voidTransactionUseCase: () => new VoidTransactionUseCase(container.transactionRepo()),
-  refundTransactionUseCase: () => new RefundTransactionUseCase(container.transactionRepo()),
   listTransactionsUseCase: () => new ListTransactionsUseCase(container.transactionRepo()),
 
   // ── Payment Use Cases ──

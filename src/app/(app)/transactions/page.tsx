@@ -14,6 +14,7 @@ import { getLimits } from '@/lib/plans'
 import { formatCurrency, formatDateTime } from '@/lib/utils'
 import type { TransactionStatus } from '@/types'
 import { friendlyError } from '@/lib/errors/friendlyError'
+import { RefundModal } from '@/components/transactions/RefundModal'
 
 // Upper bound for one export request; larger ranges should be narrowed by date.
 const EXPORT_LIMIT = 5000
@@ -71,7 +72,6 @@ export default function TransactionsPage() {
   }>({})
   const [selectedTx,   setSelectedTx]   = useState<string | null>(null)
   const [voidReason,   setVoidReason]   = useState('')
-  const [refundReason, setRefundReason] = useState('')
   const [showVoid,     setShowVoid]     = useState(false)
   const [showRefund,   setShowRefund]   = useState(false)
 
@@ -84,9 +84,6 @@ export default function TransactionsPage() {
   const voidMutation = trpc.transactions.void.useMutation({
     onSuccess: () => { refetch(); setShowVoid(false); setVoidReason(''); setSelectedTx(null) },
   })
-  const refundMutation = trpc.transactions.refund.useMutation({
-    onSuccess: () => { refetch(); setShowRefund(false); setRefundReason(''); setSelectedTx(null) },
-  })
 
   const handleVoid = async () => {
     if (!selectedTx || voidReason.length < 10) { showToast('Alasan minimal 10 karakter', 'error'); return }
@@ -96,21 +93,14 @@ export default function TransactionsPage() {
     } catch (err) { showToast(friendlyError(err, 'Gagal void transaksi. Periksa koneksi dan coba lagi.'), 'error') }
   }
 
-  const handleRefund = async () => {
-    if (!selectedTx || refundReason.length < 10) { showToast('Alasan minimal 10 karakter', 'error'); return }
-    try {
-      await refundMutation.mutateAsync({ transactionId: selectedTx, reason: refundReason })
-      showToast('Transaksi berhasil direfund', 'success')
-    } catch (err) { showToast(friendlyError(err, 'Gagal refund transaksi. Periksa koneksi dan coba lagi.'), 'error') }
-  }
-
-  const canVoid = (tx: { status: string; createdAt: string | Date }): boolean =>
-    tx.status === 'completed' &&
+  const canVoid = (tx: { status: string; createdAt: string | Date; refundAmount?: number | null }): boolean =>
+    tx.status === 'completed' && !(tx.refundAmount ?? 0) &&
     new Date(tx.createdAt).toDateString() === new Date().toDateString() &&
     !!actions?.canRequestVoid
 
-  const canRefund = (tx: { status: string }): boolean =>
-    (tx.status === 'completed' || tx.status === 'voided') &&
+  // A completed sale with something left to refund; it may already be partly refunded.
+  const canRefund = (tx: { status: string; totalAmount: number; refundAmount?: number | null }): boolean =>
+    tx.status === 'completed' && tx.totalAmount - (tx.refundAmount ?? 0) > 0 &&
     !!actions?.canRequestRefund
 
   const outletOptions = [
@@ -170,7 +160,7 @@ export default function TransactionsPage() {
   }
 
   const closeVoid = () => { setShowVoid(false); setVoidReason(''); setSelectedTx(null) }
-  const closeRefund = () => { setShowRefund(false); setRefundReason(''); setSelectedTx(null) }
+  const closeRefund = () => { setShowRefund(false); setSelectedTx(null) }
 
   return (
     <div className="space-y-4 md:space-y-6">
@@ -276,6 +266,11 @@ export default function TransactionsPage() {
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${STATUS_BADGE[tx.status as TransactionStatus]}`}>
                         {tx.status.toUpperCase()}
                       </span>
+                      {tx.status === 'completed' && (tx.refundAmount ?? 0) > 0 && (
+                        <span className="mt-1 block text-[10px] font-medium text-blue-700">
+                          {t('transactions.partialRefund')} {formatCurrency(tx.refundAmount ?? 0)}
+                        </span>
+                      )}
                     </td>
                     <td className="px-3 md:px-4 py-3">
                       <div className="flex gap-1.5">
@@ -319,26 +314,12 @@ export default function TransactionsPage() {
       )}
 
       {/* Refund Modal */}
-      {showRefund && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="w-full max-w-md">
-            <SectionCard title="Refund Transaksi"
-              action={<button onClick={closeRefund} aria-label={t('common.close')} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-xl leading-none"><X className="w-5 h-5" /></button>}
-            >
-              <div className="space-y-3">
-                <p className="text-sm text-gray-500 dark:text-gray-400">Berikan alasan refund (minimal 10 karakter):</p>
-                <StyledTextarea value={refundReason} onChange={setRefundReason}
-                  placeholder="Contoh: Produk cacat, permintaan pelanggan…" />
-                <div className="flex gap-2 pt-1">
-                  <Button variant="outline" fullWidth onClick={closeRefund}>Batal</Button>
-                  <Button variant="primary" fullWidth onClick={handleRefund} disabled={refundMutation.isPending}>
-                    {refundMutation.isPending ? 'Memproses…' : 'Konfirmasi Refund'}
-                  </Button>
-                </div>
-              </div>
-            </SectionCard>
-          </div>
-        </div>
+      {showRefund && selectedTx && (
+        <RefundModal
+          transactionId={selectedTx}
+          onClose={closeRefund}
+          onRequested={() => { refetch(); closeRefund(); showToast(t('transactions.refund.requested'), 'success') }}
+        />
       )}
     </div>
   )

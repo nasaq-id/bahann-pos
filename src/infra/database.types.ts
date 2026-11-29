@@ -2539,6 +2539,7 @@ export type Database = {
       }
       transaction_approvals: {
         Row: {
+          details: Json | null
           action_type: string
           amount: number | null
           approved_by: string | null
@@ -2556,6 +2557,7 @@ export type Database = {
           transaction_id: string | null
         }
         Insert: {
+          details?: Json | null
           action_type: string
           amount?: number | null
           approved_by?: string | null
@@ -2573,6 +2575,7 @@ export type Database = {
           transaction_id?: string | null
         }
         Update: {
+          details?: Json | null
           action_type?: string
           amount?: number | null
           approved_by?: string | null
@@ -2700,6 +2703,128 @@ export type Database = {
           },
           {
             foreignKeyName: "transaction_events_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      transaction_refund_items: {
+        Row: {
+          amount: number
+          id: string
+          product_id: string | null
+          quantity: number
+          refund_id: string
+          restock: boolean
+          tenant_id: string
+          transaction_item_id: string
+        }
+        Insert: {
+          amount: number
+          id?: string
+          product_id?: string | null
+          quantity: number
+          refund_id: string
+          restock: boolean
+          tenant_id: string
+          transaction_item_id: string
+        }
+        Update: {
+          amount?: number
+          id?: string
+          product_id?: string | null
+          quantity?: number
+          refund_id?: string
+          restock?: boolean
+          tenant_id?: string
+          transaction_item_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transaction_refund_items_refund_id_fkey"
+            columns: ["refund_id"]
+            isOneToOne: false
+            referencedRelation: "transaction_refunds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transaction_refund_items_transaction_item_id_fkey"
+            columns: ["transaction_item_id"]
+            isOneToOne: false
+            referencedRelation: "transaction_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      transaction_refunds: {
+        Row: {
+          amount: number
+          approval_id: string | null
+          cash_amount: number
+          created_at: string
+          id: string
+          payment_method: string
+          reason: string
+          refunded_by: string
+          requested_by: string | null
+          shift_id: string | null
+          tenant_id: string
+          transaction_id: string
+        }
+        Insert: {
+          amount: number
+          approval_id?: string | null
+          cash_amount?: number
+          created_at?: string
+          id?: string
+          payment_method: string
+          reason: string
+          refunded_by: string
+          requested_by?: string | null
+          shift_id?: string | null
+          tenant_id: string
+          transaction_id: string
+        }
+        Update: {
+          amount?: number
+          approval_id?: string | null
+          cash_amount?: number
+          created_at?: string
+          id?: string
+          payment_method?: string
+          reason?: string
+          refunded_by?: string
+          requested_by?: string | null
+          shift_id?: string | null
+          tenant_id?: string
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transaction_refunds_approval_id_fkey"
+            columns: ["approval_id"]
+            isOneToOne: false
+            referencedRelation: "transaction_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transaction_refunds_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transaction_refunds_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transaction_refunds_transaction_id_fkey"
             columns: ["transaction_id"]
             isOneToOne: false
             referencedRelation: "transactions"
@@ -3450,8 +3575,24 @@ export type Database = {
         Args: { p_allow_short: boolean; p_items: Json; p_tx: Json }
         Returns: Json
       }
+      pos_decide_approval: {
+        Args: { p_approval_id: string; p_approve: boolean; p_decided_by: string; p_note: string; p_tenant_id: string }
+        Returns: Json
+      }
       pos_finalize_sale: {
         Args: { p_actor_id?: string; p_amount_paid: number; p_id: string; p_tenant_id: string }
+        Returns: Json
+      }
+      pos_request_approval: {
+        Args: {
+          p_action: string
+          p_amount: number
+          p_lines: Json
+          p_reason: string
+          p_requested_by: string
+          p_tenant_id: string
+          p_transaction_id: string
+        }
         Returns: Json
       }
       pos_void_sale: {

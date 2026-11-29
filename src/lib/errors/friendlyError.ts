@@ -38,6 +38,8 @@ const SERVER_MESSAGES_ID: Record<string, string> = {
   'Promotion usage limit reached': 'Kuota promo ini sudah habis. Hapus promonya lalu bayar.',
   'Payment has expired': 'Waktu pembayaran ini sudah habis. Buat pembayaran baru.',
   'Payment is not pending': 'Pembayaran ini sudah tidak menunggu konfirmasi (sudah dibatalkan atau dibayar).',
+  'Can only refund completed transactions': 'Hanya transaksi yang sudah selesai yang bisa direfund.',
+  'Can only void completed transactions': 'Hanya transaksi yang sudah selesai yang bisa di-void.',
 }
 
 const CODE_TO_KEY: Record<string, ErrorKey> = {
@@ -59,6 +61,26 @@ function currentLanguage(): Language {
 
 function text(key: ErrorKey, language: Language): string {
   return TEXT[language][`errors.${key}` as keyof (typeof TEXT)[Language]] as string
+}
+
+function word(key: string, language: Language): string {
+  return TEXT[language][key as keyof (typeof TEXT)[Language]] as string
+}
+
+const rupiah = (value: string) => `Rp ${Number(value).toLocaleString('id-ID')}`
+
+/** Codes raised by the void and refund functions (064), with their numbers, in the reader's language. */
+function approvalCode(message: string, language: Language): string | null {
+  const m = message.trim()
+  if (m === 'VOID_WINDOW_CLOSED') return word('errors.voidWindowClosed', language)
+  if (m === 'VOID_AFTER_REFUND') return word('errors.voidAfterRefund', language)
+  if (m === 'REFUND_NOTHING_LEFT') return word('errors.refundNothingLeft', language)
+  if (m === 'REFUND_ITEM_NOT_IN_SALE') return word('errors.refundItemNotInSale', language)
+  let match = /^REFUND_TOO_LARGE:(-?[\d.]+)$/.exec(m)
+  if (match) return word('errors.refundTooLarge', language).replace('{left}', rupiah(match[1]))
+  match = /^REFUND_ITEM_TOO_MANY:(.+):(-?\d+)$/.exec(m)
+  if (match) return word('errors.refundItemTooMany', language).replace('{name}', match[1]).replace('{left}', match[2])
+  return null
 }
 
 /** InsufficientStockError's message, in the reader's language. */
@@ -97,7 +119,7 @@ export function friendlyError(err: unknown, fallback?: string, language: Languag
 
   const domainTable = language === 'en' ? DOMAIN_ERROR_MESSAGES_EN : DOMAIN_ERROR_MESSAGES_ID
   if (message in domainTable) return domainTable[message as DomainErrorCode]
-  const stock = insufficientStock(message, language)
+  const stock = insufficientStock(message, language) ?? approvalCode(message, language)
   if (stock) return stock
 
   if (!isDeveloperMessage(message)) return message
@@ -113,8 +135,8 @@ export function friendlyError(err: unknown, fallback?: string, language: Languag
 /** For a toast that only has the message string: replaces English developer messages. */
 export function friendlyMessage(message: string, language: Language = currentLanguage()): string {
   if (isNetworkFailure(message)) return text('offline', language)
-  const stock = insufficientStock(message, language)
-  if (stock) return stock
+  const known = insufficientStock(message, language) ?? approvalCode(message, language)
+  if (known) return known
   if (language === 'en' || !isDeveloperMessage(message)) return message
   if (SERVER_MESSAGES_ID[message.trim()]) return SERVER_MESSAGES_ID[message.trim()]
   if (/permission|forbidden|admin role|not allowed|access denied/i.test(message)) return text('noPermission', language)

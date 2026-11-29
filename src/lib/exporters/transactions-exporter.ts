@@ -15,6 +15,8 @@ export interface ExportTransaction {
   discountAmount: number
   taxAmount: number
   totalAmount: number
+  /** Refunded so far (one or more refunds). */
+  refundAmount?: number | null
   outlet?: { name: string }
   cashier?: { name: string }
   items: { productName: string; quantity: number }[]
@@ -100,9 +102,10 @@ export async function exportTransactionsPDF(transactions: ExportTransaction[], l
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
   const c = labels.columns
 
+  // Sales in the list less what was refunded on them.
   const revenue = transactions
-    .filter(tx => tx.status === 'completed')
-    .reduce((sum, tx) => sum + tx.totalAmount, 0)
+    .filter(tx => tx.status === 'completed' || tx.status === 'refunded')
+    .reduce((sum, tx) => sum + tx.totalAmount - (tx.refundAmount ?? 0), 0)
 
   doc.setFontSize(16)
   doc.text(labels.title, 14, 15)

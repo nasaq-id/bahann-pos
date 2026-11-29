@@ -125,7 +125,8 @@ export interface TransactionRepository {
   findById(id: string): Promise<TransactionWithRelations | null>
   findByTransactionId(transactionId: string): Promise<TransactionWithRelations | null>
   findByOutletIds(outletIds: string[], filters: TransactionFilters): Promise<{ transactions: TransactionWithRelations[]; total: number }>
+  /** Refunds made in the period at the outlets (by the day they were made), with the sale's payment method. */
+  findRefundsForSummary(outletIds: string[], outletId: string | undefined, dateFrom: string, dateTo: string): Promise<{ amount: number; paymentMethod: string }[]>
   findByOutletIdsForSummary(outletIds: string[], outletId: string | undefined, dateFrom: string, dateTo: string): Promise<Transaction[]>
-  updateToRefunded(id: string, reason: string, refundedBy: string, refundAmount: number): Promise<void>
   countByOutletSince(outletId: string, since: string): Promise<number>
 }

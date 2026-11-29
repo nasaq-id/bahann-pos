@@ -65,3 +65,12 @@ describe('friendlyError: insufficient stock', () => {
     expect(friendlyError(err, undefined, 'id')).toBe('Stok "Oli MPX2" tidak cukup: sisa 1, diminta 3.')
   })
 })
+
+describe('friendlyError: void and refund codes', () => {
+  const asError = (message: string) => Object.assign(new Error(message), { data: { code: 'BAD_REQUEST' } })
+  it('explains the void window and refund limits in Indonesian', () => {
+    expect(friendlyError(asError('VOID_WINDOW_CLOSED'), undefined, 'id')).toMatch(/^Void hanya bisa di hari yang sama/)
+    expect(friendlyError(asError('REFUND_TOO_LARGE:50000.00'), undefined, 'id')).toBe('Refund melebihi sisa transaksi. Yang masih bisa direfund Rp 50.000.')
+    expect(friendlyError(asError('REFUND_ITEM_TOO_MANY:Busi NGK:1'), undefined, 'id')).toBe('"Busi NGK" yang masih bisa direfund tinggal 1.')
+  })
+})

@@ -173,10 +173,11 @@ export class SupabasePlatformRepository implements PlatformRepository {
 
       const { data: txData } = await supabase
         .from('transactions')
-        .select('total_amount')
+        .select('total_amount, refund_amount')
         .in('outlet_id', outletIds)
-        .eq('status', 'completed');
-      totalRevenue = txData?.reduce((sum, t) => sum + (t.total_amount || 0), 0) ?? 0;
+        .in('status', ['completed', 'refunded']);
+      // Sales less what was refunded on them.
+      totalRevenue = txData?.reduce((sum, t) => sum + (t.total_amount || 0) - (t.refund_amount || 0), 0) ?? 0;
     }
 
     const { count: productCount } = await supabase

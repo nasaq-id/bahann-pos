@@ -367,6 +367,18 @@ export class SupabaseTransactionRepository implements TransactionRepository {
     return { transactions, total: count ?? 0 }
   }
 
+  async findRefundsForSummary(outletIds: string[], outletId: string | undefined, dateFrom: string, dateTo: string) {
+    const { data, error } = await supabase
+      .from('transaction_refunds')
+      .select('amount, payment_method, sale:transactions!transaction_id!inner(outlet_id)')
+      .in('sale.outlet_id', outletId ? [outletId] : outletIds)
+      .gte('created_at', dateFrom)
+      .lte('created_at', dateTo)
+
+    if (error) throw new Error(`Failed to fetch refunds for the summary: ${error.message}`)
+    return (data ?? []).map((r) => ({ amount: Number(r.amount), paymentMethod: r.payment_method }))
+  }
+
   async findByOutletIdsForSummary(
     outletIds: string[],
     outletId: string | undefined,
@@ -389,27 +401,12 @@ export class SupabaseTransactionRepository implements TransactionRepository {
     return (data as TransactionRow[]).map(toTransaction)
   }
 
-  async updateToRefunded(id: string, reason: string, refundedBy: string, refundAmount: number): Promise<void> {
-    const { error } = await supabase
-      .from('transactions')
-      .update({
-        status: 'refunded',
-        refund_reason: reason,
-        refunded_by: refundedBy,
-        refunded_at: new Date().toISOString(),
-        refund_amount: refundAmount,
-      })
-      .eq('id', id)
-
-    if (error) throw new Error(`Failed to refund transaction: ${error.message}`)
-  }
-
   async countByOutletSince(outletId: string, since: string): Promise<number> {
     const { count } = await supabase
       .from('transactions')
       .select('id', { count: 'exact', head: true })
       .eq('outlet_id', outletId)
-      .eq('status', 'completed')
+      .in('status', ['completed', 'refunded'])
       .gte('created_at', since)
 
     return count ?? 0

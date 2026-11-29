@@ -71,36 +71,27 @@ export class ListTransactionsUseCase {
       }
     }
 
-    const transactions = await this.transactionRepo.findByOutletIdsForSummary(
-      tenantOutletIds,
-      outletId,
-      dateFrom,
-      dateTo,
-    )
+    const [transactions, refunds] = await Promise.all([
+      this.transactionRepo.findByOutletIdsForSummary(tenantOutletIds, outletId, dateFrom, dateTo),
+      this.transactionRepo.findRefundsForSummary(tenantOutletIds, outletId, dateFrom, dateTo),
+    ])
+    // A sale counts on its day; a refund on the day it was made (it may refund a sale from another period).
+    const sold = transactions.filter((t) => t.status === 'completed' || t.status === 'refunded')
+    const net = (method?: string) =>
+      sold.filter((t) => !method || t.paymentMethod === method).reduce((sum, t) => sum + t.totalAmount, 0)
+      - refunds.filter((r) => !method || r.paymentMethod === method).reduce((sum, r) => sum + r.amount, 0)
 
     return {
       totalTransactions: transactions.length,
       completedTransactions: transactions.filter((t) => t.status === 'completed').length,
       voidedTransactions: transactions.filter((t) => t.status === 'voided').length,
       refundedTransactions: transactions.filter((t) => t.status === 'refunded').length,
-      totalRevenue: transactions
-        .filter((t) => t.status === 'completed')
-        .reduce((sum, t) => sum + t.totalAmount, 0),
-      totalDiscounts: transactions
-        .filter((t) => t.status === 'completed')
-        .reduce((sum, t) => sum + t.discountAmount, 0),
-      cashSales: transactions
-        .filter((t) => t.status === 'completed' && t.paymentMethod === 'cash')
-        .reduce((sum, t) => sum + t.totalAmount, 0),
-      cardSales: transactions
-        .filter((t) => t.status === 'completed' && t.paymentMethod === 'card')
-        .reduce((sum, t) => sum + t.totalAmount, 0),
-      transferSales: transactions
-        .filter((t) => t.status === 'completed' && t.paymentMethod === 'transfer')
-        .reduce((sum, t) => sum + t.totalAmount, 0),
-      ewalletSales: transactions
-        .filter((t) => t.status === 'completed' && t.paymentMethod === 'ewallet')
-        .reduce((sum, t) => sum + t.totalAmount, 0),
+      totalRevenue: net(),
+      totalDiscounts: sold.reduce((sum, t) => sum + t.discountAmount, 0),
+      cashSales: net('cash'),
+      cardSales: net('card'),
+      transferSales: net('transfer'),
+      ewalletSales: net('ewallet'),
     }
   }
 }

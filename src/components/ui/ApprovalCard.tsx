@@ -7,6 +7,8 @@ interface ApprovalCardProps {
   actorName: string
   referenceId: string
   amount?: string
+  /** What a refund asks for, one entry per item (e.g. "2× Busi NGK · kembali ke stok"). */
+  details?: string[]
   reason: string
   onApprove: () => void | Promise<void>
   onReject: () => void | Promise<void>
@@ -19,6 +21,7 @@ export function ApprovalCard({
   actorName,
   referenceId,
   amount,
+  details,
   reason,
   onApprove,
   onReject,
@@ -101,6 +104,12 @@ export function ApprovalCard({
           </button>
         </div>
       </div>
+
+      {details && details.length > 0 && (
+        <ul className="mt-2.5 space-y-0.5 text-[13px] text-fg">
+          {details.map((line) => <li key={line}>{line}</li>)}
+        </ul>
+      )}
 
       {/* Reason */}
       {reason && (

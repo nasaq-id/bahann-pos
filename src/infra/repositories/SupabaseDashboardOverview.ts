@@ -21,7 +21,7 @@ async function fetchSales(tenantId: string, outletIds: string[], fromIso: string
         items:transaction_items(product_id, product_name, quantity, line_total, unit_cost, product:products(item_type, category))`)
       .eq('tenant_id', tenantId)
       .in('outlet_id', outletIds)
-      .eq('status', 'completed')
+      .in('status', ['completed', 'refunded'])
       .gte('created_at', fromIso)
       .order('created_at')
       .range(page * PAGE, page * PAGE + PAGE - 1)
@@ -53,6 +53,49 @@ async function fetchSales(tenantId: string, outletIds: string[], fromIso: string
   }
 }
 
+/**
+ * Refunds made since `fromIso`, as negative rows on the day they were made. A line returned to stock takes its
+ * cost back with it; one that was not (damaged) leaves its cost as a loss.
+ */
+async function fetchRefunds(tenantId: string, outletIds: string[], fromIso: string): Promise<SaleRow[]> {
+  const { data, error } = await supabase
+    .from('transaction_refunds')
+    .select(`id, amount, created_at,
+      sale:transactions!transaction_id!inner(transaction_id, payment_method, customer_id, outlet_id),
+      items:transaction_refund_items(quantity, amount, restock,
+        item:transaction_items!transaction_item_id(product_id, product_name, unit_cost, product:products(item_type, category)))`)
+    .eq('tenant_id', tenantId)
+    .in('sale.outlet_id', outletIds)
+    .gte('created_at', fromIso)
+  if (error) fail('load refunds for the dashboard', error)
+  return ((data ?? []) as Row[]).map((r) => {
+    const sale = r.sale as Row
+    return {
+      id: r.id as string,
+      number: (sale.transaction_id as string | null) ?? '',
+      total: -Number(r.amount ?? 0),
+      paymentMethod: (sale.payment_method as string | null) ?? null,
+      createdAt: r.created_at as string,
+      customerId: (sale.customer_id as string | null) ?? null,
+      serviceOrderId: null,
+      refund: true,
+      lines: ((r.items as Row[] | null) ?? []).map((ri) => {
+        const item = (ri.item as Row | null) ?? {}
+        const product = (item.product as Row | null) ?? null
+        return {
+          productId: (item.product_id as string | null) ?? null,
+          name: (item.product_name as string | null) ?? 'Barang',
+          itemType: (product?.item_type as string | null) ?? null,
+          category: (product?.category as string | null) ?? null,
+          quantity: -Number(ri.quantity ?? 0),
+          lineTotal: -Number(ri.amount ?? 0),
+          unitCost: ri.restock && item.unit_cost != null ? Number(item.unit_cost) : 0,
+        }
+      }),
+    }
+  })
+}
+
 /** Active mechanics with the service notes they closed today and the ones still open. */
 async function fetchMechanicsToday(tenantId: string, outletIds: string[], today: string) {
   const [mechanics, orders] = await Promise.all([
@@ -81,9 +124,14 @@ async function fetchMechanicsToday(tenantId: string, outletIds: string[], today:
 export async function loadDashboardOverview(tenantId: string, outletIds: string[], days: number): Promise<DashboardOverview> {
   const today = businessDate()
   const previousFrom = addDays(today, -(2 * days - 1))
-  const [rows, mechanics] = outletIds.length
-    ? await Promise.all([fetchSales(tenantId, outletIds, startOfBusinessDay(previousFrom)), fetchMechanicsToday(tenantId, outletIds, today)])
-    : [[], []]
+  const [sales, refunds, mechanics] = outletIds.length
+    ? await Promise.all([
+        fetchSales(tenantId, outletIds, startOfBusinessDay(previousFrom)),
+        fetchRefunds(tenantId, outletIds, startOfBusinessDay(previousFrom)),
+        fetchMechanicsToday(tenantId, outletIds, today),
+      ])
+    : [[], [], []]
+  const rows = [...sales, ...refunds]
 
   const customerIds = [...new Set(rows.map((r) => r.customerId).filter((id): id is string => !!id))]
   const customers = new Map<string, { name: string; memberCode: string | null }>()

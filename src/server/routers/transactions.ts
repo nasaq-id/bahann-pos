@@ -5,6 +5,7 @@
 
 import { z } from 'zod'
 import { TRPCError } from '@trpc/server'
+import { createApprovalRequest } from '@/server/lib/approvals'
 import { router, protectedProcedure } from '../trpc'
 import { createAuditLog } from '@/lib/audit'
 import { DomainException } from '@/domain/errors/DomainException'
@@ -31,111 +32,6 @@ const transactionItemInput = z.object({
   unitPrice: z.number().nonnegative().optional(),
   priceOverride: priceOverrideInput.optional(),
 })
-
-type ApprovalActionType = 'void' | 'refund'
-
-async function createApprovalRequest(input: {
-  tenantId: string
-  userId: string
-  userEmail: string
-  transactionId: string
-  actionType: ApprovalActionType
-  reason: string
-  refundAmount?: number
-}) {
-  const { data: transaction, error: txError } = await supabaseAdmin
-    .from('transactions')
-    .select('id, status, outlet_id, tenant_id, total_amount')
-    .eq('id', input.transactionId)
-    .eq('tenant_id', input.tenantId)
-    .single()
-
-  if (txError || !transaction) {
-    throw new TRPCError({ code: 'NOT_FOUND', message: 'Transaction not found' })
-  }
-
-  await assertOutletAccessible(input.userId, input.tenantId, transaction.outlet_id)
-  await requirePermission(
-    input.userId,
-    input.tenantId,
-    input.actionType === 'void' ? 'pos.transaction.void.request' : 'pos.refund.request',
-    transaction.outlet_id,
-  )
-
-  if (transaction.status !== 'completed') {
-    throw new TRPCError({
-      code: 'BAD_REQUEST',
-      message: 'Can only request approval for completed transactions',
-    })
-  }
-
-  const amount = input.actionType === 'refund'
-    ? input.refundAmount ?? transaction.total_amount
-    : null
-
-  if (amount !== null && (amount <= 0 || amount > transaction.total_amount)) {
-    throw new TRPCError({
-      code: 'BAD_REQUEST',
-      message: 'Refund amount must be positive and cannot exceed transaction total',
-    })
-  }
-
-  const { data: existingApproval, error: existingError } = await supabaseAdmin
-    .from('transaction_approvals')
-    .select('id')
-    .eq('tenant_id', input.tenantId)
-    .eq('transaction_id', input.transactionId)
-    .eq('action_type', input.actionType)
-    .eq('status', 'pending')
-    .maybeSingle()
-
-  if (existingError) {
-    throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: existingError.message })
-  }
-
-  if (existingApproval) {
-    throw new TRPCError({
-      code: 'CONFLICT',
-      message: 'A pending approval request already exists for this transaction',
-    })
-  }
-
-  const { data: approval, error: insertError } = await supabaseAdmin
-    .from('transaction_approvals')
-    .insert({
-      tenant_id: input.tenantId,
-      outlet_id: transaction.outlet_id,
-      transaction_id: input.transactionId,
-      action_type: input.actionType,
-      requested_by: input.userId,
-      status: 'pending',
-      reason: input.reason,
-      amount,
-      requested_at: new Date().toISOString(),
-    })
-    .select()
-    .single()
-
-  if (insertError) {
-    throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: insertError.message })
-  }
-
-  await createAuditLog({
-    userId: input.userId,
-    userEmail: input.userEmail,
-    action: 'CREATE',
-    entityType: 'transaction_approval',
-    entityId: approval.id,
-    changes: { approval },
-    metadata: {
-      actionType: input.actionType,
-      transactionId: input.transactionId,
-      amount,
-    },
-  })
-
-  return { success: true, approval }
-}
 
 export const transactionsRouter = router({
   /**
@@ -361,6 +257,12 @@ export const transactionsRouter = router({
         transactionId: z.string().uuid(),
         reason: z.string().min(10, 'Reason must be at least 10 characters'),
         refundAmount: z.number().positive().optional(),
+        /** Chosen items; without them the request is for refundAmount, or for what is left of the sale. */
+        lines: z.array(z.object({
+          itemId: z.string().uuid(),
+          quantity: z.number().int().positive(),
+          restock: z.boolean(),
+        })).max(200).optional(),
       })
     )
     .mutation(async ({ input, ctx }) => {
@@ -372,6 +274,7 @@ export const transactionsRouter = router({
         actionType: 'refund',
         reason: input.reason,
         refundAmount: input.refundAmount,
+        refundLines: input.lines,
       })
     }),
 
@@ -386,6 +289,50 @@ export const transactionsRouter = router({
         return await useCase.getById(input.id, tenantOutlets)
       } catch {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Transaction not found' })
+      }
+    }),
+
+  /**
+   * What can still be refunded on a sale: per item, how many and what one unit is worth (its share of what the
+   * customer paid, sale discounts spread over the lines). pos_refund_plan applies the same rule when it runs.
+   */
+  refundable: protectedProcedure
+    .input(z.object({ id: z.string().uuid() }))
+    .query(async ({ input, ctx }) => {
+      const tenantId = ctx.session.tenantId!
+      const tenantOutlets = await getUserOutletIds(ctx.userId, tenantId)
+      let sale
+      try {
+        sale = await container.listTransactionsUseCase().getById(input.id, tenantOutlets)
+      } catch {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Transaction not found' })
+      }
+      const itemIds = sale.items.map((i) => i.id)
+      const [{ data: refunded, error }, { data: products }] = await Promise.all([
+        supabaseAdmin.from('transaction_refund_items').select('transaction_item_id, quantity').in('transaction_item_id', itemIds),
+        supabaseAdmin.from('products').select('id, stock_behavior').eq('tenant_id', tenantId)
+          .in('id', sale.items.map((i) => i.productId).filter((id): id is string => !!id)),
+      ])
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
+      const back = new Map<string, number>()
+      for (const r of refunded ?? []) back.set(r.transaction_item_id, (back.get(r.transaction_item_id) ?? 0) + r.quantity)
+      const tracked = new Set((products ?? []).filter((p) => (p.stock_behavior ?? 'TRACKED') === 'TRACKED').map((p) => p.id))
+      const ratio = sale.subtotal > 0 ? sale.totalAmount / sale.subtotal : 0
+      return {
+        id: sale.id,
+        number: sale.transactionId,
+        status: sale.status,
+        total: sale.totalAmount,
+        refunded: sale.refundAmount ?? 0,
+        left: sale.totalAmount - (sale.refundAmount ?? 0),
+        items: sale.items.map((i) => ({
+          id: i.id,
+          name: i.productName,
+          sold: i.quantity,
+          left: i.quantity - (back.get(i.id) ?? 0),
+          unitAmount: Math.round(i.unitPrice * ratio * 100) / 100,
+          tracked: !!i.productId && tracked.has(i.productId),
+        })),
       }
     }),
 

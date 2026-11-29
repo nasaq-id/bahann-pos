@@ -1,5 +1,7 @@
 // What the dashboard shows about sales in a period, computed from completed transactions.
 // Pure functions: the repository fetches rows, these turn them into numbers.
+// A refund is a row of its own on the day it was made (refund: true): negative amounts and quantities that net
+// revenue, items and categories, but it is not a transaction, a visit or a recent sale.
 
 export interface SaleLine {
   productId: string | null
@@ -23,6 +25,8 @@ export interface SaleRow {
   customerId: string | null
   serviceOrderId: string | null
   lines: SaleLine[]
+  /** A refund of an earlier sale, counted on its own day with negative amounts. */
+  refund?: boolean
 }
 
 export interface PeriodKpis {
@@ -71,11 +75,12 @@ export function isServiceLine(line: Pick<SaleLine, 'itemType'>): boolean {
 export function kpisOf(rows: SaleRow[]): PeriodKpis {
   const revenue = rows.reduce((s, r) => s + r.total, 0)
   const cost = rows.reduce((s, r) => s + r.lines.reduce((c, l) => c + (l.unitCost ?? 0) * l.quantity, 0), 0)
+  const sales = rows.filter((r) => !r.refund)
   return {
     revenue,
-    transactions: rows.length,
-    averageTicket: rows.length ? Math.round(revenue / rows.length) : 0,
-    serviceNotes: rows.filter((r) => r.serviceOrderId).length,
+    transactions: sales.length,
+    averageTicket: sales.length ? Math.round(revenue / sales.length) : 0,
+    serviceNotes: sales.filter((r) => r.serviceOrderId).length,
     grossProfit: revenue - cost,
   }
 }
@@ -113,7 +118,7 @@ export function buildOverview(input: {
     const point = byDay.get(day)
     if (!point) continue
     point.revenue += row.total
-    point.transactions += 1
+    if (!row.refund) point.transactions += 1
     for (const l of row.lines) {
       if (isServiceLine(l)) point.services += l.lineTotal
       else point.goods += l.lineTotal
@@ -125,7 +130,7 @@ export function buildOverview(input: {
     if (day !== today) continue
     const slot = hourlyToday[hourOf(row.createdAt)]
     slot.revenue += row.total
-    slot.transactions += 1
+    if (!row.refund) slot.transactions += 1
   }
 
   const methods = new Map<string, { method: string; revenue: number; count: number }>()
@@ -133,7 +138,7 @@ export function buildOverview(input: {
     const method = r.paymentMethod || 'cash'
     const m = methods.get(method) ?? { method, revenue: 0, count: 0 }
     m.revenue += r.total
-    m.count += 1
+    if (!r.refund) m.count += 1
     methods.set(method, m)
   }
 
@@ -158,7 +163,7 @@ export function buildOverview(input: {
   for (const r of current) {
     if (!r.customerId) continue
     const c = customerTotals.get(r.customerId) ?? { visits: 0, spent: 0 }
-    c.visits += 1
+    if (!r.refund) c.visits += 1
     c.spent += r.total
     customerTotals.set(r.customerId, c)
   }
@@ -180,7 +185,7 @@ export function buildOverview(input: {
       .sort((a, b) => b.spent - a.spent)
       .slice(0, 5),
     mechanicsToday: input.mechanics,
-    recent: [...current].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6).map((r) => ({
+    recent: current.filter((r) => !r.refund).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6).map((r) => ({
       id: r.id,
       number: r.number ?? '',
       createdAt: r.createdAt,

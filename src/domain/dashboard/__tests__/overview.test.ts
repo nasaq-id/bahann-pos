@@ -86,3 +86,24 @@ describe('changeRatio', () => {
     expect(changeRatio(50, 100)).toBe(-0.5)
   })
 })
+
+describe('buildOverview with refunds', () => {
+  // Sold 2 oil on the 25th; one comes back on the 27th (to stock), refunded 55000.
+  const rows = [
+    sale('2026-11-25 10', 110000, [oil(2)], { customerId: 'c1' }),
+    sale('2026-11-27 11', -55000, [{ ...oil(-1), lineTotal: -55000 }], { refund: true, customerId: 'c1' }),
+  ]
+  const o = build(rows)
+
+  it('nets revenue, items and profit on the refund day without counting a transaction', () => {
+    expect(o.current.revenue).toBe(55000)
+    expect(o.current.transactions).toBe(1)
+    expect(o.current.averageTicket).toBe(55000)
+    expect(o.current.grossProfit).toBe(55000 - 40000)
+    expect(o.daily.find((d) => d.date === '2026-11-25')).toMatchObject({ revenue: 110000, transactions: 1 })
+    expect(o.daily.find((d) => d.date === '2026-11-27')).toMatchObject({ revenue: -55000, transactions: 0 })
+    expect(o.topItems[0]).toMatchObject({ quantity: 1, revenue: 55000 })
+    expect(o.topCustomers[0]).toMatchObject({ visits: 1, spent: 55000 })
+    expect(o.recent.map((r) => r.total)).toEqual([110000])
+  })
+})

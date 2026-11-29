@@ -1,6 +1,6 @@
 // Ties workshop service notes and the stamp card to the normal checkout path
 // (payments.startCheckout / confirmCheckout, which write through pos_checkout and
-// pos_confirm_payment) and to voids and refunds.
+// pos_confirm_payment). Voids and refunds reverse the stamp in pos_reverse_loyalty.
 //
 // The note, its prices, its customer and any voucher discount are read on the
 // server: a note checkout never trusts items or a discount sent by the client.
@@ -108,33 +108,5 @@ export async function readNoteCheckout(
   return {
     serviceOrderId, customerId: order.customer?.id ?? null, vehicleId: order.vehicle.id, items, subtotal, voucher,
     manualDiscount: order.manualDiscount,
-  }
-}
-
-/**
- * After a sale is voided or refunded: takes back its stamp, voids a reward it
- * triggered if unused, and returns a voucher it used. A voided note sale also
- * closes its note as cancelled, so the motor can get a new note and the void
- * does not count as a service.
- */
-export async function reverseWorkshopSale(tenantId: string, transactionId: string, kind: 'void' | 'refund') {
-  const { data: tx } = await supabaseAdmin
-    .from('transactions')
-    .select('id, customer_id, service_order_id, voucher_id')
-    .eq('id', transactionId)
-    .eq('tenant_id', tenantId)
-    .maybeSingle()
-  if (!tx || (!tx.customer_id && !tx.service_order_id && !tx.voucher_id)) return
-
-  const { error } = await supabaseAdmin.rpc('loyalty_reverse_sale', { p_transaction_id: tx.id })
-  if (error) console.error('[workshop] loyalty reversal failed', { transactionId, error: error.message })
-
-  if (kind === 'void' && tx.service_order_id) {
-    await supabaseAdmin
-      .from('service_orders')
-      .update({ status: 'cancelled', cancel_reason: 'Penjualan nota di-void', closed_at: new Date().toISOString() })
-      .eq('id', tx.service_order_id)
-      .eq('tenant_id', tenantId)
-      .eq('status', 'paid')
   }
 }

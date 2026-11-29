@@ -20,6 +20,50 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-11-29 · Void and refund approvals, refunds by item, migration 064 (local Postgres, then local app → production DB, workshop test tenant)
+
+Phase 3b of `docs/ACID_AUDIT_REPORT.md` (F3, F5; decisions 1 and 8).
+
+**One request, one decision.**
+- `pos_request_approval` and `pos_decide_approval` each run in one database transaction.
+- A unique index allows one pending request per sale.
+- A decision locks the request, so it happens once. Approving runs the void or refund in the same transaction, together with the stamp reversal (savepoint) and the note cancelled on a void.
+
+**Refunds.**
+- A refund can cover chosen items (each back to stock or not) or an amount only.
+- Partial refunds can be repeated up to what is left. A line is worth its share after sale discounts.
+- Refunds go into `transaction_refunds` and `transaction_refund_items`. Cash comes out of the open shift of the cashier who asked.
+- A fully refunded sale becomes `refunded`.
+
+**Rules.**
+- Void only on the sale's day while its shift is open.
+- No void after a partial refund. This was found while testing: the void would have returned refunded stock again.
+
+**Reports.**
+- `get_sales_summary` / `get_sales_trend` / `get_top_products`, the dashboard, the summary and the exports count a sale on its day and a refund on its day.
+- Plan usage still counts refunded sales.
+
+**Removed.**
+- The old direct refund update (`updateToRefunded`, `RefundTransactionUseCase`, `VoidTransactionUseCase`), which bypassed these rules.
+- The TypeScript `reverseWorkshopSale`, now `pos_reverse_loyalty`.
+
+| # | Environment | Scenario | Result |
+|---|---|---|---|
+| 39.1 | Local Postgres, production schema | Migration applies, and applies again; sale (17), ledger (13), checkout (14) suites | ✅ |
+| 39.2 | same | Void: second request while one waits; approve; approve again; sale from another day; sale whose shift closed | ✅ refused; voided + stock back; refused; `VOID_WINDOW_CLOSED` ×2 |
+| 39.3 | same | Refunds on one sale (4×A + C = 90): 1 A back to stock; 3 A damaged; one more A; 100 as an amount; the last item | ✅ 10, stock +1, still completed; 30, stock unchanged; `REFUND_ITEM_TOO_MANY`; `REFUND_TOO_LARGE:50`; 50 (exactly what was left), sale `refunded`; history in order |
+| 39.4 | same | Sale discount spread; rejection; shift drawer; summary and trend; void after a partial refund | ✅ 50 → 40; rejected with the reason in the history; refunds 90 out of the open shift; today 180 − 90 = 90 and 8 − 5 items; `VOID_AFTER_REFUND` |
+| 39.5 | same | 5 requests at once for one sale; 5 approvals at once of one refund | ✅ 1 request (4 refused); 1 refund, 1 event (4 "not pending") |
+| 39.6 | Production | Apply 064 (and again with the void-after-refund rule), record in `_migrations`; report functions | ✅ 6 functions, `anon` cannot execute, unique pending index; summary/trend/top run |
+| 39.7 | Local app → prod, workshop test tenant | `pnpm test:e2e:workshop`, full (its void now through the locked approval) | ✅ 13/13 |
+| 39.8 | same | API `E2E-RF-MX1KVYR3-1` (3 plugs + labour = 90.000): 1 plug back to stock with PIN; 2 plugs damaged; a 4th; void; 20.000; 15.000 approved twice at once | ✅ stock +1, 65.000 left; stock same, 15.000 left; refused; refused; refused (left 15.000); one approval ran, one refused, sale refunded; DB: 3 refunds = 90.000 cash, all in the open shift, `shift_cash_refunds` 90.000 |
+| 39.9 | same | Browser `E2E-RU-MX1KWNI9`: refund form (1 plug back to stock), approvals card | ✅ request sent; card shows "1× Busi NGK C7HSA · kembali ke stok" |
+| 39.10 | same | Contrast QA desktop and 390 px with the refund form opened | ✅ 0 (8 open states) and 0 (9) after the phone header was given room to wrap |
+
+Afterwards the test refund requests and an old pending void (`TRX-MX1ETQ64-UC959`, left by run 36.9) were rejected.
+
+---
+
 ## 2026-11-29 · Atomic checkout and payments, migration 063 (local Postgres, then local app → production DB, workshop test tenant)
 
 Phase 3a of `docs/ACID_AUDIT_REPORT.md` (findings F1, F2, F6, F7, F8).
