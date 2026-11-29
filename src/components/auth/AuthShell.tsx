@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore, type ReactNode } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { MotionConfig, motion } from 'framer-motion'
 import { BarChart3, MessageCircle, ScanBarcode, Wrench } from 'lucide-react'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
@@ -153,15 +154,23 @@ function ProductPanel() {
   )
 }
 
-/** On a store's own domain: the store instead of the Laku POS product story. */
+/**
+ * On a store's own domain: a workshop photo (public/landing/workshop-wide.jpg, see docs/LANDING_ASSETS.md) with the
+ * store's logo and name over it, instead of the Laku POS product story.
+ */
 function StorePanel({ store }: { store: StoreBrand | null }) {
   const { t } = useLanguage()
   return (
-    <div className="relative hidden min-h-[600px] flex-col items-center justify-center overflow-hidden rounded-2xl bg-[#04201D]/85 p-10 text-center text-white lg:flex">
-      <div aria-hidden className="absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-[#1E9E8A] opacity-40 blur-[90px]" />
-      {store && <StoreMark store={store} className="relative h-24 w-24 rounded-3xl" onDark />}
-      <h2 className="relative mt-6 text-[34px] font-bold leading-tight tracking-tight">{store?.name ?? ''}</h2>
-      <p className="relative mt-2 max-w-sm text-sm text-white/65">{t('login.store.body')}</p>
+    <div className="relative hidden min-h-[600px] overflow-hidden rounded-2xl bg-[#04201D] text-white lg:block">
+      <Image src="/landing/workshop-wide.jpg" alt="" fill priority sizes="(min-width: 1024px) 50vw, 0px" className="object-cover object-[45%_center]" />
+      <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#04201D] via-[#04201D]/55 to-[#0F5F56]/25" />
+      {store && (
+        <div className="absolute inset-x-0 bottom-0 p-10">
+          <StoreMark store={store} className="h-16 w-16 rounded-2xl" onDark />
+          <h2 className="mt-5 text-[34px] font-bold leading-tight tracking-tight">{store.name}</h2>
+          <p className="mt-1.5 max-w-sm text-sm text-white/75">{t('login.store.body')}</p>
+        </div>
+      )}
     </div>
   )
 }
