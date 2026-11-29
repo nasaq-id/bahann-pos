@@ -5,7 +5,7 @@
 
 import { z } from 'zod'
 import { TRPCError } from '@trpc/server'
-import { approvalError, approvalErrorWithNames, createApprovalRequest } from '@/server/lib/approvals'
+import { approvalError, approvalErrorWithNames, correctionsNeedApproval, createApprovalRequest } from '@/server/lib/approvals'
 import { router, protectedProcedure } from '../trpc'
 import { createAuditLog } from '@/lib/audit'
 import { DomainException } from '@/domain/errors/DomainException'
@@ -91,13 +91,15 @@ export const transactionsRouter = router({
    */
   myActions: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = ctx.session.tenantId!
-    const [canRequestVoid, canRequestRefund, canApproveVoid, canApproveRefund] = await Promise.all([
+    const [canRequestVoid, canRequestRefund, canApproveVoid, canApproveRefund, approvalRequired] = await Promise.all([
       userHasPermission(ctx.userId, tenantId, 'pos.transaction.void.request'),
       userHasPermission(ctx.userId, tenantId, 'pos.refund.request'),
       userHasPermission(ctx.userId, tenantId, 'pos.transaction.void.approve'),
       userHasPermission(ctx.userId, tenantId, 'pos.refund.approve'),
+      correctionsNeedApproval(tenantId),
     ])
-    return { canRequestVoid, canRequestRefund, canApproveVoid, canApproveRefund }
+    /** approvalRequired: false when cashiers run voids, refunds and exchanges themselves (the owner gets notices). */
+    return { canRequestVoid, canRequestRefund, canApproveVoid, canApproveRefund, approvalRequired }
   }),
 
   /**
@@ -390,7 +392,7 @@ export const transactionsRouter = router({
       const priced = plan as unknown as ExchangePlan
 
       if (priced.difference < 0) {
-        const { approval } = await createApprovalRequest({
+        const { approval, applied, outcome } = await createApprovalRequest({
           tenantId,
           userId: ctx.userId,
           userEmail: ctx.session.email || 'unknown',
@@ -399,6 +401,7 @@ export const transactionsRouter = router({
           reason: input.reason,
           exchange: { returnLines: input.returnLines, newItems: input.newItems, number: input.number },
         })
+        if (applied && outcome?.exchange) return { status: 'done' as const, result: outcome.exchange, plan: priced }
         return { status: 'pending' as const, approvalId: approval.id, plan: priced }
       }
 

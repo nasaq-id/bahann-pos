@@ -159,7 +159,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
   const [subBantuan, setSubBantuan] = useState(false)
 
   const { data: planData } = trpc.auth.getPlan.useQuery(undefined, { retry: false, staleTime: 5 * 60 * 1000 })
-  const { alertCount, pendingApprovalsCount, canUseInventory, canUseWorkshop } = useOpsBadges()
+  const { alertCount, pendingApprovalsCount, canUseInventory, canUseWorkshop, canSeeNotices, unreadNotices } = useOpsBadges()
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -413,7 +413,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
             )}
 
             {/* ═══ OPERATIONS — all roles ═══ */}
-            <SidebarSection sectionKey="operations" title={t('sidebar.operations')} isCollapsed={showCollapsed} activePaths={['/transactions', '/payments', '/expenses', '/promotions', '/eod', '/alerts', '/approvals']} badge={alertCount + pendingApprovalsCount}>
+            <SidebarSection sectionKey="operations" title={t('sidebar.operations')} isCollapsed={showCollapsed} activePaths={['/transactions', '/payments', '/expenses', '/promotions', '/eod', '/alerts', '/approvals', '/notices']} badge={alertCount + pendingApprovalsCount + unreadNotices}>
               <SidebarItem href="/transactions" icon={<ArrowLeftRight />} label={t('sidebar.operations.transactions')} isCollapsed={showCollapsed} />
               <SidebarItem href="/payments"     icon={<CreditCard />}     label={t('sidebar.operations.payments')}     isCollapsed={showCollapsed} />
               <SidebarItem href="/expenses"     icon={<Receipt />}        label={t('sidebar.operations.expenses')}     isCollapsed={showCollapsed} />
@@ -421,6 +421,9 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
               <SidebarItem href="/eod"          icon={<Briefcase />}      label={t('sidebar.operations.eod')}          isCollapsed={showCollapsed} />
               <SidebarItem href="/alerts"       icon={<Bell />}           label={t('sidebar.operations.alerts')}       isCollapsed={showCollapsed} badge={alertCount > 0 ? String(alertCount) : undefined} />
               <SidebarItem href="/approvals"    icon={<CheckCircle />}    label={t('sidebar.operations.approvals')}      isCollapsed={showCollapsed} badge={pendingApprovalsCount > 0 ? String(pendingApprovalsCount) : undefined} />
+              {canSeeNotices && (
+                <SidebarItem href="/notices"    icon={<Inbox />}          label={t('sidebar.operations.notices')}        isCollapsed={showCollapsed} badge={unreadNotices > 0 ? String(unreadNotices) : undefined} />
+              )}
             </SidebarSection>
             </>)}
 
@@ -508,6 +511,9 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
               <SidebarItem href="/expenses"          icon={<Receipt />}       label={t('sidebar.operations.expenses')} isCollapsed={true} />
               <SidebarItem href="/alerts"            icon={<Bell />}          label={t('sidebar.operations.alerts')} isCollapsed={true} badge={alertCount > 0 ? String(alertCount) : undefined} />
               <SidebarItem href="/approvals"         icon={<CheckCircle />}   label={t('sidebar.operations.approvals')}     isCollapsed={true} badge={pendingApprovalsCount > 0 ? String(pendingApprovalsCount) : undefined} />
+              {canSeeNotices && (
+                <SidebarItem href="/notices"         icon={<Inbox />}         label={t('sidebar.operations.notices')}       isCollapsed={true} badge={unreadNotices > 0 ? String(unreadNotices) : undefined} />
+              )}
               {canManageSettings && (
                 <>
                   <SidebarItem href="/settings/business" icon={<Store />}      label={t('settings.business.title')}   isCollapsed={true} />

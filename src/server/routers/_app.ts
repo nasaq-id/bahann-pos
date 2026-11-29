@@ -19,6 +19,7 @@ import { businessProfileRouter } from './businessProfile'
 import { expensesRouter } from './expenses'
 import { shiftsRouter } from './shifts'
 import { posDevicesRouter } from './posDevices'
+import { noticesRouter } from './notices'
 import { transactionApprovalsRouter } from './transactionApprovals'
 import { outletGroupsRouter } from './outletGroups'
 import { impersonationRouter } from './impersonation'
@@ -51,6 +52,7 @@ export const appRouter = router({
   expenses: expensesRouter,
   shifts: shiftsRouter,
   posDevices: posDevicesRouter,
+  notices: noticesRouter,
   transactionApprovals: transactionApprovalsRouter,
   outletGroups: outletGroupsRouter,
   impersonation: impersonationRouter,

@@ -35,6 +35,8 @@ export function ExchangeModal({ transactionId, onClose, onDone }: {
   const { t } = useLanguage()
   const { data: sale, isLoading } = trpc.transactions.refundable.useQuery({ id: transactionId })
   const exchange = trpc.transactions.exchange.useMutation()
+  const { data: actions } = trpc.transactions.myActions.useQuery()
+  const direct = actions?.approvalRequired === false
   // Made once, so a retry after a dropped connection returns the same exchange instead of making a second one.
   const [number] = useState(() => `EXC-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`)
   const [quantities, setQuantities] = useState<Record<string, number>>({})
@@ -234,7 +236,7 @@ export function ExchangeModal({ transactionId, onClose, onDone }: {
                           )}
                         </div>
                       )}
-                      {difference < 0 && <p className="text-xs text-gray-700">{t('transactions.exchange.approvalNote')}</p>}
+                      {difference < 0 && <p className="text-xs text-gray-700">{t(direct ? 'transactions.exchange.directNote' : 'transactions.exchange.approvalNote')}</p>}
                     </>
                   )}
                 </section>
@@ -266,7 +268,7 @@ export function ExchangeModal({ transactionId, onClose, onDone }: {
                 <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
                 <Button variant="primary" onClick={send} disabled={!canSend || exchange.isPending}>
                   {exchange.isPending ? t('transactions.refund.sending')
-                    : difference < 0 ? t('transactions.refund.send') : t('transactions.exchange.confirm')}
+                    : difference < 0 && !direct ? t('transactions.refund.send') : t('transactions.exchange.confirm')}
                 </Button>
               </div>
             </div>

@@ -29,7 +29,12 @@ export function useOpsBadges() {
     { retry: false, staleTime: 30 * 1000, refetchInterval: canApprove ? 30 * 1000 : false },
   )
 
+  // What cashiers did to sales (voids, refunds, exchanges, manual discounts), for the owner and managers.
+  const { data: notices } = trpc.notices.unread.useQuery(undefined, { retry: false, staleTime: 60 * 1000, refetchInterval: 60 * 1000 })
+
   return {
+    canSeeNotices: notices?.canSee ?? false,
+    unreadNotices: notices?.count ?? 0,
     canUseInventory,
     canUseWorkshop,
     canApprove,

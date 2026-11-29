@@ -12,9 +12,11 @@ import { chromium, devices } from '@playwright/test'
 const [mode = 'desk', base = 'http://localhost:3000'] = process.argv.slice(2)
 const email = process.env.QA_EMAIL, password = process.env.QA_PASSWORD
 if (!email || !password) { console.error('Set QA_EMAIL and QA_PASSWORD'); process.exit(2) }
-const routes = '/about /alerts /approvals /dashboard /eod /expenses /help /members /outlets /payments /pos/history /pos/notes /pos/revenue /pos/sales /products /products/labels /profile /promotions /settings/audit-logs /settings/business /settings/payments /settings/reset /settings/subscriptions /settings/users /settings/workshop /transactions /warehouse/inventory /warehouse/movements /warehouse/reports /warehouse/stock'.split(' ')
+const routes = '/about /alerts /approvals /dashboard /eod /expenses /help /members /outlets /payments /pos/history /pos/notes /pos/revenue /pos/sales /products /products/labels /profile /promotions /settings/audit-logs /settings/business /settings/payments /settings/reset /settings/subscriptions /settings/users /settings/workshop /notices /transactions /warehouse/inventory /warehouse/movements /warehouse/reports /warehouse/stock'.split(' ')
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
 const ctx = await browser.newContext(mode === 'phone' ? { ...devices['iPhone 13'], locale: 'id-ID', serviceWorkers: 'block' } : { viewport: { width: 1440, height: 900 }, locale: 'id-ID', serviceWorkers: 'block' })
+// QA only looks: opening the notices page must not mark the account's notices as seen.
+await ctx.route('**/api/trpc/**notices.markSeen**', (r) => r.abort())
 const page = await ctx.newPage()
 await page.goto(`${base}/login`, { waitUntil: 'load' })
 await page.locator('input[type=email]').fill(email)

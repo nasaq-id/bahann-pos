@@ -18,11 +18,14 @@ type Mode = 'items' | 'amount'
 export function RefundModal({ transactionId, onClose, onRequested }: {
   transactionId: string
   onClose: () => void
-  onRequested: () => void
+  onRequested: (applied: boolean) => void
 }) {
   const { t } = useLanguage()
   const { data: sale, isLoading } = trpc.transactions.refundable.useQuery({ id: transactionId })
   const refund = trpc.transactions.refund.useMutation()
+  const { data: actions } = trpc.transactions.myActions.useQuery()
+  // Without a PIN the refund runs at once and the owner is told (migration 070).
+  const direct = actions?.approvalRequired === false
   const [mode, setMode] = useState<Mode>('items')
   const [quantities, setQuantities] = useState<Record<string, number>>({})
   const [restock, setRestock] = useState<Record<string, boolean>>({})
@@ -44,10 +47,10 @@ export function RefundModal({ transactionId, onClose, onRequested }: {
     setError('')
     if (reason.trim().length < 10) { setError(t('transactions.refund.reasonShort')); return }
     try {
-      await refund.mutateAsync(mode === 'items'
+      const out = await refund.mutateAsync(mode === 'items'
         ? { transactionId, reason, lines }
         : { transactionId, reason, refundAmount: amountValue })
-      onRequested()
+      onRequested(out.applied)
     } catch (err) {
       setError(friendlyError(err, t('transactions.refund.failed')))
     }
@@ -158,11 +161,11 @@ export function RefundModal({ transactionId, onClose, onRequested }: {
                 <div className="flex gap-2">
                   <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
                   <Button variant="primary" onClick={send} disabled={!canSend || refund.isPending}>
-                    {refund.isPending ? t('transactions.refund.sending') : t('transactions.refund.send')}
+                    {refund.isPending ? t('transactions.refund.sending') : t(direct ? 'transactions.refund.sendDirect' : 'transactions.refund.send')}
                   </Button>
                 </div>
               </div>
-              <p className="text-xs text-gray-600">{t('transactions.refund.approvalNote')}</p>
+              <p className="text-xs text-gray-600">{t(direct ? 'transactions.refund.directNote' : 'transactions.refund.approvalNote')}</p>
             </div>
           )}
         </SectionCard>

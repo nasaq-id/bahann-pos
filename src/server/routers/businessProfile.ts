@@ -8,6 +8,7 @@ import { StockBehavior } from '@/domain/catalog/value-objects/stock-behavior';
 import { AppError } from '@/shared/exceptions/AppError';
 import { createAuditLog } from '@/lib/audit';
 import { OPTIONAL_MODULES } from '@/lib/business/modules';
+import { supabaseAdmin } from '@/infra/supabase/server';
 
 const profileRepo = new SupabaseBusinessProfileRepository();
 
@@ -153,6 +154,30 @@ export const businessProfileRouter = router({
       });
 
       return updated;
+    }),
+
+  /**
+   * Whether cashiers' voids, refunds and exchanges wait for a manager's PIN (true, the default) or run at once with
+   * a notice to the owner (false; migration 070). The voids' same-day rule and every record stay either way.
+   */
+  setCorrectionApproval: adminProcedure
+    .input(z.object({ required: z.boolean() }))
+    .mutation(async ({ input, ctx }) => {
+      const tenantId = ctx.session?.tenantId;
+      if (!tenantId) throw new TRPCError({ code: 'NOT_FOUND', message: 'Business profile not found. Complete the setup first.' });
+      const { data: before } = await supabaseAdmin.from('tenants').select('corrections_need_approval').eq('id', tenantId).maybeSingle();
+      const { error } = await supabaseAdmin.from('tenants').update({ corrections_need_approval: input.required }).eq('id', tenantId);
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
+      await createAuditLog({
+        userId: ctx.userId!,
+        userEmail: ctx.session?.email || 'unknown',
+        action: 'UPDATE',
+        entityType: 'tenant',
+        entityId: tenantId,
+        changes: { before: { correctionsNeedApproval: before?.corrections_need_approval ?? true }, after: { correctionsNeedApproval: input.required } },
+        metadata: { action: 'set_correction_approval' },
+      });
+      return { required: input.required };
     }),
 
   /**

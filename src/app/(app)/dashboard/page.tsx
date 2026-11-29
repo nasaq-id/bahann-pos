@@ -9,6 +9,7 @@ import { FilterBar } from '@/components/ui/FilterBar'
 import { trpc } from '@/lib/trpc/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { formatCurrency } from '@/lib/utils'
+import { NoticeList } from '@/components/notices/NoticeList'
 import { useInventoryAccess } from '@/components/layout/useInventoryAccess'
 import { changeRatio, type DashboardOverview, type PeriodKpis } from '@/domain/dashboard/overview'
 
@@ -34,6 +35,25 @@ const QUIET_AFTER_MS = 30 * 60 * 1000
  * Cashier devices and what they last reported: sales still waiting on the device, or refused by the server.
  * Only the owner/admins can read it; for anyone else the query fails and the panel stays hidden.
  */
+/** The latest notices of what cashiers did to sales, for the owner and managers (migration 070). */
+function NoticesPanel() {
+  const { t } = useLanguage()
+  const { data: unread } = trpc.notices.unread.useQuery(undefined, { retry: false, staleTime: 60_000 })
+  const { data } = trpc.notices.list.useQuery({ limit: 5 }, { enabled: !!unread?.canSee, retry: false, refetchInterval: 60_000 })
+  if (!unread?.canSee || !data) return null
+  return (
+    <Panel
+      title={t('dashboard.notices.title')}
+      note={unread.count > 0 ? t('dashboard.notices.unread').replace('{n}', String(unread.count)) : undefined}
+      action={<Link href="/notices" className="text-sm font-semibold text-[#0F5F56] underline-offset-2 hover:underline">{t('dashboard.viewAll')}</Link>}
+    >
+      {data.notices.length === 0
+        ? <p className="text-sm text-[#5F675F]">{t('notices.empty')}</p>
+        : <NoticeList notices={data.notices} />}
+    </Panel>
+  )
+}
+
 function DeviceSyncPanel() {
   const { t } = useLanguage()
   const { data: devices, dataUpdatedAt: now } = trpc.posDevices.syncStatus.useQuery(undefined, { retry: false, refetchInterval: 60_000 })
@@ -348,6 +368,7 @@ export default function DashboardPage() {
               )}
             </Panel>
             <DeviceSyncPanel />
+            <NoticesPanel />
           </div>
         </div>
 

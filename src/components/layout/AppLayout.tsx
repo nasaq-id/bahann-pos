@@ -3,7 +3,7 @@
 import { ReactNode, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Bell, CheckCircle, LayoutDashboard, Receipt, Settings, Warehouse, Wrench } from 'lucide-react'
+import { Bell, CheckCircle, Inbox, LayoutDashboard, Receipt, Settings, Warehouse, Wrench } from 'lucide-react'
 import { SidebarToggleIcon } from './SidebarToggleIcon'
 import { Sidebar } from './Sidebar'
 import { OfflineIndicator } from '@/components/OfflineIndicator'
@@ -95,7 +95,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const routeMeta = getRouteMeta(pathname)
   const inventoryAccess = useInventoryAccess()
   const { t } = useLanguage()
-  const { alertCount, pendingApprovalsCount, canApprove, canUseInventory, canUseWorkshop } = useOpsBadges()
+  const { alertCount, pendingApprovalsCount, canApprove, canUseInventory, canUseWorkshop, canSeeNotices, unreadNotices } = useOpsBadges()
   const quickLinks = [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     // A workshop's day runs on service notes; the quick cashier is for walk-in sales.
@@ -105,6 +105,9 @@ export function AppLayout({ children }: AppLayoutProps) {
   ]
   // Always visible, phone included: an approval keeps a cashier waiting at the counter.
   const attention = [
+    ...(canSeeNotices
+      ? [{ href: '/notices', label: t('sidebar.operations.notices'), icon: Inbox, count: unreadNotices, tone: 'bg-red-600' }]
+      : []),
     ...(canApprove
       ? [{ href: '/approvals', label: t('sidebar.operations.approvals'), icon: CheckCircle, count: pendingApprovalsCount, tone: 'bg-red-600' }]
       : []),

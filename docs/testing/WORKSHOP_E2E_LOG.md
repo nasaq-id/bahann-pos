@@ -20,6 +20,22 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-11-29 · Corrections without a PIN, notices for the owner, migration 070 (local Postgres, then production DB and localhost app)
+
+Asked by the client (Mr Bengkel): the owner is rarely in the store, so voids, refunds and exchanges should not wait
+for the owner's PIN; everything stays recorded and the owner always gets a copy. Per store setting
+`tenants.corrections_need_approval` (default true, as before); Mr Bengkel (Uji Coba) set to false on production.
+
+| # | Environment | Scenario | Result |
+|---|---|---|---|
+| 45.1 | Local Postgres (`acid/test-direct.sql`) | A store that needs approval refuses a direct correction; direct void, item refund (cash out of the drawer) and money-back exchange run at once, approved by the cashier, marked direct, no PIN time; the void day rule still refuses and records nothing; notices list void, refund, exchange once (not its refund too) and manual discount, newest first, naming the cashier; unread 4 for the owner, 0 for the cashier, 0 after the owner opens them; the history behind them cannot be deleted; reconciliation clean | ✅ 11/11 |
+| 45.2 | Production | Apply 070, record; checkout smoke test 7/7 ten seconds after | ✅ |
+| 45.3 | Localhost app, workshop test tenant (`direct-api.mjs`) | `businessProfile.setCorrectionApproval(false)`; void, refund and money-back exchange run at once (`applied: true`); `notices.list` shows the three as "no PIN", not unread for the one who did them; back to `true`: a void waits for approval again (rejected afterwards) | ✅ 8/8 (E2E-DIR-MX1USD2C-*) |
+| 45.4 | Browser | Dashboard panel "Tembusan kasir" on the test tenant; on the client try-out store: the setting card (no PIN) and the refund form saying it runs at once (opened, not sent; `notices.markSeen` and the refund call blocked in the script) | ✅ |
+| 45.5 | same | **Found:** a notice for an exchange that needed no approval ended in a lone "·"; the setting's title read "need a PIN" while it was off | fixed |
+
+---
+
 ## 2026-11-29 · Exchanges (tukar barang), migration 069 (local Postgres, then production DB and localhost app)
 
 Exchange flow as in Square and Shopify POS (`docs/ACID_AUDIT_REPORT.md` section 12, item 9).

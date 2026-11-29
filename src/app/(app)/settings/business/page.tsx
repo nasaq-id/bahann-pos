@@ -10,7 +10,7 @@ import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { BUSINESS_TYPE_OPTIONS } from '@/lib/business/business-type-options'
 import type { BusinessType } from '@/domain/catalog/value-objects/business-type'
 import { friendlyError } from '@/lib/errors/friendlyError'
-import { Check, Wrench } from 'lucide-react'
+import { Check, ShieldCheck, Wrench } from 'lucide-react'
 
 /**
  * Business type is what decides the enabled modules and the defaults for new
@@ -43,6 +43,16 @@ export default function BusinessSettingsPage() {
     onError: (err) => showToast(friendlyError(err), 'error'),
   })
   const workshopOn = profile?.enabledModules.includes('workshop') ?? false
+
+  const { data: actions } = trpc.transactions.myActions.useQuery()
+  const approvalMutation = trpc.businessProfile.setCorrectionApproval.useMutation({
+    onSuccess: async (data) => {
+      await utils.transactions.myActions.invalidate()
+      showToast(t(data.required ? 'settings.business.approvalOn' : 'settings.business.approvalOff'), 'success')
+    },
+    onError: (err) => showToast(friendlyError(err), 'error'),
+  })
+  const approvalRequired = actions?.approvalRequired ?? true
 
   const currentType = profile?.businessType ?? null
   const pending = selected && selected !== currentType ? selected : null
@@ -126,6 +136,25 @@ export default function BusinessSettingsPage() {
             </div>
           </div>
         )}
+      </SectionCard>
+
+      <SectionCard title={t('settings.business.corrections')}>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h3 className="flex items-center gap-1.5 text-sm font-bold text-gray-900 dark:text-gray-100"><ShieldCheck className="w-4 h-4" /> {t('settings.business.approvalTitle')}</h3>
+            <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">
+              {t(approvalRequired ? 'settings.business.approvalBodyOn' : 'settings.business.approvalBodyOff')}
+            </p>
+          </div>
+          <Button
+            variant={approvalRequired ? 'outline' : 'primary'}
+            size="sm"
+            disabled={!actions || approvalMutation.isPending}
+            onClick={() => approvalMutation.mutate({ required: !approvalRequired })}
+          >
+            {approvalRequired ? t('settings.business.approvalTurnOff') : t('settings.business.approvalTurnOn')}
+          </Button>
+        </div>
       </SectionCard>
 
       <SectionCard title={t('settings.business.optionalModules')}>

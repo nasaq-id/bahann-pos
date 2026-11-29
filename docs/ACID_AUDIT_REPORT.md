@@ -515,6 +515,10 @@ Diputuskan 29 Nov 2026.
    - **Laci hanya menghitung uang yang benar-benar masuk/keluar** (`transactions.exchange_credit`, `transaction_refunds.cash_amount`).
    - **Nota hasil tukar tidak bisa di-void,** hanya refund. Stempel member tidak dicabut dan tidak ditambah.
    - Nota baru membawa member dan motor nota asal; riwayat servis motor menampilkan barang yang dikembalikan dan penggantinya.
+10. **PIN untuk koreksi bisa dimatikan per toko, migrasi 070.** Permintaan klien (Mr Bengkel, 29 Nov): pemilik jarang di toko, jadi void, refund dan tukar barang tidak menunggu PIN.
+   - Kasir langsung menjalankannya; aturan lain tetap (void hanya hari yang sama selama shift buka, refund sampai sisa nilai).
+   - Semuanya tercatat di riwayat yang tidak bisa diubah, dan pemilik selalu mendapat tembusan: menu "Tembusan Kasir", angka di bar atas, panel di dasbor. Tembusan juga memuat diskon manual.
+   - Bawaan tetap wajib PIN; pemilik/admin mengubahnya di Pengaturan → Jenis Usaha.
 
 ## Backlog terpisah (brief bagian 8)
 

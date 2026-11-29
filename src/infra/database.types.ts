@@ -1194,6 +1194,32 @@ export type Database = {
           },
         ]
       }
+      owner_notice_reads: {
+        Row: {
+          seen_at: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          seen_at?: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          seen_at?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "owner_notice_reads_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       password_reset_tokens: {
         Row: {
           created_at: string | null
@@ -2595,6 +2621,7 @@ export type Database = {
       tenants: {
         Row: {
           trial_store: boolean
+          corrections_need_approval: boolean
           created_at: string
           id: string
           name: string
@@ -2606,6 +2633,7 @@ export type Database = {
         }
         Insert: {
           trial_store?: boolean
+          corrections_need_approval?: boolean
           created_at?: string
           id?: string
           name: string
@@ -2617,6 +2645,7 @@ export type Database = {
         }
         Update: {
           trial_store?: boolean
+          corrections_need_approval?: boolean
           created_at?: string
           id?: string
           name?: string
@@ -3685,10 +3714,38 @@ export type Database = {
         Args: { p_count?: number; p_kind: string; p_tenant_id: string }
         Returns: number[]
       }
+      owner_notices: {
+        Args: { p_before?: string; p_limit?: number; p_tenant_id: string }
+        Returns: {
+          actor_id: string | null
+          actor_name: string | null
+          amount: number
+          at: string
+          details: Json | null
+          kind: string
+          outlet_name: string | null
+          reason: string | null
+          sale_number: string
+          transaction_id: string
+        }[]
+      }
+      owner_notices_unread: { Args: { p_tenant_id: string; p_user_id: string }; Returns: number }
       plan_grace_period: { Args: never; Returns: string }
       plan_period_ends_at: {
         Args: { u: Database["public"]["Tables"]["users"]["Row"] }
         Returns: string
+      }
+      pos_apply_correction: {
+        Args: {
+          p_action: string
+          p_actor_id: string
+          p_amount: number
+          p_lines: Json
+          p_reason: string
+          p_tenant_id: string
+          p_transaction_id: string
+        }
+        Returns: Json
       }
       pos_cancel_note_checkouts: {
         Args: {

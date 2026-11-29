@@ -90,8 +90,8 @@ export default function TransactionsPage() {
   const handleVoid = async () => {
     if (!selectedTx || voidReason.length < 10) { showToast('Alasan minimal 10 karakter', 'error'); return }
     try {
-      await voidMutation.mutateAsync({ transactionId: selectedTx, reason: voidReason })
-      showToast(t('transactions.voidRequested'), 'success')
+      const out = await voidMutation.mutateAsync({ transactionId: selectedTx, reason: voidReason })
+      showToast(t(out.applied ? 'transactions.voidDone' : 'transactions.voidRequested'), 'success')
     } catch (err) { showToast(friendlyError(err, 'Gagal void transaksi. Periksa koneksi dan coba lagi.'), 'error') }
   }
 
@@ -318,6 +318,7 @@ export default function TransactionsPage() {
             >
               <div className="space-y-3">
                 <p className="text-sm text-gray-500 dark:text-gray-400">Berikan alasan void (minimal 10 karakter):</p>
+                {actions?.approvalRequired === false && <p className="text-xs text-gray-600 dark:text-gray-400">{t('transactions.voidDirectNote')}</p>}
                 <StyledTextarea value={voidReason} onChange={setVoidReason}
                   placeholder="Contoh: Pelanggan membatalkan, salah input…" />
                 <div className="flex gap-2 pt-1">
@@ -341,7 +342,7 @@ export default function TransactionsPage() {
         <RefundModal
           transactionId={selectedTx}
           onClose={closeRefund}
-          onRequested={() => { refetch(); closeRefund(); showToast(t('transactions.refund.requested'), 'success') }}
+          onRequested={(applied) => { refetch(); closeRefund(); showToast(t(applied ? 'transactions.refund.done' : 'transactions.refund.requested'), 'success') }}
         />
       )}
     </div>

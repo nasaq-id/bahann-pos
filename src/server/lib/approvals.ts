@@ -35,7 +35,7 @@ export function approvalError(error: { message: string }): TRPCError {
     message === 'Approval request is not pending' || message === 'VOID_WINDOW_CLOSED' || message === 'VOID_AFTER_REFUND'
     || message === 'VOID_EXCHANGE_SALE' || message.startsWith('EXCHANGE_') || message === 'Insufficient payment amount'
     || message.startsWith('REFUND_') || message.startsWith('Can only ') || message.startsWith('Reason must be')
-    || message === 'Transaction ID conflict'
+    || message === 'Transaction ID conflict' || message === 'APPROVAL_REQUIRED'
   ) {
     return new TRPCError({ code: 'BAD_REQUEST', message })
   }
@@ -89,6 +89,32 @@ export async function createApprovalRequest(input: {
     transaction.outlet_id,
   )
 
+  // A store that lets cashiers correct sales themselves (migration 070): run it now, approved by the cashier; the
+  // owner sees it in the notices.
+  if (!(await correctionsNeedApproval(input.tenantId))) {
+    const { data: applied, error: applyError } = await supabaseAdmin.rpc('pos_apply_correction', {
+      p_tenant_id: input.tenantId,
+      p_transaction_id: input.transactionId,
+      p_action: input.actionType,
+      p_reason: input.reason,
+      p_actor_id: input.userId,
+      p_amount: (input.refundAmount ?? null) as number,
+      p_lines: (input.exchange ?? (input.refundLines?.length ? input.refundLines : null)) as never,
+    })
+    if (applyError) throw await approvalErrorWithNames(applyError)
+    const outcome = applied as unknown as ApprovalOutcome & { approvalId: string }
+    await createAuditLog({
+      userId: input.userId,
+      userEmail: input.userEmail,
+      action: 'UPDATE',
+      entityType: 'transaction_approval',
+      entityId: outcome.approvalId,
+      changes: { after: { status: 'approved', direct: true } },
+      metadata: { actionType: input.actionType, transactionId: input.transactionId, direct: true, refund: outcome.refund, exchange: outcome.exchange },
+    })
+    return { success: true, applied: true as const, approval: { id: outcome.approvalId, amount: null, details: null }, outcome }
+  }
+
   const { data, error } = await supabaseAdmin.rpc('pos_request_approval', {
     p_tenant_id: input.tenantId,
     p_transaction_id: input.transactionId,
@@ -112,7 +138,19 @@ export async function createApprovalRequest(input: {
     metadata: { actionType: input.actionType, transactionId: input.transactionId, amount: approval.amount },
   })
 
-  return { success: true, approval }
+  return { success: true, applied: false as const, approval, outcome: null }
+}
+
+/** Whether the store's voids, refunds and exchanges wait for a manager's PIN (tenants.corrections_need_approval). */
+export async function correctionsNeedApproval(tenantId: string): Promise<boolean> {
+  const { data } = await supabaseAdmin.from('tenants').select('corrections_need_approval').eq('id', tenantId).maybeSingle()
+  return (data as { corrections_need_approval?: boolean } | null)?.corrections_need_approval ?? true
+}
+
+type ApprovalOutcome = {
+  status: 'approved' | 'rejected'; action: string
+  refund?: { refundId: string; amount: number }
+  exchange?: { exchangeId: string; newSaleId: string; newNumber: string; returned: number; newTotal: number; difference: number; change: number; replayed: boolean }
 }
 
 /**
@@ -153,11 +191,7 @@ export async function decideApproval(input: {
     p_note: (input.note ?? null) as string,
   })
   if (error) throw await approvalErrorWithNames(error)
-  const outcome = data as unknown as {
-    status: 'approved' | 'rejected'; action: string
-    refund?: { refundId: string; amount: number }
-    exchange?: { exchangeId: string; newSaleId: string; newNumber: string; difference: number }
-  }
+  const outcome = data as unknown as ApprovalOutcome
 
   await createAuditLog({
     userId: input.userId,
