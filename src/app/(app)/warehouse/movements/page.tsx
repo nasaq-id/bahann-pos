@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { trpc } from '@/lib/trpc/client'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
@@ -18,14 +19,17 @@ const MOVEMENT_TYPE_CONFIG = {
 type MovementType = keyof typeof MOVEMENT_TYPE_CONFIG
 
 export default function StockMovementsPage() {
+  const { t } = useLanguage()
   const [search, setSearch] = useState('')
   const [outletFilter, setOutletFilter] = useState('')
+  const [source, setSource] = useState<'' | 'sales' | 'warehouse'>('')
 
   const { data: outletsData } = trpc.outlets.getAll.useQuery()
   const outlets = outletsData?.outlets || []
 
   const { data: movementsData, isLoading } = trpc.stock.getMovements.useQuery({
     outletId: outletFilter || undefined,
+    source: source || undefined,
     limit: 100,
   })
 
@@ -37,7 +41,8 @@ export default function StockMovementsPage() {
     return (
       m.product?.name?.toLowerCase().includes(q) ||
       m.product?.sku?.toLowerCase().includes(q) ||
-      m.user?.name?.toLowerCase().includes(q)
+      m.user?.name?.toLowerCase().includes(q) ||
+      m.reason?.toLowerCase().includes(q)
     )
   })
 
@@ -66,6 +71,14 @@ export default function StockMovementsPage() {
               placeholder="Cari produk, SKU, atau petugas..."
               className="w-full pl-9 pr-4 py-2 border-2 border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-gray-100 focus:border-blue-500 focus:outline-none"
             />
+          </div>
+          <div role="radiogroup" aria-label={t('movements.source')} className="flex rounded-lg border-2 border-gray-200 bg-white p-0.5">
+            {(['', 'sales', 'warehouse'] as const).map((s) => (
+              <button key={s || 'all'} type="button" role="radio" aria-checked={source === s} onClick={() => setSource(s)}
+                className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${source === s ? 'bg-[#0F5F56] text-white' : 'text-gray-700 hover:bg-gray-100'}`}>
+                {t(`movements.source.${s || 'all'}`)}
+              </button>
+            ))}
           </div>
           <select
             value={outletFilter}
@@ -110,7 +123,12 @@ export default function StockMovementsPage() {
                     {/* Desktop row */}
                     <div className="hidden md:grid grid-cols-12 gap-2 px-4 py-3 items-center hover:bg-gray-50 dark:hover:bg-gray-700/50">
                       <span className="col-span-2 text-xs text-gray-500">{formatDateTime(m.created_at)}</span>
-                      <span className="col-span-2 text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{m.product?.name || '-'}</span>
+                      <span className="col-span-2 min-w-0">
+                        <span className="block text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{m.product?.name || '-'}</span>
+                        {m.reference_type && (
+                          <span className="block truncate text-[11px] text-gray-600">{t(`movements.reference.${m.reference_type}`)} {m.reason}</span>
+                        )}
+                      </span>
                       <span className="col-span-1 text-xs text-gray-400 font-mono">{m.product?.sku || '-'}</span>
                       <span className="col-span-1 text-xs text-gray-600 dark:text-gray-400 truncate">{m.outlet?.name || '-'}</span>
                       <div className="col-span-1 flex justify-center">
@@ -138,7 +156,9 @@ export default function StockMovementsPage() {
                         <span>{formatDateTime(m.created_at)}</span>
                       </div>
                       <div className="flex items-center justify-between mt-1">
-                        <span className="text-xs text-gray-400">oleh {m.user?.name || '-'}</span>
+                        <span className="text-xs text-gray-600">
+                          {m.reference_type ? `${t(`movements.reference.${m.reference_type}`)} ${m.reason ?? ''} · ` : ''}oleh {m.user?.name || '-'}
+                        </span>
                         <span className="text-sm font-bold text-gray-900 dark:text-gray-100">
                           {m.previous_stock} → {m.new_stock}
                           <span className={`ml-1.5 text-xs font-normal ${m.movement_type === 'IN' ? 'text-green-600' : 'text-red-600'}`}>

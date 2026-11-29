@@ -78,6 +78,7 @@ export const stockRouter = router({
         productId: z.string().uuid().optional(),
         limit: z.number().min(1).max(200).default(50),
         offset: z.number().min(0).default(0),
+        source: z.enum(['sales', 'warehouse']).optional(),
       }).optional()
     )
     .query(async ({ input, ctx }) => {
@@ -103,6 +104,7 @@ export const stockRouter = router({
         outletIds,
         limit: input?.limit,
         offset: input?.offset,
+        source: input?.source,
       })
     }),
 })

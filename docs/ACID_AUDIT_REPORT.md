@@ -7,6 +7,7 @@ Tanggal: 29 Nov 2026. Brief: `docs/ACID_AUDIT_BRIEF.md`.
 - **Tahap 3a (checkout atomik, migrasi 063):** selesai. F1, F2, F6, F7, dan F8 sudah diperbaiki dan diuji (log E2E entri 37–38). F4 sementara dimatikan untuk admin toko.
 - **Tahap 3b (approval void/refund dan refund per item, migrasi 064):** selesai. F3 dan F5 sudah diperbaiki dan diuji, sesuai keputusan 1 dan 8 (log E2E entri 39).
 - **Tahap 3c (constraint database, migrasi 065):** selesai. F9 sudah diperbaiki dan diuji (log E2E entri 40).
+- **Tahap 4 (riwayat stok, stok minus offline, reset toko uji coba, migrasi 066):** selesai. F11 dan F4 sudah ditutup, sesuai keputusan 2, 6, dan 7 (log E2E entri 41).
 - **Temuan tambahan saat tahap 3a:**
   - `promotion_usage` tidak ada di produksi;
   - diskon promo dari klien diterima apa adanya;

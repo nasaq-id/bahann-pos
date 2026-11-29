@@ -20,6 +20,40 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-11-29 · Stock history for every change, offline shortfalls below zero, trial store reset, migration 066 (local Postgres, then local app → production DB, workshop test tenant)
+
+Phase 4 of `docs/ACID_AUDIT_REPORT.md` (F11; decisions 2, 6 and 7).
+
+**Stock history.**
+- `stock_apply` now writes the `stock_movements` row itself, in the same transaction, for every stock change:
+  - sale: OUT;
+  - void, or refund back to stock: RETURN;
+  - warehouse in/out.
+- Each row records who and, for sales, which sale: `reference_type`/`reference_id`, with the sale number in `reason`.
+- The stock history page filters by source (all / sales / warehouse) and shows the sale on each row.
+
+**Offline shortfalls.** A paid offline sale now goes below zero instead of stopping at zero, so a count shows the gap. `STOCK_SHORTAGE` is still recorded on the sale, and online sales are still refused.
+
+**Trial store reset.**
+- `tenants.trial_store` (not the subscription trial in `users.is_trial`) marks a store still trying the app.
+- `pos_reset_trial_tenant` clears its operational data in one transaction: sales and history, payments, refunds, stock, shifts, service notes, stamps, vouchers, expenses.
+- It keeps users, outlets, products, customers, motors, mechanics, settings and the audit log.
+- Superadmin panel → tenant: "Tandai toko uji coba" / "Reset data uji coba", confirmed by typing the owner's email.
+
+| # | Environment | Scenario | Result |
+|---|---|---|---|
+| 41.1 | Local Postgres | Migration applies, and applies again; sale (17, shortfall now −2), ledger (13), checkout (14), refund (18), guards (13) | ✅ |
+| 41.2 | same | Every tracked sale line has an OUT movement with its sale; the void a RETURN with the sale number; a refund only for the line back to stock; last movement = current level | ✅ 4/4 |
+| 41.3 | same | Reset of a store not marked trial; reset of a trial store | ✅ `TENANT_NOT_TRIAL`; sales, history, payments, refunds, stock, movements, shifts 0; products and customers kept |
+| 41.4 | Production | Apply 066, record in `_migrations`; checkout smoke test within a minute | ✅ one `stock_apply`, `trial_store` column, reset not executable by `anon`; checkout API 7/7 |
+| 41.5 | Local app → prod, workshop test tenant | Refund API; movements of `E2E-RF-MX1MN88U-1`; warehouse top-up | ✅ 8/8; `OUT 3 sale`, `RETURN 1 refund` (the 2 damaged plugs move no stock); one IN per product, no duplicate |
+| 41.6 | Production, inside `BEGIN … ROLLBACK` | Mark the workshop test tenant trial and reset it | ✅ inside: 0 sales, 0 history, 6 products and 3 customers kept; after rollback: 202 sales, not trial |
+| 41.7 | Local app | Stock history page, "Penjualan" filter, desktop and 390 px; contrast QA both sizes | ✅ rows show "Penjualan E2E-…" / "Refund E2E-…" with before/after; 0 and 0 |
+
+**Not tested in a browser:** the superadmin buttons. The only superadmin account is the owner's own, which is never used as a test login. The endpoints were tested through the database function above.
+
+---
+
 ## 2026-11-29 · Database integrity rules, migration 065, and a 25-minute production fault (local Postgres, then local app → production DB, workshop test tenant)
 
 Phase 3c of `docs/ACID_AUDIT_REPORT.md` (F9).

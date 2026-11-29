@@ -185,6 +185,8 @@ export class SupabasePlatformRepository implements PlatformRepository {
       .select('*', { count: 'exact', head: true })
       .eq('owner_id', tenantId);
 
+    const { data: store } = await supabase.from('tenants').select('trial_store').eq('owner_user_id', tenantId).maybeSingle();
+
     const { data: billing } = await supabase
       .from('billing_history')
       .select('id, plan, previous_plan, amount, note, is_trial, created_at')
@@ -199,6 +201,7 @@ export class SupabasePlatformRepository implements PlatformRepository {
       plan: tenant.plan,
       is_trial: tenant.is_trial,
       is_suspended: tenant.is_suspended,
+      trial_store: store?.trial_store ?? false,
       created_at: tenant.created_at,
       email_verified_at: tenant.email_verified_at,
       whatsapp_number: tenant.whatsapp_number,

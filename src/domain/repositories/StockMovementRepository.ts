@@ -15,6 +15,8 @@ export interface StockMovementFilters {
   outletId?: string;
   productId?: string;
   outletIds?: string[];
+  /** sales: sales, voids and refunds; warehouse: stock in/out by hand and imports. */
+  source?: 'sales' | 'warehouse';
   limit?: number;
   offset?: number;
 }

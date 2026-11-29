@@ -36,7 +36,7 @@ export class SupabaseStockMovementRepository implements StockMovementRepository 
     let query = supabase
       .from('stock_movements')
       .select(`
-        id, movement_type, quantity, previous_stock, new_stock, reason, created_at,
+        id, movement_type, quantity, previous_stock, new_stock, reason, reference_type, created_at,
         product:products(id, name, sku),
         outlet:outlets(id, name),
         user:users(id, name, email)
@@ -47,6 +47,8 @@ export class SupabaseStockMovementRepository implements StockMovementRepository 
 
     if (filters.outletId) query = query.eq('outlet_id', filters.outletId);
     if (filters.productId) query = query.eq('product_id', filters.productId);
+    if (filters.source === 'sales') query = query.in('reference_type', ['sale', 'void', 'refund']);
+    if (filters.source === 'warehouse') query = query.is('reference_type', null);
 
     // An empty list matches nothing rather than every outlet.
     if (filters.outletIds) {

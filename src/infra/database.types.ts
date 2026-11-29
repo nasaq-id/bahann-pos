@@ -2498,6 +2498,7 @@ export type Database = {
       }
       tenants: {
         Row: {
+          trial_store: boolean
           created_at: string
           id: string
           name: string
@@ -2508,6 +2509,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          trial_store?: boolean
           created_at?: string
           id?: string
           name: string
@@ -2518,6 +2520,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          trial_store?: boolean
           created_at?: string
           id?: string
           name?: string
@@ -3593,6 +3596,10 @@ export type Database = {
           p_tenant_id: string
           p_transaction_id: string
         }
+        Returns: Json
+      }
+      pos_reset_trial_tenant: {
+        Args: { p_tenant_id: string }
         Returns: Json
       }
       pos_void_sale: {

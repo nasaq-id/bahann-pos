@@ -42,6 +42,8 @@ export interface TenantDetail {
   plan: string;
   is_trial: boolean;
   is_suspended: boolean;
+  /** A store still trying the app; a superadmin may clear its test data (tenants.trial_store). */
+  trial_store: boolean;
   created_at: string;
   email_verified_at: string | null;
   whatsapp_number: string | null;

@@ -1,5 +1,7 @@
 'use client'
 
+import { useLanguage } from '@/lib/i18n/LanguageContext'
+
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { trpc } from '@/lib/trpc/client'
@@ -122,6 +124,21 @@ function TenantsContent() {
   const [showSuspendModal, setShowSuspendModal] = useState(false)
   const [suspendReason, setSuspendReason] = useState('')
 
+  const { t } = useLanguage()
+  const [showResetModal, setShowResetModal] = useState(false)
+  const [resetEmail, setResetEmail] = useState('')
+  const [resetDone, setResetDone] = useState<Record<string, number> | null>(null)
+  const trialStoreMutation = trpc.superAdmin.setTrialStore.useMutation({
+    onSuccess: () => utils.superAdmin.getTenantDetail.invalidate(),
+  })
+  const resetMutation = trpc.superAdmin.resetTrialStore.useMutation({
+    onSuccess: (res) => {
+      setResetDone(res.counts)
+      utils.superAdmin.getTenantDetail.invalidate()
+      utils.superAdmin.listTenants.invalidate()
+    },
+  })
+
   if (userRole !== 'super_admin') return null
 
   const fmtCurrency = (n: number) => `Rp ${n.toLocaleString('id-ID')}`
@@ -146,6 +163,9 @@ function TenantsContent() {
                 <h1 className="text-lg font-bold text-gray-900 dark:text-white">{detail.name}</h1>
                 {detail.is_suspended && (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 dark:bg-red-900/40 text-red-600">Suspended</span>
+                )}
+                {detail.trial_store && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">{t('admin.trialStore.badge')}</span>
                 )}
               </div>
               <p className="text-sm text-gray-500 dark:text-gray-400">{detail.email}</p>
@@ -188,6 +208,20 @@ function TenantsContent() {
                   }`}>
                   {detail.is_suspended ? 'Aktifkan' : 'Suspend'}
                 </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  disabled={trialStoreMutation.isPending}
+                  onClick={() => trialStoreMutation.mutate({ tenantId: selectedId!, trialStore: !detail.trial_store })}
+                  className="px-3 py-2 text-xs font-medium rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors disabled:opacity-50">
+                  {detail.trial_store ? t('admin.trialStore.unmark') : t('admin.trialStore.mark')}
+                </button>
+                {detail.trial_store && (
+                  <button onClick={() => { setResetEmail(''); setResetDone(null); resetMutation.reset(); setShowResetModal(true) }}
+                    className="px-3 py-2 text-xs font-medium rounded-lg bg-red-50 text-red-700 hover:bg-red-100 transition-colors">
+                    {t('admin.trialStore.reset')}
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -404,6 +438,43 @@ function TenantsContent() {
                   {updatePlanMutation.isPending ? 'Menyimpan...' : 'Simpan'}
                 </button>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Trial store reset */}
+        {showResetModal && (
+          <div role="dialog" aria-modal="true" aria-label={t('admin.trialStore.resetTitle')} className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowResetModal(false)} />
+            <div className="relative w-full max-w-md rounded-2xl border border-gray-100 bg-white p-6 shadow-2xl">
+              <h3 className="mb-2 text-base font-bold text-gray-900">{t('admin.trialStore.resetTitle')}</h3>
+              {resetDone ? (
+                <>
+                  <p className="mb-3 text-sm text-gray-700">{t('admin.trialStore.resetDone')}</p>
+                  <ul className="mb-4 space-y-0.5 text-sm text-gray-700">
+                    {Object.entries(resetDone).map(([k, v]) => <li key={k}>{t(`admin.trialStore.count.${k}`)}: <strong>{v}</strong></li>)}
+                  </ul>
+                  <button onClick={() => setShowResetModal(false)} className="w-full rounded-lg border-2 border-gray-200 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">{t('common.close')}</button>
+                </>
+              ) : (
+                <>
+                  <p className="mb-2 text-sm text-gray-700">{t('admin.trialStore.resetBody').replace('{name}', detail.name)}</p>
+                  <p className="mb-4 text-sm text-gray-700">{t('admin.trialStore.resetKeeps')}</p>
+                  <label className="mb-1.5 block text-xs font-semibold text-gray-700">{t('admin.trialStore.resetConfirm').replace('{email}', detail.email)}</label>
+                  <input type="email" value={resetEmail} onChange={e => setResetEmail(e.target.value)} autoComplete="off"
+                    className="mb-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900" />
+                  {resetMutation.error && <p role="alert" className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{resetMutation.error.message}</p>}
+                  <div className="flex gap-3">
+                    <button onClick={() => setShowResetModal(false)} className="flex-1 rounded-lg border-2 border-gray-200 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">{t('common.cancel')}</button>
+                    <button
+                      disabled={resetMutation.isPending || resetEmail.trim().toLowerCase() !== detail.email.toLowerCase()}
+                      onClick={() => resetMutation.mutate({ tenantId: selectedId!, confirmEmail: resetEmail })}
+                      className="flex-1 rounded-lg bg-red-600 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50">
+                      {resetMutation.isPending ? '...' : t('admin.trialStore.resetGo')}
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         )}

@@ -81,6 +81,60 @@ export const superAdminRouter = router({
       return { success: true }
     }),
 
+  /** Marks a store as still trying the app (its test data may then be cleared), or takes the mark off. */
+  setTrialStore: superAdminProcedure
+    .input(z.object({ tenantId: z.string().uuid(), trialStore: z.boolean() }))
+    .mutation(async ({ input, ctx }) => {
+      const { supabaseAdmin } = await import('@/infra/supabase/server')
+      const { data, error } = await supabaseAdmin
+        .from('tenants')
+        .update({ trial_store: input.trialStore })
+        .eq('owner_user_id', input.tenantId)
+        .select('id')
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
+      if (!data?.length) throw new TRPCError({ code: 'NOT_FOUND', message: 'Tenant not found' })
+      await createAuditLog({
+        userId: ctx.userId,
+        userEmail: ctx.session?.email || 'unknown',
+        action: 'UPDATE',
+        entityType: 'tenant',
+        entityId: input.tenantId,
+        changes: { after: { trial_store: input.trialStore } },
+      })
+      return { success: true }
+    }),
+
+  /**
+   * Clears a trial store's operational data in one database transaction (pos_reset_trial_tenant): sales, history,
+   * payments, refunds, stock, shifts, service notes, stamps, vouchers, expenses. Users, outlets, products,
+   * customers and settings stay. Refused unless the store is marked trial; the owner's email must be typed.
+   */
+  resetTrialStore: superAdminProcedure
+    .input(z.object({ tenantId: z.string().uuid(), confirmEmail: z.string() }))
+    .mutation(async ({ input, ctx }) => {
+      const tenant = await container.platformUseCase().getTenantDetail(input.tenantId)
+      if (input.confirmEmail.trim().toLowerCase() !== tenant.email.toLowerCase()) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Type the owner email to confirm' })
+      }
+      const { supabaseAdmin } = await import('@/infra/supabase/server')
+      const { data: store } = await supabaseAdmin.from('tenants').select('id').eq('owner_user_id', input.tenantId).maybeSingle()
+      if (!store) throw new TRPCError({ code: 'NOT_FOUND', message: 'Tenant not found' })
+      const { data: counts, error } = await supabaseAdmin.rpc('pos_reset_trial_tenant', { p_tenant_id: store.id })
+      if (error) {
+        throw new TRPCError({ code: error.message === 'TENANT_NOT_TRIAL' ? 'BAD_REQUEST' : 'INTERNAL_SERVER_ERROR', message: error.message })
+      }
+      await createAuditLog({
+        userId: ctx.userId,
+        userEmail: ctx.session?.email || 'unknown',
+        action: 'DELETE',
+        entityType: 'tenant',
+        entityId: input.tenantId,
+        changes: { reset: counts },
+        metadata: { tenantEmail: tenant.email, trialReset: true },
+      })
+      return { success: true, counts: counts as Record<string, number> }
+    }),
+
   getGrowthChart: superAdminProcedure
     .input(z.object({ days: z.number().default(30) }).optional())
     .query(async ({ input }) => {
