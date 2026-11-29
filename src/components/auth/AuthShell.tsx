@@ -155,15 +155,15 @@ function ProductPanel() {
 }
 
 /**
- * On a store's own domain: a workshop photo (public/landing/workshop-wide.jpg, see docs/LANDING_ASSETS.md) with the
+ * On a store's own domain: a workshop photo (public/landing/login-workshop.jpg, see docs/LANDING_ASSETS.md) with the
  * store's logo and name over it, instead of the Laku POS product story.
  */
 function StorePanel({ store }: { store: StoreBrand | null }) {
   const { t } = useLanguage()
   return (
     <div className="relative hidden min-h-[600px] overflow-hidden rounded-2xl bg-[#04201D] text-white lg:block">
-      <Image src="/landing/workshop-wide.jpg" alt="" fill priority sizes="(min-width: 1024px) 50vw, 0px" className="object-cover object-[45%_center]" />
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#04201D] via-[#04201D]/55 to-[#0F5F56]/25" />
+      <Image src="/landing/login-workshop.jpg" alt="" fill priority sizes="(min-width: 1024px) 50vw, 0px" className="object-cover object-center" />
+      <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#04201D] via-[#04201D]/35 via-40% to-transparent" />
       {store && (
         <div className="absolute inset-x-0 bottom-0 p-10">
           <StoreMark store={store} className="h-16 w-16 rounded-2xl" onDark />
