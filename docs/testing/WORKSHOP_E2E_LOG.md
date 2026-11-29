@@ -20,6 +20,22 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-11-29 · mrbengkel.com: the store's own domain and login page, migration 072
+
+mrbengkel.com (Rumahweb) attached to the Vercel project with www; DNS A @ 216.198.79.1 / 64.29.17.1 and CNAME www;
+Let's Encrypt certificate issued by Vercel. `tenants.custom_domain` links the domain to its store (now the try-out
+store "Mr Bengkel (Uji Coba)", display name "Mr Bengkel"; move to the real store at go-live).
+Store domains are listed in `src/lib/business/storeHosts.ts`.
+
+| # | Environment | Scenario | Result |
+|---|---|---|---|
+| 47.1 | Production | `vercel domains verify` both names: configured correctly; https 200 with a certificate for both names; http → https 308 | ✅ |
+| 47.2 | Production | Apply 072, record; checkout smoke test 7/7 | ✅ |
+| 47.3 | Browser, local app with mrbengkel.com mapped to it (`store-login.mjs`) | `/` goes to `/login`; the page shows "Mr Bengkel" and its mark, no Laku POS product panel, no sign-up link or tab, "Didukung oleh Laku POS" at the bottom; `/register` goes to `/login`; the Laku POS login is unchanged on other hosts | ✅ 6/6, desk and phone |
+| 47.4 | same | The Next.js "1 Issue" badge seen in the screenshots | Dev only: Next warns about cross-origin dev requests from mrbengkel.com to the local server |
+
+---
+
 ## 2026-11-29 · Store name and logo in the sidebar, migration 071 (production DB, localhost app)
 
 A store's owner or admin sets the name and logo shown at the top of the sidebar (Pengaturan → Jenis Usaha →

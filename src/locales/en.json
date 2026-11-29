@@ -1073,6 +1073,9 @@
   "settings.branding.logoRemoved": "Logo removed, back to the Laku POS logo",
   "settings.branding.logoType": "The logo must be a PNG, JPG or WebP.",
   "settings.branding.logoSize": "The logo can be at most 512 KB.",
+  "login.store.subtitle": "Sign in with the account the store owner gave you.",
+  "login.store.body": "The store’s register, service notes, stock and reports.",
+  "login.store.poweredBy": "Powered by Laku POS",
   "errors.generic": "Something went wrong. Try again in a moment. If it keeps failing, contact the admin.",
   "products.readOnly": "You can view products and print labels. To add, change or delete products, ask the owner or a store admin.",
 

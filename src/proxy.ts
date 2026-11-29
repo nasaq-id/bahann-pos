@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { storeDomain } from '@/lib/business/storeHosts'
 
 const AUTH_COOKIE_NAME = 'auth_token'
 
@@ -38,6 +39,12 @@ export default function middleware(request: NextRequest) {
   }
 
   const token = request.cookies.get(AUTH_COOKIE_NAME)?.value
+
+  // A store's own domain opens its app, not the Laku POS landing page, and does not offer sign-up.
+  if (storeDomain(request.headers.get('x-forwarded-host') ?? request.headers.get('host'))) {
+    if (pathname === '/') return NextResponse.redirect(new URL(token ? '/dashboard' : '/login', request.url))
+    if (pathname === '/register') return NextResponse.redirect(new URL('/login', request.url))
+  }
 
   if (isPublicPath(pathname)) {
     if (token && (pathname === '/login' || pathname === '/register')) {

@@ -1,11 +1,12 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useSyncExternalStore, type ReactNode } from 'react'
 import Link from 'next/link'
 import { MotionConfig, motion } from 'framer-motion'
 import { BarChart3, MessageCircle, ScanBarcode, Wrench } from 'lucide-react'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { supportWhatsAppLink } from '@/lib/contact'
+import { storeDomain } from '@/lib/business/storeHosts'
 
 // The login and sign-up pages share this frame. Phones get a plain white page (lg:hidden parts);
 // from lg up the form sits on a glass card over a Laku teal backdrop, next to a dark panel about
@@ -45,7 +46,34 @@ export function AuthTabs({ active }: { active: 'login' | 'register' }) {
   )
 }
 
-export function AuthHeading({ title, subtitle }: { title: string; subtitle: string }) {
+/** A store's own name and logo, on its own domain (migration 072). */
+export interface StoreBrand { name: string; logoUrl: string | null }
+
+/** The store domain this page is open on, or null on Laku POS's own hosts (and while rendering on the server). */
+export function useStoreHost(): string | null {
+  return useSyncExternalStore(() => () => {}, () => storeDomain(window.location.hostname), () => null)
+}
+
+function StoreMark({ store, className, letterClass = 'text-lg' }: { store: StoreBrand; className: string; letterClass?: string }) {
+  return store.logoUrl
+    // eslint-disable-next-line @next/next/no-img-element
+    ? <img src={store.logoUrl} alt={store.name} className={`${className} rounded-xl bg-white object-contain p-1`} />
+    : <span aria-hidden className={`${className} ${letterClass} flex items-center justify-center rounded-xl bg-[#0F5F56] font-bold text-white`}>{store.name.slice(0, 1).toUpperCase()}</span>
+}
+
+export function AuthHeading({ title, subtitle, store }: { title: string; subtitle: string; store?: StoreBrand | null }) {
+  if (store) {
+    return (
+      <div className="mb-8 flex flex-col items-center text-center lg:items-start lg:text-left">
+        <div className="mb-6 flex items-center gap-3 lg:mb-10">
+          <StoreMark store={store} className="h-12 w-12" />
+          <span className="text-xl font-bold tracking-tight text-[#17201D] lg:text-2xl lg:text-white">{store.name}</span>
+        </div>
+        <h1 className="text-[26px] font-bold tracking-tight text-[#17201D] lg:text-4xl lg:text-white">{title}</h1>
+        <p className="mt-1.5 text-sm text-[#5F675F] lg:text-base lg:text-white/70">{subtitle}</p>
+      </div>
+    )
+  }
   return (
     <div className="mb-8 flex flex-col items-center text-center lg:items-start lg:text-left">
       <img src="/logo.svg" alt="Laku POS" className="mb-6 h-10 w-10 lg:hidden" />
@@ -117,6 +145,19 @@ function ProductPanel() {
   )
 }
 
+/** On a store's own domain: the store instead of the Laku POS product story. */
+function StorePanel({ store }: { store: StoreBrand | null }) {
+  const { t } = useLanguage()
+  return (
+    <div className="relative hidden min-h-[600px] flex-col items-center justify-center overflow-hidden rounded-2xl bg-[#04201D]/85 p-10 text-center text-white lg:flex">
+      <div aria-hidden className="absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-[#1E9E8A] opacity-40 blur-[90px]" />
+      {store && <StoreMark store={store} className="relative h-28 w-28 rounded-3xl" letterClass="text-5xl" />}
+      <h2 className="relative mt-6 text-[34px] font-bold leading-tight tracking-tight">{store?.name ?? ''}</h2>
+      <p className="relative mt-2 max-w-sm text-sm text-white/65">{t('login.store.body')}</p>
+    </div>
+  )
+}
+
 const SUPPORT_WHATSAPP = supportWhatsAppLink('Halo, saya butuh bantuan dengan Laku POS.')
 
 function AuthFooter() {
@@ -162,8 +203,14 @@ export function AuthBackdrop() {
   )
 }
 
-/** `footer` adds copyright, product links and a WhatsApp contact under the card (login only; sign-up is too tall). */
-export function AuthShell({ children, footer = false }: { children: ReactNode; footer?: boolean }) {
+/**
+ * `footer` adds copyright, product links and a WhatsApp contact under the card (login only; sign-up is too tall).
+ * `storeMode`: the page is open on a store's own domain; `store` is that store once loaded.
+ */
+export function AuthShell({ children, footer = false, storeMode = false, store = null }: {
+  children: ReactNode; footer?: boolean; storeMode?: boolean; store?: StoreBrand | null
+}) {
+  const { t } = useLanguage()
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative flex min-h-screen flex-col overflow-hidden bg-white px-5 py-10 lg:bg-[#062925] lg:p-8">
@@ -177,11 +224,13 @@ export function AuthShell({ children, footer = false }: { children: ReactNode; f
           className="relative w-full max-w-md lg:grid lg:max-w-6xl lg:grid-cols-2 lg:gap-8 lg:rounded-2xl lg:border lg:border-white/15 lg:bg-white/[0.07] lg:p-8 lg:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.5)] lg:backdrop-blur-2xl xl:p-10"
         >
           <div className="flex flex-col justify-center lg:px-8 lg:py-6">{children}</div>
-          <ProductPanel />
+          {storeMode ? <StorePanel store={store} /> : <ProductPanel />}
         </motion.div>
         </div>
 
-        {footer && <AuthFooter />}
+        {storeMode
+          ? <p className="relative mt-10 text-center text-xs text-[#8A9188] lg:mt-6 lg:text-white/50">{t('login.store.poweredBy')}</p>
+          : footer && <AuthFooter />}
       </div>
     </MotionConfig>
   )

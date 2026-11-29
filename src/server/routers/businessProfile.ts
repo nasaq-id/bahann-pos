@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
-import { router, protectedProcedure, adminProcedure } from '../trpc';
+import { router, publicProcedure, protectedProcedure, adminProcedure } from '../trpc';
+import { storeDomain } from '@/lib/business/storeHosts';
 import { SupabaseBusinessProfileRepository } from '@/infra/repositories/SupabaseBusinessProfileRepository';
 import { BusinessProfile, BUSINESS_TYPE_DEFAULTS } from '@/domain/entities/BusinessProfile';
 import { BusinessType, BUSINESS_TYPES } from '@/domain/catalog/value-objects/business-type';
@@ -173,6 +174,20 @@ export const businessProfileRouter = router({
       });
 
       return updated;
+    }),
+
+  /**
+   * The name and logo for the login page on a store's own domain (migration 072); null on Laku POS's hosts or when no
+   * store has the domain. Public: only what the store already shows to anyone who opens its domain.
+   */
+  storeBranding: publicProcedure
+    .input(z.object({ host: z.string().max(253) }))
+    .query(async ({ input }) => {
+      const domain = storeDomain(input.host);
+      if (!domain) return null;
+      const { data } = await supabaseAdmin.from('tenants').select('name, display_name, logo_url').eq('custom_domain', domain).maybeSingle();
+      if (!data) return null;
+      return { name: (data.display_name as string | null) || (data.name as string), logoUrl: (data.logo_url as string | null) ?? null };
     }),
 
   /** The store's name and logo for the sidebar (migration 071); null fields mean the Laku POS ones. */

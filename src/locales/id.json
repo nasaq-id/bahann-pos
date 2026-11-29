@@ -1073,6 +1073,9 @@
   "settings.branding.logoRemoved": "Logo dihapus, kembali ke logo Laku POS",
   "settings.branding.logoType": "Logo harus berupa PNG, JPG, atau WebP.",
   "settings.branding.logoSize": "Ukuran logo maksimal 512 KB.",
+  "login.store.subtitle": "Masuk dengan akun yang diberikan pemilik toko.",
+  "login.store.body": "Kasir, nota servis, stok, dan laporan toko.",
+  "login.store.poweredBy": "Didukung oleh Laku POS",
   "errors.generic": "Terjadi kendala. Coba lagi sebentar. Kalau masih gagal, hubungi admin.",
   "products.readOnly": "Anda hanya bisa melihat daftar produk dan mencetak label. Untuk menambah, mengubah, atau menghapus produk, minta pemilik atau admin toko.",
 

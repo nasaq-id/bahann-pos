@@ -7,11 +7,14 @@ import { CheckCircle2, Eye, EyeOff } from 'lucide-react'
 import { trpc } from '@/lib/trpc/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { friendlyError } from '@/lib/errors/friendlyError'
-import { AuthHeading, AuthShell, AuthTabs, authFieldClass, authLabelClass, authLinkClass, authPrimaryButtonClass } from '@/components/auth/AuthShell'
+import { AuthHeading, AuthShell, AuthTabs, authFieldClass, authLabelClass, authLinkClass, authPrimaryButtonClass, useStoreHost } from '@/components/auth/AuthShell'
 
 function LoginContent() {
   const searchParams = useSearchParams()
   const { t } = useLanguage()
+  // On a store's own domain (e.g. mrbengkel.com) the page shows that store, not Laku POS, and offers no sign-up.
+  const storeHost = useStoreHost()
+  const { data: store } = trpc.businessProfile.storeBranding.useQuery({ host: storeHost ?? '' }, { enabled: !!storeHost, staleTime: Infinity, retry: false })
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -76,9 +79,9 @@ function LoginContent() {
   }
 
   return (
-    <AuthShell footer>
-      <AuthHeading title={t('login.welcome')} subtitle={t('login.subtitle')} />
-      <AuthTabs active="login" />
+    <AuthShell footer storeMode={!!storeHost} store={store ?? null}>
+      <AuthHeading title={t('login.welcome')} subtitle={storeHost ? t('login.store.subtitle') : t('login.subtitle')} store={store} />
+      {!storeHost && <AuthTabs active="login" />}
 
       <form onSubmit={handleLogin} className="space-y-4 lg:max-w-md">
         {showRegisteredMessage && (
@@ -144,10 +147,12 @@ function LoginContent() {
         </button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-[#5F675F] lg:max-w-md lg:text-white/70">
-        {t('login.noAccount')}{' '}
-        <Link href="/register" className={authLinkClass}>{t('login.register')}</Link>
-      </p>
+      {!storeHost && (
+        <p className="mt-6 text-center text-sm text-[#5F675F] lg:max-w-md lg:text-white/70">
+          {t('login.noAccount')}{' '}
+          <Link href="/register" className={authLinkClass}>{t('login.register')}</Link>
+        </p>
+      )}
     </AuthShell>
   )
 }
