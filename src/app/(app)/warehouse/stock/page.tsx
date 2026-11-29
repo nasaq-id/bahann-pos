@@ -148,11 +148,8 @@ export default function StockManagementPage() {
       await recordStockMutation.mutateAsync({
         productId: formData.productId,
         outletId: formData.outletId,
-        stockDate: formData.stockDate,
-        stockAwal: formData.stockAwal,
         stockIn: formData.stockIn,
         stockOut: 0,
-        stockAkhir: formData.stockAkhir,
       })
       setShowSuccess(true)
       refetchStats()
@@ -561,11 +558,8 @@ export default function StockManagementPage() {
                 await recordStockMutation.mutateAsync({
                   productId: adjProductId,
                   outletId: adjOutletId,
-                  stockDate: today,
-                  stockAwal: currentStock,
                   stockIn: 0,
                   stockOut: adjQty,
-                  stockAkhir: newStock,
                 })
                 setAdjSuccess(true)
                 setAdjQty(0)

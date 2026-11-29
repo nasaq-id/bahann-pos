@@ -894,6 +894,7 @@
   "errors.tooManyRequests": "Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.",
   "errors.invalidInput": "Ada isian yang kosong atau tidak sesuai. Periksa lagi lalu simpan ulang.",
   "errors.notFound": "Data tidak ditemukan, mungkin sudah dihapus. Muat ulang halaman lalu coba lagi.",
+  "errors.insufficientStock": "Stok \"{name}\" tidak cukup: sisa {available}, diminta {requested}.",
   "errors.generic": "Terjadi kendala. Coba lagi sebentar. Kalau masih gagal, hubungi admin.",
   "products.readOnly": "Anda hanya bisa melihat daftar produk dan mencetak label. Untuk menambah, mengubah, atau menghapus produk, minta pemilik atau admin toko.",
 

@@ -894,6 +894,7 @@
   "errors.tooManyRequests": "Too many attempts. Wait a few minutes and try again.",
   "errors.invalidInput": "Some fields are empty or invalid. Check them and save again.",
   "errors.notFound": "Not found; it may have been deleted. Reload the page and try again.",
+  "errors.insufficientStock": "Not enough stock of \"{name}\": {available} left, {requested} asked for.",
   "errors.generic": "Something went wrong. Try again in a moment. If it keeps failing, contact the admin.",
   "products.readOnly": "You can view products and print labels. To add, change or delete products, ask the owner or a store admin.",
 

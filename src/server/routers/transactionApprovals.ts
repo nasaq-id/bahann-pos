@@ -268,35 +268,15 @@ export const transactionApprovalsRouter = router({
 
       // If approved, update the transaction status
       if (approval.action_type === 'void') {
-        // Read the status first: only a completed sale deducted stock, and the
-        // conditional update below guarantees stock is restored at most once.
-        const { data: tx } = await supabaseAdmin
-          .from('transactions')
-          .select('status')
-          .eq('id', approval.transaction_id)
-          .eq('tenant_id', tenantId)
-          .single()
-
-        const { data: voided, error: txUpdateError } = await supabaseAdmin
-          .from('transactions')
-          .update({
-            status: 'voided',
-            void_reason: approval.reason,
-            voided_by: ctx.userId,
-            voided_at: new Date().toISOString(),
-          })
-          .eq('id', approval.transaction_id)
-          .eq('tenant_id', tenantId)
-          .eq('status', tx?.status ?? '')
-          .select('id')
-
-        if (txUpdateError) {
-          throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: txUpdateError.message })
-        }
-
-        if (tx?.status === 'completed' && voided?.length) {
-          await container.createTransactionUseCase().restoreStockForVoidedSale(approval.transaction_id, tenantId)
-          await container.createTransactionUseCase().reverseDailySalesForVoidedSale(approval.transaction_id, tenantId)
+        // One database transaction: the sale is voided and, if it was completed, its stock and daily sales
+        // come back. Voiding twice gives nothing back twice.
+        const previousStatus = await container.createTransactionUseCase().voidSale({
+          tenantId,
+          transactionId: approval.transaction_id,
+          reason: approval.reason,
+          voidedBy: ctx.userId,
+        })
+        if (previousStatus === 'completed') {
           await reverseWorkshopSale(tenantId, approval.transaction_id, 'void')
         }
       } else if (approval.action_type === 'refund') {

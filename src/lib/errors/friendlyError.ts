@@ -57,6 +57,14 @@ function text(key: ErrorKey, language: Language): string {
   return TEXT[language][`errors.${key}` as keyof (typeof TEXT)[Language]] as string
 }
 
+/** InsufficientStockError's message, in the reader's language. */
+function insufficientStock(message: string, language: Language): string | null {
+  const match = /^Insufficient stock for "(.+)": (-?\d+) available, (\d+) requested$/.exec(message.trim())
+  if (!match) return null
+  return (TEXT[language]['errors.insufficientStock' as keyof (typeof TEXT)[Language]] as string)
+    .replace('{name}', match[1]).replace('{available}', match[2]).replace('{requested}', match[3])
+}
+
 function isNetworkFailure(message: string): boolean {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return true
   return /failed to fetch|networkerror|network request failed|load failed|fetch failed/i.test(message)
@@ -85,6 +93,8 @@ export function friendlyError(err: unknown, fallback?: string, language: Languag
 
   const domainTable = language === 'en' ? DOMAIN_ERROR_MESSAGES_EN : DOMAIN_ERROR_MESSAGES_ID
   if (message in domainTable) return domainTable[message as DomainErrorCode]
+  const stock = insufficientStock(message, language)
+  if (stock) return stock
 
   if (!isDeveloperMessage(message)) return message
   if (language === 'id' && SERVER_MESSAGES_ID[message.trim()]) return SERVER_MESSAGES_ID[message.trim()]
@@ -99,6 +109,8 @@ export function friendlyError(err: unknown, fallback?: string, language: Languag
 /** For a toast that only has the message string: replaces English developer messages. */
 export function friendlyMessage(message: string, language: Language = currentLanguage()): string {
   if (isNetworkFailure(message)) return text('offline', language)
+  const stock = insufficientStock(message, language)
+  if (stock) return stock
   if (language === 'en' || !isDeveloperMessage(message)) return message
   if (SERVER_MESSAGES_ID[message.trim()]) return SERVER_MESSAGES_ID[message.trim()]
   if (/permission|forbidden|admin role|not allowed|access denied/i.test(message)) return text('noPermission', language)

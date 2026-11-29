@@ -20,6 +20,47 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-11-29 · Atomic sales and locked stock, migration 061 (local Postgres, then local app → production DB, workshop test tenant)
+
+**Before:** a sale was written in separate requests (transaction, items, stock per product, daily sales). A failure half way
+left partial data, and stock was read, computed in the app and written back as a level, so two sales of one product could
+both write the same level. A sale also found stock only in today's or yesterday's row: production had 13 product/outlet
+stock records, all older than yesterday, so their next sale would not have been deducted. The warehouse forms sent a
+level computed in the browser, overwriting sales made while the form was open.
+
+**Now** (`supabase/migrations/061_atomic_sales.sql`):
+- `pos_create_sale`, `pos_finalize_sale` and `pos_void_sale` each do the whole job in one database transaction.
+- `stock_record_movement` handles the warehouse forms.
+- Every stock change goes through `stock_apply`, which holds a per product/outlet advisory lock and applies in/out to the latest level (carried from any earlier day).
+- The app keeps the price, discount and plan checks. Applied to production by hand and recorded in `_migrations`.
+
+| # | Environment | Scenario | Result |
+|---|---|---|---|
+| 36.1 | Local Postgres 18 with the production schema (`supabase db dump -s public`, no data) | Migration applies, and applies again | ✅ |
+| 36.2 | same | Completed sale: product whose last row is 3 days old, product with today's row, untracked, no stock record | ✅ deducted 10→8 and 5→4; today's row opened from 10; no rows for the other two; daily sales written |
+| 36.3 | same | Cart with a short line (first line fine) / an item breaking a constraint | ✅ nothing written: no sale, first line not deducted |
+| 36.4 | same | Same transaction id again | ✅ replayed, nothing doubled |
+| 36.5 | same | Paid offline sale larger than stock | ✅ stock to 0, shortage returned; daily sales on the day it was made |
+| 36.6 | same | Pending sale, finalize twice; void twice; void a pending sale | ✅ stock moves once each way; today's stock_out undone; pending void moves nothing |
+| 36.7 | same | Warehouse in (first row) / out / out beyond stock | ✅ 12; 5; refused; 2 movement rows |
+| 36.8 | same | 80 sales (carts A+B and B+A) from 8 parallel sessions plus 5 stock-ins of 2 at once | ✅ 0 errors, no deadlock, A 100→30, B 100→20, exactly |
+| 36.9 | Local app → prod, workshop test tenant | `pnpm test:e2e:workshop`, full suite | 12/13 ✅; 12-manual-discount quick cashier ✘: the Checkout button's `aria-label` ("Keranjang Belanja", added in 00d727e) hid its visible name |
+| 36.10 | same | Fix: the label "Checkout" stays in the name (screen-reader-only on phones); rerun 01 walk-in and both 12 specs | ✅ 3/3: sale with discounts 23→22 spark plugs, void approved with PIN back to 23, report shows it voided |
+| 36.11 | same | `stock.record` in 10 / out 1 / out 100000 / old screen sending absolute fields | ✅ 23→33→32; refused with "Busi NGK C7HSA" named; old request applied as +1 (33), not as its level 1000; movements IN 10, OUT 1, IN 1 |
+| 36.12 | same | Contrast QA desktop and 390 px | ✅ 0 and 0 (cart drawer opened through "Checkout") |
+
+Also:
+- "Insufficient stock for …" was shown to cashiers in English. It is now "Stok "…" tidak cukup: sisa …, diminta …".
+- The suite can run without the password: it renews the session saved in `e2e/.auth/workshop.json`. The last run had saved it for the production domain, so its cookies were moved to localhost by hand once.
+- The approver PIN step reuses the PIN an earlier run set.
+
+Not atomic yet:
+- **Payment rows:** the checkout still writes the payment and its confirmation in their own requests, before and after `pos_finalize_sale`.
+- **Approvals:** the approval row is updated before `pos_void_sale`.
+- **Refunds:** unchanged, and they do not return stock (as before).
+
+---
+
 ## 2026-11-29 · Quick cashier offline copy moved from localStorage to IndexedDB (local app → production DB, try-out tenant)
 
 The quick cashier kept its offline copy of products, outlets and stock per outlet in localStorage (about 5 MB per

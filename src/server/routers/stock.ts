@@ -10,11 +10,12 @@ export const stockRouter = router({
       z.object({
         productId: z.string().uuid(),
         outletId: z.string().uuid(),
-        stockDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-        stockAwal: z.number(),
-        stockIn: z.number(),
-        stockOut: z.number(),
-        stockAkhir: z.number(),
+        stockIn: z.number().int().min(0),
+        stockOut: z.number().int().min(0),
+        // Sent by older screens; the server works from the current level instead.
+        stockDate: z.string().optional(),
+        stockAwal: z.number().optional(),
+        stockAkhir: z.number().optional(),
       })
     )
     .mutation(async ({ input, ctx }) => {
@@ -24,13 +25,16 @@ export const stockRouter = router({
       await assertProductsInTenant(tenantId, [input.productId])
 
       const useCase = container.adjustStockUseCase()
-      await useCase.execute({
-        ...input,
-        userId: ctx.userId,
+      const result = await useCase.execute({
         tenantId,
+        productId: input.productId,
+        outletId: input.outletId,
+        stockIn: input.stockIn,
+        stockOut: input.stockOut,
+        userId: ctx.userId,
       })
 
-      return { success: true }
+      return { success: true, ...result }
     }),
 
   getLatest: protectedProcedure

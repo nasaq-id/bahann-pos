@@ -78,7 +78,7 @@ const scan = (rootSel) => page.evaluate((rootSel) => {
 const STATES = [
   ['/products', /^Tambah$/], ['/products', /Import Excel/], ['/outlets', /^Tambah Outlet$/],
   ['/members', /Pelanggan baru/], ['/settings/users', /Tambah Pengguna/],
-  ['/pos/notes', /Nota baru/], ['/pos/sales', /^Buka Shift$/], ['/pos/sales', /Keranjang Belanja/, 'phone'],
+  ['/pos/notes', /Nota baru/], ['/pos/sales', /^Buka Shift$/], ['/pos/sales', /Checkout/, 'phone'],
 ]
 const all = [], skipped = []
 let opened = 0

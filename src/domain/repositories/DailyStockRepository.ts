@@ -6,6 +6,18 @@ export interface DailyStockWithOutlet extends DailyStock {
 
 export interface DailyStockRepository {
   save(stock: DailyStock): Promise<void>;
+  /**
+   * Stock in or out at an outlet today, applied to the current level under the stock lock in one database
+   * transaction with its stock_movements row. Throws InsufficientStockError rather than go below zero.
+   */
+  recordMovement(input: {
+    tenantId: string;
+    outletId: string;
+    productId: string;
+    stockIn: number;
+    stockOut: number;
+    userId: string;
+  }): Promise<{ previousStock: number; newStock: number }>;
   getLatestByProduct(outletId: string, productId: string): Promise<DailyStock | null>;
   getByDate(outletId: string, productId: string, date: Date): Promise<DailyStock | null>;
   getStockByProduct(productId: string, outletId?: string, tenantId?: string): Promise<DailyStockWithOutlet[]>;

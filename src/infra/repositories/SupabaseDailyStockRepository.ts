@@ -2,6 +2,7 @@ import { supabaseAdmin as supabase } from '../supabase/server';
 import { type Tables, type TablesInsert } from '../database.types';
 import { DailyStock } from '@/domain/entities/DailyStock';
 import { DailyStockRepository, type DailyStockWithOutlet } from '@/domain/repositories/DailyStockRepository';
+import { InsufficientStockError } from '@/domain/errors/DomainException';
 
 type DailyStockRow = Tables<'daily_stock'>;
 
@@ -23,6 +24,31 @@ export class SupabaseDailyStockRepository implements DailyStockRepository {
       .from('daily_stock')
       .upsert(row, { onConflict: 'product_id,outlet_id,stock_date' });
     if (error) throw new Error(`Supabase insert error: ${error.message}`);
+  }
+
+  async recordMovement(input: {
+    tenantId: string;
+    outletId: string;
+    productId: string;
+    stockIn: number;
+    stockOut: number;
+    userId: string;
+  }): Promise<{ previousStock: number; newStock: number }> {
+    const { data, error } = await supabase.rpc('stock_record_movement', {
+      p_tenant_id: input.tenantId,
+      p_outlet_id: input.outletId,
+      p_product_id: input.productId,
+      p_in: input.stockIn,
+      p_out: input.stockOut,
+      p_user_id: input.userId,
+    });
+    if (error) {
+      const short = /^INSUFFICIENT_STOCK:([0-9a-f-]+):(-?\d+):(\d+)$/.exec(error.message);
+      if (short) throw new InsufficientStockError(short[1], Number(short[2]), Number(short[3]));
+      throw new Error(`Supabase stock_record_movement error: ${error.message}`);
+    }
+    const row = data?.[0];
+    return { previousStock: row?.previous_stock ?? 0, newStock: row?.new_stock ?? 0 };
   }
 
   async getLatestByProduct(outletId: string, productId: string): Promise<DailyStock | null> {

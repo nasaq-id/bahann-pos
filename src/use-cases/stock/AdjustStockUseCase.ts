@@ -1,60 +1,41 @@
 import { DailyStockRepository } from '@/domain/repositories/DailyStockRepository';
-import { StockMovementRepository } from '@/domain/repositories/StockMovementRepository';
-import { DailyStock } from '@/domain/entities/DailyStock';
+import type { ProductRepository } from '@/domain/repositories/ProductRepository';
+import { InsufficientStockError } from '@/domain/errors/DomainException';
 
 export interface AdjustStockInput {
   tenantId: string;
   productId: string;
   outletId: string;
-  stockDate: string;
-  stockAwal: number;
+  /** Units received. */
   stockIn: number;
+  /** Units taken out (damage, loss, own use). */
   stockOut: number;
-  stockAkhir: number;
   userId: string;
 }
 
+/**
+ * Stock in or out from the warehouse screens. Only the change is sent: the database applies it to the
+ * current level under the same lock as sales, so a sale made while the form was open is not overwritten.
+ */
 export class AdjustStockUseCase {
   constructor(
     private readonly dailyStockRepo: DailyStockRepository,
-    private readonly stockMovementRepo: StockMovementRepository,
+    private readonly productRepo: ProductRepository,
   ) {}
 
-  async execute(input: AdjustStockInput): Promise<void> {
-    if (input.stockAkhir !== input.stockAwal + input.stockIn - input.stockOut) {
-      throw new Error('Final stock does not match calculation: initial + in - out');
+  async execute(input: AdjustStockInput): Promise<{ previousStock: number; newStock: number }> {
+    if (input.stockIn < 0 || input.stockOut < 0 || (input.stockIn === 0 && input.stockOut === 0)) {
+      throw new Error('Enter how many units come in or go out');
     }
 
-    const prevStock = await this.dailyStockRepo.getLatestByProduct(input.outletId, input.productId);
-    const previousStock = prevStock?.stockAkhir ?? input.stockAwal;
-
-    const stock: DailyStock = {
-      id: crypto.randomUUID(),
-      tenantId: input.tenantId,
-      productId: input.productId,
-      outletId: input.outletId,
-      stockDate: new Date(input.stockDate),
-      stockAwal: input.stockAwal,
-      stockIn: input.stockIn,
-      stockOut: input.stockOut,
-      stockAkhir: input.stockAkhir,
-      createdAt: new Date(),
-    };
-
-    await this.dailyStockRepo.save(stock);
-
-    const netChange = input.stockIn - input.stockOut;
-    if (netChange !== 0) {
-      const movementType = netChange > 0 ? 'IN' : 'OUT';
-      await this.stockMovementRepo.insert({
-        product_id: input.productId,
-        outlet_id: input.outletId,
-        user_id: input.userId,
-        movement_type: movementType,
-        quantity: Math.abs(netChange),
-        previous_stock: previousStock,
-        new_stock: input.stockAkhir,
-      });
+    try {
+      return await this.dailyStockRepo.recordMovement(input);
+    } catch (error) {
+      if (error instanceof InsufficientStockError) {
+        const [product] = await this.productRepo.getByIds([input.productId], input.tenantId);
+        throw new InsufficientStockError(error.productId, error.available, error.requested, product?.name);
+      }
+      throw error;
     }
   }
 }

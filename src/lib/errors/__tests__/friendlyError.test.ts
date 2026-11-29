@@ -58,3 +58,10 @@ describe('friendlyMessage (toast safety net)', () => {
     expect(isDeveloperMessage('Gagal menyimpan stok')).toBe(false)
   })
 })
+
+describe('friendlyError: insufficient stock', () => {
+  it('says which product is short, in Indonesian', () => {
+    const err = Object.assign(new Error('Insufficient stock for "Oli MPX2": 1 available, 3 requested'), { data: { code: 'BAD_REQUEST' } })
+    expect(friendlyError(err, undefined, 'id')).toBe('Stok "Oli MPX2" tidak cukup: sisa 1, diminta 3.')
+  })
+})

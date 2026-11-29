@@ -3,7 +3,9 @@ import type {
   Transaction,
   TransactionItem,
 } from '@/domain/entities/Transaction'
+import { InsufficientStockError } from '@/domain/errors/DomainException'
 import type {
+  StockShortage,
   TransactionRepository,
   TransactionFilters,
   TransactionWithRelations,
@@ -111,11 +113,24 @@ function toTransactionItem(row: TransactionItemRow): TransactionItem {
   }
 }
 
+// Messages the sale functions raise (061_atomic_sales.sql) that callers act on; anything else is a server fault.
+const PASS_THROUGH = ['Transaction not found', 'Insufficient payment amount', 'Cannot finalize transaction']
+
+function saleError(message: string, action: string): Error {
+  const short = /^INSUFFICIENT_STOCK:([0-9a-f-]+):(-?\d+):(\d+)$/.exec(message)
+  if (short) return new InsufficientStockError(short[1], Number(short[2]), Number(short[3]))
+  if (PASS_THROUGH.some((text) => message.startsWith(text))) return new Error(message)
+  return new Error(`Failed to ${action}: ${message}`)
+}
+
 export class SupabaseTransactionRepository implements TransactionRepository {
-  async create(transaction: Omit<Transaction, 'id' | 'createdAt'> & { createdAt?: Date }): Promise<Transaction> {
-    const { data, error } = await supabase
-      .from('transactions')
-      .insert({
+  async createSale(
+    transaction: Omit<Transaction, 'id' | 'createdAt'> & { createdAt?: Date },
+    items: Omit<TransactionItem, 'id' | 'transactionId' | 'tenantId'>[],
+    allowShortStock: boolean,
+  ): Promise<{ id: string; replayed: boolean; shortages: StockShortage[] }> {
+    const { data, error } = await supabase.rpc('pos_create_sale', {
+      p_tx: {
         transaction_id: transaction.transactionId,
         tenant_id: transaction.tenantId,
         outlet_id: transaction.outletId,
@@ -134,36 +149,49 @@ export class SupabaseTransactionRepository implements TransactionRepository {
         amount_paid: transaction.amountPaid,
         change_amount: transaction.changeAmount,
         notes: transaction.notes,
-        ...(transaction.createdAt ? { created_at: transaction.createdAt.toISOString() } : {}),
-      })
-      .select()
-      .single()
+        created_at: transaction.createdAt?.toISOString() ?? null,
+      },
+      p_items: items.map((item) => ({
+        product_id: item.productId,
+        product_name: item.productName,
+        product_sku: item.productSku,
+        quantity: item.quantity,
+        unit_price: item.unitPrice,
+        line_total: item.lineTotal,
+        unit_cost: item.unitCost ?? null,
+        list_price: item.listPrice ?? null,
+        discount_reason: item.discountReason ?? null,
+        discount_note: item.discountNote ?? null,
+      })),
+      p_allow_short: allowShortStock,
+    })
 
-    if (error) throw new Error(`Failed to create transaction: ${error.message}`)
-    return toTransaction(data as TransactionRow)
+    if (error) throw saleError(error.message, 'create transaction')
+    return data as { id: string; replayed: boolean; shortages: StockShortage[] }
   }
 
-  async createItems(items: Omit<TransactionItem, 'id'>[]): Promise<void> {
-    const rows = items.map((item) => ({
-      tenant_id: item.tenantId,
-      transaction_id: item.transactionId,
-      product_id: item.productId,
-      product_name: item.productName,
-      product_sku: item.productSku,
-      quantity: item.quantity,
-      unit_price: item.unitPrice,
-      line_total: item.lineTotal,
-      unit_cost: item.unitCost ?? null,
-      list_price: item.listPrice ?? null,
-      discount_reason: item.discountReason ?? null,
-      discount_note: item.discountNote ?? null,
-    }))
+  async finalizeSale(tenantId: string, id: string, amountPaid: number | undefined): Promise<{ alreadyCompleted: boolean; shortages: StockShortage[] }> {
+    const { data, error } = await supabase.rpc('pos_finalize_sale', {
+      p_tenant_id: tenantId,
+      p_id: id,
+      // NULL means "the total": the function reads it under the row lock.
+      p_amount_paid: (amountPaid ?? null) as number,
+    })
 
-    const { error } = await supabase
-      .from('transaction_items')
-      .insert(rows)
+    if (error) throw saleError(error.message, 'finalize transaction')
+    return data as { alreadyCompleted: boolean; shortages: StockShortage[] }
+  }
 
-    if (error) throw new Error(`Failed to create transaction items: ${error.message}`)
+  async voidSale(tenantId: string, id: string, reason: string, voidedBy: string): Promise<string> {
+    const { data, error } = await supabase.rpc('pos_void_sale', {
+      p_tenant_id: tenantId,
+      p_id: id,
+      p_reason: reason,
+      p_voided_by: voidedBy,
+    })
+
+    if (error) throw saleError(error.message, 'void transaction')
+    return data as string
   }
 
   async findById(id: string): Promise<TransactionWithRelations | null> {
@@ -282,34 +310,6 @@ export class SupabaseTransactionRepository implements TransactionRepository {
     return (data as TransactionRow[]).map(toTransaction)
   }
 
-  async updateToCompleted(id: string, amountPaid: number, changeAmount: number): Promise<void> {
-    const { error } = await supabase
-      .from('transactions')
-      .update({
-        status: 'completed',
-        amount_paid: amountPaid,
-        change_amount: changeAmount,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', id)
-
-    if (error) throw new Error(`Failed to finalize transaction: ${error.message}`)
-  }
-
-  async updateToVoided(id: string, reason: string, voidedBy: string): Promise<void> {
-    const { error } = await supabase
-      .from('transactions')
-      .update({
-        status: 'voided',
-        void_reason: reason,
-        voided_by: voidedBy,
-        voided_at: new Date().toISOString(),
-      })
-      .eq('id', id)
-
-    if (error) throw new Error(`Failed to void transaction: ${error.message}`)
-  }
-
   async updateToRefunded(id: string, reason: string, refundedBy: string, refundAmount: number): Promise<void> {
     const { error } = await supabase
       .from('transactions')
@@ -336,12 +336,4 @@ export class SupabaseTransactionRepository implements TransactionRepository {
     return count ?? 0
   }
 
-  async voidById(id: string): Promise<void> {
-    const { error } = await supabase
-      .from('transactions')
-      .update({ status: 'voided', void_reason: 'Failed to insert items' })
-      .eq('id', id)
-
-    if (error) throw new Error(`Failed to void transaction: ${error.message}`)
-  }
 }

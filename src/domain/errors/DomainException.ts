@@ -15,6 +15,19 @@ export class DomainException extends Error {
   }
 }
 
+/** A tracked line asks for more than is in stock. productName is filled in where the name is known. */
+export class InsufficientStockError extends DomainException {
+  constructor(
+    public readonly productId: string,
+    public readonly available: number,
+    public readonly requested: number,
+    productName?: string,
+  ) {
+    super('INSUFFICIENT_STOCK', `Insufficient stock for "${productName ?? productId}": ${available} available, ${requested} requested`);
+    Object.setPrototypeOf(this, InsufficientStockError.prototype);
+  }
+}
+
 /** Machine-readable domain error codes */
 export const DomainErrorCode = {
   // Stock errors

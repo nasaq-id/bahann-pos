@@ -10,7 +10,7 @@ E2E_EMAIL=you@gmail.com WORKSHOP_TEST_PASSWORD=… pnpm test:e2e:workshop
 
 | Variable | Meaning |
 |---|---|
-| `E2E_EMAIL`, `WORKSHOP_TEST_PASSWORD` | Base email and password of the test account (the password is not in the repo) |
+| `E2E_EMAIL`, `WORKSHOP_TEST_PASSWORD` | Base email and password of the test account (the password is not in the repo). Without the password the setup renews the session the last run saved in `e2e/.auth/workshop.json` (refresh token valid 30 days) |
 | `WORKSHOP_E2E_BASE_URL` | Deployment to test; default `http://localhost:3123`, which starts `next dev` if it is not running (database from `.env.local`) |
 | `PLAYWRIGHT_CHROMIUM_PATH` | Optional system Chromium, e.g. `/usr/bin/chromium`, when Playwright's own browser is not installed |
 

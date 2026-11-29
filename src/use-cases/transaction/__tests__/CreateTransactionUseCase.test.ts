@@ -1,35 +1,31 @@
 import { CreateTransactionUseCase } from '@/use-cases/transaction/CreateTransactionUseCase';
-import { DomainException } from '@/domain/errors/DomainException';
+import { DomainException, InsufficientStockError } from '@/domain/errors/DomainException';
 
 const product = (overrides: Record<string, unknown> = {}) => ({
   id: 'prod-1', sku: 'AQUA', name: 'Air Mineral', price: 5000, cost_price: 3000,
   stock_behavior: 'TRACKED', tenant_id: 'tenant-1', ...overrides,
 });
 
-function makeUseCase({ stockAkhir = 18, products = [product()] } = {}) {
+function makeUseCase({ stockAkhir = 18 as number | null, products = [product()] } = {}) {
+  const stored = {
+    id: 'tx-1', transactionId: 'TRX-1', tenantId: 'tenant-1', outletId: 'outlet-1', status: 'completed', totalAmount: 10000,
+    items: [], createdAt: new Date(),
+  };
   const transactionRepo = {
-    create: jest.fn().mockImplementation(async (t) => ({ ...t, id: 'tx-1', createdAt: new Date() })),
-    createItems: jest.fn().mockResolvedValue(undefined),
-    voidById: jest.fn(),
-    findByTransactionId: jest.fn(),
-    findById: jest.fn().mockResolvedValue({
-      id: 'tx-1', tenantId: 'tenant-1', outletId: 'outlet-1', status: 'completed',
-      items: [{ productId: 'prod-1', quantity: 2, unitPrice: 5000 }],
-      createdAt: new Date('2026-11-24T20:00:00.000Z'), // 25 Nov in WIB
-    }),
+    createSale: jest.fn().mockResolvedValue({ id: 'tx-1', replayed: false, shortages: [] }),
+    finalizeSale: jest.fn().mockResolvedValue({ alreadyCompleted: false, shortages: [] }),
+    voidSale: jest.fn().mockResolvedValue('completed'),
+    findByTransactionId: jest.fn().mockResolvedValue(null),
+    findById: jest.fn().mockResolvedValue(stored),
   };
   const dailyStockRepo = {
-    getByDate: jest.fn().mockResolvedValue({
-      id: 'stock-1', stockAwal: 20, stockIn: 0, stockOut: 2, stockAkhir, createdAt: new Date(),
-    }),
-    save: jest.fn(),
+    getLatestByProduct: jest.fn().mockResolvedValue(
+      stockAkhir === null ? null : { id: 'stock-1', stockAwal: 20, stockIn: 0, stockOut: 2, stockAkhir, createdAt: new Date() },
+    ),
   };
   const productRepo = { getByIds: jest.fn().mockResolvedValue(products) };
-  const dailySaleRepo = { save: jest.fn(), addToDay: jest.fn().mockResolvedValue(undefined) };
-  const useCase = new CreateTransactionUseCase(
-    transactionRepo as never, dailySaleRepo as never, dailyStockRepo as never, productRepo as never,
-  );
-  return { useCase, transactionRepo, dailyStockRepo, dailySaleRepo };
+  const useCase = new CreateTransactionUseCase(transactionRepo as never, dailyStockRepo as never, productRepo as never);
+  return { useCase, transactionRepo, dailyStockRepo, stored };
 }
 
 const baseInput = {
@@ -38,24 +34,59 @@ const baseInput = {
 };
 
 describe('CreateTransactionUseCase stock check', () => {
-  it('refuses a pending (POS checkout) sale that exceeds stock before creating anything', async () => {
-    const { useCase, transactionRepo, dailyStockRepo } = makeUseCase({ stockAkhir: 18 });
+  it('refuses a pending (POS checkout) sale that exceeds stock before writing anything, naming the product', async () => {
+    const { useCase, transactionRepo } = makeUseCase({ stockAkhir: 18 });
 
-    await expect(
-      useCase.execute({ ...baseInput, status: 'pending', amountPaid: 0, items: [{ productId: 'prod-1', quantity: 50 }] }),
-    ).rejects.toBeInstanceOf(DomainException);
-
-    expect(transactionRepo.create).not.toHaveBeenCalled();
-    expect(dailyStockRepo.save).not.toHaveBeenCalled();
+    const sale = useCase.execute({ ...baseInput, status: 'pending', amountPaid: 0, items: [{ productId: 'prod-1', quantity: 50 }] });
+    await expect(sale).rejects.toBeInstanceOf(DomainException);
+    await expect(sale).rejects.toThrow('Insufficient stock for "Air Mineral": 18 available, 50 requested');
+    expect(transactionRepo.createSale).not.toHaveBeenCalled();
   });
 
-  it('creates a pending sale within stock without deducting yet', async () => {
-    const { useCase, transactionRepo, dailyStockRepo } = makeUseCase({ stockAkhir: 18 });
+  it('adds up two lines of the same product before checking', async () => {
+    const { useCase, transactionRepo } = makeUseCase({ stockAkhir: 5 });
+
+    await expect(useCase.execute({
+      ...baseInput, status: 'pending', amountPaid: 0, items: [{ productId: 'prod-1', quantity: 3 }, { productId: 'prod-1', quantity: 3 }],
+    })).rejects.toBeInstanceOf(InsufficientStockError);
+    expect(transactionRepo.createSale).not.toHaveBeenCalled();
+  });
+
+  it('writes a sale within stock in one call, without allowing a shortfall', async () => {
+    const { useCase, transactionRepo } = makeUseCase({ stockAkhir: 18 });
 
     await useCase.execute({ ...baseInput, status: 'pending', amountPaid: 0, items: [{ productId: 'prod-1', quantity: 5 }] });
 
-    expect(transactionRepo.create).toHaveBeenCalled();
-    expect(dailyStockRepo.save).not.toHaveBeenCalled();
+    expect(transactionRepo.createSale).toHaveBeenCalledTimes(1);
+    expect(transactionRepo.createSale.mock.calls[0][0]).toEqual(expect.objectContaining({ status: 'pending', amountPaid: 0 }));
+    expect(transactionRepo.createSale.mock.calls[0][2]).toBe(false);
+  });
+
+  it('does not check stock for untracked items or products with no stock record', async () => {
+    const untracked = makeUseCase({ products: [product({ stock_behavior: 'UNTRACKED' })] });
+    await untracked.useCase.execute({ ...baseInput, status: 'pending', amountPaid: 0, items: [{ productId: 'prod-1', quantity: 500 }] });
+    expect(untracked.dailyStockRepo.getLatestByProduct).not.toHaveBeenCalled();
+
+    const unrecorded = makeUseCase({ stockAkhir: null });
+    await unrecorded.useCase.execute({ ...baseInput, status: 'pending', amountPaid: 0, items: [{ productId: 'prod-1', quantity: 500 }] });
+    expect(unrecorded.transactionRepo.createSale).toHaveBeenCalled();
+  });
+
+  it('lets an offline sale that was already paid through, for the database to take what is left', async () => {
+    const { useCase, transactionRepo, dailyStockRepo } = makeUseCase({ stockAkhir: 1 });
+
+    await useCase.execute({ ...baseInput, amountPaid: 50000, allowShortStock: true, items: [{ productId: 'prod-1', quantity: 5 }] });
+
+    expect(dailyStockRepo.getLatestByProduct).not.toHaveBeenCalled();
+    expect(transactionRepo.createSale.mock.calls[0][2]).toBe(true);
+  });
+
+  it('names the product when the database finds the stock short under its lock', async () => {
+    const { useCase, transactionRepo } = makeUseCase({ stockAkhir: 18 });
+    transactionRepo.createSale.mockRejectedValueOnce(new InsufficientStockError('prod-1', 1, 2));
+
+    await expect(useCase.execute({ ...baseInput, amountPaid: 10000, items: [{ productId: 'prod-1', quantity: 2 }] }))
+      .rejects.toThrow('Insufficient stock for "Air Mineral": 1 available, 2 requested');
   });
 
   it('snapshots the product cost price on each sold item', async () => {
@@ -63,67 +94,47 @@ describe('CreateTransactionUseCase stock check', () => {
 
     await useCase.execute({ ...baseInput, amountPaid: 10000, items: [{ productId: 'prod-1', quantity: 2 }] });
 
-    expect(transactionRepo.createItems).toHaveBeenCalledWith([
-      expect.objectContaining({ productId: 'prod-1', quantity: 2, unitPrice: 5000, unitCost: 3000 }),
+    expect(transactionRepo.createSale.mock.calls[0][1]).toEqual([
+      expect.objectContaining({ productId: 'prod-1', quantity: 2, unitPrice: 5000, lineTotal: 10000, unitCost: 3000 }),
     ]);
   });
+});
 
-  it('does not check stock for untracked items', async () => {
-    const { useCase, dailyStockRepo } = makeUseCase({ products: [product({ stock_behavior: 'UNTRACKED' })] });
+describe('CreateTransactionUseCase replays', () => {
+  it('returns a sale the database already had as replayed', async () => {
+    const { useCase, transactionRepo } = makeUseCase();
+    transactionRepo.createSale.mockResolvedValueOnce({ id: 'tx-1', replayed: true, shortages: [] });
 
-    await useCase.execute({ ...baseInput, status: 'pending', amountPaid: 0, items: [{ productId: 'prod-1', quantity: 500 }] });
+    const result = await useCase.execute({ ...baseInput, transactionId: 'TRX-1', amountPaid: 10000, items: [{ productId: 'prod-1', quantity: 2 }] });
 
-    expect(dailyStockRepo.getByDate).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ replayed: true, transactionId: 'TRX-1' });
+  });
+
+  it('refuses a transaction id already used at another outlet', async () => {
+    const { useCase, transactionRepo, stored } = makeUseCase();
+    transactionRepo.createSale.mockResolvedValueOnce({ id: 'tx-1', replayed: true, shortages: [] });
+    transactionRepo.findById.mockResolvedValueOnce({ ...stored, outletId: 'outlet-2' });
+
+    await expect(useCase.execute({ ...baseInput, transactionId: 'TRX-1', amountPaid: 10000, items: [{ productId: 'prod-1', quantity: 2 }] }))
+      .rejects.toThrow('Transaction ID conflict');
   });
 });
 
-describe('CreateTransactionUseCase daily sales', () => {
-  it("adds a completed sale to the product's row for the day instead of inserting a new one", async () => {
-    const { useCase, dailySaleRepo } = makeUseCase();
+describe('CreateTransactionUseCase finalize and void', () => {
+  it('completes a pending sale in one call and returns it reloaded', async () => {
+    const { useCase, transactionRepo, stored } = makeUseCase();
 
-    await useCase.execute({ ...baseInput, amountPaid: 10000, items: [{ productId: 'prod-1', quantity: 2 }] });
-
-    expect(dailySaleRepo.save).not.toHaveBeenCalled();
-    expect(dailySaleRepo.addToDay).toHaveBeenCalledWith(
-      expect.objectContaining({ tenantId: 'tenant-1', productId: 'prod-1', outletId: 'outlet-1', quantitySold: 2, revenue: 10000 }),
-    );
+    await expect(useCase.finalizePendingTransaction({ tenantId: 'tenant-1', transactionId: 'tx-1', amountPaid: 10000 }))
+      .resolves.toBe(stored);
+    expect(transactionRepo.finalizeSale).toHaveBeenCalledWith('tenant-1', 'tx-1', 10000);
   });
 
-  it('takes a voided sale out of the day it was made, in WIB', async () => {
-    const { useCase, dailySaleRepo } = makeUseCase();
+  it('voids through the database and reports the previous status', async () => {
+    const { useCase, transactionRepo } = makeUseCase();
 
-    await useCase.reverseDailySalesForVoidedSale('tx-1', 'tenant-1');
-
-    expect(dailySaleRepo.addToDay).toHaveBeenCalledWith({
-      tenantId: 'tenant-1', productId: 'prod-1', outletId: 'outlet-1',
-      saleDate: new Date('2026-11-25T00:00:00.000Z'), quantitySold: -2, revenue: -10000,
-    });
-  });
-});
-
-describe('CreateTransactionUseCase.restoreStockForVoidedSale', () => {
-  it("returns a voided sale's quantity to today's stock by undoing the outflow", async () => {
-    const { useCase, dailyStockRepo } = makeUseCase({ stockAkhir: 18 });
-
-    await useCase.restoreStockForVoidedSale('tx-1', 'tenant-1');
-
-    expect(dailyStockRepo.save).toHaveBeenCalledWith(expect.objectContaining({
-      id: 'stock-1', stockAwal: 20, stockIn: 0, stockOut: 0, stockAkhir: 20,
-    }));
-  });
-
-  it('skips untracked items', async () => {
-    const { useCase, dailyStockRepo } = makeUseCase({ products: [product({ stock_behavior: 'UNTRACKED' })] });
-
-    await useCase.restoreStockForVoidedSale('tx-1', 'tenant-1');
-
-    expect(dailyStockRepo.save).not.toHaveBeenCalled();
-  });
-
-  it('refuses a transaction from another tenant', async () => {
-    const { useCase } = makeUseCase();
-
-    await expect(useCase.restoreStockForVoidedSale('tx-1', 'tenant-2')).rejects.toThrow('Transaction not found');
+    await expect(useCase.voidSale({ tenantId: 'tenant-1', transactionId: 'tx-1', reason: 'salah input', voidedBy: 'user-2' }))
+      .resolves.toBe('completed');
+    expect(transactionRepo.voidSale).toHaveBeenCalledWith('tenant-1', 'tx-1', 'salah input', 'user-2');
   });
 });
 
@@ -133,13 +144,13 @@ describe('CreateTransactionUseCase prices', () => {
   it('charges the list price even when the client sends another price', async () => {
     const { useCase, transactionRepo } = makeUseCase({ products: [labour] });
     await useCase.execute({ ...baseInput, status: 'pending', amountPaid: 0, items: [{ productId: 'svc-1', quantity: 1, unitPrice: 1 }] });
-    expect(transactionRepo.create).toHaveBeenCalledWith(expect.objectContaining({ subtotal: 50000 }));
+    expect(transactionRepo.createSale.mock.calls[0][0]).toEqual(expect.objectContaining({ subtotal: 50000 }));
   });
 
   it('charges the price agreed on a service note', async () => {
     const { useCase, transactionRepo } = makeUseCase({ products: [labour] });
     await useCase.execute({ ...baseInput, status: 'pending', amountPaid: 0, items: [{ productId: 'svc-1', quantity: 1, agreedUnitPrice: 45000 }] });
-    expect(transactionRepo.create).toHaveBeenCalledWith(expect.objectContaining({ subtotal: 45000 }));
+    expect(transactionRepo.createSale.mock.calls[0][0]).toEqual(expect.objectContaining({ subtotal: 45000 }));
   });
 });
 
@@ -155,8 +166,8 @@ describe('CreateTransactionUseCase manual discounts', () => {
     await useCase.execute({
       ...pending, items: [{ productId: 'prod-1', quantity: 2, priceOverride: { unitPrice: 4000, reason: 'DAMAGED', note: 'segel sobek' } }],
     });
-    expect(transactionRepo.create).toHaveBeenCalledWith(expect.objectContaining({ subtotal: 8000 }));
-    expect(transactionRepo.createItems).toHaveBeenCalledWith([expect.objectContaining({
+    expect(transactionRepo.createSale.mock.calls[0][0]).toEqual(expect.objectContaining({ subtotal: 8000 }));
+    expect(transactionRepo.createSale.mock.calls.at(-1)[1]).toEqual([expect.objectContaining({
       unitPrice: 4000, listPrice: 5000, discountReason: 'DAMAGED', discountNote: 'segel sobek',
     })]);
   });
@@ -164,7 +175,7 @@ describe('CreateTransactionUseCase manual discounts', () => {
   it('ignores an override that is not below the catalogue price', async () => {
     const { useCase, transactionRepo } = makeUseCase();
     await useCase.execute({ ...pending, items: [{ productId: 'prod-1', quantity: 1, priceOverride: { unitPrice: 9000, reason: 'OTHER' } }] });
-    expect(transactionRepo.createItems).toHaveBeenCalledWith([expect.objectContaining({ unitPrice: 5000, discountReason: null })]);
+    expect(transactionRepo.createSale.mock.calls.at(-1)[1]).toEqual([expect.objectContaining({ unitPrice: 5000, discountReason: null })]);
   });
 
   it('adds an amount off the sale to the promo discount, with its reason', async () => {
@@ -173,7 +184,7 @@ describe('CreateTransactionUseCase manual discounts', () => {
       ...pending, discountAmount: 1000, items: [{ productId: 'prod-1', quantity: 2 }],
       manualDiscount: { amount: 500, reason: 'ROUNDING' },
     });
-    expect(transactionRepo.create).toHaveBeenCalledWith(expect.objectContaining({
+    expect(transactionRepo.createSale.mock.calls[0][0]).toEqual(expect.objectContaining({
       subtotal: 10000, discountAmount: 1500, manualDiscount: 500, discountReason: 'ROUNDING', totalAmount: 8500,
     }));
   });
@@ -184,7 +195,7 @@ describe('CreateTransactionUseCase manual discounts', () => {
       ...pending, discountAmount: 6000, items: [{ productId: 'prod-1', quantity: 2 }],
       manualDiscount: { amount: 5000, reason: 'OWNER_POLICY' },
     })).rejects.toMatchObject({ code: 'DISCOUNT_TOO_LARGE' });
-    expect(transactionRepo.create).not.toHaveBeenCalled();
+    expect(transactionRepo.createSale).not.toHaveBeenCalled();
   });
 
   it("keeps a service note's reason for its agreed price", async () => {
@@ -192,7 +203,7 @@ describe('CreateTransactionUseCase manual discounts', () => {
     await useCase.execute({
       ...pending, items: [{ productId: 'prod-1', quantity: 1, agreedUnitPrice: 4500, agreedReason: { reason: 'OWNER_POLICY', note: null } }],
     });
-    expect(transactionRepo.createItems).toHaveBeenCalledWith([expect.objectContaining({
+    expect(transactionRepo.createSale.mock.calls.at(-1)[1]).toEqual([expect.objectContaining({
       unitPrice: 4500, listPrice: 5000, discountReason: 'OWNER_POLICY',
     })]);
   });

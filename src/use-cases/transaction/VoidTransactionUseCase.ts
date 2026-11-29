@@ -28,7 +28,7 @@ export class VoidTransactionUseCase {
       throw new Error('Can only void transactions from today. Use refund for older transactions.')
     }
 
-    await this.transactionRepo.updateToVoided(input.transactionId, input.reason, input.userId)
+    await this.transactionRepo.voidSale(transaction.tenantId, input.transactionId, input.reason, input.userId)
 
     return { success: true }
   }

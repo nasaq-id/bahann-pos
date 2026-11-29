@@ -272,7 +272,6 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
         tenantId,
         transactionId: transactionResult.transaction.id,
         amountPaid,
-        allowShortStock: !!options.offline,
       })
 
       await supabaseAdmin.from('payment_confirmations').insert({

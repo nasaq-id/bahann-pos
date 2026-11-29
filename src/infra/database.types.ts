@@ -3278,6 +3278,18 @@ export type Database = {
         Args: { u: Database["public"]["Tables"]["users"]["Row"] }
         Returns: string
       }
+      pos_create_sale: {
+        Args: { p_allow_short: boolean; p_items: Json; p_tx: Json }
+        Returns: Json
+      }
+      pos_finalize_sale: {
+        Args: { p_amount_paid: number; p_id: string; p_tenant_id: string }
+        Returns: Json
+      }
+      pos_void_sale: {
+        Args: { p_id: string; p_reason: string; p_tenant_id: string; p_voided_by: string }
+        Returns: string
+      }
       release_member_voucher: {
         Args: { p_voucher_id: string }
         Returns: undefined
@@ -3286,6 +3298,17 @@ export type Database = {
       shift_cash_sales: { Args: { p_shift_id: string }; Returns: number }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      stock_record_movement: {
+        Args: {
+          p_in: number
+          p_out: number
+          p_outlet_id: string
+          p_product_id: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: { new_stock: number; previous_stock: number }[]
+      }
       submit_shift: {
         Args: {
           p_actual_cash: number
