@@ -20,6 +20,39 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-11-29 · Database integrity rules, migration 065, and a 25-minute production fault (local Postgres, then local app → production DB, workshop test tenant)
+
+Phase 3c of `docs/ACID_AUDIT_REPORT.md` (F9).
+- **Checks:** statuses, amounts, quantities, line totals, refund within total, completed sales paid in full, `daily_stock` rows that add up.
+- **Status only moves forward:** pending → completed/voided, completed → voided/refunded; payments pending → paid/cancelled/expired/failed.
+- **No edits after the fact:**
+  - a finished sale keeps its amounts;
+  - items, refunds and payments are never edited or deleted (a payment may only change status);
+  - the only exception is a whole-tenant purge with `lakupos.ledger_purge`.
+- **Same tenant:** rows that hang off a sale, payment or refund must have its tenant.
+- **Cleanup:** the unused `src/lib/payment/payment-service.ts` (a payment confirmation path without tenant checks) was removed.
+
+**Fault.** The first version enforced "same tenant" with composite foreign keys next to the existing ones. Two foreign keys between the same tables make PostgREST embeds ambiguous. Every read of a sale with its items or approvals failed, including the reload after `pos_checkout`: sales were saved, but the cashier got an error.
+
+- Applied at about 15:55 WIB; found by this run at about 16:20.
+- The 8 keys were dropped in production at once, and checkout passed again (40.5).
+- 21 sales in that window, all on the test tenant.
+- The rule now uses triggers.
+- CLAUDE.md now warns against a second foreign key between tables the API embeds.
+
+Before the fault, the same push also had a failed Vercel build: Turbopack could not fetch Google Fonts. A local `pnpm build` passed, and a redeploy of the same commit went live.
+
+| # | Environment | Scenario | Result |
+|---|---|---|---|
+| 40.1 | Production (read-only) | Data against every new rule | ✅ 0 rows break any of 17 checks |
+| 40.2 | Local Postgres | Migration applies, and applies again; sale (17), ledger (13), checkout (14), refund (18) suites | ✅ |
+| 40.3 | same | Changing a finished sale's total; completed → pending; voided → completed; deleting a sale; editing an item; paid → pending; changing a payment amount; refund above total; quantity 0; an item of another tenant; stock row that does not add up; editing a refund; whole-tenant purge with the setting | ✅ 12 refused, purge works |
+| 40.4 | Local app → prod | Full workshop suite with the first version | ✘ 03 member stamps, 04 voucher and the API tests: `Failed to reload transaction` (ambiguous embed); fixed as above |
+| 40.5 | same | After the fix: checkout API, refund API (after topping up test stock: plugs, oil, brake pads +30), specs 01, 03, 04, 12 | ✅ 7/7, 8/8, 5/5 |
+| 40.6 | Production | Fixed 065 applied, recorded in `_migrations` | ✅ 12 checks validated, 8 tenant triggers, 5 guards, no leftover keys |
+
+---
+
 ## 2026-11-29 · Void and refund approvals, refunds by item, migration 064 (local Postgres, then local app → production DB, workshop test tenant)
 
 Phase 3b of `docs/ACID_AUDIT_REPORT.md` (F3, F5; decisions 1 and 8).
