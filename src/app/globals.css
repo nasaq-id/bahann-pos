@@ -484,3 +484,17 @@ button:not(:disabled) { cursor: pointer; }
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+
+/* Fields and chips are fully rounded, like the Button component (rounded-[32px]): a control up to 64px tall becomes
+   a pill. Multi-line text boxes (textarea), checkboxes, radios, PIN digit boxes and the large option cards
+   (.radio-cards / .radio-card) keep their own shape. */
+input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], .pin-digit) {
+  border-radius: 32px !important;
+}
+select {
+  border-radius: 32px !important;
+}
+[role='radiogroup']:not(.radio-cards),
+[role='radio']:not(.radio-card) {
+  border-radius: 32px !important;
+}

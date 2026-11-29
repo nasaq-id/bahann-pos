@@ -10,7 +10,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ children, variant = 'primary', size = 'md', fullWidth = false, className = '', disabled, ...props }, ref) => {
     const baseStyles = `
       inline-flex items-center justify-center cursor-pointer
-      font-medium rounded-lg
+      font-medium rounded-[32px]
       transition-all duration-200
       focus:outline-none focus:ring-2 focus:ring-[#8ECFC2] focus:ring-offset-2 focus:ring-offset-[#FFFFFF]
       disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none

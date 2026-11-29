@@ -229,7 +229,7 @@ export default function RegisterPage() {
             {isId ? 'Menu dan fitur akan disesuaikan dengan jenis usaha Anda.' : 'Menus and features follow your business type.'}
           </p>
 
-          <div className="grid gap-2.5" role="radiogroup">
+          <div className="radio-cards grid gap-2.5" role="radiogroup">
             {BUSINESS_TYPE_OPTIONS.map((bt) => {
               const isSelected = selectedType === bt.type
               return (
@@ -239,7 +239,7 @@ export default function RegisterPage() {
                   role="radio"
                   aria-checked={isSelected}
                   onClick={() => setSelectedType(bt.type)}
-                  className={`flex items-center gap-3 rounded-lg border p-4 text-left transition ${
+                  className={`radio-card flex items-center gap-3 rounded-lg border p-4 text-left transition ${
                     isSelected
                       ? 'border-[#0F5F56] bg-[#E3F1EE]/60 lg:border-[#F6C979] lg:bg-white/10'
                       : 'border-[#E4E6E7] bg-white hover:border-[#CDD1D3] lg:border-white/15 lg:bg-white/[0.04] lg:hover:border-white/30'

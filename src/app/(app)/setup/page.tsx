@@ -83,7 +83,7 @@ export default function SetupPage() {
               </div>
             )}
 
-            <div role="radiogroup" aria-label={t('setup.title')} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:gap-4">
+            <div role="radiogroup" aria-label={t('setup.title')} className="radio-cards grid grid-cols-1 gap-3 sm:grid-cols-2 lg:gap-4">
               {BUSINESS_TYPE_OPTIONS.map((bt) => {
                 const isSelected = selectedType === bt.type
                 return (
@@ -93,7 +93,7 @@ export default function SetupPage() {
                     role="radio"
                     aria-checked={isSelected}
                     onClick={() => { setSelectedType(bt.type); setError('') }}
-                    className={`relative flex flex-col rounded-lg border p-5 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0F5F56]/20 lg:focus-visible:ring-[#F6C979]/25 ${
+                    className={`radio-card relative flex flex-col rounded-lg border p-5 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0F5F56]/20 lg:focus-visible:ring-[#F6C979]/25 ${
                       isSelected
                         ? 'border-[#0F5F56] bg-[#F1F8F6] ring-4 ring-[#0F5F56]/10 lg:border-[#F6C979]/80 lg:bg-[#F6C979]/10 lg:ring-[#F6C979]/15'
                         : 'border-[#E4E6E7] bg-white hover:border-[#B9CBBF] lg:border-white/12 lg:bg-black/20 lg:hover:border-white/30 lg:hover:bg-black/30'

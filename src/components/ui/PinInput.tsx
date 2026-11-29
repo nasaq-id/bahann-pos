@@ -105,7 +105,7 @@ export function PinInput({
             onPaste={handlePaste}
             disabled={disabled}
             className={`
-              w-12 h-14 text-center text-xl font-bold
+              pin-digit w-12 h-14 text-center text-xl font-bold
               bg-white dark:bg-gray-800 text-gray-900 dark:text-white
               border-2 rounded-lg
               focus:outline-none focus:border-gray-400 dark:focus:border-gray-400
