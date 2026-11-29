@@ -20,6 +20,24 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-11-29 · Store domains from the superadmin panel; Laku POS mark when a store has no logo
+
+Store domains are no longer listed in code: any host that is not Laku POS's own (`lakupos.vercel.app`,
+`agdspos.vercel.app`, `*.vercel.app`, localhost) is a store domain, matched to its store by `tenants.custom_domain`.
+The superadmin tenant page has a "Domain toko" card: set or remove the domain, the DNS records to set, and a status
+check (DNS points to Vercel, HTTPS answers). With `VERCEL_API_TOKEN` on the server the domain and its www are attached
+to the Vercel project automatically; without it the card shows the two `vercel domains add` commands and the general
+records (A @ 76.76.21.21, CNAME www cname.vercel-dns.com).
+
+| # | Environment | Scenario | Result |
+|---|---|---|---|
+| 48.1 | Jest (`storeHosts.test.ts`) | Platform hosts, store domains with www and port, normalising typed domains | ✅ 3/3 |
+| 48.2 | Live DNS/HTTPS (`domainStatus`) | mrbengkel.com: Vercel addresses, HTTPS answers; example.com: not Vercel | ✅ |
+| 48.3 | Browser, local app with mrbengkel.com mapped to it | Store without a logo shows the Laku POS mark next to "Mr Bengkel" (desk and phone); earlier checks still pass | ✅ 6/6 |
+| 48.4 | Superadmin card | Not run in a browser: needs the owner's superadmin account (the owner tests the superadmin panel) | ⏳ |
+
+---
+
 ## 2026-11-29 · mrbengkel.com: the store's own domain and login page, migration 072
 
 mrbengkel.com (Rumahweb) attached to the Vercel project with www; DNS A @ 216.198.79.1 / 64.29.17.1 and CNAME www;

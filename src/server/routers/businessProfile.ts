@@ -185,6 +185,7 @@ export const businessProfileRouter = router({
     .query(async ({ input }) => {
       const domain = storeDomain(input.host);
       if (!domain) return null;
+      // Any host that is not Laku POS's own is a store domain; only one set on a store gives a name.
       const { data } = await supabaseAdmin.from('tenants').select('name, display_name, logo_url').eq('custom_domain', domain).maybeSingle();
       if (!data) return null;
       return { name: (data.display_name as string | null) || (data.name as string), logoUrl: (data.logo_url as string | null) ?? null };

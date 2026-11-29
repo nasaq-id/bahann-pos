@@ -54,11 +54,19 @@ export function useStoreHost(): string | null {
   return useSyncExternalStore(() => () => {}, () => storeDomain(window.location.hostname), () => null)
 }
 
-function StoreMark({ store, className, letterClass = 'text-lg' }: { store: StoreBrand; className: string; letterClass?: string }) {
-  return store.logoUrl
+/** The store's logo, or the Laku POS mark until the store uploads one (light on the dark card from lg up). */
+function StoreMark({ store, className, onDark = false }: { store: StoreBrand; className: string; onDark?: boolean }) {
+  if (store.logoUrl) {
     // eslint-disable-next-line @next/next/no-img-element
-    ? <img src={store.logoUrl} alt={store.name} className={`${className} rounded-xl bg-white object-contain p-1`} />
-    : <span aria-hidden className={`${className} ${letterClass} flex items-center justify-center rounded-xl bg-[#0F5F56] font-bold text-white`}>{store.name.slice(0, 1).toUpperCase()}</span>
+    return <img src={store.logoUrl} alt={store.name} className={`${className} rounded-xl bg-white object-contain p-1`} />
+  }
+  if (onDark) return <img src="/logo-light.svg" alt="" className={`${className} object-contain`} />
+  return (
+    <>
+      <img src="/logo.svg" alt="" className={`${className} object-contain lg:hidden`} />
+      <img src="/logo-light.svg" alt="" className={`${className} hidden object-contain lg:block`} />
+    </>
+  )
 }
 
 export function AuthHeading({ title, subtitle, store }: { title: string; subtitle: string; store?: StoreBrand | null }) {
@@ -151,7 +159,7 @@ function StorePanel({ store }: { store: StoreBrand | null }) {
   return (
     <div className="relative hidden min-h-[600px] flex-col items-center justify-center overflow-hidden rounded-2xl bg-[#04201D]/85 p-10 text-center text-white lg:flex">
       <div aria-hidden className="absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-[#1E9E8A] opacity-40 blur-[90px]" />
-      {store && <StoreMark store={store} className="relative h-28 w-28 rounded-3xl" letterClass="text-5xl" />}
+      {store && <StoreMark store={store} className="relative h-24 w-24 rounded-3xl" onDark />}
       <h2 className="relative mt-6 text-[34px] font-bold leading-tight tracking-tight">{store?.name ?? ''}</h2>
       <p className="relative mt-2 max-w-sm text-sm text-white/65">{t('login.store.body')}</p>
     </div>

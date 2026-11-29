@@ -4,6 +4,8 @@ import { router, superAdminProcedure } from '../trpc'
 import { container } from '@/infra/container'
 import { createAuditLog } from '@/lib/audit'
 import { AppError } from '@/shared/exceptions/AppError'
+import { normalizeDomain, storeDomain } from '@/lib/business/storeHosts'
+import { attachDomain, detachDomain, domainStatus, recommendedRecords, vercelAutomation } from '@/server/lib/storeDomains'
 
 const optionalTextSetting = (max: number) => z.string().trim().max(max)
 const optionalUrlSetting = (max: number) => z.union([z.literal(''), z.string().trim().url().max(max)])
@@ -82,6 +84,62 @@ export const superAdminRouter = router({
     }),
 
   /** Marks a store as still trying the app (its test data may then be cleared), or takes the mark off. */
+  /**
+   * A store's own domain (tenants.custom_domain, migration 072): the domain, the DNS records to set at its registrar,
+   * and whether the public internet already reaches Laku POS through it. tenantId is the owner's user id, as on
+   * this page.
+   */
+  storeDomain: superAdminProcedure
+    .input(z.object({ tenantId: z.string().uuid() }))
+    .query(async ({ input }) => {
+      const { supabaseAdmin } = await import('@/infra/supabase/server')
+      const { data, error } = await supabaseAdmin.from('tenants').select('custom_domain').eq('owner_user_id', input.tenantId).maybeSingle()
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
+      const domain = (data?.custom_domain as string | null) ?? null
+      if (!domain) return { domain: null, automation: vercelAutomation(), records: [], status: null }
+      const [records, status] = await Promise.all([recommendedRecords(domain), domainStatus(domain)])
+      return { domain, automation: vercelAutomation(), records, status }
+    }),
+
+  /** Sets (attaching it to the Vercel project when the server has a token) or clears a store's own domain. */
+  setStoreDomain: superAdminProcedure
+    .input(z.object({ tenantId: z.string().uuid(), domain: z.string().max(253).nullable() }))
+    .mutation(async ({ input, ctx }) => {
+      const { supabaseAdmin } = await import('@/infra/supabase/server')
+      const { data: tenant, error: readError } = await supabaseAdmin.from('tenants').select('id, custom_domain').eq('owner_user_id', input.tenantId).maybeSingle()
+      if (readError) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: readError.message })
+      if (!tenant) throw new TRPCError({ code: 'NOT_FOUND', message: 'Tenant not found' })
+      const before = (tenant.custom_domain as string | null) ?? null
+
+      const domain = input.domain ? normalizeDomain(input.domain) : null
+      if (domain !== null) {
+        if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(domain)) throw new TRPCError({ code: 'BAD_REQUEST', message: 'DOMAIN_FORMAT' })
+        if (!storeDomain(domain)) throw new TRPCError({ code: 'BAD_REQUEST', message: 'DOMAIN_PLATFORM' })
+        const { data: taken } = await supabaseAdmin.from('tenants').select('id').eq('custom_domain', domain).neq('id', tenant.id).maybeSingle()
+        if (taken) throw new TRPCError({ code: 'CONFLICT', message: 'DOMAIN_TAKEN' })
+      }
+
+      let attach: { attached: boolean; error?: string } = { attached: false }
+      if (domain) {
+        attach = await attachDomain(domain)
+        if (attach.error) throw new TRPCError({ code: 'BAD_REQUEST', message: `VERCEL:${attach.error}` })
+      }
+      const { error } = await supabaseAdmin.from('tenants').update({ custom_domain: domain }).eq('id', tenant.id)
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
+      if (before && before !== domain) await detachDomain(before)
+
+      await createAuditLog({
+        userId: ctx.userId,
+        userEmail: ctx.session?.email || 'unknown',
+        action: 'UPDATE',
+        entityType: 'tenant',
+        entityId: input.tenantId,
+        changes: { before: { custom_domain: before }, after: { custom_domain: domain } },
+        metadata: { action: 'set_store_domain', attachedToVercel: attach.attached },
+      })
+      return { domain, attachedToVercel: attach.attached }
+    }),
+
   setTrialStore: superAdminProcedure
     .input(z.object({ tenantId: z.string().uuid(), trialStore: z.boolean() }))
     .mutation(async ({ input, ctx }) => {

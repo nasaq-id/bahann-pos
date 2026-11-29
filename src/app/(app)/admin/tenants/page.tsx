@@ -8,6 +8,7 @@ import { trpc } from '@/lib/trpc/client'
 import { ArrowLeft, Search, Store, Users, ShoppingCart, Package, Ban, CheckCircle, ChevronDown, ArrowUpRight, Crown, Clock, LogIn } from 'lucide-react'
 import { ImpersonationStartModal } from '@/components/admin/ImpersonationStartModal'
 import { ImpersonationHistory } from '@/components/admin/ImpersonationHistory'
+import { StoreDomainCard } from '@/components/admin/StoreDomainCard'
 
 const PLAN_COLORS: Record<string, string> = {
   free: 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400',
@@ -234,6 +235,8 @@ function TenantsContent() {
             onClose={() => setShowImpersonate(false)}
           />
         )}
+
+        <StoreDomainCard tenantId={selectedId!} />
 
         <ImpersonationHistory tenantId={detail.id} />
 

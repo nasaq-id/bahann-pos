@@ -14,7 +14,9 @@ function LoginContent() {
   const { t } = useLanguage()
   // On a store's own domain (e.g. mrbengkel.com) the page shows that store, not Laku POS, and offers no sign-up.
   const storeHost = useStoreHost()
-  const { data: store } = trpc.businessProfile.storeBranding.useQuery({ host: storeHost ?? '' }, { enabled: !!storeHost, staleTime: Infinity, retry: false })
+  const storeQuery = trpc.businessProfile.storeBranding.useQuery({ host: storeHost ?? '' }, { enabled: !!storeHost, staleTime: Infinity, retry: false })
+  // A domain no store has been given yet shows Laku POS, still without sign-up.
+  const store = storeQuery.data ?? (storeQuery.isFetched ? { name: 'Laku POS', logoUrl: null } : null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
