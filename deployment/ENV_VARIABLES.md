@@ -95,6 +95,15 @@ WEBHOOK_SECRET=your-webhook-secret
 openssl rand -hex 32
 ```
 
+### WhatsApp Cloud API (owner reports, customer receipts)
+```bash
+WHATSAPP_ACCESS_TOKEN=permanent-system-user-token   # secret
+WHATSAPP_PHONE_NUMBER_ID=123456789012345
+# optional: WHATSAPP_API_VERSION=v23.0, WHATSAPP_TEMPLATE_CORRECTION=lakupos_koreksi,
+#           WHATSAPP_TEMPLATE_RECEIPT=lakupos_nota, WHATSAPP_TEMPLATE_LANG=id
+```
+Without the first two nothing is sent; messages wait up to 3 days. Setup and the templates to submit: `docs/WHATSAPP.md`.
+
 ### Feature Flags
 ```bash
 ENABLE_ANALYTICS=true

@@ -20,6 +20,26 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-11-30 · WhatsApp to the owner and the customer, migration 073 (local Postgres, then production DB and localhost app)
+
+Voids, refunds and exchanges go to up to 3 owner numbers; a paid sale's receipt goes to the customer on the sale as text
+(not an image), or by hand from Transaksi → Kirim WA. Messages are queued by a deferred trigger on the sale history in the
+same transaction and sent through the WhatsApp Cloud API (`docs/WHATSAPP.md`). No WhatsApp Business number is connected
+yet, so nothing was sent to Meta in these runs; the sender was tested against a mocked API.
+
+| # | Environment | Scenario | Result |
+|---|---|---|---|
+| 49.1 | Local Postgres (`test-whatsapp.sql`) | Number normalising; receipt for a sale with a customer, none without; direct void to both numbers with cashier, reason, direct; refund; exchange told once (not its refund too); a PIN request tells nobody until approved, then names the approver; a rolled-back void queues nothing; switched off queues nothing; a customer number that is not a number does not fail the sale; claim hands rows out once, re-hands a stale one, gives up after 3 days; reconciliation clean | ✅ 16/16 |
+| 49.2 | Local Postgres, earlier suites with the trigger on | sales 17, ledger 13, checkout 14, refund 18, guards 13, stock ledger 6, exchange 20, direct 11; reconcile 2/3 | ✅ same as with the trigger off (reconcile C1 and one exchange check also miss with it off: their test data depends on the date) |
+| 49.3 | Production DB | Apply 073, record it, reload schema; checkout smoke test 40 s later | ✅ 7/7 (`E2E-CK-MX2MWAFT-*`) |
+| 49.4 | Jest (`whatsappText.test.ts`, `whatsapp.test.ts`) | Wording of both templates and the plain receipt, WIB time, long item lists; Cloud API request shape, retry vs give-up, sent/pending/failed updates | ✅ 8/8, 5/5; whole suite 245 pass |
+| 49.5 | API, localhost app, workshop test tenant (`wa-api.mjs`) | Bad number and reports without a number refused; numbers saved as 62… without duplicates; no-PIN void → 2 messages; refund → 2; paid note for a customer with a number → receipt to it; receipt text and the customer's number; sending from the store and the test message refused while not connected; a voided sale has no receipt; switched off → nothing | ✅ 12/12 (`E2E-WA-MX2MXXQ7-1..4`); settings and PIN mode restored, test rows to the fake 0800 numbers deleted |
+| 49.6 | Browser, localhost app | Settings card (not connected, suggested number, toggles, last messages) and the Kirim WA modal, desk and phone | ✅ after one fix: the suggested number looked saved while Save was disabled |
+| 49.7 | Contrast QA (`pnpm qa:contrast`, Kirim WA modal added) | desk and phone | ✅ 0 findings (31 pages; 10 open states desk, 11 phone) |
+| 49.8 | Real WhatsApp delivery | Needs the WhatsApp Business number and approved templates | ⏳ |
+
+---
+
 ## 2026-11-29 · Store domains from the superadmin panel; Laku POS mark when a store has no logo
 
 Store domains are no longer listed in code: any host that is not Laku POS's own (`lakupos.vercel.app`,

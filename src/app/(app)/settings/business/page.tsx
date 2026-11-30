@@ -10,6 +10,7 @@ import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { BUSINESS_TYPE_OPTIONS } from '@/lib/business/business-type-options'
 import type { BusinessType } from '@/domain/catalog/value-objects/business-type'
 import { friendlyError } from '@/lib/errors/friendlyError'
+import { WhatsAppSettingsCard } from '@/components/settings/WhatsAppSettingsCard'
 import { Check, ImageUp, ShieldCheck, Store, Trash2, Wrench } from 'lucide-react'
 
 /**
@@ -235,6 +236,8 @@ export default function BusinessSettingsPage() {
           </Button>
         </div>
       </SectionCard>
+
+      <WhatsAppSettingsCard />
 
       <SectionCard title={t('settings.business.optionalModules')}>
         <div className="flex items-start justify-between gap-4">

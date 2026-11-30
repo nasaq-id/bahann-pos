@@ -2625,6 +2625,9 @@ export type Database = {
           created_at: string
           custom_domain: string | null
           display_name: string | null
+          wa_notify_corrections: boolean
+          wa_owner_numbers: string[]
+          wa_send_receipts: boolean
           id: string
           logo_url: string | null
           name: string
@@ -2640,6 +2643,9 @@ export type Database = {
           created_at?: string
           custom_domain?: string | null
           display_name?: string | null
+          wa_notify_corrections?: boolean
+          wa_owner_numbers?: string[]
+          wa_send_receipts?: boolean
           id?: string
           logo_url?: string | null
           name: string
@@ -2655,6 +2661,9 @@ export type Database = {
           created_at?: string
           custom_domain?: string | null
           display_name?: string | null
+          wa_notify_corrections?: boolean
+          wa_owner_numbers?: string[]
+          wa_send_receipts?: boolean
           id?: string
           logo_url?: string | null
           name?: string
@@ -3475,6 +3484,78 @@ export type Database = {
           },
         ]
       }
+      whatsapp_outbox: {
+        Row: {
+          attempts: number
+          claimed_at: string | null
+          created_at: string
+          created_by: string | null
+          dedupe_key: string
+          id: string
+          kind: string
+          last_error: string | null
+          next_attempt_at: string
+          payload: Json
+          provider_message_id: string | null
+          sent_at: string | null
+          status: string
+          tenant_id: string
+          to_number: string
+          transaction_id: string | null
+        }
+        Insert: {
+          attempts?: number
+          claimed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          dedupe_key: string
+          id?: string
+          kind: string
+          last_error?: string | null
+          next_attempt_at?: string
+          payload?: Json
+          provider_message_id?: string | null
+          sent_at?: string | null
+          status?: string
+          tenant_id: string
+          to_number: string
+          transaction_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          dedupe_key?: string
+          id?: string
+          kind?: string
+          last_error?: string | null
+          next_attempt_at?: string
+          payload?: Json
+          provider_message_id?: string | null
+          sent_at?: string | null
+          status?: string
+          tenant_id?: string
+          to_number?: string
+          transaction_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_outbox_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_outbox_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wa_templates: {
         Row: {
           content: string
@@ -3856,6 +3937,11 @@ export type Database = {
       }
       reconcile_all: { Args: never; Returns: Json }
       reconcile_tenant: { Args: { p_tenant_id: string }; Returns: Json }
+      wa_normalize_number: { Args: { p_raw: string }; Returns: string | null }
+      whatsapp_claim: {
+        Args: { p_limit?: number; p_tenant_id?: string | null }
+        Returns: Database["public"]["Tables"]["whatsapp_outbox"]["Row"][]
+      }
       release_member_voucher: {
         Args: { p_voucher_id: string }
         Returns: undefined

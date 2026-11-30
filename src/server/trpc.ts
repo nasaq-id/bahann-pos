@@ -8,6 +8,8 @@ import { getTenantId, userHasPermission } from '@/server/lib/tenant'
 import { appErrorToTrpcCode } from '@/server/lib/errors'
 import { AppError } from '@/shared/exceptions/AppError'
 import { DomainException } from '@/domain/errors/DomainException'
+import { after } from 'next/server'
+import { whatsappConfigured } from '@/server/lib/whatsappConfig'
 import { parseImpersonationCookieFromHeader } from '@/lib/impersonation/sessionCookie'
 import { runWithRequestContext } from '@/lib/impersonation/requestContext'
 import { container } from '@/infra/container'
@@ -206,7 +208,28 @@ const withRequestContext = t.middleware(({ ctx, next }) => {
   )
 })
 
-export const publicProcedure = t.procedure.use(mapDomainErrors).use(withRequestContext)
+/**
+ * After a store's mutation succeeds, sends its due WhatsApp messages (migration 073) once the response is out.
+ * The void, refund, exchange or payment queued them in its own transaction; this only delivers them, so a slow or
+ * failing WhatsApp never holds up the cashier. Outside a request (tests, scripts) there is nothing to schedule on.
+ */
+const sendWhatsAppAfterMutation = t.middleware(async ({ ctx, type, next }) => {
+  const result = await next()
+  const tenantId = ctx.session?.tenantId
+  if (type === 'mutation' && result.ok && tenantId && whatsappConfigured()) {
+    try {
+      after(async () => {
+        const { dispatchWhatsApp } = await import('@/server/lib/whatsapp')
+        await dispatchWhatsApp({ tenantId }).catch((e) => logger.warn('whatsapp dispatch failed', { error: String(e) }))
+      })
+    } catch {
+      // not inside a request
+    }
+  }
+  return result
+})
+
+export const publicProcedure = t.procedure.use(mapDomainErrors).use(withRequestContext).use(sendWhatsAppAfterMutation)
 
 /**
  * Protected procedure - requires authentication

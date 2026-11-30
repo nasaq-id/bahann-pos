@@ -16,6 +16,7 @@ import type { TransactionStatus } from '@/types'
 import { friendlyError } from '@/lib/errors/friendlyError'
 import { RefundModal } from '@/components/transactions/RefundModal'
 import { ExchangeModal, type ExchangeOutcome } from '@/components/transactions/ExchangeModal'
+import { SendReceiptModal } from '@/components/transactions/SendReceiptModal'
 
 // Upper bound for one export request; larger ranges should be narrowed by date.
 const EXPORT_LIMIT = 5000
@@ -76,6 +77,7 @@ export default function TransactionsPage() {
   const [showVoid,     setShowVoid]     = useState(false)
   const [showRefund,   setShowRefund]   = useState(false)
   const [showExchange, setShowExchange] = useState(false)
+  const [showReceipt, setShowReceipt] = useState(false)
 
   const { data, isLoading, refetch } = trpc.transactions.list.useQuery(filters)
   const { data: outletsData }        = trpc.outlets.getAll.useQuery()
@@ -165,6 +167,7 @@ export default function TransactionsPage() {
   const closeVoid = () => { setShowVoid(false); setVoidReason(''); setSelectedTx(null) }
   const closeRefund = () => { setShowRefund(false); setSelectedTx(null) }
   const closeExchange = () => { setShowExchange(false); setSelectedTx(null) }
+  const closeReceipt = () => { setShowReceipt(false); setSelectedTx(null) }
   const exchangeDone = (outcome: ExchangeOutcome) => {
     refetch()
     closeExchange()
@@ -299,6 +302,9 @@ export default function TransactionsPage() {
                         {canRefund(tx) && (
                           <Button variant="outline" size="sm" onClick={() => { setSelectedTx(tx.id); setShowExchange(true) }}>{t('transactions.exchange.button')}</Button>
                         )}
+                        {tx.status === 'completed' && (
+                          <Button variant="outline" size="sm" onClick={() => { setSelectedTx(tx.id); setShowReceipt(true) }}>{t('transactions.sendReceipt.button')}</Button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -335,6 +341,13 @@ export default function TransactionsPage() {
 
       {showExchange && selectedTx && (
         <ExchangeModal transactionId={selectedTx} onClose={closeExchange} onDone={exchangeDone} />
+      )}
+      {showReceipt && selectedTx && (
+        <SendReceiptModal
+          transactionId={selectedTx}
+          onClose={closeReceipt}
+          onSent={() => { closeReceipt(); showToast(t('transactions.sendReceipt.done'), 'success') }}
+        />
       )}
 
       {/* Refund Modal */}
