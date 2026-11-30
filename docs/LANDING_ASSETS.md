@@ -7,7 +7,7 @@ commercial use, no attribution required. Credits kept here anyway.
 |---|---|---|---|---|---|
 | `hero.jpg` | Hero | pexels.com/photo/6925809 | Tom Tillhub | Pexels | — (replaced an abstract voxel image) |
 | `workshop-wide.jpg` | Full-width photo | pexels.com/photo/18652019 | Q. Hưng Phạm | Pexels | — (first pick showed a Kawasaki sign, replaced) |
-| `login-bengkel.jpg` | Right panel of a store's own login page (`StorePanel` in `src/components/auth/AuthShell.tsx`), 1280×1920, downloaded 29 Nov 2026 | pexels.com/photo/8986119 | Artem Podrez | Pexels | — (car on a lift, no badge; replaced workshop-wide.jpg (too plain) and a workbench shot that read as a kitchen) |
+| `login-motor.jpg` | Right panel of a store's own login page (`StorePanel` in `src/components/auth/AuthShell.tsx`), 1280×1920, downloaded 29 Nov 2026 | pexels.com/photo/12741638 | Quang Nguyen Vinh | Pexels | Cropped to portrait from the 4800 px original; Honda marks on the posters cropped off and on the tool board painted over, licence plate and dealer sticker blanked (replaced a plain photo, a workbench that read as a kitchen and a car on a lift: the store is a motorbike workshop) |
 | `why.jpg` | "Yang membuat Laku POS berbeda" | pexels.com/photo/40132881 | Brecht Corbeel | Pexels | — (replaced a miniature cart) |
 | `step-01.jpg` | Step 01 | pexels.com/photo/4473351 | Ketut Subiyanto | Pexels | — |
 | `step-02.jpg` | Step 02 | unsplash.com/photos/dIY053oqcoE | Mufid Majnun | Unsplash | — |
