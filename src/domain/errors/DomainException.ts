@@ -74,6 +74,13 @@ export const DomainErrorCode = {
   DISCOUNT_REASON_REQUIRED: 'DISCOUNT_REASON_REQUIRED',
   DISCOUNT_NOTE_REQUIRED: 'DISCOUNT_NOTE_REQUIRED',
   DISCOUNT_TOO_LARGE: 'DISCOUNT_TOO_LARGE',
+  DISCOUNT_NOT_ALLOWED: 'DISCOUNT_NOT_ALLOWED',
+
+  // Promotions on sales made offline
+  PROMOTION_NOT_APPLICABLE: 'PROMOTION_NOT_APPLICABLE',
+
+  // Sales made offline
+  OFFLINE_SALE_TIME_INVALID: 'OFFLINE_SALE_TIME_INVALID',
 } as const;
 
 export type DomainErrorCode = (typeof DomainErrorCode)[keyof typeof DomainErrorCode];
@@ -116,6 +123,9 @@ export const DOMAIN_ERROR_MESSAGES_ID: Record<DomainErrorCode, string> = {
   DISCOUNT_REASON_REQUIRED: 'Pilih alasan diskon',
   DISCOUNT_NOTE_REQUIRED: 'Tulis keterangan alasan diskon',
   DISCOUNT_TOO_LARGE: 'Diskon melebihi total yang harus dibayar',
+  DISCOUNT_NOT_ALLOWED: 'Diskon sebesar ini butuh izin manajer',
+  PROMOTION_NOT_APPLICABLE: 'Promo tidak berlaku untuk penjualan ini',
+  OFFLINE_SALE_TIME_INVALID: 'Waktu penjualan offline tidak valid',
 };
 
 export const DOMAIN_ERROR_MESSAGES_EN: Record<DomainErrorCode, string> = {
@@ -152,4 +162,7 @@ export const DOMAIN_ERROR_MESSAGES_EN: Record<DomainErrorCode, string> = {
   DISCOUNT_REASON_REQUIRED: 'Choose a reason for the discount',
   DISCOUNT_NOTE_REQUIRED: 'Describe the reason for the discount',
   DISCOUNT_TOO_LARGE: 'The discount is larger than the amount due',
+  DISCOUNT_NOT_ALLOWED: 'A discount this large needs a manager',
+  PROMOTION_NOT_APPLICABLE: 'The promotion does not apply to this sale',
+  OFFLINE_SALE_TIME_INVALID: 'The time of this offline sale is not valid',
 };

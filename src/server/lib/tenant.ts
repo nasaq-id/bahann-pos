@@ -178,3 +178,21 @@ export const assertProductBelongsToTenant = async (
     })
   }
 }
+
+/**
+ * Answers whether the user may give a cashier discount of the given tier, for CreateTransactionUseCase. Same rules
+ * as the rest of the RBAC: the legacy admin role and an impersonating superadmin hold every permission.
+ */
+export function discountPermissionChecker(
+  userId: string,
+  tenantId: string,
+  role: string | null | undefined,
+  outletId: string,
+): (permission: string) => Promise<boolean> {
+  return async (permission) => {
+    if (role === 'admin' || role === 'super_admin') return true
+    const requestContext = getRequestContext()
+    if (requestContext?.impersonationId && requestContext.tenantId === tenantId) return true
+    return userHasPermission(userId, tenantId, permission, outletId)
+  }
+}

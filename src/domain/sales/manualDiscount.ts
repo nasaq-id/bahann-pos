@@ -60,3 +60,26 @@ export function percentOf(base: number, percent: number): number {
   if (!Number.isFinite(percent) || percent <= 0) return 0
   return Math.round((base * Math.min(percent, 100)) / 100)
 }
+
+/**
+ * Discounts a cashier gives by hand (lines sold below list price plus an amount off the sale) up to this share of
+ * the sale at list price need pos.discount.apply_small; anything larger needs pos.discount.apply_large. Same as
+ * the legacy cashier default (maxDiscountPercent 10, migration 011).
+ */
+export const SMALL_DISCOUNT_MAX_PERCENT = 10
+
+export const DISCOUNT_PERMISSION_SMALL = 'pos.discount.apply_small'
+export const DISCOUNT_PERMISSION_LARGE = 'pos.discount.apply_large'
+export type DiscountPermission = typeof DISCOUNT_PERMISSION_SMALL | typeof DISCOUNT_PERMISSION_LARGE
+
+/**
+ * The permission a cashier needs to give `cashierDiscount` on a sale worth `listSubtotal` at list prices,
+ * or null when there is no cashier discount. Promotions and service-note prices are not cashier discounts.
+ */
+export function requiredDiscountPermission(listSubtotal: number, cashierDiscount: number): DiscountPermission | null {
+  if (!Number.isFinite(cashierDiscount) || cashierDiscount <= 0) return null
+  if (!Number.isFinite(listSubtotal) || listSubtotal <= 0) return DISCOUNT_PERMISSION_LARGE
+  return cashierDiscount * 100 > listSubtotal * SMALL_DISCOUNT_MAX_PERCENT
+    ? DISCOUNT_PERMISSION_LARGE
+    : DISCOUNT_PERMISSION_SMALL
+}

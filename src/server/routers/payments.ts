@@ -4,7 +4,8 @@ import { router, adminProcedure, protectedProcedure } from '../trpc'
 import { container } from '@/infra/container'
 import { AppError } from '@/shared/exceptions/AppError'
 import { supabaseAdmin } from '@/infra/supabase/server'
-import { assertOutletAccessible, requirePermission } from '@/server/lib/tenant'
+import { assertOutletAccessible, discountPermissionChecker, requirePermission } from '@/server/lib/tenant'
+import { offlinePlanCeiling } from '@/domain/sales/offlineSale'
 import { createAuditLog } from '@/lib/audit'
 import { MONTHLY_TRANSACTION_LIMITS } from '@/lib/plans'
 import { manualDiscountInput, priceOverrideInput } from '@/shared/schemas/manualDiscount'
@@ -101,13 +102,15 @@ export type StartCheckoutInput = z.infer<typeof startCheckoutInput>
 
 interface CheckoutContext {
   userId: string
-  session: { tenantId?: string | null; email?: string | null }
+  session: { tenantId?: string | null; email?: string | null; role?: string | null }
 }
 
 export interface CheckoutOptions {
   /**
    * A sale made on an offline client and recorded now: it keeps its own time and
-   * is not refused for a stock shortfall or the plan limit (the money was taken).
+   * is not refused for a stock shortfall (the money was taken). Its time must be
+   * recent and inside its shift, and it may go only a little past the plan limit
+   * (src/domain/sales/offlineSale.ts).
    */
   offline?: { occurredAt: Date }
 }
@@ -123,7 +126,7 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
 
     const { data: shift, error: shiftError } = await supabaseAdmin
       .from('shifts')
-      .select('id, tenant_id, outlet_id, cashier_user_id, status, device_id')
+      .select('id, tenant_id, outlet_id, cashier_user_id, status, device_id, opened_at, closed_at')
       .eq('id', input.shiftId)
       .eq('tenant_id', tenantId)
       .single()
@@ -195,6 +198,7 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
     const plan = await container.getAccountPlanUseCase().execute(ctx.userId)
     const planLimits: Record<string, number> = MONTHLY_TRANSACTION_LIMITS
     const limit = planLimits[plan] ?? 100
+    const effectiveLimit = limit === Infinity ? null : options.offline ? offlinePlanCeiling(limit) : limit
     const planUsage = limit === Infinity
       ? { count: 0 }
       : await container.listTransactionsUseCase().getPlanUsage(input.outletId, plan, planLimits)
@@ -236,15 +240,28 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
           ? { serviceOrderId: note.serviceOrderId, customerId: note.customerId, vehicleId: note.vehicleId, voucher: note.voucher }
           : null,
         manualDiscount: note ? note.manualDiscount : input.manualDiscount,
+        // A service note's prices and discount were set on the note; the cashier's own discounts are checked here.
+        canGiveDiscount: note
+          ? undefined
+          : discountPermissionChecker(ctx.userId, tenantId, ctx.session.role, input.outletId),
         notes: note?.voucher ? `Voucher ${note.voucher.code}${input.notes ? ` | ${input.notes}` : ''}` : input.notes,
-        planLimit: limit === Infinity || options.offline ? null : limit,
+        planLimit: effectiveLimit,
         currentMonthCount: planUsage.count,
         occurredAt: options.offline?.occurredAt,
+        offlineShift: options.offline
+          ? {
+              openedAt: shift.opened_at ? new Date(shift.opened_at) : null,
+              closedAt: shift.closed_at ? new Date(shift.closed_at) : null,
+            }
+          : null,
         allowShortStock: !!options.offline,
       })
     } catch (err) {
       const workshopError = err instanceof Error ? workshopCheckoutError(err.message) : null
       if (workshopError) throw workshopError
+      if (err instanceof Error && err.message.startsWith('PLAN_LIMIT_REACHED:')) {
+        throw new TRPCError({ code: 'FORBIDDEN', message: err.message })
+      }
       if (err instanceof Error && err.message === 'Promotion usage limit reached') {
         throw new TRPCError({ code: 'BAD_REQUEST', message: err.message })
       }

@@ -2,6 +2,7 @@ import {
   PromotionRepository, Promotion, PromotionWithCreator,
   CreatePromotionData, PromotionUsageStats,
 } from '@/domain/repositories/PromotionRepository';
+import { DomainException, DomainErrorCode } from '@/domain/errors/DomainException';
 
 export interface ValidatePromotionInput {
   code: string;
@@ -46,27 +47,38 @@ export class PromotionUseCase {
       throw new Error(`Minimum purchase of ${promo.min_purchase} required`);
     }
 
-    let discountAmount = 0;
-    if (promo.type === 'fixed') {
-      discountAmount = promo.discount_amount || 0;
-    } else if (promo.type === 'percentage') {
-      discountAmount = (input.cartTotal * (promo.discount_percentage || 0)) / 100;
-      if (promo.max_discount && discountAmount > promo.max_discount) {
-        discountAmount = promo.max_discount;
-      }
-    }
-
-    if (discountAmount > input.cartTotal) {
-      discountAmount = input.cartTotal;
-    }
-
     return {
       valid: true,
-      discountAmount,
+      discountAmount: discountFor(promo, input.cartTotal),
       promoId: promo.id,
       promoName: promo.name,
       promoCode: promo.code,
     };
+  }
+
+  /**
+   * Prices a promotion for a sale made offline, as it stood when the sale happened. Its usage limit and whether
+   * it is still active are not checked (the sale already happened and was paid); the time window and minimum
+   * purchase are. Every refusal is a DomainException so the offline sync keeps the sale as refused, not retried.
+   */
+  async priceForOfflineSale(
+    input: { promotionId: string; cartTotal: number; at: Date },
+    tenantId: string,
+  ): Promise<{ discountAmount: number; promoId: string }> {
+    const promo = await this.promoRepo.findById(input.promotionId, tenantId);
+    if (!promo) {
+      throw new DomainException(DomainErrorCode.PROMOTION_NOT_APPLICABLE, 'Promotion not found');
+    }
+    if (promo.start_date && new Date(promo.start_date) > input.at) {
+      throw new DomainException(DomainErrorCode.PROMOTION_NOT_APPLICABLE, 'The promotion had not started at the time of the sale');
+    }
+    if (promo.end_date && new Date(promo.end_date) < input.at) {
+      throw new DomainException(DomainErrorCode.PROMOTION_NOT_APPLICABLE, 'The promotion had ended at the time of the sale');
+    }
+    if (promo.min_purchase && input.cartTotal < promo.min_purchase) {
+      throw new DomainException(DomainErrorCode.PROMOTION_NOT_APPLICABLE, `Minimum purchase of ${promo.min_purchase} required`);
+    }
+    return { discountAmount: discountFor(promo, input.cartTotal), promoId: promo.id };
   }
 
   /**
@@ -102,4 +114,18 @@ export class PromotionUseCase {
     await this.getById(promotionId, tenantId);
     return this.promoRepo.getUsageStats(promotionId);
   }
+}
+
+/** The discount a promotion gives on a cart, never more than the cart. */
+function discountFor(promo: Promotion, cartTotal: number): number {
+  let discountAmount = 0;
+  if (promo.type === 'fixed') {
+    discountAmount = promo.discount_amount || 0;
+  } else if (promo.type === 'percentage') {
+    discountAmount = (cartTotal * (promo.discount_percentage || 0)) / 100;
+    if (promo.max_discount && discountAmount > promo.max_discount) {
+      discountAmount = promo.max_discount;
+    }
+  }
+  return Math.min(discountAmount, Math.max(0, cartTotal));
 }

@@ -15,7 +15,9 @@ import {
   requirePermission,
   assertOutletAccessible,
   userHasPermission,
+  discountPermissionChecker,
 } from '@/server/lib/tenant'
+import { offlinePlanCeiling } from '@/domain/sales/offlineSale'
 import { container } from '@/infra/container'
 import { toRangeEnd, toRangeStart } from '@/lib/business/timezone'
 import { MONTHLY_TRANSACTION_LIMITS } from '@/lib/plans'
@@ -146,15 +148,19 @@ export const transactionsRouter = router({
         items: z.array(transactionItemInput).min(1),
         paymentMethod: z.enum(['cash', 'card', 'transfer', 'ewallet']),
         amountPaid: z.number().nonnegative().optional(),
-        /** The promo discount; only with promotionId (a sale already made offline with that promotion). */
+        /**
+         * The promo discount; only with promotionId, and only for a sale already made offline with that
+         * promotion. The server checks it against the promotion as it stood at the time of the sale.
+         */
         discountAmount: z.number().nonnegative().default(0),
         promotionId: z.string().uuid().optional(),
         manualDiscount: manualDiscountInput.optional(),
         notes: z.string().optional(),
         /**
          * A sale made while offline, sent now by the sync manager: it keeps its own
-         * time and is not refused for a stock shortfall or the plan limit — the
-         * customer already paid.
+         * time and is not refused for a stock shortfall — the customer already paid.
+         * Its time must be recent and inside its shift, and it may go only a little
+         * past the plan limit (src/domain/sales/offlineSale.ts).
          */
         offline: z.object({ occurredAt: z.string().datetime() }).optional(),
       })
@@ -169,10 +175,36 @@ export const transactionsRouter = router({
         throw new TRPCError({ code: 'BAD_REQUEST', message: 'A promo discount needs its promo code' })
       }
 
+      // Online, a promotion is applied by its code through payments.startCheckout, priced on the server. Only a
+      // sale already made offline may name a promotion and the discount it gave.
+      if (input.promotionId && !input.offline) {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: 'Apply a promotion by its code at checkout',
+        })
+      }
+
+      // A device named on the sale must be one the store registered for this outlet and still uses.
+      if (input.deviceId) {
+        const { data: device } = await supabaseAdmin
+          .from('pos_devices')
+          .select('id, outlet_id, status')
+          .eq('id', input.deviceId)
+          .eq('tenant_id', tenantId)
+          .maybeSingle()
+
+        if (!device || device.outlet_id !== input.outletId || device.status !== 'active') {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'This device is not registered for this outlet' })
+        }
+      }
+
+      const occurredAt = input.offline ? new Date(input.offline.occurredAt) : undefined
+      let shiftWindow: { openedAt: Date | null; closedAt: Date | null } | null = null
+
       if (input.shiftId) {
         const { data: shift, error: shiftError } = await supabaseAdmin
           .from('shifts')
-          .select('id, tenant_id, outlet_id, status, device_id')
+          .select('id, tenant_id, outlet_id, status, device_id, opened_at, closed_at')
           .eq('id', input.shiftId)
           .eq('tenant_id', tenantId)
           .single()
@@ -192,21 +224,30 @@ export const transactionsRouter = router({
         if (input.deviceId && shift.device_id && shift.device_id !== input.deviceId) {
           throw new TRPCError({ code: 'BAD_REQUEST', message: 'Shift does not belong to this device' })
         }
+
+        shiftWindow = {
+          openedAt: shift.opened_at ? new Date(shift.opened_at) : null,
+          closedAt: shift.closed_at ? new Date(shift.closed_at) : null,
+        }
       }
 
       const plan = await container.getAccountPlanUseCase().execute(ctx.userId)
       const limit = PLAN_LIMITS[plan] ?? 100
+      // Offline sales were already paid, so they get some headroom past the plan limit, but they still count:
+      // otherwise sending every sale as "offline" would get around the limit.
+      const effectiveLimit = limit === Infinity ? null : input.offline ? offlinePlanCeiling(limit) : limit
 
       let currentMonthCount = 0
-      if (limit !== Infinity && !input.offline) {
+      if (effectiveLimit !== null) {
         const listUseCase = container.listTransactionsUseCase()
         const planUsage = await listUseCase.getPlanUsage(input.outletId, plan, PLAN_LIMITS)
         currentMonthCount = planUsage.count
 
-        if (currentMonthCount >= limit) {
+        // An offline sale is checked in the use case, after a resend of a sale already recorded is answered.
+        if (!input.offline && currentMonthCount >= effectiveLimit) {
           throw new TRPCError({
             code: 'FORBIDDEN',
-            message: `PLAN_LIMIT_REACHED:${plan}:${currentMonthCount}:${limit}`,
+            message: `PLAN_LIMIT_REACHED:${plan}:${currentMonthCount}:${effectiveLimit}`,
           })
         }
       }
@@ -230,10 +271,12 @@ export const transactionsRouter = router({
           amountPaid: input.amountPaid,
           promotion: input.promotionId ? { promotionId: input.promotionId, discount: input.discountAmount } : null,
           manualDiscount: input.manualDiscount,
+          canGiveDiscount: discountPermissionChecker(ctx.userId, tenantId, ctx.session.role, input.outletId),
           notes: input.notes,
-          planLimit: limit === Infinity || input.offline ? null : limit,
+          planLimit: effectiveLimit,
           currentMonthCount,
-          occurredAt: input.offline ? new Date(input.offline.occurredAt) : undefined,
+          occurredAt,
+          offlineShift: shiftWindow,
           allowShortStock: !!input.offline,
         })
 

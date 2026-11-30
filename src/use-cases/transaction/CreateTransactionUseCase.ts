@@ -11,12 +11,16 @@ import type {
   TransactionRepository,
 } from '@/domain/repositories/TransactionRepository'
 import { StockBehavior } from '@/domain/catalog/value-objects/stock-behavior'
-import { InsufficientStockError } from '@/domain/errors/DomainException'
+import { DomainErrorCode, DomainException, InsufficientStockError } from '@/domain/errors/DomainException'
 import { logger } from '@/lib/logger'
+import { checkOfflineSaleTime } from '@/domain/sales/offlineSale'
 import {
+  SMALL_DISCOUNT_MAX_PERCENT,
   checkManualDiscount,
   justifyDiscount,
+  requiredDiscountPermission,
   type DiscountJustification,
+  type DiscountPermission,
 } from '@/domain/sales/manualDiscount'
 
 export interface CreateTransactionInput {
@@ -51,8 +55,9 @@ export interface CreateTransactionInput {
   payment: CheckoutWrite['payment']
   amountPaid?: number
   /**
-   * A promotion. Online it is a code, priced here from the promotion itself. An offline sale sends the promotion
-   * and the discount it already gave (the money was taken), which is recorded even past the promotion's limit.
+   * A promotion. Online it is a code, priced here from the promotion itself. An offline sale (occurredAt set) sends
+   * the promotion and the discount it already gave (the money was taken): that discount is checked against the
+   * promotion as it stood at the time of the sale, and recorded even past the promotion's usage limit.
    */
   promotion?: { code: string } | { promotionId: string; discount: number } | null
   /** Paying a service note: read from the note on the server, with its voucher (claimed inside the checkout). */
@@ -64,11 +69,19 @@ export interface CreateTransactionInput {
   } | null
   /** An amount the cashier takes off the whole sale, with a reason; added to the other discounts. */
   manualDiscount?: { amount: number; reason?: string | null; note?: string | null } | null
+  /**
+   * Whether the cashier holds a discount permission. Asked only when the sale carries a cashier discount (a line
+   * below its list price or an amount off the sale). Left out where the discount does not come from the cashier,
+   * such as a service note's own prices.
+   */
+  canGiveDiscount?: (permission: DiscountPermission) => Promise<boolean>
   notes?: string
   planLimit: number | null
   currentMonthCount: number
-  /** A sale made offline: when it happened. */
+  /** A sale made offline: when it happened. Checked against now and offlineShift (checkOfflineSaleTime). */
   occurredAt?: Date
+  /** For a sale made offline: when its shift opened and closed, if it names one. */
+  offlineShift?: { openedAt: Date | null; closedAt: Date | null } | null
   /**
    * A sale made offline was already paid, so a stock shortfall cannot refuse it:
    * the line takes what is left (down to 0) and the shortfall is logged.
@@ -85,10 +98,17 @@ export interface CreateTransactionResult {
   loyalty: LoyaltyOutcome | null
 }
 
-/** Prices a promotion code for a cart (PromotionUseCase.validate). */
+/** Prices a promotion for a cart (PromotionUseCase). */
 export interface PromotionPricer {
   validate(input: { code: string; cartTotal: number }, tenantId: string): Promise<{ discountAmount: number; promoId: string }>
+  priceForOfflineSale(
+    input: { promotionId: string; cartTotal: number; at: Date },
+    tenantId: string,
+  ): Promise<{ discountAmount: number; promoId: string }>
 }
+
+/** Rounding a client and the server may differ by when pricing the same percentage promotion. */
+const PROMOTION_ROUNDING_TOLERANCE = 1
 
 type ResolvedTransactionItem = {
   productId: string
@@ -99,6 +119,8 @@ type ResolvedTransactionItem = {
   unitCost: number | null
   listPrice: number
   justification: DiscountJustification | null
+  /** Sold below list price by the cashier (not a price agreed on a service note). */
+  cashierOverride: boolean
 }
 
 /**
@@ -128,6 +150,9 @@ export class CreateTransactionUseCase {
       }
     }
 
+    // A sale made offline says when it happened: it must be recent, not in the future, and inside its shift.
+    if (input.occurredAt) checkOfflineSaleTime(input.occurredAt, new Date(), input.offlineShift)
+
     if (input.planLimit !== null && input.currentMonthCount >= input.planLimit) {
       throw new Error(`PLAN_LIMIT_REACHED:${input.currentMonthCount}:${input.planLimit}`)
     }
@@ -141,6 +166,7 @@ export class CreateTransactionUseCase {
     const promotion = await this.pricePromotion(input, subtotal - voucherDiscount)
     const taxAmount = 0
     const manual = checkManualDiscount(input.manualDiscount, subtotal - voucherDiscount - (promotion?.discount ?? 0))
+    await this.authorizeCashierDiscount(input, resolvedItems, manual?.amount ?? 0)
     const discountAmount = voucherDiscount + (promotion?.discount ?? 0) + (manual?.amount ?? 0)
     const totalAmount = subtotal - discountAmount + taxAmount
     const instant = input.payment.instant
@@ -257,7 +283,52 @@ export class CreateTransactionUseCase {
       const priced = await this.promotions.validate({ code: input.promotion.code, cartTotal }, input.tenantId)
       return { promotionId: priced.promoId, discount: priced.discountAmount, enforceLimit: true }
     }
-    return { promotionId: input.promotion.promotionId, discount: input.promotion.discount, enforceLimit: false }
+    if (!input.occurredAt) {
+      throw new DomainException(
+        DomainErrorCode.PROMOTION_NOT_APPLICABLE,
+        'A promotion is applied by its code; a discount amount is only accepted for a sale made offline',
+      )
+    }
+    const claimed = input.promotion.discount
+    const priced = await this.promotions.priceForOfflineSale(
+      { promotionId: input.promotion.promotionId, cartTotal, at: input.occurredAt },
+      input.tenantId,
+    )
+    if (!Number.isFinite(claimed) || claimed < 0 || claimed > priced.discountAmount + PROMOTION_ROUNDING_TOLERANCE) {
+      throw new DomainException(
+        DomainErrorCode.PROMOTION_NOT_APPLICABLE,
+        `The promotion gives at most ${priced.discountAmount} on this sale, not ${claimed}`,
+      )
+    }
+    return { promotionId: priced.promoId, discount: claimed, enforceLimit: false }
+  }
+
+  /**
+   * Refuses a cashier discount the cashier may not give: any amount needs pos.discount.apply_small, and more than
+   * SMALL_DISCOUNT_MAX_PERCENT of the sale at list price needs pos.discount.apply_large. Offline sales too: a refused
+   * one stays on the device for the owner (migration 067), so the flag cannot be used to get around this.
+   */
+  private async authorizeCashierDiscount(
+    input: CreateTransactionInput,
+    items: ResolvedTransactionItem[],
+    manualAmount: number,
+  ): Promise<void> {
+    if (!input.canGiveDiscount) return
+    const listSubtotal = items.reduce((sum, item) => sum + item.quantity * item.listPrice, 0)
+    const lineDiscount = items
+      .filter((item) => item.cashierOverride)
+      .reduce((sum, item) => sum + item.quantity * Math.max(0, item.listPrice - item.unitPrice), 0)
+    const permission = requiredDiscountPermission(listSubtotal, lineDiscount + manualAmount)
+    if (!permission) return
+    if (await input.canGiveDiscount(permission)) return
+
+    throw new DomainException(
+      DomainErrorCode.DISCOUNT_NOT_ALLOWED,
+      permission === 'pos.discount.apply_large'
+        ? `Discounts above ${SMALL_DISCOUNT_MAX_PERCENT}% of the sale need a manager`
+        : 'You are not allowed to give discounts',
+      403,
+    )
   }
 
   private async result(sale: Awaited<ReturnType<TransactionRepository['checkout']>>, outletId: string): Promise<CreateTransactionResult> {
@@ -297,12 +368,14 @@ export class CreateTransactionUseCase {
       const listPrice = this.resolveUnitPrice(product, item.unitPrice)
       let unitPrice = listPrice
       let justification: DiscountJustification | null = null
+      let cashierOverride = false
       if (item.agreedUnitPrice !== undefined) {
         unitPrice = item.agreedUnitPrice
         if (unitPrice < listPrice) justification = item.agreedReason ?? null
       } else if (item.priceOverride && item.priceOverride.unitPrice < listPrice) {
         justification = justifyDiscount(item.priceOverride)
         unitPrice = Math.max(0, item.priceOverride.unitPrice)
+        cashierOverride = true
       }
 
       return {
@@ -315,6 +388,7 @@ export class CreateTransactionUseCase {
         unitCost: product.cost_price != null ? Number(product.cost_price) : null,
         listPrice,
         justification,
+        cashierOverride,
       }
     })
   }

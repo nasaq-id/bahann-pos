@@ -29,7 +29,10 @@ function makeUseCase({ stockAkhir = 18 as number | null, products = [product()] 
     ),
   };
   const productRepo = { getByIds: jest.fn().mockResolvedValue(products) };
-  const promotions = { validate: jest.fn().mockResolvedValue({ discountAmount: 1000, promoId: 'promo-1' }) };
+  const promotions = {
+    validate: jest.fn().mockResolvedValue({ discountAmount: 1000, promoId: 'promo-1' }),
+    priceForOfflineSale: jest.fn().mockResolvedValue({ discountAmount: 1000, promoId: 'promo-1' }),
+  };
   const useCase = new CreateTransactionUseCase(transactionRepo as never, dailyStockRepo as never, productRepo as never, promotions);
   return { useCase, transactionRepo, dailyStockRepo, stored, promotions };
 }
@@ -235,8 +238,8 @@ describe('CreateTransactionUseCase manual discounts', () => {
   it('refuses an amount off larger than what is left to pay', async () => {
     const { useCase, transactionRepo } = makeUseCase();
     await expect(useCase.execute({
-      ...pending, promotion: { promotionId: 'promo-1', discount: 6000 }, items: [{ productId: 'prod-1', quantity: 2 }],
-      manualDiscount: { amount: 5000, reason: 'OWNER_POLICY' },
+      ...pending, promotion: { code: 'HEMAT' }, items: [{ productId: 'prod-1', quantity: 2 }],
+      manualDiscount: { amount: 9500, reason: 'OWNER_POLICY' },
     })).rejects.toMatchObject({ code: 'DISCOUNT_TOO_LARGE' });
     expect(transactionRepo.checkout).not.toHaveBeenCalled();
   });
@@ -249,5 +252,118 @@ describe('CreateTransactionUseCase manual discounts', () => {
     expect(transactionRepo.checkout.mock.calls.at(-1)[0].items).toEqual([expect.objectContaining({
       unitPrice: 4500, listPrice: 5000, discountReason: 'OWNER_POLICY',
     })]);
+  });
+});
+
+describe('CreateTransactionUseCase promotions on offline sales', () => {
+  const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000);
+  const offline = { ...baseInput, amountPaid: 9000, occurredAt: minutesAgo(30), allowShortStock: true };
+
+  it('refuses a promotion named by id with a discount amount on an online sale', async () => {
+    const { useCase, transactionRepo, promotions } = makeUseCase();
+    await expect(useCase.execute({
+      ...baseInput, amountPaid: 1000, promotion: { promotionId: 'promo-1', discount: 9000 }, items: [{ productId: 'prod-1', quantity: 2 }],
+    })).rejects.toMatchObject({ code: 'PROMOTION_NOT_APPLICABLE' });
+    expect(promotions.priceForOfflineSale).not.toHaveBeenCalled();
+    expect(transactionRepo.checkout).not.toHaveBeenCalled();
+  });
+
+  it('prices an offline promotion at the time of the sale and keeps the discount it gave', async () => {
+    const { useCase, transactionRepo, promotions } = makeUseCase();
+    await useCase.execute({ ...offline, promotion: { promotionId: 'promo-1', discount: 1000 }, items: [{ productId: 'prod-1', quantity: 2 }] });
+
+    expect(promotions.priceForOfflineSale).toHaveBeenCalledWith(
+      { promotionId: 'promo-1', cartTotal: 10000, at: offline.occurredAt }, 'tenant-1',
+    );
+    expect(transactionRepo.checkout.mock.calls[0][0].promotion).toEqual({ promotionId: 'promo-1', discount: 1000, enforceLimit: false });
+  });
+
+  it('refuses an offline discount larger than the promotion gives', async () => {
+    const { useCase, transactionRepo } = makeUseCase();
+    await expect(useCase.execute({
+      ...offline, amountPaid: 1000, promotion: { promotionId: 'promo-1', discount: 9000 }, items: [{ productId: 'prod-1', quantity: 2 }],
+    })).rejects.toMatchObject({ code: 'PROMOTION_NOT_APPLICABLE' });
+    expect(transactionRepo.checkout).not.toHaveBeenCalled();
+  });
+
+  it('refuses an offline sale dated in the future or too long ago', async () => {
+    const { useCase, transactionRepo } = makeUseCase();
+    await expect(useCase.execute({ ...offline, occurredAt: minutesAgo(-60), items: [{ productId: 'prod-1', quantity: 1 }] }))
+      .rejects.toMatchObject({ code: 'OFFLINE_SALE_TIME_INVALID' });
+    await expect(useCase.execute({ ...offline, occurredAt: minutesAgo(8 * 24 * 60), items: [{ productId: 'prod-1', quantity: 1 }] }))
+      .rejects.toMatchObject({ code: 'OFFLINE_SALE_TIME_INVALID' });
+    expect(transactionRepo.checkout).not.toHaveBeenCalled();
+  });
+
+  it('refuses an offline sale dated outside its shift', async () => {
+    const { useCase } = makeUseCase();
+    await expect(useCase.execute({
+      ...offline, occurredAt: minutesAgo(120), offlineShift: { openedAt: minutesAgo(60), closedAt: null },
+      items: [{ productId: 'prod-1', quantity: 1 }],
+    })).rejects.toMatchObject({ code: 'OFFLINE_SALE_TIME_INVALID' });
+  });
+
+  it('answers a resend of an offline sale already recorded, whatever its time', async () => {
+    const { useCase, transactionRepo, stored } = makeUseCase();
+    transactionRepo.findByTransactionId.mockResolvedValueOnce(stored);
+    const result = await useCase.execute({
+      ...offline, transactionId: 'TRX-1', occurredAt: minutesAgo(30 * 24 * 60), items: [{ productId: 'prod-1', quantity: 1 }],
+    });
+    expect(result.replayed).toBe(true);
+    expect(transactionRepo.checkout).not.toHaveBeenCalled();
+  });
+});
+
+describe('CreateTransactionUseCase cashier discount permissions', () => {
+  const pending = { ...baseInput, payment: qris };
+  const allow = (...granted: string[]) => jest.fn(async (permission: string) => granted.includes(permission));
+
+  it('asks for nothing when the cashier gives no discount', async () => {
+    const { useCase } = makeUseCase();
+    const canGiveDiscount = allow();
+    await useCase.execute({ ...pending, canGiveDiscount, promotion: { code: 'HEMAT' }, items: [{ productId: 'prod-1', quantity: 2 }] });
+    expect(canGiveDiscount).not.toHaveBeenCalled();
+  });
+
+  it('needs the small-discount permission for a discount up to 10%', async () => {
+    const { useCase, transactionRepo } = makeUseCase();
+    const canGiveDiscount = allow('pos.discount.apply_small');
+    await useCase.execute({
+      ...pending, canGiveDiscount, items: [{ productId: 'prod-1', quantity: 2 }],
+      manualDiscount: { amount: 1000, reason: 'ROUNDING' },
+    });
+    expect(canGiveDiscount).toHaveBeenCalledWith('pos.discount.apply_small');
+    expect(transactionRepo.checkout).toHaveBeenCalled();
+  });
+
+  it('refuses a discount above 10% without the large-discount permission, counting line overrides too', async () => {
+    const { useCase, transactionRepo } = makeUseCase();
+    const canGiveDiscount = allow('pos.discount.apply_small');
+    await expect(useCase.execute({
+      ...pending, canGiveDiscount,
+      items: [{ productId: 'prod-1', quantity: 2, priceOverride: { unitPrice: 4000, reason: 'DAMAGED' } }],
+      manualDiscount: { amount: 500, reason: 'ROUNDING' },
+    })).rejects.toMatchObject({ code: 'DISCOUNT_NOT_ALLOWED', statusCode: 403 });
+    expect(canGiveDiscount).toHaveBeenCalledWith('pos.discount.apply_large');
+    expect(transactionRepo.checkout).not.toHaveBeenCalled();
+  });
+
+  it('lets a manager give a large discount', async () => {
+    const { useCase, transactionRepo } = makeUseCase();
+    await useCase.execute({
+      ...pending, canGiveDiscount: allow('pos.discount.apply_small', 'pos.discount.apply_large'),
+      items: [{ productId: 'prod-1', quantity: 2, priceOverride: { unitPrice: 1000, reason: 'OWNER_POLICY' } }],
+    });
+    expect(transactionRepo.checkout).toHaveBeenCalled();
+  });
+
+  it("does not count a service note's agreed price as a cashier discount", async () => {
+    const { useCase } = makeUseCase();
+    const canGiveDiscount = allow();
+    await useCase.execute({
+      ...pending, canGiveDiscount,
+      items: [{ productId: 'prod-1', quantity: 1, agreedUnitPrice: 1000, agreedReason: { reason: 'OWNER_POLICY', note: null } }],
+    });
+    expect(canGiveDiscount).not.toHaveBeenCalled();
   });
 });
