@@ -498,3 +498,8 @@ select {
 [role='radio']:not(.radio-card) {
   border-radius: 32px !important;
 }
+/* Every button too, also the ones written without the Button component (login, modals, toolbars). Buttons that are
+   cards (product tiles, service-note cards, option pickers, accordion rows) carry .btn-tile and keep their shape. */
+button:not(.btn-tile):not(.radio-card) {
+  border-radius: 32px !important;
+}

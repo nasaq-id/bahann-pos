@@ -14,7 +14,7 @@ import { storeDomain } from '@/lib/business/storeHosts'
 // the product. /setup uses the same backdrop and card.
 
 /** Pill field: light on phones, dark translucent on the desktop glass. */
-export const authFieldClass = `w-full rounded-lg border px-5 py-3 text-sm outline-none transition
+export const authFieldClass = `w-full rounded-[32px] border px-5 py-3 text-sm outline-none transition
   border-[#E4E6E7] bg-white text-[#17201D] placeholder:text-[#9AA19B]
   focus:border-[#0F5F56] focus:ring-4 focus:ring-[#0F5F56]/10
   lg:border-white/15 lg:bg-black/25 lg:text-white lg:placeholder:text-white/45
@@ -22,12 +22,12 @@ export const authFieldClass = `w-full rounded-lg border px-5 py-3 text-sm outlin
 
 export const authLabelClass = 'block text-sm font-medium text-[#2F3A35] lg:text-white/80'
 
-export const authPrimaryButtonClass = `w-full rounded-lg bg-[#0F5F56] py-3.5 text-sm font-semibold text-white transition
+export const authPrimaryButtonClass = `w-full rounded-[32px] bg-[#0F5F56] py-3.5 text-sm font-semibold text-white transition
   hover:bg-[#0C4D46] disabled:cursor-not-allowed disabled:opacity-60
   lg:bg-gradient-to-r lg:from-[#F6C979] lg:to-[#E9A23B] lg:text-[#17201D]
   lg:shadow-[0_10px_30px_-10px_rgba(233,162,59,0.7)] lg:hover:brightness-105`
 
-export const authSecondaryButtonClass = `w-full rounded-lg border py-3.5 text-sm font-semibold transition
+export const authSecondaryButtonClass = `w-full rounded-[32px] border py-3.5 text-sm font-semibold transition
   border-[#E4E6E7] bg-white text-[#17201D] hover:bg-[#F8F9F9]
   lg:border-white/20 lg:bg-white/5 lg:text-white lg:hover:bg-white/10`
 
@@ -37,10 +37,10 @@ export const authLinkClass = 'font-semibold text-[#0F5F56] hover:underline lg:te
 export function AuthTabs({ active }: { active: 'login' | 'register' }) {
   const { t } = useLanguage()
   const tab = (key: 'login' | 'register', href: string, label: string) => key === active
-    ? <span role="tab" aria-selected className="rounded-md bg-[#0F5F56] py-2.5 text-center text-sm font-semibold text-white shadow-sm">{label}</span>
-    : <Link role="tab" aria-selected={false} href={href} className="rounded-md py-2.5 text-center text-sm font-semibold text-[#5F675F] hover:text-[#17201D]">{label}</Link>
+    ? <span role="tab" aria-selected className="rounded-[32px] bg-[#0F5F56] py-2.5 text-center text-sm font-semibold text-white shadow-sm">{label}</span>
+    : <Link role="tab" aria-selected={false} href={href} className="rounded-[32px] py-2.5 text-center text-sm font-semibold text-[#5F675F] hover:text-[#17201D]">{label}</Link>
   return (
-    <div className="mb-6 grid grid-cols-2 rounded-lg bg-[#F3F4F4] p-1 lg:hidden" role="tablist">
+    <div className="mb-6 grid grid-cols-2 rounded-[32px] bg-[#F3F4F4] p-1 lg:hidden" role="tablist">
       {tab('login', '/login', t('login.tabLogin'))}
       {tab('register', '/register', t('login.tabRegister'))}
     </div>

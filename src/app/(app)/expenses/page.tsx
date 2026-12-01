@@ -192,7 +192,7 @@ export default function ExpensesPage() {
                   <button
                     key={cat.value}
                     onClick={() => setCategory(cat.value)}
-                    className={`flex flex-col items-center gap-1 p-2 rounded-lg border-2 text-[10px] font-medium transition-all ${
+                    className={`btn-tile flex flex-col items-center gap-1 p-2 rounded-lg border-2 text-[10px] font-medium transition-all ${
                       category === cat.value
                         ? `${CATEGORY_COLORS[cat.value]} ring-2 ring-blue-500/30`
                         : 'border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:border-gray-300 dark:hover:border-gray-600'

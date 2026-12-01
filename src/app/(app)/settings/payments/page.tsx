@@ -278,7 +278,7 @@ function PaymentCard({
     <div className={`border-2 rounded-xl overflow-hidden transition-all ${isOpen ? 'border-blue-200 dark:border-blue-700 shadow-md' : 'border-gray-100 dark:border-gray-700 hover:border-gray-200 dark:hover:border-gray-600'}`}>
       <button
         onClick={onToggle}
-        className="w-full flex items-center gap-2 md:gap-4 p-5 text-left hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors"
+        className="btn-tile w-full flex items-center gap-2 md:gap-4 p-5 text-left hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors"
       >
         <div className="flex items-center justify-center text-gray-600 dark:text-gray-300 shrink-0">
           {icon}

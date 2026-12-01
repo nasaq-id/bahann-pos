@@ -427,7 +427,7 @@ function Faq() {
         <div className="border-t border-[#565C59]/40">
           {L.faq.items.map((item, i) => (
             <div key={item.q} className="border-b border-[#565C59]/40">
-              <button className="flex w-full items-center justify-between gap-6 py-6 text-left" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}>
+              <button className="btn-tile flex w-full items-center justify-between gap-6 py-6 text-left" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}>
                 <span className={`${H3} text-[#07110B]`}>{item.q}</span>
                 {open === i ? <Minus className="h-5 w-5 shrink-0" /> : <Plus className="h-5 w-5 shrink-0" />}
               </button>

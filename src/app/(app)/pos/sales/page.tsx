@@ -929,7 +929,7 @@ export default function SalesTransactionPage() {
 
                           return (
                             <button key={product.id} onClick={() => !isOutOfStock && handleProductChange(isSelected ? '' : product.id)} disabled={isOutOfStock}
-                              className={`group text-left rounded-lg border-2 transition-all duration-200 overflow-hidden flex flex-col cursor-pointer ${
+                              className={`btn-tile group text-left rounded-lg border-2 transition-all duration-200 overflow-hidden flex flex-col cursor-pointer ${
                                 isSelected ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 shadow-md ring-2 ring-blue-400/30 scale-[1.01]'
                                 : isOutOfStock ? 'border-neutral-200 dark:border-neutral-800 opacity-40 cursor-not-allowed bg-neutral-50 dark:bg-neutral-900'
                                 : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-neutral-300 dark:hover:border-neutral-700 hover:shadow-md active:scale-[0.99]'

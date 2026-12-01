@@ -82,7 +82,7 @@ export default function LeadsPage() {
               <div className="flex flex-wrap gap-2">
                 {r.phone && (
                   <a href={waLink(r.phone, r.name)} target="_blank" rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E6E7] px-3 py-1.5 text-sm font-semibold text-[#0F5F56] hover:bg-[#F8F9F9]">
+                    className="inline-flex items-center gap-1.5 rounded-[32px] border border-[#E4E6E7] px-3 py-1.5 text-sm font-semibold text-[#0F5F56] hover:bg-[#F8F9F9]">
                     <MessageCircle className="h-4 w-4" /> {r.phone}
                   </a>
                 )}
