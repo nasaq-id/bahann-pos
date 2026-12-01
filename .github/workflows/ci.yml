@@ -50,6 +50,10 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
+    # Some modules create the Supabase client when imported; the tests mock it, but it needs a URL to load.
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ci-placeholder
     steps:
       - uses: actions/checkout@v4
 
