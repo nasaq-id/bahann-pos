@@ -1,34 +1,59 @@
 import { type ReactNode } from 'react'
 
-type StatCardColor = 'gray' | 'blue' | 'green' | 'yellow' | 'red' | 'purple'
+/**
+ * The colour of the icon ring. The names are the ones pages already pass; each maps to the dashboard's
+ * palette (Laku teal, amber, coral, a slate blue), so every stat card in the app reads like the dashboard's.
+ */
+type StatCardColor = 'gray' | 'blue' | 'green' | 'yellow' | 'red' | 'purple' | 'orange' | 'cyan' | 'pink' | 'indigo'
 
 interface StatCardProps {
   icon: ReactNode
   label: string
   value: string | number
   color?: StatCardColor
-  sub?: string
+  sub?: ReactNode
+  loading?: boolean
 }
 
-const colorMap: Record<StatCardColor, { wrap: string; label: string }> = {
-  gray:   { wrap: 'bg-gray-50/70 dark:bg-gray-800/60 border-gray-200 dark:border-gray-700 text-gray-900 dark:text-gray-100',   label: 'text-gray-500 dark:text-gray-400' },
-  blue:   { wrap: 'bg-blue-50/70 dark:bg-blue-900/30 border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-100',   label: 'text-blue-600 dark:text-blue-400' },
-  green:  { wrap: 'bg-green-50/70 dark:bg-green-900/30 border-green-200 dark:border-green-800 text-green-900 dark:text-green-100', label: 'text-green-600 dark:text-green-400' },
-  yellow: { wrap: 'bg-yellow-50/70 dark:bg-yellow-900/30 border-yellow-200 dark:border-yellow-800 text-yellow-900 dark:text-yellow-100', label: 'text-yellow-700 dark:text-yellow-400' },
-  red:    { wrap: 'bg-red-50/70 dark:bg-red-900/30 border-red-200 dark:border-red-800 text-red-900 dark:text-red-100',         label: 'text-red-600 dark:text-red-400' },
-  purple: { wrap: 'bg-purple-50/70 dark:bg-purple-900/30 border-purple-200 dark:border-purple-800 text-purple-900 dark:text-purple-100', label: 'text-purple-600 dark:text-purple-400' },
+const RING = {
+  neutral: 'bg-[#17201D]/[0.06] text-[#3F4A44] ring-[#17201D]/10',
+  brand: 'bg-[#0F5F56]/10 text-[#0F5F56] ring-[#0F5F56]/20',
+  teal: 'bg-[#3FB3A3]/15 text-[#0E6B60] ring-[#3FB3A3]/30',
+  amber: 'bg-[#E9A23B]/15 text-[#9A5B05] ring-[#E9A23B]/30',
+  coral: 'bg-[#E3734B]/15 text-[#A3401C] ring-[#E3734B]/30',
+  danger: 'bg-red-500/10 text-red-700 ring-red-500/20',
+  slate: 'bg-[#3B5FB0]/10 text-[#3B5FB0] ring-[#3B5FB0]/20',
+} as const
+
+const colorRing: Record<StatCardColor, string> = {
+  gray: RING.neutral,
+  blue: RING.brand,
+  cyan: RING.brand,
+  green: RING.teal,
+  yellow: RING.amber,
+  orange: RING.amber,
+  red: RING.danger,
+  pink: RING.coral,
+  purple: RING.slate,
+  indigo: RING.slate,
 }
 
-export function StatCard({ icon, label, value, color = 'gray', sub }: StatCardProps) {
-  const { wrap, label: labelClass } = colorMap[color]
+/** A stat in the dashboard's style: label, big number, an icon in a soft coloured ring, an optional note. */
+export function StatCard({ icon, label, value, color = 'gray', sub, loading }: StatCardProps) {
   return (
-    <div className={`glass-tint flex items-center gap-3 p-3 md:p-4 rounded-xl border ${wrap}`}>
-      <div className="shrink-0 [&>svg]:w-5 [&>svg]:h-5 md:[&>svg]:w-6 md:[&>svg]:h-6">{icon}</div>
-      <div className="min-w-0 flex-1">
-        <p className={`text-[11px] md:text-xs font-medium ${labelClass}`}>{label}</p>
-        <p className="text-base md:text-2xl font-bold leading-tight">{value}</p>
-        {sub && <p className={`text-[10px] mt-0.5 ${labelClass}`}>{sub}</p>}
+    <div className="glass-panel flex flex-col justify-between rounded-xl p-3.5 md:p-4">
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 text-[13px] font-semibold leading-snug text-[#2F3A35] md:text-sm">{label}</p>
+        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ring-4 md:h-10 md:w-10 ${colorRing[color]} [&>svg]:h-4 [&>svg]:w-4 md:[&>svg]:h-[18px] md:[&>svg]:w-[18px] [&>svg]:stroke-[2]`}>
+          {icon}
+        </span>
       </div>
+      {loading ? (
+        <div className="mt-1 h-7 w-20 animate-pulse rounded-md bg-[#17201D]/[0.06]" />
+      ) : (
+        <p className="mt-1 text-lg font-bold tracking-tight text-[#17201D] tabular-nums md:text-2xl">{value}</p>
+      )}
+      {sub && <p className="mt-1 line-clamp-2 text-xs text-[#5F675F]">{sub}</p>}
     </div>
   )
 }

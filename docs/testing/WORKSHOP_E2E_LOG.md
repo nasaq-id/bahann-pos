@@ -20,6 +20,20 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-02 · Stat cards in the dashboard's style
+
+- The stat cards on Inventori and nine other pages (tinted boxes, coloured labels; the superadmin panel had its own
+  with gradient icon tiles) now use the dashboard KPI card's look: white glass panel, dark label, big number, the icon
+  in a soft ring from the dashboard palette, a grey note. One component (`src/components/ui/StatCard.tsx`); the admin
+  panel uses it too.
+
+| # | Environment | Scenario | Expected | Result |
+|---|---|---|---|---|
+| S1 | Local app → production DB, try-out owner (read only) | Inventori, Produk, Outlet, Alert, Pengeluaran, Pembayaran, Riwayat, Pendapatan, Laporan at 1440 px and 390 px | new cards, two per row on phones | ✅ screenshots checked; Shift & Tutup Hari shows no cards without a shift; the superadmin panel not opened (no superadmin test login) |
+| S2 | same | `pnpm qa:contrast` desk and phone | 0 | ✅ 0 / 0 |
+
+---
+
 ## 2026-12-02 · Setup status moved into the sidebar logo
 
 - The setup card under the profile took room from the menu (user, 2 Dec). As in Edura Teacher, the store's logo in

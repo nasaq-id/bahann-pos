@@ -2,46 +2,14 @@
 
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { trpc } from '@/lib/trpc/client'
 import {
   Users, Store, Package, CreditCard,
   TrendingUp, AlertTriangle, ShoppingCart, UserPlus,
 } from 'lucide-react'
-
-function StatCard({ label, value, icon, color = 'blue', loading }: {
-  label: string; value: string | number; icon: ReactNode; color?: string; loading?: boolean
-}) {
-  const colorMap: Record<string, string> = {
-    blue: 'from-blue-500 to-blue-600',
-    green: 'from-emerald-500 to-emerald-600',
-    purple: 'from-purple-500 to-purple-600',
-    orange: 'from-orange-500 to-orange-600',
-    red: 'from-red-500 to-red-600',
-    cyan: 'from-cyan-500 to-cyan-600',
-    pink: 'from-pink-500 to-pink-600',
-    indigo: 'from-indigo-500 to-indigo-600',
-  }
-
-  return (
-    <div className="glass-surface bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
-          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">{label}</p>
-          {loading ? (
-            <div className="h-7 w-20 bg-gray-100 dark:bg-gray-700 rounded animate-pulse" />
-          ) : (
-            <p className="text-xl font-bold text-gray-900 dark:text-gray-100">{value}</p>
-          )}
-        </div>
-        <div className={`p-2.5 rounded-xl bg-gradient-to-br ${colorMap[color]} text-white flex-shrink-0`}>
-          <span className="[&>svg]:w-5 [&>svg]:h-5">{icon}</span>
-        </div>
-      </div>
-    </div>
-  )
-}
+import { StatCard } from '@/components/ui/StatCard'
 
 const PLAN_COLORS: Record<string, string> = {
   free: 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400',
