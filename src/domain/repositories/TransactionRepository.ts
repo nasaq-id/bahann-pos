@@ -107,8 +107,11 @@ export interface TransactionRepository {
   checkout(input: CheckoutWrite): Promise<CheckoutWriteResult>
   /** What a retried checkout gets: the sale and its first payment, nothing written. */
   replayCheckout(id: string): Promise<CheckoutWriteResult>
-  /** A pending payment confirmed, with the sale's completion, in one database transaction (pos_confirm_payment). */
-  confirmPayment(tenantId: string, paymentId: string, actorId: string, proofUrl: string | null, notes: string | null): Promise<{
+  /**
+   * A pending payment confirmed, with the sale's completion, in one database transaction (pos_confirm_payment). With
+   * a reference (a QRIS payment, migration 074) the reference is required and may pay one sale only (pos_confirm_qris).
+   */
+  confirmPayment(tenantId: string, paymentId: string, actorId: string, proofUrl: string | null, notes: string | null, reference?: string | null): Promise<{
     alreadyPaid: boolean
     transactionId: string
     shortages: StockShortage[]

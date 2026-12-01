@@ -20,6 +20,26 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-01 · Static QRIS tracked without a payment gateway, migration 074 (production DB, localhost app)
+
+A static QRIS reports nothing to the app; the payment only shows in the store's bank or e-wallet app. Now: the QRIS image
+the owner uploads is read in the browser and its text kept; checkout shows the store's QRIS with the sale's amount in it
+(the customer cannot mistype it); a few rupiah of unique code are added only when another QRIS payment of the same
+amount is still waiting; the cashier confirms with the reference from the payment notification, which can pay one
+sale only; the owner's Tembusan Kasir lists QRIS confirmations (not counted as unread).
+
+| # | Environment | Scenario | Result |
+|---|---|---|---|
+| 55.1 | Jest (`qrisPayload.test.ts`, use case) | CRC16-CCITT, a valid QRIS and its merchant/NMID, refusals (bad CRC, other currency, plain text), amount filled in (dynamic, tag 54 in order, valid CRC), amount replaced not duplicated, unique code only on a clash, reference normalised; the reference passed through | ✅ 8/8, whole suite 274 pass |
+| 55.2 | Production DB | Dry run inside BEGIN … ROLLBACK, then apply 074, record it, reload schema; smoke test 4 s later (cash, transfer + confirm without reference, sales read back with items) | ✅ 4/4 (`E2E-SMK-MX4LI4ZL-*`) |
+| 55.3 | API, localhost app → production DB, workshop test tenant (`qris-api.mjs`, a made-up QRIS "UJI BENGKEL TEST") | QRIS text saved, junk refused, kept when saving without re-reading; checkout waits with the amount in the QRIS and a valid CRC; a second sale of the same amount gets code 1, a retry keeps it; confirm without or with a 3-character reference refused; confirmed with a reference typed in lower case with a dash; the same reference refused for the second sale; second sale confirmed with its own; both sales completed at the total; the owner's notices list both with references and the amount paid | ✅ 14/14 (`E2E-QR-*`); test tenant QRIS left inactive |
+| 55.4 | Production DB | `reconcile_tenant` on the test tenant after the QRIS sales | ✅ 0 differences |
+| 55.5 | Browser, localhost | Settings: upload → "QRIS terbaca: UJI BENGKEL TEST · NMID …"; cashier: QRIS screen with the amount QR, amount paid, reference field; cancelled | ✅ |
+| 55.6 | Contrast QA | desk and phone | ✅ 0 |
+| 55.7 | Real bank/e-wallet app scanning the amount QR | Needs the store's own QRIS and a phone | ⏳ |
+
+---
+
 ## 2026-12-01 · Cashier product picker: one tap adds; filter rows tidied
 
 The quick cashier used to need two steps per item (select the product, then "Tambah ke Keranjang" in a panel below)

@@ -172,7 +172,13 @@ describe('CreateTransactionUseCase payment and void', () => {
 
     await expect(useCase.confirmPayment({ tenantId: 'tenant-1', paymentId: 'pay-1', actorId: 'user-2', proofUrl: 'p.jpg' }))
       .resolves.toMatchObject({ alreadyPaid: false, transactionId: 'tx-1' });
-    expect(transactionRepo.confirmPayment).toHaveBeenCalledWith('tenant-1', 'pay-1', 'user-2', 'p.jpg', null);
+    expect(transactionRepo.confirmPayment).toHaveBeenCalledWith('tenant-1', 'pay-1', 'user-2', 'p.jpg', null, undefined);
+  });
+
+  it('passes the reference of a QRIS payment through to the confirmation', async () => {
+    const { useCase, transactionRepo } = makeUseCase();
+    await useCase.confirmPayment({ tenantId: 'tenant-1', paymentId: 'pay-1', actorId: 'user-2', reference: '7A21F9' });
+    expect(transactionRepo.confirmPayment).toHaveBeenCalledWith('tenant-1', 'pay-1', 'user-2', null, null, '7A21F9');
   });
 
   it('voids through the database and reports the previous status', async () => {

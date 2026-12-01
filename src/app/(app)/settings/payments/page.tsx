@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect, useCallback, type ReactNode } from 'react'
+import { isValidQris, qrisMerchant } from '@/lib/payment/qrisPayload'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { trpc } from '@/lib/trpc/client'
@@ -20,7 +21,9 @@ export default function PaymentSettingsPage() {
 
   const [bankForm, setBankForm] = useState({ bankName: '', accountNumber: '', accountHolder: '', isActive: true })
   const [ewalletForm, setEwalletForm] = useState({ phone: '', isActive: true })
-  const [qrisForm, setQrisForm] = useState({ imageBase64: '', merchantName: '', isActive: true })
+  const [qrisForm, setQrisForm] = useState<{ imageBase64: string; merchantName: string; isActive: boolean; qrisPayload?: string | null }>({ imageBase64: '', merchantName: '', isActive: true })
+  // What reading the QR in the chosen image found: the store's QRIS text, or nothing readable.
+  const [qrisRead, setQrisRead] = useState<{ state: 'idle' | 'reading' | 'ok' | 'unreadable'; merchant?: string | null; nmid?: string | null }>({ state: 'idle' })
 
   useEffect(() => {
     if (!settings) return
@@ -56,11 +59,40 @@ export default function PaymentSettingsPage() {
     onError: (e) => flash('error', friendlyError(e)),
   })
 
+  /** Reads the QR in the image, so checkout can fill in each sale's amount (migration 074). */
+  async function readQrisText(file: File): Promise<string | null> {
+    const holder = document.createElement('div')
+    holder.id = `qris-read-${Date.now()}`
+    holder.style.display = 'none'
+    document.body.appendChild(holder)
+    try {
+      const { Html5Qrcode } = await import('html5-qrcode')
+      const scanner = new Html5Qrcode(holder.id, { verbose: false })
+      const text = await scanner.scanFile(file, false)
+      scanner.clear()
+      return text
+    } catch {
+      return null
+    } finally {
+      holder.remove()
+    }
+  }
+
   function handleQRISFile(file: File) {
     if (file.size > 2 * 1024 * 1024) { flash('error', 'Ukuran file maksimal 2MB'); return }
     const reader = new FileReader()
-    reader.onload = () => setQrisForm(f => ({ ...f, imageBase64: reader.result as string }))
+    reader.onload = () => setQrisForm(f => ({ ...f, imageBase64: reader.result as string, qrisPayload: null }))
     reader.readAsDataURL(file)
+    setQrisRead({ state: 'reading' })
+    readQrisText(file).then((text) => {
+      if (text && isValidQris(text)) {
+        const m = qrisMerchant(text)
+        setQrisForm(f => ({ ...f, qrisPayload: text.trim(), merchantName: f.merchantName || m.name || '' }))
+        setQrisRead({ state: 'ok', merchant: m.name, nmid: m.nmid })
+      } else {
+        setQrisRead({ state: 'unreadable' })
+      }
+    })
   }
 
   function onDrop(e: React.DragEvent) {
@@ -251,8 +283,30 @@ export default function PaymentSettingsPage() {
             </div>
           )}
 
+          {/* Whether checkout can fill in the amount */}
+          {qrisRead.state === 'reading' && <p className="text-xs text-gray-600">Membaca kode QRIS…</p>}
+          {qrisRead.state === 'ok' && (
+            <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+              <span className="font-semibold">QRIS terbaca{qrisRead.merchant ? `: ${qrisRead.merchant}` : ''}{qrisRead.nmid ? ` · NMID ${qrisRead.nmid}` : ''}.</span>{' '}
+              Saat checkout, nominal tiap nota langsung terisi di aplikasi pelanggan.
+            </p>
+          )}
+          {qrisRead.state === 'unreadable' && (
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              Kode QR di gambar ini tidak terbaca. QRIS tetap bisa dipakai, tapi pelanggan harus mengetik nominalnya sendiri.
+              Coba unggah gambar QRIS asli yang lebih tajam (bukan foto layar yang terpotong).
+            </p>
+          )}
+          {qrisRead.state === 'idle' && settings?.qris.imageBase64 && (
+            <p className="text-xs text-gray-600">
+              {settings.qris.hasPayload
+                ? 'Nominal otomatis aktif: tiap checkout QRIS menampilkan nominal nota.'
+                : 'Nominal otomatis belum aktif: unggah ulang gambar QRIS supaya kodenya terbaca.'}
+            </p>
+          )}
+
           <div className="flex gap-2 pt-1">
-            <Button variant="primary" onClick={() => updateQRIS.mutate(qrisForm)} disabled={updateQRIS.isPending || !qrisForm.imageBase64}>
+            <Button variant="primary" onClick={() => updateQRIS.mutate(qrisForm)} disabled={updateQRIS.isPending || !qrisForm.imageBase64 || qrisRead.state === 'reading'}>
               {updateQRIS.isPending ? 'Menyimpan...' : 'Simpan QRIS'}
             </Button>
             <Button variant="secondary" onClick={() => setActiveSection(null)}>Batal</Button>

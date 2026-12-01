@@ -6,7 +6,7 @@ import { router, protectedProcedure } from '../trpc'
 import { supabaseAdmin } from '@/infra/supabase/server'
 import { userHasPermission } from '@/server/lib/tenant'
 
-export type NoticeKind = 'void' | 'refund' | 'exchange' | 'discount'
+export type NoticeKind = 'void' | 'refund' | 'exchange' | 'discount' | 'qris'
 
 interface NoticeRow {
   at: string; kind: string; transaction_id: string; sale_number: string; outlet_name: string | null
@@ -45,8 +45,9 @@ export const noticesRouter = router({
           actorName: n.actor_name,
           amount: Number(n.amount ?? 0),
           reason: n.reason,
-          details: (n.details ?? {}) as { direct?: boolean; approvedBy?: string | null; newNumber?: string; reasons?: string[]; returned?: number; newTotal?: number },
-          unread: n.actor_id !== ctx.userId && (!seenAt || n.at > seenAt),
+          details: (n.details ?? {}) as { direct?: boolean; approvedBy?: string | null; newNumber?: string; reasons?: string[]; returned?: number; newTotal?: number; reference?: string; uniqueCode?: number },
+          // QRIS confirmations are listed for the record but never counted as unread (migration 074).
+          unread: n.kind !== 'qris' && n.actor_id !== ctx.userId && (!seenAt || n.at > seenAt),
         })),
       }
     }),

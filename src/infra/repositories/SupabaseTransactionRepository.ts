@@ -214,14 +214,22 @@ export class SupabaseTransactionRepository implements TransactionRepository {
     return { ...result, amount: Number(result.amount) }
   }
 
-  async confirmPayment(tenantId: string, paymentId: string, actorId: string, proofUrl: string | null, notes: string | null) {
-    const { data, error } = await supabase.rpc('pos_confirm_payment', {
-      p_tenant_id: tenantId,
-      p_payment_id: paymentId,
-      p_actor_id: actorId,
-      p_proof_url: proofUrl as string,
-      p_notes: notes as string,
-    })
+  async confirmPayment(tenantId: string, paymentId: string, actorId: string, proofUrl: string | null, notes: string | null, reference?: string | null) {
+    const { data, error } = reference !== undefined && reference !== null
+      ? await supabase.rpc('pos_confirm_qris', {
+          p_tenant_id: tenantId,
+          p_payment_id: paymentId,
+          p_actor_id: actorId,
+          p_reference: reference,
+          p_notes: notes as string,
+        })
+      : await supabase.rpc('pos_confirm_payment', {
+          p_tenant_id: tenantId,
+          p_payment_id: paymentId,
+          p_actor_id: actorId,
+          p_proof_url: proofUrl as string,
+          p_notes: notes as string,
+        })
 
     if (error) throw saleError(error.message, 'confirm payment')
     return data as unknown as { alreadyPaid: boolean; transactionId: string; shortages: StockShortage[]; loyalty: LoyaltyOutcome | null }

@@ -257,9 +257,9 @@ export class CreateTransactionUseCase {
    * A pending payment (QRIS, transfer) confirmed: payment, completion, stock, daily sales, note and stamp in one
    * database transaction. The money is in, so a short line takes stock down and is logged instead of refused.
    */
-  async confirmPayment(input: { tenantId: string; paymentId: string; actorId: string; proofUrl?: string | null; notes?: string | null }) {
+  async confirmPayment(input: { tenantId: string; paymentId: string; actorId: string; proofUrl?: string | null; notes?: string | null; reference?: string | null }) {
     const result = await this.transactionRepo.confirmPayment(
-      input.tenantId, input.paymentId, input.actorId, input.proofUrl ?? null, input.notes ?? null,
+      input.tenantId, input.paymentId, input.actorId, input.proofUrl ?? null, input.notes ?? null, input.reference,
     )
     logShortages(result.shortages, result.transactionId)
     return result

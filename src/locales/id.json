@@ -1029,7 +1029,7 @@
   "workshop.members.replacedBy": "Diganti dengan",
   "sidebar.operations.notices": "Tembusan Kasir",
   "notices.title": "Tembusan Kasir",
-  "notices.subtitle": "Setiap void, refund, tukar barang, dan diskon manual dari kasir. Diambil dari riwayat transaksi yang tidak bisa diubah.",
+  "notices.subtitle": "Setiap void, refund, tukar barang, dan diskon manual dari kasir, serta konfirmasi QRIS. Diambil dari riwayat transaksi yang tidak bisa diubah.",
   "notices.empty": "Belum ada void, refund, tukar barang, atau diskon manual.",
   "notices.forbidden": "Tembusan hanya untuk pemilik dan manajer.",
   "notices.more": "Muat lebih lama",
@@ -1243,5 +1243,6 @@
   "dashboard.todayChip": "{n} transaksi hari ini",
   "dashboard.topMember.share": "{pct} dari omzet periode ini",
   "dashboard.methods.total": "Total",
-  "dashboard.methods.transfer": "Transfer"
+  "dashboard.methods.transfer": "Transfer",
+  "notices.qris": "QRIS {amount} dikonfirmasi untuk nota {number}"
 }

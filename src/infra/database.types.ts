@@ -1469,11 +1469,13 @@ export type Database = {
           id: string
           payment_method_id: string | null
           payment_proof_url: string | null
+          reference_code: string | null
           qris_content: string | null
           reference_number: string | null
           status: string | null
           tenant_id: string | null
           transaction_id: string | null
+          unique_code: number
           updated_at: string | null
           wa_message_id: string | null
           wa_sent_at: string | null
@@ -1493,11 +1495,13 @@ export type Database = {
           id?: string
           payment_method_id?: string | null
           payment_proof_url?: string | null
+          reference_code?: string | null
           qris_content?: string | null
           reference_number?: string | null
           status?: string | null
           tenant_id?: string | null
           transaction_id?: string | null
+          unique_code?: number
           updated_at?: string | null
           wa_message_id?: string | null
           wa_sent_at?: string | null
@@ -1517,11 +1521,13 @@ export type Database = {
           id?: string
           payment_method_id?: string | null
           payment_proof_url?: string | null
+          reference_code?: string | null
           qris_content?: string | null
           reference_number?: string | null
           status?: string | null
           tenant_id?: string | null
           transaction_id?: string | null
+          unique_code?: number
           updated_at?: string | null
           wa_message_id?: string | null
           wa_sent_at?: string | null
@@ -3869,6 +3875,16 @@ export type Database = {
           p_notes: string
           p_payment_id: string
           p_proof_url: string
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
+      pos_confirm_qris: {
+        Args: {
+          p_actor_id: string
+          p_notes: string
+          p_payment_id: string
+          p_reference: string
           p_tenant_id: string
         }
         Returns: Json

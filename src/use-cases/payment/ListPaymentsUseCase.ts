@@ -13,6 +13,7 @@ interface EWalletDetails {
 interface QRISDetails {
   imageBase64?: string
   merchantName?: string
+  qrisPayload?: string
 }
 
 export interface PaymentSettings {
@@ -33,6 +34,8 @@ export interface PaymentSettings {
     isActive: boolean
     imageBase64: string
     merchantName: string
+    /** The QRIS text is stored, so checkout shows it with the amount filled in. */
+    hasPayload: boolean
   }
 }
 
@@ -70,6 +73,7 @@ export class ListPaymentsUseCase {
         isActive: find('qris_static')?.isActive ?? true,
         imageBase64: qrisDetails.imageBase64 ?? '',
         merchantName: qrisDetails.merchantName ?? '',
+        hasPayload: Boolean(qrisDetails.qrisPayload),
       },
     }
   }

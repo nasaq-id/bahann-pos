@@ -8,6 +8,7 @@ import { assertOutletAccessible, discountCheckFor, requirePermission } from '@/s
 import { offlinePlanCeiling } from '@/domain/sales/offlineSale'
 import { createAuditLog } from '@/lib/audit'
 import { MONTHLY_TRANSACTION_LIMITS } from '@/lib/plans'
+import { pickUniqueCode, qrisWithAmount } from '@/lib/payment/qrisPayload'
 import { manualDiscountInput, priceOverrideInput } from '@/shared/schemas/manualDiscount'
 import { readNoteCheckout, workshopCheckoutError, type NoteCheckout } from '@/server/lib/workshopSale'
 
@@ -99,6 +100,25 @@ export const startCheckoutInput = z.object({
 })
 
 export type StartCheckoutInput = z.infer<typeof startCheckoutInput>
+
+/**
+ * The rupiah added to a QRIS payment's amount so it differs from every other QRIS payment of the store still waiting
+ * (migration 074). A retried checkout keeps the code it got; 0 when nothing waiting has the same amount.
+ */
+async function assignQrisUniqueCode(tenantId: string, paymentId: string, methodId: string | null, amount: number): Promise<number> {
+  const { data: current } = await supabaseAdmin.from('payments').select('unique_code, status').eq('id', paymentId).maybeSingle()
+  const existing = Number((current as { unique_code?: number } | null)?.unique_code ?? 0)
+  if (existing > 0 || (current as { status?: string } | null)?.status !== 'pending') return existing
+  const since = new Date(Date.now() - 30 * 60 * 1000).toISOString()
+  let query = supabaseAdmin.from('payments').select('amount, unique_code')
+    .eq('tenant_id', tenantId).eq('status', 'pending').neq('id', paymentId).gte('created_at', since)
+  if (methodId) query = query.eq('payment_method_id', methodId)
+  const { data: waiting } = await query
+  const code = pickUniqueCode(amount, ((waiting ?? []) as { amount: number; unique_code: number | null }[])
+    .map((w) => Number(w.amount) + Number(w.unique_code ?? 0)))
+  if (code > 0) await supabaseAdmin.from('payments').update({ unique_code: code }).eq('id', paymentId).eq('status', 'pending')
+  return code
+}
 
 interface CheckoutContext {
   userId: string
@@ -272,6 +292,18 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
     }
     const loyalty = transactionResult.loyalty
 
+    // QRIS: the store's own QRIS with this sale's amount (plus a unique code when another one waits with the same
+    // amount); without the QRIS text stored, the image is shown and the customer types the amount.
+    let qrisPayload: string | undefined
+    let uniqueCode = 0
+    if (input.method === 'qris') {
+      uniqueCode = await assignQrisUniqueCode(tenantId, payment.id, paymentMethod?.id ?? null, Number(payment.amount))
+      const stored = typeof accountDetails.qrisPayload === 'string' ? accountDetails.qrisPayload : ''
+      if (stored) {
+        try { qrisPayload = qrisWithAmount(stored, Number(payment.amount) + uniqueCode) } catch { qrisPayload = undefined }
+      }
+    }
+
     await createAuditLog({
       userId: ctx.userId,
       userEmail: ctx.session.email || 'unknown',
@@ -295,7 +327,11 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
       transactionId: transactionResult.transaction.id,
       transactionNumber: transactionResult.transaction.transactionId,
       qrisImage: qrisImage ?? undefined,
-      qrisString: qrisImage ?? undefined,
+      /** The QRIS to draw, with the amount in it; absent when only the store's image is known. */
+      qrisString: qrisPayload,
+      /** What the customer pays by QRIS: the sale total plus the unique code. */
+      qrisAmount: input.method === 'qris' ? Number(payment.amount) + uniqueCode : undefined,
+      uniqueCode: input.method === 'qris' ? uniqueCode : undefined,
       bankAccountId: input.method === 'bank_transfer' ? paymentMethod?.id : undefined,
       displayDetails: displayDetailsForMethod(input.method, accountDetails),
       expiresAt: expiresAt ? new Date(expiresAt) : undefined,
@@ -347,12 +383,14 @@ export const paymentsRouter = router({
       paymentId: z.string().uuid(),
       proofImage: z.string().optional(),
       notes: z.string().optional(),
+      /** The reference from the QRIS payment notification; required for a QRIS payment (migration 074). */
+      reference: z.string().max(60).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
       const { data: payment, error: paymentError } = await supabaseAdmin
         .from('payments')
-        .select('id, tenant_id, transaction_id, amount, status, expired_at')
+        .select('id, tenant_id, transaction_id, amount, status, expired_at, payment_method_id')
         .eq('id', input.paymentId)
         .eq('tenant_id', tenantId)
         .single()
@@ -387,6 +425,16 @@ export const paymentsRouter = router({
       await assertOutletAccessible(ctx.userId, tenantId, transaction.outlet_id)
       await requirePermission(ctx.userId, tenantId, 'pos.transaction.create', transaction.outlet_id)
 
+      // A QRIS payment is confirmed with the reference from the payment notification, one reference per sale.
+      let isQris = false
+      if (payment.payment_method_id) {
+        const { data: method } = await supabaseAdmin.from('payment_methods').select('code').eq('id', payment.payment_method_id).maybeSingle()
+        isQris = (method as { code?: string } | null)?.code === 'qris_static'
+      }
+      if (isQris && !input.reference?.trim()) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'QRIS_REFERENCE_REQUIRED' })
+      }
+
       // Payment, completion, stock, daily sales, note and stamp in one database transaction; the payment row is
       // locked first, so a second confirmation gets alreadyPaid.
       let confirmed: Awaited<ReturnType<ReturnType<typeof container.createTransactionUseCase>['confirmPayment']>>
@@ -397,9 +445,13 @@ export const paymentsRouter = router({
           actorId: ctx.userId,
           proofUrl: input.proofImage ?? null,
           notes: input.notes ?? null,
+          reference: isQris ? input.reference ?? '' : null,
         })
       } catch (err) {
         const message = err instanceof Error ? err.message : ''
+        if (/QRIS_REFERENCE_(REQUIRED|USED)/.test(message)) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: message.slice(message.indexOf('QRIS_REFERENCE_')) })
+        }
         if (message === 'Payment not found') throw new TRPCError({ code: 'NOT_FOUND', message })
         if (/^Payment (has expired|is not pending|is not linked)/.test(message)) throw new TRPCError({ code: 'BAD_REQUEST', message })
         throw err
@@ -473,6 +525,8 @@ export const paymentsRouter = router({
   updateQRIS: adminProcedure
     .input(z.object({
       imageBase64: z.string().min(1),
+      /** The QRIS as text, read from the image in the browser; null when it could not be read. */
+      qrisPayload: z.string().max(1000).nullish(),
       merchantName: z.string().optional(),
       isActive: z.boolean().optional(),
     }))

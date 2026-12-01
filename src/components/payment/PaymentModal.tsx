@@ -39,6 +39,8 @@ type PaymentResult = {
   transactionNumber: string
   qrisImage?: string
   qrisString?: string
+  qrisAmount?: number
+  uniqueCode?: number
   bankAccountId?: string
   displayDetails?: Record<string, unknown> | null
   expiresAt?: Date
@@ -91,6 +93,10 @@ interface PaymentModalProps {
 type PaymentStep = 'method' | 'processing' | 'cash' | 'qris' | 'bank_transfer' | 'ewallet' | 'completed'
 
 function getErrorMessage(error: unknown, fallback: string) {
+  const message = (error as { message?: string } | null)?.message ?? ''
+  if (message === 'QRIS_REFERENCE_REQUIRED') return 'Isi kode referensi dari notifikasi pembayaran (minimal 4 karakter).'
+  const used = /^QRIS_REFERENCE_USED:(.+)$/.exec(message)
+  if (used) return `Kode referensi ini sudah dipakai untuk nota ${used[1]}. Cek lagi notifikasi pembayarannya.`
   return friendlyError(error, fallback)
 }
 
@@ -249,7 +255,7 @@ export function PaymentModal({
     }
   }
 
-  const handleConfirmPayment = async () => {
+  const handleConfirmPayment = async (reference?: string) => {
     if (!paymentResult) return
 
     setLoading(true)
@@ -258,6 +264,7 @@ export function PaymentModal({
     try {
       const confirmed = await confirmCheckout.mutateAsync({
         paymentId: paymentResult.paymentId,
+        ...(reference ? { reference } : {}),
       })
 
       setStep('completed')
@@ -303,9 +310,9 @@ export function PaymentModal({
           <div className="flex items-center justify-between mb-3 md:mb-6">
             <h2 className="text-base md:text-2xl font-bold text-gray-900">
               {step === 'method' && 'Pembayaran'}
-              {step === 'qris' && 'QRIS Payment'}
+              {step === 'qris' && 'Pembayaran QRIS'}
               {step === 'cash' && 'Pembayaran Tunai'}
-              {step === 'bank_transfer' && 'Bank Transfer'}
+              {step === 'bank_transfer' && 'Transfer Bank'}
               {step === 'ewallet' && 'E-Wallet'}
               {step === 'completed' && 'Pembayaran Berhasil'}
             </h2>
@@ -372,11 +379,13 @@ export function PaymentModal({
           {step === 'qris' && paymentResult && (
             <QRISDisplay
               qrisImage={paymentResult.qrisImage!}
-              amount={amount}
-              transactionId={transactionId}
-              expiresAt={paymentResult.expiresAt}
+              qrisString={paymentResult.qrisString}
+              amount={paymentResult.qrisAmount ?? amount}
+              uniqueCode={paymentResult.uniqueCode ?? 0}
+              transactionId={paymentResult.transactionNumber || transactionId}
+              loading={loading}
               onCancel={handleCancel}
-              onConfirm={handleConfirmPayment}
+              onConfirm={(reference) => handleConfirmPayment(reference)}
             />
           )}
 
@@ -397,7 +406,7 @@ export function PaymentModal({
               transactionId={transactionId}
               expiresAt={paymentResult.expiresAt}
               onCancel={handleCancel}
-              onConfirm={handleConfirmPayment}
+              onConfirm={() => handleConfirmPayment()}
             />
           )}
 
@@ -409,7 +418,7 @@ export function PaymentModal({
               transactionId={transactionId}
               expiresAt={paymentResult.expiresAt}
               onCancel={handleCancel}
-              onConfirm={handleConfirmPayment}
+              onConfirm={() => handleConfirmPayment()}
             />
           )}
 

@@ -1,20 +1,20 @@
 'use client'
 
-import { BadgePercent, Ban, Repeat, Undo2 } from 'lucide-react'
+import { BadgePercent, Ban, QrCode, Repeat, Undo2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { formatCurrency } from '@/lib/utils'
 
 export interface Notice {
   at: string
-  kind: 'void' | 'refund' | 'exchange' | 'discount'
+  kind: 'void' | 'refund' | 'exchange' | 'discount' | 'qris'
   transactionId: string
   saleNumber: string
   outletName: string | null
   actorName: string | null
   amount: number
   reason: string | null
-  details: { direct?: boolean; approvedBy?: string | null; newNumber?: string; reasons?: string[] }
+  details: { direct?: boolean; approvedBy?: string | null; newNumber?: string; reasons?: string[]; reference?: string; uniqueCode?: number }
   unread: boolean
 }
 
@@ -23,6 +23,7 @@ const ICONS: Record<Notice['kind'], ReactNode> = {
   refund: <Undo2 className="h-4 w-4" />,
   exchange: <Repeat className="h-4 w-4" />,
   discount: <BadgePercent className="h-4 w-4" />,
+  qris: <QrCode className="h-4 w-4" />,
 }
 
 /** What cashiers did to sales, one line each: what, how much, who, where, when, why, and whether a PIN was used. */
