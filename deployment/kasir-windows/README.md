@@ -8,6 +8,7 @@ Copy this folder to a flash drive before the visit (the driver is not in git, se
 |---|---|
 | `setup-kasir.bat` | Creates the "Laku POS Kasir" shortcut on the desktop and in Startup; sets the Chrome policy `PrintHeaderFooter = 0` for the Windows user. No admin needed |
 | `print-settings-once.bat` | Opens the cashier profile without kiosk printing, so the print dialog appears once to save the receipt settings |
+| `CHECKLIST.md` | Step-by-step list (in Indonesian) for the remote session before the visit and for the visit itself |
 | `remove-kasir.bat` | Removes the shortcuts and the policy; keeps the cashier profile |
 | `drivers/` | The receipt printer driver, from an official source only |
 
