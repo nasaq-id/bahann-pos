@@ -14,7 +14,7 @@ import { formatCurrency, generateTransactionId } from '@/lib/utils'
 import { offlineDb } from '@/lib/offline/database'
 import { readPosCache, writePosCache } from '@/lib/offline/posCache'
 import { useOffline } from '@/hooks/useOffline'
-import { AlertTriangle, BadgePercent, Ban, CloudOff, CreditCard, Eye, LayoutGrid, List, MessageCircle, Minus, Package, Pencil, Plus, Printer, RefreshCw, ScanLine, Search, ShoppingCart, Store, Sunrise, Trash2, X } from 'lucide-react'
+import { AlertTriangle, BadgePercent, Ban, CloudOff, CreditCard, Eye, LayoutGrid, List, MessageCircle, Minus, Package, Pencil, Plus, Printer, RefreshCw, ScanLine, Search, ShoppingCart, Store, Trash2, X } from 'lucide-react'
 import { PriceOverrideModal, type PriceChange } from '@/components/discount/PriceOverrideModal'
 import { ManualDiscountModal } from '@/components/discount/ManualDiscountModal'
 import type { DiscountReason, ManualDiscount } from '@/domain/sales/manualDiscount'
@@ -613,29 +613,39 @@ export default function SalesTransactionPage() {
         {/* Left: Outlet picker + Product picker */}
         <div className="flex flex-col gap-3 flex-1 min-w-0 md:overflow-hidden">
 
-          {needsShift && (
-            <div className="flex shrink-0 items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 md:px-4 md:py-3">
-              <Sunrise className="h-5 w-5 shrink-0 text-amber-700" />
-              <p className="flex-1 text-xs font-medium text-amber-900 md:text-sm">{t('shift.banner')}</p>
-              {/* From md the checkout card's big button opens the shift; phones hide that card, so they keep this one. */}
-              <Button size="sm" onClick={() => setIsShiftModalOpen(true)} className="md:hidden">{t('shift.open.button')}</Button>
-            </div>
-          )}
-
-          {/* Outlet — compact pill once selected */}
-          {isKasirLocked && selectedOutlet ? (
-            // Kasir locked: show outlet as read-only pill (no change button)
-            <div className="flex shrink-0 items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
-              <div className="flex items-center justify-center text-emerald-700">
+          {/* The outlet being served and the shift, in one bar: no stacked coloured boxes. */}
+          {selectedOutlet ? (
+            <div className={`${surfaceClass} flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-3`}>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#0F5F56]/10 text-[#0F5F56] ring-4 ring-[#0F5F56]/[0.08]">
                 <Store className="h-4 w-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-[#17201D]">{selectedOutlet.name}</p>
+                {selectedOutlet.address && <p className="truncate text-xs text-[#5F675F]">{selectedOutlet.address}</p>}
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-emerald-950 truncate md:text-sm">{selectedOutlet.name}</p>
-                {selectedOutlet.address && <p className="text-xs text-emerald-700 truncate">{selectedOutlet.address}</p>}
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
+                {!isOffline && shiftChecked && (activeShift ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />{t('pos.shift.open')}
+                  </span>
+                ) : (
+                  <span title={t('shift.banner')} className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900">
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />{t('pos.shift.closed')}
+                  </span>
+                ))}
+                {/* From md the checkout card's big button opens the shift; phones hide that card, so they keep this one. */}
+                {needsShift && <Button size="sm" onClick={() => setIsShiftModalOpen(true)} className="md:hidden">{t('shift.open.button')}</Button>}
+                {isKasirLocked ? (
+                  <span className="text-xs font-medium text-[#5F675F]">{t('pos.outlet.locked')}</span>
+                ) : (
+                  <button onClick={() => setSelectedOutletId('')}
+                    className="ml-auto rounded-lg border border-[#E4E6E7] bg-white px-3 py-1.5 text-xs font-semibold text-[#2F3A35] transition-colors hover:bg-[#F4F5F5]">
+                    {t('pos.outlet.change')}
+                  </button>
+                )}
               </div>
-              <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-emerald-800">Terkunci</span>
             </div>
-          ) : !selectedOutlet ? (
+          ) : (
             <div className={`${surfaceClass} shrink-0 p-3.5 space-y-3`}>
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-neutral-500">Mulai Transaksi</p>
@@ -658,17 +668,6 @@ export default function SalesTransactionPage() {
                   </button>
                 ))}
               </div>
-            </div>
-          ) : (
-            <div className="flex shrink-0 items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
-              <div className="flex items-center justify-center text-emerald-700">
-                <Store className="h-4 w-4" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-emerald-950 truncate md:text-sm">{selectedOutlet.name}</p>
-                {selectedOutlet.address && <p className="text-xs text-emerald-700 truncate">{selectedOutlet.address}</p>}
-              </div>
-              <button onClick={() => setSelectedOutletId('')} className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100">Ganti</button>
             </div>
           )}
 

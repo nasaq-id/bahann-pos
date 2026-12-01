@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -15,7 +15,7 @@ import { trpc } from '@/lib/trpc/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { BUSINESS_TYPE_DEFAULTS } from '@/domain/entities/BusinessProfile'
 import type { Product, SelectChangeEvent } from '@/types'
-import { Package, FolderOpen, CheckCircle, AlertTriangle, Tag, Trash2, Download, Pencil, Plus, Barcode, Printer, X, ChefHat, ChevronDown } from 'lucide-react'
+import { Package, FolderOpen, CheckCircle, AlertTriangle, Tag, Trash2, Download, Pencil, Plus, Barcode, Printer, X, ChefHat, ChevronDown, Wrench, Boxes, Image as ImageIcon } from 'lucide-react'
 import { LABEL_SELECTION_KEY } from '@/lib/labels/sheets'
 import { friendlyError } from '@/lib/errors/friendlyError'
 
@@ -45,6 +45,7 @@ interface PricingTierData {
 }
 
 function PricingTierBuilder({ tiers, onChange }: { tiers: PricingTierData[]; onChange: (tiers: PricingTierData[]) => void }) {
+  const { t } = useLanguage()
   const addTier = () => onChange([...tiers, { minQuantity: tiers.length > 0 ? Math.max(...tiers.map(t => t.minQuantity)) + 10 : 1, pricePerUnit: 0 }])
   const removeTier = (idx: number) => onChange(tiers.filter((_, i) => i !== idx))
   const updateTier = (idx: number, field: keyof PricingTierData, value: number) => {
@@ -54,32 +55,83 @@ function PricingTierBuilder({ tiers, onChange }: { tiers: PricingTierData[]; onC
   }
 
   return (
-    <div className="space-y-2">
-      <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide">Tier Harga</label>
+    <div className="space-y-2 rounded-xl border border-[#E4E6E7] bg-[#FAFAFA] p-3">
+      <p className="text-sm font-semibold text-[#2F3A35]">{t('products.form.tiers')}</p>
       {tiers.map((tier, idx) => (
-        <div key={idx} className="flex gap-2 items-center">
-          <div className="flex-1">
-            <label className="text-[10px] text-gray-400 mb-0.5 block">Min. Qty</label>
-            <input type="number" min="1" value={tier.minQuantity} onChange={e => updateTier(idx, 'minQuantity', parseInt(e.target.value) || 1)}
-              className="w-full px-2 py-1.5 text-sm border-2 border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:border-blue-500 focus:outline-none" />
+        <div key={idx} className="flex items-end gap-2">
+          <div className="min-w-0 flex-1">
+            <Input label={t('products.form.tierMinQty')} type="number" min="1" value={tier.minQuantity}
+              onChange={e => updateTier(idx, 'minQuantity', parseInt(e.target.value) || 1)} fullWidth />
           </div>
-          <div className="flex-1">
-            <label className="text-[10px] text-gray-400 mb-0.5 block">Harga/Unit (Rp)</label>
-            <input type="number" min="0" step="1" value={tier.pricePerUnit} onChange={e => updateTier(idx, 'pricePerUnit', parseInt(e.target.value) || 0)}
-              className="w-full px-2 py-1.5 text-sm border-2 border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:border-blue-500 focus:outline-none" />
+          <div className="min-w-0 flex-1">
+            <Input label={t('products.form.tierPrice')} type="number" min="0" step="1" value={tier.pricePerUnit}
+              onChange={e => updateTier(idx, 'pricePerUnit', parseInt(e.target.value) || 0)} fullWidth />
           </div>
-          <button type="button" onClick={() => removeTier(idx)} aria-label="Hapus" className="mt-4 text-red-400 hover:text-red-600"><X className="w-4 h-4" /></button>
+          <button type="button" onClick={() => removeTier(idx)} aria-label={t('products.form.removeTier')}
+            className="flex h-11 w-11 shrink-0 items-center justify-center text-[#8A9188] transition-colors hover:bg-red-50 hover:text-red-600">
+            <X className="h-4 w-4" />
+          </button>
         </div>
       ))}
       <button type="button" onClick={addTier}
-        className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors">
-        + Tambah Tier
+        className="inline-flex items-center gap-1 px-1 py-1 text-sm font-semibold text-[#0F5F56] hover:underline">
+        <Plus className="h-4 w-4" /> {t('products.form.addTier')}
       </button>
     </div>
   )
 }
 
 // ─── Product Form Modal ───────────────────────────────────────────────────────
+const ITEM_TYPE_OPTIONS = [
+  { value: 'PRODUCT', icon: Package },
+  { value: 'MENU', icon: ChefHat },
+  { value: 'SERVICE', icon: Wrench },
+  { value: 'PACKAGE', icon: Boxes },
+] as const
+const STOCK_OPTIONS = ['TRACKED', 'UNTRACKED', 'CONSUMED'] as const
+const PRICING_OPTIONS = ['FIXED', 'TIERED', 'TIME_BASED'] as const
+
+// The combinations the server refuses (ItemFactory.validateCombo), so the form never offers them.
+const stockAllowed = (type: string, stock: string) =>
+  !(type === 'SERVICE' && stock === 'TRACKED') && !((type === 'PRODUCT' || type === 'PACKAGE') && stock === 'CONSUMED')
+const pricingAllowed = (type: string, model: string) =>
+  !(type === 'SERVICE' && model === 'TIERED') && !(type === 'MENU' && model === 'TIME_BASED')
+
+function FormSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-3 border-t border-[#E4E6E7] pt-5 first:border-t-0 first:pt-0">
+      <h3 className="text-sm font-semibold text-[#17201D]">{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+/** A choice shown as cards (item type, stock): the options and what they mean are visible at once. */
+function OptionCards({ label, columns, options, value, onChange }: {
+  label: string
+  columns: string
+  options: { value: string; title: string; body: string; icon?: React.ComponentType<{ className?: string }>; disabled?: boolean }[]
+  value: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className={`radio-cards grid gap-2 ${columns}`}>
+      {options.map(({ value: v, title, body, icon: Icon, disabled }) => {
+        const on = value === v
+        return (
+          <button key={v} type="button" role="radio" aria-checked={on} disabled={disabled} onClick={() => onChange(v)}
+            className={`radio-card flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+              on ? 'border-[#0F5F56] bg-[#E8F3F0] ring-1 ring-[#0F5F56]' : 'border-[#E4E6E7] bg-white hover:border-[#C9CFCB]'}`}>
+            {Icon && <Icon className={`mb-1 h-5 w-5 ${on ? 'text-[#0F5F56]' : 'text-[#5F675F]'}`} />}
+            <span className="text-sm font-semibold text-[#17201D]">{title}</span>
+            <span className="text-xs leading-snug text-[#5F675F]">{body}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 function ProductFormModal({ product, defaultItemType, defaultStockBehavior, onClose, onSuccess }: {
   product: Product | null
   defaultItemType: string
@@ -111,6 +163,12 @@ function ProductFormModal({ product, defaultItemType, defaultStockBehavior, onCl
   const updateProduct = trpc.products.update.useMutation()
   const generateCode = trpc.products.generateCode.useMutation()
   const isPending = createProduct.isPending || updateProduct.isPending
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !isPending) onClose() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [isPending, onClose])
 
   // Fills SKU or barcode with a generated code (category prefix / in-store EAN-13).
   const autoFill = async (kind: 'sku' | 'barcode') => {
@@ -163,132 +221,141 @@ function ProductFormModal({ product, defaultItemType, defaultStockBehavior, onCl
   const f = (key: keyof typeof formData) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setFormData(prev => ({ ...prev, [key]: e.target.value }))
 
-  // Auto-set stock behavior when item type changes
-  const handleItemTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const type = e.target.value
+  // A new type keeps the stock and pricing it had when they are allowed for it; otherwise its usual ones
+  // (services and menus are not counted, goods and packages are).
+  const setItemType = (type: string) => {
     setFormData(prev => ({
       ...prev,
       itemType: type,
-      // Auto-suggest stock behavior based on item type
-      stockBehavior: type === 'SERVICE' ? 'UNTRACKED' : type === 'MENU' ? 'UNTRACKED' : prev.stockBehavior,
-      // Auto-suggest pricing model
-      pricingModel: type === 'SERVICE' ? 'FIXED' : type === 'MENU' ? 'FIXED' : prev.pricingModel,
+      stockBehavior: type === 'SERVICE' || type === 'MENU' ? 'UNTRACKED'
+        : stockAllowed(type, prev.stockBehavior) ? prev.stockBehavior : 'TRACKED',
+      pricingModel: pricingAllowed(type, prev.pricingModel) ? prev.pricingModel : 'FIXED',
     }))
   }
 
+  const marginNote = (() => {
+    const price = Number(formData.price)
+    const cost = Number(formData.costPrice)
+    if (formData.costPrice === '' || !price) return t('products.costPriceHint')
+    const margin = ((price - cost) / price) * 100
+    return `${t('products.margin')}: Rp ${new Intl.NumberFormat('id-ID').format(price - cost)} (${margin.toFixed(1)}%)`
+  })()
+
+  // SKU and barcode: "Buat otomatis" sits next to the label, so the field keeps the full width.
+  const codeField = (kind: 'sku' | 'barcode', label: string, placeholder: string, required?: boolean) => (
+    <div>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <label htmlFor={`product-${kind}`} className="text-mobile-sm font-semibold text-[#2F3A35]">{label}</label>
+        <button type="button" onClick={() => autoFill(kind)} disabled={generateCode.isPending}
+          className="px-1 text-xs font-semibold text-[#0F5F56] hover:underline disabled:opacity-50">
+          {t('products.form.autoCode')}
+        </button>
+      </div>
+      <Input id={`product-${kind}`} type="text" value={formData[kind] as string} onChange={f(kind)} placeholder={placeholder} fullWidth required={required} />
+    </div>
+  )
+
   return (
-    <Modal title={product ? 'Edit Produk' : 'Tambah Produk Baru'} onClose={onClose}>
-      <form onSubmit={handleSubmit} className="space-y-3">
-        {/* Item Type */}
-        <div>
-          <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide mb-1">Tipe Item</label>
-          <select value={formData.itemType} onChange={handleItemTypeChange}
-            className="w-full px-3 py-2.5 text-sm border-2 border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 font-medium focus:outline-none focus:border-blue-400 dark:focus:border-blue-500 transition-colors">
-            <option value="PRODUCT">Produk Fisik</option>
-            <option value="MENU">Menu / Makanan</option>
-            <option value="SERVICE">Jasa / Layanan</option>
-            <option value="PACKAGE">Paket / Bundle</option>
-          </select>
-        </div>
+    <div role="dialog" aria-modal="true" aria-labelledby="product-form-title"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4">
+      <form onSubmit={handleSubmit} data-testid="product-form"
+        className="flex max-h-[94vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:max-h-[90vh] sm:max-w-2xl sm:rounded-2xl">
+        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-[#E4E6E7] px-5 py-4">
+          <div className="min-w-0">
+            <h2 id="product-form-title" className="text-lg font-bold text-[#17201D]">
+              {product ? t('products.form.titleEdit') : t('products.form.titleNew')}
+            </h2>
+            <p className="mt-0.5 text-sm text-[#5F675F]">{t('products.form.subtitle')}</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label={t('common.close')}
+            className="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center text-[#8A9188] transition-colors hover:bg-[#F4F5F5] hover:text-[#17201D]">
+            <X className="h-5 w-5" />
+          </button>
+        </header>
 
-        <div className="flex items-end gap-2">
-          <div className="flex-1"><Input label="SKU *" type="text" value={formData.sku} onChange={f('sku')} placeholder="PROD-001" fullWidth required /></div>
-          <Button type="button" variant="secondary" size="sm" onClick={() => autoFill('sku')} disabled={generateCode.isPending}>{t('products.codes.auto')}</Button>
-        </div>
-        <div className="flex items-end gap-2">
-          <div className="flex-1"><Input label="Barcode" type="text" value={formData.barcode as string} onChange={f('barcode')} placeholder="8991234567890" fullWidth /></div>
-          <Button type="button" variant="secondary" size="sm" onClick={() => autoFill('barcode')} disabled={generateCode.isPending}>{t('products.codes.auto')}</Button>
-        </div>
-        <Input label="Nama Produk *" type="text" value={formData.name} onChange={f('name')} placeholder="Coca Cola 330ml" fullWidth required />
-        <Input label="Kategori" type="text" value={formData.category} onChange={f('category')} placeholder="Minuman" fullWidth />
-        <Input label="Harga (Rp)" type="number" step="1" min="0" value={formData.price as number} onChange={f('price')} placeholder="5000" fullWidth />
-        <div>
-          <Input label={t('products.costPrice')} type="number" step="1" min="0" value={formData.costPrice as number} onChange={f('costPrice')} placeholder="3500" fullWidth />
-          <p className="mt-1 text-[11px] text-gray-400 dark:text-gray-500">
-            {(() => {
-              const price = Number(formData.price)
-              const cost = Number(formData.costPrice)
-              if (formData.costPrice === '' || !price) return t('products.costPriceHint')
-              const margin = ((price - cost) / price) * 100
-              return `${t('products.margin')}: ${new Intl.NumberFormat('id-ID').format(price - cost)} (${margin.toFixed(1)}%)`
-            })()}
-          </p>
-        </div>
+        <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5">
+          <FormSection title={t('products.form.type')}>
+            <OptionCards label={t('products.form.type')} columns="grid-cols-2 sm:grid-cols-4" value={formData.itemType} onChange={setItemType}
+              options={ITEM_TYPE_OPTIONS.map(({ value, icon }) => ({
+                value, icon, title: t(`products.form.type.${value}`), body: t(`products.form.type.${value}.body`),
+              }))} />
+          </FormSection>
 
-        {/* Cloudinary Image URL Input */}
-        <div>
-          <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide mb-1">
-            URL Gambar Produk (Cloudinary CDN)
-          </label>
-          <Input
-            type="text"
-            value={formData.imageUrl}
-            onChange={f('imageUrl')}
-            placeholder="https://res.cloudinary.com/demo/image/upload/sample.jpg"
-            fullWidth
-          />
-          {formData.imageUrl && (
-            <div className="mt-2 flex items-center gap-3 p-2 bg-neutral-50 dark:bg-neutral-800 rounded-xl border border-neutral-200 dark:border-neutral-700">
-              <img
-                src={formData.imageUrl}
-                alt="Pratinjau"
-                className="w-12 h-12 rounded-lg object-cover border border-neutral-300 dark:border-neutral-600 shrink-0"
-                onError={(e) => { (e.target as HTMLElement).style.display = 'none' }}
-              />
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 truncate">Pratinjau Gambar Cloudinary</p>
-                <p className="text-[10px] text-neutral-400 dark:text-neutral-500 truncate">{formData.imageUrl}</p>
+          <FormSection title={t('products.form.identity')}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <Input label={t('products.form.name')} type="text" value={formData.name} onChange={f('name')} placeholder="Oli Yamalube 0.8L" fullWidth required />
+              </div>
+              <div className="sm:col-span-2">
+                <Input label={t('products.form.category')} type="text" value={formData.category} onChange={f('category')} placeholder="Oli" fullWidth />
+              </div>
+              {codeField('sku', 'SKU *', 'OLI-001', true)}
+              {codeField('barcode', 'Barcode', '8991234567890')}
+            </div>
+          </FormSection>
+
+          <FormSection title={t('products.form.pricing')}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Input label={t('products.form.price')} type="number" step="1" min="0" value={formData.price as number} onChange={f('price')} placeholder="50000" fullWidth />
+              <Input label={t('products.costPrice')} type="number" step="1" min="0" value={formData.costPrice as number} onChange={f('costPrice')} placeholder="38000" fullWidth />
+              <p className="-mt-1 text-xs text-[#5F675F] sm:col-span-2">{marginNote}</p>
+              <div className="sm:col-span-2">
+                <label htmlFor="product-pricing-model" className="mb-2 block text-mobile-sm font-semibold text-[#2F3A35]">{t('products.form.model')}</label>
+                <div className="relative">
+                  <select id="product-pricing-model" value={formData.pricingModel} onChange={f('pricingModel')}
+                    className="input-mobile w-full appearance-none border border-[#E4E6E7] bg-white pr-11 text-[#17201D] transition-all focus:border-[#0F5F56] focus:outline-none focus:ring-2 focus:ring-[#8ECFC2]/35">
+                    {PRICING_OPTIONS.map((m) => (
+                      <option key={m} value={m} disabled={!pricingAllowed(formData.itemType, m)}>
+                        {t(`products.form.model.${m}`)}{pricingAllowed(formData.itemType, m) ? '' : ` (${t('products.form.notAllowed')})`}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F675F]" />
+                </div>
+              </div>
+              {formData.pricingModel === 'TIERED' && (
+                <div className="sm:col-span-2"><PricingTierBuilder tiers={pricingTiers} onChange={setPricingTiers} /></div>
+              )}
+              {formData.pricingModel === 'TIME_BASED' && (
+                <Input label={t('products.form.duration')} type="number" step="1" min="1" value={formData.durationMinutes as number}
+                  onChange={f('durationMinutes')} placeholder="60" fullWidth />
+              )}
+            </div>
+          </FormSection>
+
+          <FormSection title={t('products.form.stock')}>
+            <OptionCards label={t('products.form.stock')} columns="grid-cols-1 sm:grid-cols-3" value={formData.stockBehavior}
+              onChange={(v) => setFormData(prev => ({ ...prev, stockBehavior: v }))}
+              options={STOCK_OPTIONS.map((sb) => {
+                const allowed = stockAllowed(formData.itemType, sb)
+                return { value: sb, title: t(`products.form.stock.${sb}`), body: allowed ? t(`products.form.stock.${sb}.body`) : t('products.form.notAllowed'), disabled: !allowed }
+              })} />
+          </FormSection>
+
+          <FormSection title={t('products.form.image')}>
+            <div className="flex items-start gap-3">
+              <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E4E6E7] bg-[#F4F5F5] text-[#8A9188]">
+                {formData.imageUrl
+                  ? <img src={formData.imageUrl} alt="" className="h-full w-full object-cover" onError={(e) => { (e.target as HTMLElement).style.display = 'none' }} />
+                  : <ImageIcon className="h-6 w-6" />}
+              </div>
+              <div className="min-w-0 flex-1">
+                <Input label={t('products.form.imageUrl')} type="url" value={formData.imageUrl} onChange={f('imageUrl')}
+                  placeholder="https://res.cloudinary.com/…/oli.jpg" fullWidth />
+                <p className="mt-1 text-xs text-[#5F675F]">{t('products.form.imageHint')}</p>
               </div>
             </div>
-          )}
+          </FormSection>
         </div>
 
-        {/* Stock Behavior */}
-        <div>
-          <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide mb-1">Perilaku Stok</label>
-          <select value={formData.stockBehavior} onChange={f('stockBehavior')}
-            className="w-full px-3 py-2.5 text-sm border-2 border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 font-medium focus:outline-none focus:border-blue-400 dark:focus:border-blue-500 transition-colors">
-            <option value="TRACKED">Stok Terlacak</option>
-            <option value="UNTRACKED">Tanpa Stok</option>
-            <option value="CONSUMED">Stok Bahan Baku (Resep)</option>
-          </select>
-          <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1">
-            {formData.stockBehavior === 'TRACKED' && 'Stok dipotong otomatis setiap transaksi'}
-            {formData.stockBehavior === 'UNTRACKED' && 'Stok tidak dilacak — cocok untuk jasa dan menu standar'}
-            {formData.stockBehavior === 'CONSUMED' && 'Stok bahan baku dikurangi via resep'}
-          </p>
-        </div>
-
-        {/* Pricing Model */}
-        <div>
-          <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide mb-1">Model Harga</label>
-          <select value={formData.pricingModel} onChange={f('pricingModel')}
-            className="w-full px-3 py-2.5 text-sm border-2 border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 font-medium focus:outline-none focus:border-blue-400 dark:focus:border-blue-500 transition-colors">
-            <option value="FIXED">Harga Tetap</option>
-            <option value="TIERED">Harga Grosir (Tiered)</option>
-            <option value="TIME_BASED">Harga Per Durasi</option>
-          </select>
-        </div>
-
-        {/* Tiered Pricing Builder */}
-        {formData.pricingModel === 'TIERED' && (
-          <PricingTierBuilder tiers={pricingTiers} onChange={setPricingTiers} />
-        )}
-
-        {/* Time-Based Duration */}
-        {formData.pricingModel === 'TIME_BASED' && (
-          <Input label="Durasi (menit) *" type="number" step="1" min="1" value={formData.durationMinutes as number}
-            onChange={f('durationMinutes')} placeholder="60" fullWidth />
-        )}
-
-        <div className="flex gap-2 pt-2">
-          <Button type="button" variant="secondary" onClick={onClose} fullWidth disabled={isPending}>Batal</Button>
-          <Button type="submit" variant="primary" fullWidth disabled={isPending}>
-            {isPending ? 'Menyimpan…' : product ? 'Update Produk' : 'Buat Produk'}
+        <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-[#E4E6E7] bg-[#FAFAFA] px-5 py-3 sm:flex-row sm:justify-end">
+          <Button type="button" variant="secondary" onClick={onClose} disabled={isPending}>{t('products.form.cancel')}</Button>
+          <Button type="submit" variant="primary" disabled={isPending}>
+            {isPending ? t('products.form.saving') : product ? t('products.form.update') : t('products.form.save')}
           </Button>
-        </div>
+        </footer>
       </form>
-    </Modal>
+    </div>
   )
 }
 

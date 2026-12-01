@@ -20,6 +20,25 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-02 · Cashier outlet bar and the product form polished
+
+- Penjualan: the amber "Shift kasir belum dibuka" box and the green outlet box were two stacked coloured blocks. They
+  are one white bar now: the outlet in a soft icon ring with its address, the shift as a small chip ("Shift belum
+  dibuka" / "Shift aktif"), "Buka Shift" on phones, and "Ganti outlet". On phones the buttons wrap under the outlet.
+- Tambah/Edit produk: was a narrow (max-w-md) column of fields with mixed uppercase labels and plain browser selects.
+  Now max-w-2xl with a fixed header and footer, grouped in sections (Jenis, Identitas, Harga, Stok, Gambar), two
+  columns from sm up, item type and stock as option cards with what each means, "Buat otomatis" next to the SKU and
+  barcode labels, the combinations the server refuses (service + tracked stock, goods/bundle + recipe stock, service +
+  wholesale tiers, menu + per-duration) disabled with a note, Escape closes. The pill-shaped fields stay (app rule).
+
+| # | Environment | Scenario | Expected | Result |
+|---|---|---|---|---|
+| S1 | Local app → production DB, try-out owner (read only) | Penjualan at 1440 px and 390 px | one outlet bar, nothing cut off | ✅ screenshots checked ("Ganti outlet" was cut off at 390 px on the first pass; it wraps now) |
+| S2 | same | Produk → Tambah at 1440 px and 390 px; choose Jasa | sections, cards; "Dilacak" disabled for Jasa and "Tidak dilacak" chosen; Escape closes | ✅ (form opened only, nothing saved) |
+| S3 | same | `pnpm qa:contrast` desk and phone | 0 | ✅ 0 / 0 |
+
+---
+
 ## 2026-12-02 · Cashier page showed every stocked product "Habis" after another account used the browser
 
 - Found by the user on `abdulgofurcoc5@gmail.com` (Uji Bengkel (test)): Gudang had stock, the cashier page offered the
