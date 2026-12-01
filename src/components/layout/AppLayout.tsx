@@ -11,6 +11,10 @@ import { MobileScanFab } from './MobileScanFab'
 import { useInventoryAccess } from './useInventoryAccess'
 import { useOpsBadges } from './useOpsBadges'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { SetupGuideProvider } from '@/components/setup/SetupGuideContext'
+import { SetupGuidePanel } from '@/components/setup/SetupGuidePanel'
+import { SetupTopBarButton } from '@/components/setup/SetupStatus'
+import { SetupTourBanner } from '@/components/setup/SetupTourBanner'
 import { useSidebarOpen, useSidebarShortcut } from '@/hooks/useSidebarOpen'
 
 interface AppLayoutProps {
@@ -137,6 +141,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   ))
 
   return (
+    <SetupGuideProvider>
     <div className="flex h-screen overflow-hidden bg-[#FFFFFF]">
       <Sidebar
         mobileOpen={mobileOpen}
@@ -201,6 +206,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                   )
                 })}
               </div>
+              <SetupTopBarButton />
               {attentionLinks}
               <Link
                 href="/settings/payments"
@@ -213,6 +219,8 @@ export function AppLayout({ children }: AppLayoutProps) {
           </div>
         </header>
 
+        <SetupTourBanner />
+
         {/* relative without a z-index: paints over the backdrop and keeps page modals above the header */}
         <div className={`relative min-h-full px-3 pb-3 pt-3 sm:px-4 sm:pb-4 sm:pt-4 lg:px-6 lg:pb-6 lg:pt-5 ${isGlass ? 'glass-scope' : ''}`}>
           {children}
@@ -221,6 +229,8 @@ export function AppLayout({ children }: AppLayoutProps) {
 
       {!isPosSales && <MobileScanFab />}
       <OfflineIndicator />
+      <SetupGuidePanel />
     </div>
+    </SetupGuideProvider>
   )
 }

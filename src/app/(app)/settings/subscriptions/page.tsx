@@ -607,7 +607,7 @@ function UserUpgradeView() {
               }`}
             >
               {'popular' in plan && plan.popular && !isCurrent && (
-                <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 text-xs font-bold bg-green-500 text-white rounded-full shadow">Paling Populer</span>
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 text-xs font-bold bg-green-700 text-white rounded-full shadow">Paling Populer</span>
               )}
               {isCurrent && (
                 <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 text-xs font-bold bg-gray-700 text-white rounded-full shadow">Plan Anda</span>
@@ -631,7 +631,7 @@ function UserUpgradeView() {
               <ul className="space-y-1.5 mb-5 flex-1">
                 {plan.features.map(f => (
                   <li key={f} className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
-                    <Check className="w-3.5 h-3.5 text-green-500 flex-shrink-0" />{f}
+                    <Check className="w-3.5 h-3.5 text-green-700 flex-shrink-0" />{f}
                   </li>
                 ))}
               </ul>
@@ -639,7 +639,7 @@ function UserUpgradeView() {
               {isCurrent ? (
                 <div className="py-2 text-center text-xs font-semibold text-gray-400 dark:text-gray-500 border border-gray-200 dark:border-gray-700 rounded-xl">Plan Aktif</div>
               ) : isDowngrade ? (
-                <div className="py-2 text-center text-xs text-gray-300 dark:text-gray-600 border border-gray-100 dark:border-gray-800 rounded-xl">Downgrade tidak tersedia</div>
+                <div className="py-2 text-center text-xs text-gray-500 dark:text-gray-400 border border-gray-100 dark:border-gray-800 rounded-xl">Downgrade tidak tersedia</div>
               ) : isEnterprise ? (
                 <a href={waNumber ? `https://wa.me/${waNumber.replace(/\D/g, '')}` : '#'} target="_blank" rel="noopener noreferrer"
                   className="py-2 text-center text-xs font-semibold bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors block">

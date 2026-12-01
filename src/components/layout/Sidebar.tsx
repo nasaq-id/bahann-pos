@@ -20,6 +20,9 @@ import { Inbox,
   Receipt, ArrowDownUp, CheckCircle, Wrench, IdCard,
 } from 'lucide-react'
 import { SidebarToggleIcon } from './SidebarToggleIcon'
+import { SetupSidebarStatus } from '@/components/setup/SetupStatus'
+import { useSetupGuide } from '@/components/setup/SetupGuideContext'
+import { GUIDE_ICON } from '@/components/setup/setupSteps'
 
 function SidebarItem({ href, icon, label, badge, isCollapsed }: {
   href: string; icon: ReactNode; label: string; badge?: string; isCollapsed: boolean
@@ -160,6 +163,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
 
   const { data: planData } = trpc.auth.getPlan.useQuery(undefined, { retry: false, staleTime: 5 * 60 * 1000 })
   const { alertCount, pendingApprovalsCount, canUseInventory, canUseWorkshop, canSeeNotices, unreadNotices } = useOpsBadges()
+  const setupGuide = useSetupGuide()
   // The store's own name and logo when its owner set them (Pengaturan → Jenis Usaha), else Laku POS.
   const { data: branding } = trpc.businessProfile.branding.useQuery(undefined, { retry: false, staleTime: 5 * 60 * 1000 })
   const brandName = branding?.displayName || 'Laku POS'
@@ -331,12 +335,14 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
               </div>
             </div>
           )}
+          {!showCollapsed && <SetupSidebarStatus collapsed={false} />}
 
           {showCollapsed && (
             <div className="flex flex-col items-center py-2">
               <Link href="/profile" className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0f5f56] text-sm font-bold text-white transition-opacity hover:opacity-90" title={userName} aria-label={userName}>
                 {userInitial}
               </Link>
+              <SetupSidebarStatus collapsed />
             </div>
           )}
 
@@ -486,6 +492,14 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
                     <div className="space-y-0.5 pb-1">
                       <SidebarItem href="/profile" icon={<User />}       label={t('sidebar.profile')} isCollapsed={false} />
                       <SidebarItem href="/help"    icon={<HelpCircle />} label={t('sidebar.help')}    isCollapsed={false} />
+                      {setupGuide?.guide && (
+                        // Reopens the setup guide, also after the owner hid it once the store was ready.
+                        <button type="button" onClick={() => setupGuide.setOpen(true)}
+                          className="w-full flex items-center gap-3 px-3 py-2.5 md:py-2 rounded-lg text-[14px] font-medium text-[#5f675f] transition-colors duration-150 hover:bg-[#17201d]/[0.05] hover:text-[#17201d]">
+                          <GUIDE_ICON className="h-[18px] w-[18px] flex-shrink-0 opacity-80" />
+                          <span>{t('setupGuide.menu')}</span>
+                        </button>
+                      )}
                       <SidebarItem href="/about"   icon={<Info />}       label={t('sidebar.about')}   isCollapsed={false} />
                       {canInstall && !isInstalled && (
                         <button onClick={install}

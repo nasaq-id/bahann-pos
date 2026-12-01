@@ -20,6 +20,40 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-01 · Owner setup guide: the store's phase in the sidebar and a tour through each step
+
+- A new owner had no path from an empty store to the first day at the counter. The sidebar now shows "Persiapan toko":
+  the phase (1 Profil toko, 2 Barang & jasa, 3 Pembayaran & tim, 4 Mulai jualan), progress over the required steps and
+  the next one; it opens a guide with one button for that step (modelled on Edura Teacher's Asisten Cerdas). The page a
+  step leads to shows a banner with what to do there, and once it is done, the button to the next step. Phones get a
+  guide button in the top bar. Owners and admins only.
+- Steps are done by what the store has (`businessProfile.setupGuide`, `src/domain/services/SetupGuide.ts`): outlet
+  address, a product, opening stock for every tracked product (inventory module, when there are tracked products),
+  a mechanic (workshop module), a completed sale, a closed shift. QRIS/transfer and cashier accounts are optional and
+  never hold the store back, as in Shopify's and Square's setup guides. Once ready the owner can hide it; Bantuan →
+  "Panduan persiapan toko" opens it again.
+- The outlet form had no address field although the receipt prints the outlet's address: `outlets.create/update` take
+  `address` now, and an outlet card without one says so.
+
+| # | Environment | Scenario | Expected | Result |
+|---|---|---|---|---|
+| S1 | Unit (Jest) | `buildSetupGuide`: new store, phases, remaining counts, untracked-only store, workshop, optional steps, stock missing after a sale | as specified | ✅ 8/8; suite 292 pass |
+| S2 | Local app → production DB, new throwaway store `agdscid+e2e-setup-<run>@gmail.com` (RETAIL, registered and verified on localhost) | first login | the guide opens by itself: "Fase 1 dari 4: Profil toko", 1 of 6, two optional steps | ✅ |
+| S3 | same | "Buka Outlet" → banner on Outlet → Edit, fill Alamat, save | step done on the page, next "Tambah produk atau jasa"; sidebar "Fase 2 dari 4"; no pop-up over the page | ✅ |
+| S4 | same | product and goods-in through the API, then the dashboard | next "Catat stok awal", then phase 4 "Buka shift dan catat penjualan pertama" at 4/6; the guide opens again on progress | ✅ |
+| S5 | same | workshop module switched on | "Tambah mekanik" in phase 2, 4/7 (switched off again after) | ✅ |
+| S6 | same, phone 390 px (same context) | top-bar button, then the guide | button with 2 steps left; the guide as a bottom sheet | ✅ |
+| S7 | Local app → production DB, try-out owner (read only) | `businessProfile.setupGuide` | sale, stock, mechanic, staff done; outlet address, QRIS and closing a shift open (the store has one shift, still open) | ✅ 5/7, matches the data |
+| S8 | same throwaway store | `pnpm qa:contrast` desk and phone | 0 | ✅ 0 / 0 after darkening three colours on Langganan (free plan cards, not seen on the test tenants before) |
+
+The first run failed at login: a new account must verify its email first. The token was read from `users` and sent
+to `auth.verifyEmail`, as `scripts/e2e-cashier-flow.mjs` does. The guide's device memory was first keyed by a user id
+that the stored user does not have, so it never showed; it is keyed by the account's email now. Two throwaway stores
+(`E2E Toko Setup`, `E2E Toko Setup 2`) are left on production. `scripts/e2e-delete-tenants.sql` matches them (store
+name `E2E Toko %`, `+e2e-` address); deleting needs the audit-log trigger switched off, so it waits for the user's OK.
+
+---
+
 ## 2026-12-01 · Inventory lists stock-tracked products only; a rejected refresh token answers 401
 
 - Inventori (and the stock pickers that use `stock.getInventoryList`) listed services with stock 0 "Habis". The list now

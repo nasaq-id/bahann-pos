@@ -14,12 +14,15 @@ import { getLimits } from '@/lib/plans'
 import type { Outlet } from '@/types'
 import { Store, CheckCircle, MapPin, Plus, Pencil, Trash2, X } from 'lucide-react'
 import { friendlyError } from '@/lib/errors/friendlyError'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
 
 // ─── Modal ───────────────────────────────────────────────────────────────────
 function OutletFormModal({ outlet, onClose, onSuccess }: {
   outlet: Outlet | null; onClose: () => void; onSuccess: () => void
 }) {
+  const { t } = useLanguage()
   const [name, setName] = useState(outlet?.name || '')
+  const [address, setAddress] = useState(outlet?.address || '')
   const { showToast } = useToast()
   const createOutlet = trpc.outlets.create.useMutation()
   const updateOutlet = trpc.outlets.update.useMutation()
@@ -29,10 +32,10 @@ function OutletFormModal({ outlet, onClose, onSuccess }: {
     e.preventDefault()
     try {
       if (outlet) {
-        await updateOutlet.mutateAsync({ id: outlet.id, name })
+        await updateOutlet.mutateAsync({ id: outlet.id, name, address })
         showToast('Outlet berhasil diperbarui!', 'success')
       } else {
-        await createOutlet.mutateAsync({ name })
+        await createOutlet.mutateAsync({ name, address })
         showToast('Outlet berhasil dibuat!', 'success')
       }
       onSuccess()
@@ -52,6 +55,9 @@ function OutletFormModal({ outlet, onClose, onSuccess }: {
             <Input label="Nama Outlet *" type="text" value={name}
               onChange={e => setName(e.target.value)}
               placeholder="contoh: Cabang Sudirman, Toko BSD" fullWidth required />
+            <Input label={t('outlets.address.label')} type="text" value={address} maxLength={300}
+              onChange={e => setAddress(e.target.value)}
+              placeholder={t('outlets.address.placeholder')} fullWidth />
             <div className="flex gap-2 pt-1">
               <Button type="button" variant="secondary" onClick={onClose} fullWidth disabled={isPending}>Batal</Button>
               <Button type="submit" variant="primary" fullWidth disabled={isPending}>
@@ -71,6 +77,7 @@ export default function OutletsPage() {
   const [editingOutlet, setEditingOutlet]       = useState<Outlet | null>(null)
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
   const { showToast } = useToast()
+  const { t } = useLanguage()
 
   const { data: planData }                                        = trpc.auth.getPlan.useQuery()
   const { data: outletsResponse, isLoading, refetch }            = trpc.outlets.getAll.useQuery()
@@ -134,7 +141,9 @@ export default function OutletsPage() {
                 </div>
                 <div>
                   <p className="font-bold text-sm md:text-base text-gray-900 dark:text-white">{outlet.name}</p>
-                  <p className="text-[10px] font-mono text-gray-400 dark:text-gray-500 mt-0.5">{outlet.id.slice(0, 8)}…</p>
+                  {outlet.address
+                    ? <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-300">{outlet.address}</p>
+                    : <p className="mt-0.5 text-xs font-medium text-amber-800 dark:text-amber-300">{t('outlets.address.missing')}</p>}
                 </div>
                 <span className="px-2.5 py-0.5 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-[10px] font-bold rounded-full">
                   AKTIF

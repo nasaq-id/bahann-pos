@@ -21,8 +21,9 @@ export interface OutletRepository {
   findById(id: string): Promise<OutletRecord | null>;
   findByIdAndOwner(id: string, ownerId: string): Promise<OutletRecord | null>;
   findIdsByOwnerId(ownerId: string): Promise<string[]>;
-  create(data: { name: string; ownerId: string; tenantId: string }): Promise<OutletRecord>;
-  update(id: string, data: { name: string }): Promise<OutletRecord>;
+  create(data: { name: string; ownerId: string; tenantId: string; address?: string | null }): Promise<OutletRecord>;
+  /** `address` left out keeps the one the outlet has; null or empty clears it. */
+  update(id: string, data: { name: string; address?: string | null }): Promise<OutletRecord>;
   delete(id: string): Promise<void>;
   countByOwnerId(ownerId: string): Promise<number>;
 }

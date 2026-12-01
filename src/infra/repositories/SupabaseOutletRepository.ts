@@ -68,10 +68,10 @@ export class SupabaseOutletRepository implements OutletRepository {
     return data?.map(o => o.id) ?? [];
   }
 
-  async create(data: { name: string; ownerId: string; tenantId: string }): Promise<OutletRecord> {
+  async create(data: { name: string; ownerId: string; tenantId: string; address?: string | null }): Promise<OutletRecord> {
     const { data: outlet, error } = await supabaseAdmin
       .from('outlets')
-      .insert({ name: data.name, owner_id: data.ownerId, tenant_id: data.tenantId })
+      .insert({ name: data.name, owner_id: data.ownerId, tenant_id: data.tenantId, address: data.address?.trim() || null })
       .select()
       .single();
 
@@ -79,10 +79,10 @@ export class SupabaseOutletRepository implements OutletRepository {
     return outlet as OutletRecord;
   }
 
-  async update(id: string, data: { name: string }): Promise<OutletRecord> {
+  async update(id: string, data: { name: string; address?: string | null }): Promise<OutletRecord> {
     const { data: outlet, error } = await supabaseAdmin
       .from('outlets')
-      .update({ name: data.name })
+      .update(data.address === undefined ? { name: data.name } : { name: data.name, address: data.address?.trim() || null })
       .eq('id', id)
       .select()
       .single();

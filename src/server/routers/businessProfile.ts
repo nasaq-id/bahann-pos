@@ -10,8 +10,11 @@ import { AppError } from '@/shared/exceptions/AppError';
 import { createAuditLog } from '@/lib/audit';
 import { OPTIONAL_MODULES } from '@/lib/business/modules';
 import { supabaseAdmin } from '@/infra/supabase/server';
+import { SupabaseSetupFactsRepository } from '@/infra/repositories/SupabaseSetupFactsRepository';
+import { buildSetupGuide } from '@/domain/services/SetupGuide';
 
 const profileRepo = new SupabaseBusinessProfileRepository();
+const setupFacts = new SupabaseSetupFactsRepository();
 
 const LOGO_BUCKET = 'tenant-logos';
 const LOGO_TYPES: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
@@ -196,6 +199,20 @@ export const businessProfileRouter = router({
     const tenantId = ctx.session?.tenantId;
     if (!tenantId) return { displayName: null, logoUrl: null };
     return currentBranding(tenantId);
+  }),
+
+  /**
+   * The owner's setup guide (src/domain/services/SetupGuide.ts): which phase the store is in and the
+   * next thing to do, read from what the store has. Owner or admin; cashiers do not set a store up.
+   */
+  setupGuide: adminProcedure.query(async ({ ctx }) => {
+    const tenantId = ctx.session?.tenantId;
+    if (!tenantId) throw new TRPCError({ code: 'BAD_REQUEST', message: 'No store in this session.' });
+    const profile = await profileRepo.findByTenantId(tenantId);
+    const modules = profile?.enabledModules ?? [];
+    const workshop = modules.includes('workshop');
+    const facts = await setupFacts.read(tenantId, { workshop });
+    return buildSetupGuide(facts, { inventory: modules.includes('inventory'), workshop });
   }),
 
   /** The name shown in the sidebar; empty goes back to "Laku POS". Owner or admin. */

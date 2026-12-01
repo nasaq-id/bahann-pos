@@ -19,7 +19,7 @@ export class OutletUseCase {
     return outlet;
   }
 
-  async create(name: string, ownerId: string, tenantId: string, userPlan: string): Promise<OutletRecord> {
+  async create(name: string, ownerId: string, tenantId: string, userPlan: string, address?: string | null): Promise<OutletRecord> {
     const limits = getLimits(userPlan);
     if (!isUnlimited(limits.maxOutlets)) {
       const count = await this.outletRepo.countByOwnerId(tenantId);
@@ -27,12 +27,12 @@ export class OutletUseCase {
         throw new Error(`Plan kamu hanya mendukung ${limits.maxOutlets} outlet. Upgrade untuk menambah lebih banyak.`);
       }
     }
-    return this.outletRepo.create({ name, ownerId, tenantId });
+    return this.outletRepo.create({ name, ownerId, tenantId, address });
   }
 
-  async update(id: string, name: string, tenantId: string): Promise<OutletRecord> {
+  async update(id: string, name: string, tenantId: string, address?: string | null): Promise<OutletRecord> {
     await this.assertOwnership(id, tenantId);
-    return this.outletRepo.update(id, { name });
+    return this.outletRepo.update(id, { name, address });
   }
 
   async delete(id: string, tenantId: string): Promise<OutletRecord> {

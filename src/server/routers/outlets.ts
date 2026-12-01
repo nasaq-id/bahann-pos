@@ -77,7 +77,8 @@ export const outletsRouter = router({
     }),
 
   create: adminProcedure
-    .input(z.object({ name: z.string().min(1) }))
+    // The address is printed at the top of the receipt.
+    .input(z.object({ name: z.string().min(1), address: z.string().max(300).optional() }))
     .mutation(async ({ input, ctx }) => {
       const uc = container.outletUseCase()
       const { SupabaseUserManagementRepository } = await import('@/infra/repositories/SupabaseUserManagementRepository')
@@ -87,7 +88,7 @@ export const outletsRouter = router({
 
       let data
       try {
-        data = await uc.create(input.name, ctx.userId, tenantId, plan)
+        data = await uc.create(input.name, ctx.userId, tenantId, plan, input.address)
       } catch (e) {
         const msg = (e as Error).message
         if (msg.includes('Plan')) throw new TRPCError({ code: 'FORBIDDEN', message: msg })
@@ -108,7 +109,7 @@ export const outletsRouter = router({
     }),
 
   update: adminProcedure
-    .input(z.object({ id: z.string().uuid(), name: z.string().min(1) }))
+    .input(z.object({ id: z.string().uuid(), name: z.string().min(1), address: z.string().max(300).optional() }))
     .mutation(async ({ input, ctx }) => {
       const uc = container.outletUseCase()
       const tenantId = ctx.session.tenantId!
@@ -121,7 +122,7 @@ export const outletsRouter = router({
 
       let data
       try {
-        data = await uc.update(input.id, input.name, tenantId)
+        data = await uc.update(input.id, input.name, tenantId, input.address)
       } catch (e) {
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: (e as Error).message })
       }
@@ -132,7 +133,7 @@ export const outletsRouter = router({
         action: 'UPDATE',
         entityType: 'outlet',
         entityId: input.id,
-        changes: { before: oldData, after: { name: input.name } },
+        changes: { before: oldData, after: { name: input.name, address: input.address } },
         metadata: { name: input.name },
       })
 
