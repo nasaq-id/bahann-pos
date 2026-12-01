@@ -20,6 +20,28 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-02 · Product export (round trip with the import); checkboxes in one enterprise style
+
+- Produk → Export Excel (top right): the list as shown (search, category) in the import template's columns (SKU, Nama
+  Barang, Jenis, Kategori, Harga Jual, Harga Modal, Barcode, Stok), so it can be edited in Excel and imported back.
+  Jenis is Barang/Jasa/Menu/Paket, as the import reads it; Stok is today's total over all outlets for tracked items
+  and empty for the rest (the import records stock for new products only). The headings live in one constant
+  (`CATALOG_TEMPLATE_HEADER`) for the template and the export.
+- Checkboxes, all 15 in the app, from one rule in `globals.css` after IBM Carbon and GitHub Primer: 16px box, 1px
+  border with 3:1 contrast, 4px radius, Laku teal with a white tick when checked, a dash when indeterminate, a 2px
+  focus ring. Products' "select all" shows the dash when some rows are chosen. Old per-box colour classes removed.
+- Export file names are dated by the WIB business day (they used the UTC date: after midnight WIB the name still
+  had yesterday's date). "Import Excel" has an upload icon instead of a download one.
+
+| # | Environment | Scenario | Expected | Result |
+|---|---|---|---|---|
+| S1 | Local app → production DB, try-out owner (read only) | Produk → Export Excel | template columns, one row per product | ✅ 15 rows; Jasa without stock, Barang with stock |
+| S2 | same | that file in Import Excel (preview only, not confirmed) | read back with no column errors | ✅ "15 siap diimpor, 10 dengan stok awal" |
+| S3 | same | tick two rows, then "select all" | dash, then all ticked; 16px, 4px radius, teal | ✅ screenshots checked |
+| S4 | same | `pnpm qa:contrast` desk and phone | 0 | ✅ 0 / 0 |
+
+---
+
 ## 2026-12-02 · Cashier outlet bar and the product form polished
 
 - Penjualan: the amber "Shift kasir belum dibuka" box and the green outlet box were two stacked coloured blocks. They

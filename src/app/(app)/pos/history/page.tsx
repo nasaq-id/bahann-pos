@@ -14,6 +14,7 @@ import { DollarSign, Receipt, Package, CreditCard, History, FileText, FileSpread
 import { DataTable, Pill } from '@/components/ui/DataTable'
 import { useToast } from '@/components/ui/Toast'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { businessDate } from '@/lib/business/timezone'
 
 function fmtDateTime(d: string) {
   return new Date(d).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -158,7 +159,7 @@ export default function SalesHistoryPage() {
           { header: t('history.col.revenue'), kind: 'money' as const, value: (l: SaleLine) => l.revenue },
         ],
       }
-      const stamp = new Date().toISOString().slice(0, 10)
+      const stamp = businessDate()
       if (format === 'xlsx') await downloadXlsx(`riwayat-penjualan-${stamp}.xlsx`, header, [perProduct, daily, lines], exportWords(t))
       else await downloadPdf(`riwayat-penjualan-${stamp}.pdf`, header, [perProduct, daily], exportWords(t), {
         orientation: 'portrait',

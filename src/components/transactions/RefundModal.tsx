@@ -107,7 +107,6 @@ export function RefundModal({ transactionId, onClose, onRequested }: {
                             checked={restock[item.id] ?? true}
                             onChange={(e) => setRestock((r) => ({ ...r, [item.id]: e.target.checked }))}
                             disabled={item.left === 0}
-                            className="h-4 w-4 rounded border-gray-300 accent-[#0F5F56]"
                           />
                           {t('transactions.refund.restock')}
                         </label>

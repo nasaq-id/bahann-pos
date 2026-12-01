@@ -9,7 +9,7 @@ import { useToast } from '@/components/ui/Toast'
 import { trpc } from '@/lib/trpc/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { formatCurrency } from '@/lib/utils'
-import { parseCatalog, type CatalogRow, type ParsedCatalog } from '@/lib/products/catalogImport'
+import { CATALOG_TEMPLATE_HEADER, parseCatalog, type CatalogRow, type ParsedCatalog } from '@/lib/products/catalogImport'
 import { friendlyError } from '@/lib/errors/friendlyError'
 
 interface BulkImportModalProps {
@@ -22,12 +22,11 @@ const PREVIEW_LIMIT = 300
 
 type Outcome = { row: number; sku: string | null; status: 'created' | 'updated' | 'skipped' | 'failed'; reason?: string; detail?: string }
 
-const TEMPLATE_HEADER = ['SKU', 'Nama Barang', 'Jenis', 'Kategori', 'Harga Jual', 'Harga Modal', 'Barcode', 'Stok Awal']
 
 async function downloadTemplate() {
   const { utils, writeFile } = await import('xlsx')
   const ws = utils.aoa_to_sheet([
-    TEMPLATE_HEADER,
+    CATALOG_TEMPLATE_HEADER,
     ['OLI-001', 'Oli Mesin 0.8L', 'Sparepart', 'Oli', 55000, 45000, '8991234567890', 20],
     ['', 'Busi Standar', 'Sparepart', 'Kelistrikan', 25000, 18000, '', 12],
     ['', 'Jasa Servis Ringan', 'Jasa', 'Jasa', 50000, '', '', ''],

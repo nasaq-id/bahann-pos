@@ -1505,5 +1505,11 @@
   "products.form.save": "Simpan produk",
   "products.form.update": "Simpan perubahan",
   "products.form.saving": "Menyimpan…",
-  "products.form.autoCode": "Buat otomatis"
+  "products.form.autoCode": "Buat otomatis",
+  "products.export.title": "Daftar Produk",
+  "products.export.sheet": "Produk",
+  "products.export.all": "Semua produk",
+  "products.export.category": "Kategori",
+  "products.export.stock": "Stok",
+  "products.export.done": "{count} produk diekspor"
 }

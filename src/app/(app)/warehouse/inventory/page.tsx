@@ -13,6 +13,7 @@ import { Package, Store, AlertTriangle, CheckCircle, Search, FileSpreadsheet } f
 import { DataTable, Pill } from '@/components/ui/DataTable'
 import { useToast } from '@/components/ui/Toast'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { businessDate } from '@/lib/business/timezone'
 
 function StyledSelect({ label, value, onChange, options }: {
   label: string; value: string; onChange: (v: string) => void
@@ -95,7 +96,7 @@ export default function InventoryMonitorPage() {
         header: `${t('inventory.col.stock')} ${o.name}`, kind: 'number' as const,
         value: (p: Item) => p.stockByOutlet.find(s => s.outletId === o.id)?.stock ?? null,
       }))
-      await downloadXlsx(`stok-${new Date().toISOString().slice(0, 10)}.xlsx`, {
+      await downloadXlsx(`stok-${businessDate()}.xlsx`, {
         title: t('inventory.export.title'),
         store: branding?.displayName || undefined,
         lines: [

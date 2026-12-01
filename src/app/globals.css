@@ -498,6 +498,62 @@ select {
 [role='radio']:not(.radio-card) {
   border-radius: 32px !important;
 }
+/* Checkboxes in one enterprise style, after IBM Carbon and GitHub Primer: a 16px box with a 1px border that keeps
+   3:1 contrast, a small radius, filled Laku teal with a white tick when checked, a dash when indeterminate (a
+   "select all" with some rows chosen), a 2px focus ring for the keyboard. Still the native element, so forms,
+   keyboard and screen readers work as before. In the base layer, so a size utility (h-[18px]) still wins. */
+@layer base {
+  input[type='checkbox'] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    flex-shrink: 0;
+    vertical-align: middle;
+    cursor: pointer;
+    border: 1px solid #7A817B;
+    border-radius: 4px;
+    background-color: #FFFFFF;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 75% 75%;
+    transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+  }
+  input[type='checkbox']:hover:not(:disabled) {
+    border-color: #2F3A35;
+    box-shadow: 0 0 0 3px rgba(15, 95, 86, 0.08);
+  }
+  input[type='checkbox']:checked,
+  input[type='checkbox']:indeterminate {
+    border-color: #0F5F56;
+    background-color: #0F5F56;
+  }
+  input[type='checkbox']:checked:hover:not(:disabled),
+  input[type='checkbox']:indeterminate:hover:not(:disabled) {
+    border-color: #0B4E48;
+    background-color: #0B4E48;
+  }
+  input[type='checkbox']:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
+  }
+  input[type='checkbox']:indeterminate {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath stroke='%23fff' stroke-width='2.2' stroke-linecap='round' d='M4 8h8'/%3E%3C/svg%3E");
+  }
+  input[type='checkbox']:focus-visible {
+    outline: 2px solid #0F5F56;
+    outline-offset: 2px;
+  }
+  input[type='checkbox']:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+  .dark input[type='checkbox']:not(:checked):not(:indeterminate) {
+    border-color: #9CA3AF;
+    background-color: #1F2937;
+  }
+}
+
 /* Every button too, also the ones written without the Button component (login, modals, toolbars). Buttons that are
    cards (product tiles, service-note cards, option pickers, accordion rows) carry .btn-tile and keep their shape. */
 button:not(.btn-tile):not(.radio-card) {

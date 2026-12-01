@@ -66,6 +66,15 @@ function matchField(header: unknown): ImportField | null {
  * The first of the top 20 rows that names a product-name column. A shop's own file
  * often has a title or a date above the header.
  */
+/**
+ * The column headings of the import template, and of the product export, so an exported list can be edited in
+ * Excel and imported back. They are data the import recognises (see HEADERS), not UI text.
+ */
+export const CATALOG_TEMPLATE_HEADER = ['SKU', 'Nama Barang', 'Jenis', 'Kategori', 'Harga Jual', 'Harga Modal', 'Barcode', 'Stok Awal']
+
+/** The "Jenis" cell for each item type, as the import reads it back (parseKind). */
+export const CATALOG_KIND_LABEL: Record<ImportKind, string> = { PRODUCT: 'Barang', SERVICE: 'Jasa', MENU: 'Menu', PACKAGE: 'Paket' }
+
 export function findHeader(rows: unknown[][]): { index: number; columns: Partial<Record<ImportField, number>> } | null {
   for (let index = 0; index < Math.min(rows.length, 20); index++) {
     const columns: Partial<Record<ImportField, number>> = {}

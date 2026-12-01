@@ -515,7 +515,7 @@ function Contact() {
                   {/* Honeypot: off-screen for people, filled in by bots */}
                   <input tabIndex={-1} autoComplete="off" aria-hidden value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} className="absolute left-[-9999px] h-0 w-0 opacity-0" name="website" />
                   <label className="flex items-center gap-3 text-[15px] text-[#07110B]">
-                    <input type="checkbox" required checked={form.agree} onChange={(e) => setForm({ ...form, agree: e.target.checked })} className="h-[18px] w-[18px] rounded border-[#565C59] accent-[#041C15]" />
+                    <input type="checkbox" required checked={form.agree} onChange={(e) => setForm({ ...form, agree: e.target.checked })} className="h-[18px] w-[18px]" />
                     {L.contact.agree}
                   </label>
                   {error && <p role="alert" className="text-[15px] text-red-700">{error}</p>}

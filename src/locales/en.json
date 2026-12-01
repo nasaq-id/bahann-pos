@@ -1505,5 +1505,11 @@
   "products.form.save": "Save product",
   "products.form.update": "Save changes",
   "products.form.saving": "Saving…",
-  "products.form.autoCode": "Generate"
+  "products.form.autoCode": "Generate",
+  "products.export.title": "Product List",
+  "products.export.sheet": "Products",
+  "products.export.all": "All products",
+  "products.export.category": "Category",
+  "products.export.stock": "Stock",
+  "products.export.done": "{count} products exported"
 }

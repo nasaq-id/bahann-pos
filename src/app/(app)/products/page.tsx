@@ -15,9 +15,11 @@ import { trpc } from '@/lib/trpc/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { BUSINESS_TYPE_DEFAULTS } from '@/domain/entities/BusinessProfile'
 import type { Product, SelectChangeEvent } from '@/types'
-import { Package, FolderOpen, CheckCircle, AlertTriangle, Tag, Trash2, Download, Pencil, Plus, Barcode, Printer, X, ChefHat, ChevronDown, Wrench, Boxes, Image as ImageIcon } from 'lucide-react'
+import { Package, FolderOpen, CheckCircle, AlertTriangle, Tag, Trash2, Upload, Pencil, Plus, Barcode, Printer, X, ChefHat, ChevronDown, Wrench, Boxes, Image as ImageIcon, FileSpreadsheet } from 'lucide-react'
 import { LABEL_SELECTION_KEY } from '@/lib/labels/sheets'
+import { CATALOG_KIND_LABEL, CATALOG_TEMPLATE_HEADER, type ImportKind } from '@/lib/products/catalogImport'
 import { friendlyError } from '@/lib/errors/friendlyError'
+import { businessDate } from '@/lib/business/timezone'
 
 const fmtCurrency = (amount: number | null) =>
   amount ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount) : '—'
@@ -511,6 +513,52 @@ export default function ProductsPage() {
   const canManage = myActions?.canManage === true
 
   const products   = productsResponse?.products || []
+
+  // Export: the list as shown (search and category), in the import template's columns, so it can be edited in
+  // Excel and imported back. Stock is today's total over all outlets for tracked items.
+  const utils = trpc.useUtils()
+  const { data: branding } = trpc.businessProfile.branding.useQuery(undefined, { retry: false, staleTime: 5 * 60 * 1000 })
+  const [exporting, setExporting] = useState(false)
+  const handleExport = async () => {
+    setExporting(true)
+    try {
+      const stock = new Map<string, number>()
+      try {
+        for (const p of await utils.stock.getInventoryList.fetch({})) stock.set(p.id, p.currentStock)
+      } catch { /* no inventory access: the stock column stays empty */ }
+      const { downloadXlsx } = await import('@/lib/exporters/sheet')
+      const { exportWords } = await import('@/lib/exporters/transactions-exporter')
+      type Row = (typeof products)[number] & { item_type?: string; cost_price?: number | null; stock_behavior?: string }
+      const [sku, name, kind, category, price, cost, barcode] = CATALOG_TEMPLATE_HEADER
+      const lines = [
+        searchTerm && `${t('movements.export.search')}: ${searchTerm}`,
+        categoryFilter && `${t('products.export.category')}: ${categoryFilter}`,
+      ].filter((l): l is string => !!l)
+      await downloadXlsx(`produk-${businessDate()}.xlsx`, {
+        title: t('products.export.title'),
+        store: branding?.displayName || undefined,
+        lines: lines.length ? lines : [t('products.export.all')],
+      }, [{
+        name: t('products.export.sheet'),
+        rows: products as Row[],
+        columns: [
+          { header: sku, value: (p: Row) => p.sku },
+          { header: name, value: (p: Row) => p.name },
+          { header: kind, value: (p: Row) => CATALOG_KIND_LABEL[(p.item_type as ImportKind) ?? 'PRODUCT'] ?? CATALOG_KIND_LABEL.PRODUCT },
+          { header: category, value: (p: Row) => p.category },
+          { header: price, kind: 'money', value: (p: Row) => p.price },
+          { header: cost, kind: 'money', value: (p: Row) => p.cost_price },
+          { header: barcode, value: (p: Row) => p.barcode },
+          { header: t('products.export.stock'), kind: 'number', value: (p: Row) => (p.stock_behavior === 'TRACKED' ? stock.get(p.id) ?? 0 : null) },
+        ],
+      }], exportWords(t))
+      showToast(t('products.export.done').replace('{count}', products.length.toLocaleString('id-ID')), 'success')
+    } catch {
+      showToast(t('transactions.export.failed'), 'error')
+    } finally {
+      setExporting(false)
+    }
+  }
   const deleteProduct = trpc.products.delete.useMutation({ onSuccess: () => refetch() })
 
   const handleEdit   = (p: Product) => { setEditingProduct(p); setIsModalOpen(true) }
@@ -579,7 +627,12 @@ export default function ProductsPage() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <PageHeader title="Manajemen Produk" subtitle="Kelola katalog produk kamu" />
+      <PageHeader title="Manajemen Produk" subtitle="Kelola katalog produk kamu" action={
+        <Button variant="primary" size="sm" onClick={handleExport} disabled={exporting || products.length === 0}>
+          <FileSpreadsheet className="mr-1.5 h-4 w-4" />
+          {exporting ? t('transactions.export.exporting') : t('transactions.export.xlsx')}
+        </Button>
+      } />
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4">
@@ -625,7 +678,7 @@ export default function ProductsPage() {
         </div>
         {canManage && (
           <>
-            <Button variant="secondary" size="md" onClick={() => setIsBulkImportOpen(true)}><Download className="w-4 h-4 mr-1" /> Import Excel</Button>
+            <Button variant="secondary" size="md" onClick={() => setIsBulkImportOpen(true)}><Upload className="w-4 h-4 mr-1" /> Import Excel</Button>
             <Button variant="secondary" size="md" onClick={() => handleAssignBarcodes(false)} disabled={assignBarcodes.isPending} title={t('products.codes.assignAllHint')}><Barcode className="w-4 h-4 mr-1" /> {t('products.codes.assignAll')}</Button>
             <Button variant="primary" size="md" onClick={handleAddNew}><Plus className="w-4 h-4 mr-1" /> Tambah</Button>
           </>
@@ -658,9 +711,11 @@ export default function ProductsPage() {
           columns={[
             {
               key: 'select', className: 'w-10',
-              header: <input type="checkbox" aria-label={t('products.list.selectAll')} className="h-4 w-4 cursor-pointer accent-[#0F5F56]"
+              // Some rows chosen: a dash (indeterminate), as Carbon and Primer show a partial "select all".
+              header: <input type="checkbox" aria-label={t('products.list.selectAll')}
+                ref={(el) => { if (el) el.indeterminate = selectedProducts.size > 0 && selectedProducts.size < products.length }}
                 checked={selectedProducts.size === products.length && products.length > 0} onChange={toggleSelectAll} />,
-              cell: product => <input type="checkbox" aria-label={product.name} className="h-4 w-4 cursor-pointer accent-[#0F5F56]"
+              cell: product => <input type="checkbox" aria-label={product.name}
                 checked={selectedProducts.has(product.id)} onChange={() => toggleSelect(product.id)} />,
             },
             { key: 'sku', header: t('inventory.col.sku'), cell: product => product.sku, className: 'font-mono text-xs text-gray-700 dark:text-gray-300' },
@@ -673,7 +728,7 @@ export default function ProductsPage() {
           ]}
           mobile={product => (
             <div className="flex items-start gap-3">
-              <input type="checkbox" aria-label={product.name} className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-[#0F5F56]"
+              <input type="checkbox" aria-label={product.name} className="mt-1"
                 checked={selectedProducts.has(product.id)} onChange={() => toggleSelect(product.id)} />
               <div className="min-w-0 flex-1">
                 {productName(product)}

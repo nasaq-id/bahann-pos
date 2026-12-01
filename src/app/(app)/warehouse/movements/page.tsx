@@ -10,6 +10,7 @@ import { DataTable, Pill, type DataColumn } from '@/components/ui/DataTable'
 import { FilterSearch, FilterSelect } from '@/components/ui/FilterBar'
 import { formatDateTime } from '@/lib/utils'
 import { ArrowDownToLine, ArrowUpFromLine, Settings, RotateCcw, AlertTriangle, FileSpreadsheet } from 'lucide-react'
+import { businessDate } from '@/lib/business/timezone'
 
 const MOVEMENT_TYPE_CONFIG = {
   IN: { color: 'bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300', icon: ArrowDownToLine },
@@ -85,7 +86,7 @@ export default function StockMovementsPage() {
       const selected = rows.filter(matches)
       if (!selected.length) { showToast(t('transactions.export.empty'), 'error'); return }
       const outletName = outlets.find((o) => o.id === outletFilter)?.name
-      await downloadXlsx(`riwayat-stok-${new Date().toISOString().slice(0, 10)}.xlsx`, {
+      await downloadXlsx(`riwayat-stok-${businessDate()}.xlsx`, {
         title: t('movements.title'),
         store: branding?.displayName || undefined,
         lines: [

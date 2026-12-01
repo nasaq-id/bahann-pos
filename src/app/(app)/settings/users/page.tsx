@@ -370,7 +370,7 @@ export default function UsersManagementPage() {
                       type="checkbox"
                       checked={form.sendInvite}
                       onChange={e => setForm(f => ({ ...f, sendInvite: e.target.checked, password: e.target.checked ? '' : f.password }))}
-                      className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                      className="mt-0.5"
                     />
                     <div>
                       <p className="text-sm font-semibold text-blue-900 dark:text-blue-200">Kirim undangan email</p>

@@ -128,14 +128,14 @@ export function WhatsAppSettingsCard() {
         </div>
 
         <label className="flex cursor-pointer items-start gap-3">
-          <input type="checkbox" className="mt-1 h-4 w-4 accent-[#0F5F56]" checked={form.corrections} onChange={(e) => edit({ corrections: e.target.checked })} />
+          <input type="checkbox" className="mt-1" checked={form.corrections} onChange={(e) => edit({ corrections: e.target.checked })} />
           <span>
             <span className="block text-sm font-semibold text-gray-900 dark:text-gray-100">{t('settings.whatsapp.corrections')}</span>
             <span className="block text-xs text-gray-600 dark:text-gray-400">{t('settings.whatsapp.correctionsBody')}</span>
           </span>
         </label>
         <label className="flex cursor-pointer items-start gap-3">
-          <input type="checkbox" className="mt-1 h-4 w-4 accent-[#0F5F56]" checked={form.receipts} onChange={(e) => edit({ receipts: e.target.checked })} />
+          <input type="checkbox" className="mt-1" checked={form.receipts} onChange={(e) => edit({ receipts: e.target.checked })} />
           <span>
             <span className="block text-sm font-semibold text-gray-900 dark:text-gray-100">{t('settings.whatsapp.receipts')}</span>
             <span className="block text-xs text-gray-600 dark:text-gray-400">{t('settings.whatsapp.receiptsBody')}</span>
