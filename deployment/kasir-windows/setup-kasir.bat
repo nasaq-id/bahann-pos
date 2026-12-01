@@ -5,7 +5,7 @@ rem Chrome's print header and footer. See README.md in this folder.
 setlocal
 
 rem The app address. Change this line when the domain changes, then run the script again.
-set "LAKUPOS_URL=https://lakupos.vercel.app/pos/notes"
+set "LAKUPOS_URL=https://mrbengkel.com/pos/notes"
 
 rem A Chrome profile only for the cashier, so kiosk printing works even when Chrome is
 rem already open for normal browsing. Offline notes waiting to sync live in this folder.

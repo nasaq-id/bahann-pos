@@ -4,7 +4,7 @@ rem Close the "Laku POS Kasir" window first: a second start joins the running Ch
 setlocal
 
 rem Keep in sync with setup-kasir.bat.
-set "LAKUPOS_URL=https://lakupos.vercel.app/pos/notes"
+set "LAKUPOS_URL=https://mrbengkel.com/pos/notes"
 set "PROFILE_DIR=%LOCALAPPDATA%\LakuPOS\chrome-kasir"
 
 set "CHROME="
