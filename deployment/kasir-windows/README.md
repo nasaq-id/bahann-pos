@@ -25,7 +25,8 @@ Tested on Linux with the same printer on 27 Nov 2026 (E2E log entry 16). **Not y
    - make the receipt printer the default printer;
    - paper: 80 mm roll (pick an 80 × 210 mm or "receipt" size if the driver offers one);
    - auto cut after the job: on;
-   - cash drawer: "open drawer" after printing, if the drawer is plugged into the printer;
+   - cash drawer (plugged into the printer's DK/drawer port): "open drawer" **before** printing, so it opens as the
+     receipt starts. It then opens on every receipt (also QRIS/transfer and reprints), as on the laptop test of 1 Dec;
    - print a Windows test page.
 3. **Run `setup-kasir.bat`** (double-click).
 4. **First start of the shortcut:**

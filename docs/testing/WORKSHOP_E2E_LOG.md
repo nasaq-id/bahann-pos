@@ -20,6 +20,23 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-01 · Cash drawer through the XS80 (laptop, Linux/CUPS, mrbengkel.com)
+
+The drawer is plugged into the XS80's drawer port; the printer gives it the pulse. Setup as in the 27 Nov printer
+entry (queue `XS80`, zj-58 driver), plus the queue options `OptionCash1=True` and `CashDrawer1Setting=1BeforePrinting`
+(set with `lpadmin`; pulse 128 ms on / 160 ms off, the driver default). The browser cannot send the drawer command
+itself, so the drawer opens on every receipt that prints (cash or not, and reprints), like most small POS setups.
+
+| # | Step | Expected | Actual |
+|---|---|---|---|
+| 50.1 | Raw ESC/POS `ESC p 0 25 250` through CUPS (`lp -o raw`, job XS80-14) | Drawer opens, nothing prints | ✅ user confirmed |
+| 50.2 | Short text job through the driver after setting the queue options (XS80-15) | Drawer opens, then the text prints | ✅ user confirmed |
+| 50.3 | mrbengkel.com, try-out store "Mr Bengkel (Uji Coba)", cashier account, new Chromium profile (`~/.local/share/lakupos-kasir-chromium`): cash sale, Print Struk through the dialog (XS80, margins None) | Drawer opens, receipt prints and cuts | ✅ user confirmed |
+
+On the workshop PC the same lives in the printer driver: "open drawer before printing" (`deployment/kasir-windows/README.md`).
+
+---
+
 ## 2026-11-30 · WhatsApp to the owner and the customer, migration 073 (local Postgres, then production DB and localhost app)
 
 Voids, refunds and exchanges go to up to 3 owner numbers; a paid sale's receipt goes to the customer on the sale as text
