@@ -48,9 +48,12 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 The first run failed at login: a new account must verify its email first. The token was read from `users` and sent
 to `auth.verifyEmail`, as `scripts/e2e-cashier-flow.mjs` does. The guide's device memory was first keyed by a user id
-that the stored user does not have, so it never showed; it is keyed by the account's email now. Two throwaway stores
-(`E2E Toko Setup`, `E2E Toko Setup 2`) are left on production. `scripts/e2e-delete-tenants.sql` matches them (store
-name `E2E Toko %`, `+e2e-` address); deleting needs the audit-log trigger switched off, so it waits for the user's OK.
+that the stored user does not have, so it never showed; it is keyed by the account's email now. The two throwaway stores
+(`E2E Toko Setup`, `E2E Toko Setup 2`) were deleted on 2 Dec with `scripts/e2e-delete-tenants.sql`, after a fresh
+backup (`lakupos-2026-12-02_0000.dump.age`, restore test OK: 58 tables, 5712 rows, latest migration 075). The first
+run stopped on a foreign key from `device_sync_status` and rolled back; the script now also clears the 18 tenant tables
+added since it was written (refunds, exchanges, service notes, members, mechanics, offline ops, WhatsApp outbox, …).
+After it: 0 rows of the two stores, audit-log trigger enabled, 7 tenants left.
 
 ---
 

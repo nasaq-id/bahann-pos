@@ -70,6 +70,15 @@ printf 'SOURCE=lakupos-backup@<vps>\nSSH_PORT=<port>\nDEST=$HOME/.lakupos-backup
   safe: without it the backups cannot be read.
 - The dumps contain customer personal data. Keep them encrypted and inside the retention below.
 
+## Incidents
+
+- **27–30 Nov 2026, no daily dump.** `backup.log` had been created by root during the first run by hand on 26 Nov,
+  so the cron job (user `lakupos-backup`, appending to that log) failed at the redirect before the script started:
+  no dump and no alert from the VPS (cron only logged "No MTA installed, discarding output"). PC Ryzen's pull did
+  alert on 28, 29 and 30 Nov ("no backup newer than 26 hours"). The monthly logrotate on 1 Dec recreated the log as
+  `lakupos-backup` and the job has worked since. Run a backup by hand as `sudo -u lakupos-backup
+  /usr/local/bin/lakupos-backup.sh` without redirecting into the log, and check the log's owner afterwards.
+
 ## Retention
 
 - VPS: 14 daily + 8 weekly (Sunday) dumps.
