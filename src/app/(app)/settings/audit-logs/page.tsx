@@ -2,12 +2,15 @@
 
 import { useState } from 'react'
 import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/Card'
+import { DataTable, Pill } from '@/components/ui/DataTable'
 import { Button } from '@/components/ui/Button'
-import { ClipboardList, X } from 'lucide-react'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { X } from 'lucide-react'
 import { Input, Select } from '@/components/ui/Input'
 import { trpc } from '@/lib/trpc/client'
 
 export default function AuditLogsPage() {
+  const { t } = useLanguage()
   const [selectedAction, setSelectedAction] = useState('')
   const [selectedEntityType, setSelectedEntityType] = useState('')
   const [dateFrom, setDateFrom] = useState('')
@@ -210,137 +213,45 @@ export default function AuditLogsPage() {
       </Card>
 
       {/* Audit Logs Table */}
-      <Card variant="default" padding="sm">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle>Activity Log</CardTitle>
-            <span className="px-3 py-1 bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300 text-sm font-semibold rounded-full">
-              {total.toLocaleString()} logs
+      <DataTable
+        rows={logs ?? []}
+        rowKey={log => log.id}
+        loading={isLoading}
+        empty={t('audit.list.empty')}
+        title={<>{t('audit.list.title')} <span className="font-normal text-gray-600 dark:text-gray-400">({total.toLocaleString('id-ID')})</span></>}
+        footer={total > 0 ? t('audit.list.range')
+          .replace('{from}', String(currentPage * pageSize + 1))
+          .replace('{to}', String(Math.min((currentPage + 1) * pageSize, total)))
+          .replace('{total}', total.toLocaleString('id-ID')) : null}
+        footerActions={totalPages > 1 && (
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setCurrentPage((p) => Math.max(0, p - 1))} disabled={currentPage === 0}>
+              {t('table.previous')}
+            </Button>
+            <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+              {t('table.page').replace('{page}', String(currentPage + 1)).replace('{pages}', String(totalPages))}
             </span>
+            <Button variant="outline" size="sm" onClick={() => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))} disabled={currentPage >= totalPages - 1}>
+              {t('table.next')}
+            </Button>
           </div>
-        </CardHeader>
-        <CardBody>
-          {isLoading ? (
-            <div className="py-6 md:py-12 text-center text-gray-500 dark:text-gray-400">
-              <p>Loading audit logs...</p>
-            </div>
-          ) : !logs || logs.length === 0 ? (
-            <div className="py-6 md:py-12 text-center text-gray-500 dark:text-gray-400">
-              <div className="mb-4 flex justify-center"><ClipboardList className="w-8 h-8 md:w-14 md:h-14 text-gray-400 dark:text-gray-500" /></div>
-              <p className="font-semibold">No audit logs found</p>
-              <p className="text-sm">Try adjusting your filters</p>
-            </div>
-          ) : (
+        )}
+        onRowClick={log => setSelectedLog(log)}
+        columns={[
+          { key: 'time', header: t('audit.list.col.time'), cell: log => formatDateTime(log.created_at), className: 'whitespace-nowrap text-xs text-gray-600 dark:text-gray-400' },
+          { key: 'user', header: t('audit.list.col.user'), cell: log => (
             <>
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b-2 border-gray-200 dark:border-gray-700">
-                      <th className="text-left py-2 px-2 md:py-3 md:px-4 font-semibold text-gray-700 dark:text-gray-300">
-                        Timestamp
-                      </th>
-                      <th className="text-left py-2 px-2 md:py-3 md:px-4 font-semibold text-gray-700 dark:text-gray-300">
-                        User
-                      </th>
-                      <th className="text-center py-2 px-2 md:py-3 md:px-4 font-semibold text-gray-700 dark:text-gray-300">
-                        Action
-                      </th>
-                      <th className="text-left py-2 px-2 md:py-3 md:px-4 font-semibold text-gray-700 dark:text-gray-300">
-                        Entity
-                      </th>
-                      <th className="text-left py-2 px-2 md:py-3 md:px-4 font-semibold text-gray-700 dark:text-gray-300">
-                        Entity ID
-                      </th>
-                      <th className="text-center py-2 px-2 md:py-3 md:px-4 font-semibold text-gray-700 dark:text-gray-300">
-                        Details
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {logs.map((log, index) => (
-                      <tr
-                        key={log.id}
-                        className={`border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 transition-colors ${
-                          index % 2 === 0 ? 'bg-white dark:bg-gray-800' : 'bg-gray-50 dark:bg-gray-800'
-                        }`}
-                      >
-                        <td className="py-4 px-4">
-                          <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                            {formatDateTime(log.created_at)}
-                          </p>
-                        </td>
-                        <td className="py-4 px-4">
-                          <p className="font-semibold text-gray-900 dark:text-gray-100">{log.user_email}</p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 font-mono">
-                            {log.user_id.slice(0, 8)}...
-                          </p>
-                        </td>
-                        <td className="py-4 px-4 text-center">
-                          <span
-                            className={`px-3 py-1 rounded-full text-xs font-semibold ${getActionBadgeColor(
-                              log.action
-                            )}`}
-                          >
-                            {log.action}
-                          </span>
-                        </td>
-                        <td className="py-4 px-4">
-                          <p className="text-gray-700 dark:text-gray-300 capitalize">{log.entity_type}</p>
-                        </td>
-                        <td className="py-4 px-4">
-                          <p className="text-xs text-gray-500 dark:text-gray-400 font-mono">
-                            {log.entity_id ? `${log.entity_id.slice(0, 12)}...` : 'N/A'}
-                          </p>
-                        </td>
-                        <td className="py-4 px-4 text-center">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setSelectedLog(log)}
-                          >
-                            View
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="mt-3 md:mt-6 flex items-center justify-between">
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    Showing {currentPage * pageSize + 1} to{' '}
-                    {Math.min((currentPage + 1) * pageSize, total)} of {total} logs
-                  </p>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
-                      disabled={currentPage === 0}
-                    >
-                      Previous
-                    </Button>
-                    <span className="px-4 py-2 text-sm font-semibold text-gray-700 dark:text-gray-300">
-                      Page {currentPage + 1} of {totalPages}
-                    </span>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))}
-                      disabled={currentPage >= totalPages - 1}
-                    >
-                      Next
-                    </Button>
-                  </div>
-                </div>
-              )}
+              <span className="block font-medium text-gray-900 dark:text-gray-100">{log.user_email}</span>
+              <span className="block font-mono text-[11px] text-gray-600">{log.user_id.slice(0, 8)}…</span>
             </>
-          )}
-        </CardBody>
-      </Card>
+          ) },
+          { key: 'action', header: t('audit.list.col.action'), align: 'center', cell: log => <Pill className={getActionBadgeColor(log.action)}>{log.action}</Pill> },
+          { key: 'entity', header: t('audit.list.col.entity'), cell: log => log.entity_type, className: 'capitalize' },
+          { key: 'entityId', header: t('audit.list.col.entityId'), from: 'lg', cell: log => log.entity_id ? `${log.entity_id.slice(0, 12)}…` : '—', className: 'font-mono text-xs text-gray-600' },
+          { key: 'details', header: t('audit.list.col.details'), align: 'right', hideOnMobile: true,
+            cell: log => <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); setSelectedLog(log) }}>{t('audit.list.view')}</Button> },
+        ]}
+      />
 
       {/* Detail Modal */}
       {selectedLog && (

@@ -42,7 +42,7 @@ export class SupabaseStockMovementRepository implements StockMovementRepository 
         user:users(id, name, email)
       `, { count: 'exact' })
       .order('created_at', { ascending: false })
-      .limit(filters.limit ?? 50)
+      .order('id', { ascending: false })
       .range(filters.offset ?? 0, (filters.offset ?? 0) + (filters.limit ?? 50) - 1);
 
     if (filters.outletId) query = query.eq('outlet_id', filters.outletId);

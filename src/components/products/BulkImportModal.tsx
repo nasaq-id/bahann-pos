@@ -277,26 +277,26 @@ export function BulkImportModal({ onClose, onSuccess }: BulkImportModalProps) {
                     {t('products.import.onlyProblems')}
                   </label>
 
-                  <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
+                  <div className="overflow-x-auto rounded-xl border-2 border-gray-200 dark:border-gray-700">
                     <table className="w-full text-sm">
-                      <thead className="bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
+                      <thead className="border-b-2 border-gray-200 bg-gray-100 text-xs font-bold uppercase tracking-wider text-gray-600 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300">
                         <tr>
-                          <th className="text-left px-2 py-2">{t('products.import.report.row')}</th>
-                          <th className="text-left px-2 py-2">SKU</th>
-                          <th className="text-left px-2 py-2">{t('products.import.report.name')}</th>
-                          <th className="text-left px-2 py-2">{t('products.import.col.kind')}</th>
-                          <th className="text-left px-2 py-2">{t('products.import.col.category')}</th>
-                          <th className="text-right px-2 py-2">{t('products.import.col.price')}</th>
-                          <th className="text-right px-2 py-2">{t('products.import.col.cost')}</th>
-                          <th className="text-left px-2 py-2">Barcode</th>
-                          <th className="text-right px-2 py-2">{t('products.import.col.stock')}</th>
-                          <th className="text-left px-2 py-2">{t('products.import.col.status')}</th>
+                          <th className="text-left px-3 py-2.5">{t('products.import.report.row')}</th>
+                          <th className="text-left px-3 py-2.5">SKU</th>
+                          <th className="text-left px-3 py-2.5">{t('products.import.report.name')}</th>
+                          <th className="text-left px-3 py-2.5">{t('products.import.col.kind')}</th>
+                          <th className="text-left px-3 py-2.5">{t('products.import.col.category')}</th>
+                          <th className="text-right px-3 py-2.5">{t('products.import.col.price')}</th>
+                          <th className="text-right px-3 py-2.5">{t('products.import.col.cost')}</th>
+                          <th className="text-left px-3 py-2.5">Barcode</th>
+                          <th className="text-right px-3 py-2.5">{t('products.import.col.stock')}</th>
+                          <th className="text-left px-3 py-2.5">{t('products.import.col.status')}</th>
                         </tr>
                       </thead>
                       <tbody>
                         {shown.map((r: CatalogRow) => (
                           <tr key={r.row} className={`border-t border-gray-100 dark:border-gray-700 ${r.errors.length ? 'bg-red-50 dark:bg-red-900/10' : ''}`}>
-                            <td className="px-2 py-1.5 text-xs text-gray-400">{r.row}</td>
+                            <td className="px-2 py-1.5 text-xs text-gray-600">{r.row}</td>
                             <td className="px-2 py-1.5 font-mono text-xs">{r.sku ?? <span className="text-blue-600">{t('products.import.auto')}</span>}</td>
                             <td className="px-2 py-1.5">{r.name}</td>
                             <td className="px-2 py-1.5 text-xs">{r.kind ? t(`products.import.kind.${r.kind}`) : '–'}</td>

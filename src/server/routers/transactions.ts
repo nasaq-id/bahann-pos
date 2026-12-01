@@ -546,8 +546,9 @@ export const transactionsRouter = router({
         status: z.enum(['pending', 'completed', 'voided', 'refunded']).optional(),
         dateFrom: z.string().optional(),
         dateTo: z.string().optional(),
-        limit: z.number().default(50),
-        offset: z.number().default(0),
+        // The database hands out at most 1000 rows per request; exports read 500 at a time.
+        limit: z.number().int().min(1).max(500).default(50),
+        offset: z.number().int().min(0).default(0),
       })
     )
     .query(async ({ input, ctx }) => {

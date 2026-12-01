@@ -1,10 +1,11 @@
 /**
- * Transactions Exporter (Lazy Loaded)
- * CSV and PDF export for the transactions page - only loaded when needed
+ * Transactions export (loaded only when someone exports): Excel with one sheet of sales and one of their item lines,
+ * or a PDF of the sales. Built on the shared writer in ./sheet.
  */
 
 import { formatCurrency } from '@/lib/utils'
 import { businessDate } from '@/lib/business/timezone'
+import { downloadPdf, downloadXlsx, type ExportColumn, type ExportHeader, type ExportSheet, type ExportWords } from './sheet'
 
 export interface ExportTransaction {
   transactionId: string
@@ -19,125 +20,81 @@ export interface ExportTransaction {
   refundAmount?: number | null
   outlet?: { name: string }
   cashier?: { name: string }
-  items: { productName: string; quantity: number }[]
+  items: { productName: string; productSku?: string; quantity: number; unitPrice?: number; lineTotal?: number }[]
 }
 
-export interface ExportLabels {
-  title: string
-  columns: {
-    id: string
-    date: string
-    outlet: string
-    cashier: string
-    items: string
-    subtotal: string
-    discount: string
-    tax: string
-    total: string
-    payment: string
-    status: string
+type Translate = (key: string) => string
+
+/** What a sale brought in: its total less refunds; nothing for a voided or unpaid one. */
+export function netAmount(tx: Pick<ExportTransaction, 'status' | 'totalAmount' | 'refundAmount'>): number {
+  return tx.status === 'completed' || tx.status === 'refunded' ? tx.totalAmount - (tx.refundAmount ?? 0) : 0
+}
+
+function label(t: Translate, key: string, fallback: string): string {
+  const text = t(key)
+  return text === key ? fallback : text
+}
+
+export function exportWords(t: Translate): ExportWords {
+  return { total: t('export.total'), generatedAt: t('export.generatedAt'), page: t('export.page'), of: t('export.of') }
+}
+
+function saleColumns(t: Translate): ExportColumn<ExportTransaction>[] {
+  const c = (key: string) => t(`transactions.export.col.${key}`)
+  return [
+    { header: c('id'), value: (tx) => tx.transactionId, pdfWidth: 30 },
+    { header: c('date'), kind: 'datetime', value: (tx) => tx.createdAt },
+    { header: c('outlet'), value: (tx) => tx.outlet?.name },
+    { header: c('cashier'), value: (tx) => tx.cashier?.name },
+    { header: c('status'), value: (tx) => label(t, `export.status.${tx.status}`, tx.status) },
+    { header: c('payment'), value: (tx) => label(t, `dashboard.methods.${tx.paymentMethod}`, tx.paymentMethod) },
+    { header: c('subtotal'), kind: 'money', value: (tx) => tx.subtotal, excelOnly: true },
+    { header: c('discount'), kind: 'money', value: (tx) => tx.discountAmount || null },
+    { header: c('tax'), kind: 'money', value: (tx) => tx.taxAmount, excelOnly: true },
+    { header: c('total'), kind: 'money', value: (tx) => tx.totalAmount },
+    { header: c('refund'), kind: 'money', value: (tx) => tx.refundAmount || null },
+    { header: c('net'), kind: 'money', value: netAmount, total: true },
+    { header: c('items'), value: (tx) => tx.items.map((i) => `${i.productName} x${i.quantity}`).join(', '), pdfWidth: 62 },
+  ]
+}
+
+interface ItemRow { tx: ExportTransaction; item: ExportTransaction['items'][number] }
+
+function itemColumns(t: Translate): ExportColumn<ItemRow>[] {
+  const c = (key: string) => t(`transactions.export.col.${key}`)
+  return [
+    { header: c('id'), value: (r) => r.tx.transactionId },
+    { header: c('date'), kind: 'datetime', value: (r) => r.tx.createdAt },
+    { header: c('status'), value: (r) => label(t, `export.status.${r.tx.status}`, r.tx.status) },
+    { header: c('sku'), value: (r) => r.item.productSku },
+    { header: c('product'), value: (r) => r.item.productName },
+    { header: c('qty'), kind: 'number', value: (r) => r.item.quantity },
+    { header: c('price'), kind: 'money', value: (r) => r.item.unitPrice },
+    { header: c('lineTotal'), kind: 'money', value: (r) => r.item.lineTotal ?? (r.item.unitPrice ?? 0) * r.item.quantity },
+  ]
+}
+
+const fileName = (ext: string) => `transaksi-${businessDate()}.${ext}`
+
+export async function exportTransactionsXlsx(transactions: ExportTransaction[], header: ExportHeader, t: Translate) {
+  const sales: ExportSheet<ExportTransaction> = { name: t('transactions.export.sheet.sales'), columns: saleColumns(t), rows: transactions }
+  const items: ExportSheet<ItemRow> = {
+    name: t('transactions.export.sheet.items'),
+    columns: itemColumns(t),
+    rows: transactions.flatMap((tx) => tx.items.map((item) => ({ tx, item }))),
   }
-  /** Human-readable description of the active filters, e.g. "Status: Completed" */
-  filterSummary: string
-  generatedAt: string
-  totalRevenue: string
-  count: string
+  await downloadXlsx(fileName('xlsx'), header, [sales, items], exportWords(t))
 }
 
-function formatFullDateTime(date: string | Date): string {
-  return new Date(date).toLocaleString('id-ID', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
+export async function exportTransactionsPDF(transactions: ExportTransaction[], header: ExportHeader, t: Translate) {
+  const counted = transactions.filter((tx) => tx.status === 'completed' || tx.status === 'refunded')
+  const refunds = transactions.reduce((sum, tx) => sum + (tx.refundAmount ?? 0), 0)
+  await downloadPdf(fileName('pdf'), header, [{ name: '', columns: saleColumns(t), rows: transactions }], exportWords(t), {
+    summary: [
+      [t('transactions.export.count'), transactions.length.toLocaleString('id-ID')],
+      [t('transactions.export.paidCount'), counted.length.toLocaleString('id-ID')],
+      [t('transactions.export.refunds'), formatCurrency(refunds)],
+      [t('transactions.export.totalRevenue'), formatCurrency(counted.reduce((sum, tx) => sum + netAmount(tx), 0))],
+    ],
   })
-}
-
-function itemsSummary(tx: ExportTransaction): string {
-  return tx.items.map(i => `${i.productName} x${i.quantity}`).join(', ')
-}
-
-function fileStamp(): string {
-  return businessDate()
-}
-
-function download(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  link.click()
-  URL.revokeObjectURL(url)
-}
-
-function csvCell(value: string | number): string {
-  const s = String(value)
-  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
-}
-
-export function exportTransactionsCSV(transactions: ExportTransaction[], labels: ExportLabels) {
-  const c = labels.columns
-  const header = [c.id, c.date, c.outlet, c.cashier, c.items, c.subtotal, c.discount, c.tax, c.total, c.payment, c.status]
-  const rows = transactions.map(tx => [
-    tx.transactionId,
-    formatFullDateTime(tx.createdAt),
-    tx.outlet?.name ?? '',
-    tx.cashier?.name ?? '',
-    itemsSummary(tx),
-    tx.subtotal,
-    tx.discountAmount,
-    tx.taxAmount,
-    tx.totalAmount,
-    tx.paymentMethod,
-    tx.status,
-  ])
-  const csv = [header, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n')
-  // BOM so Excel opens UTF-8 (product names, "Rp") correctly
-  download(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }), `transaksi-${fileStamp()}.csv`)
-}
-
-export async function exportTransactionsPDF(transactions: ExportTransaction[], labels: ExportLabels) {
-  const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
-  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
-  const c = labels.columns
-
-  // Sales in the list less what was refunded on them.
-  const revenue = transactions
-    .filter(tx => tx.status === 'completed' || tx.status === 'refunded')
-    .reduce((sum, tx) => sum + tx.totalAmount - (tx.refundAmount ?? 0), 0)
-
-  doc.setFontSize(16)
-  doc.text(labels.title, 14, 15)
-  doc.setFontSize(9)
-  doc.setTextColor(100)
-  doc.text(`${labels.generatedAt}: ${formatFullDateTime(new Date())}`, 14, 21)
-  doc.text(labels.filterSummary, 14, 26)
-  doc.text(`${labels.count}: ${transactions.length}   ·   ${labels.totalRevenue}: ${formatCurrency(revenue)}`, 14, 31)
-
-  autoTable(doc, {
-    startY: 36,
-    head: [[c.id, c.date, c.outlet, c.cashier, c.items, c.discount, c.total, c.payment, c.status]],
-    body: transactions.map(tx => [
-      tx.transactionId,
-      formatFullDateTime(tx.createdAt),
-      tx.outlet?.name ?? '-',
-      tx.cashier?.name ?? '-',
-      itemsSummary(tx),
-      tx.discountAmount > 0 ? formatCurrency(tx.discountAmount) : '-',
-      formatCurrency(tx.totalAmount),
-      tx.paymentMethod,
-      tx.status.toUpperCase(),
-    ]),
-    styles: { fontSize: 7.5, cellPadding: 1.8 },
-    headStyles: { fillColor: [15, 95, 85] },
-    columnStyles: {
-      0: { cellWidth: 34 },
-      4: { cellWidth: 70 },
-      5: { halign: 'right' },
-      6: { halign: 'right' },
-    },
-  })
-
-  doc.save(`transaksi-${fileStamp()}.pdf`)
 }

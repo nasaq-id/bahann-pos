@@ -485,18 +485,18 @@ export default function DashboardPage() {
                 <div className="-mx-4 hidden overflow-x-auto md:-mx-5 md:block">
                   <table className="w-full min-w-[640px] text-sm">
                     <thead>
-                      <tr className="border-y border-[#17201D]/[0.06] bg-[#17201D]/[0.02] text-left text-xs font-semibold text-[#2F3A35]">
-                        <th className="px-4 py-2.5 md:px-5">{t('dashboard.recent.number')}</th>
-                        <th className="px-3 py-2.5">{t('dashboard.recent.time')}</th>
-                        <th className="px-3 py-2.5">{t('dashboard.recent.customer')}</th>
-                        <th className="px-3 py-2.5 text-right">{t('dashboard.recent.items')}</th>
-                        <th className="px-3 py-2.5">{t('dashboard.recent.method')}</th>
-                        <th className="px-4 py-2.5 text-right md:px-5">{t('dashboard.recent.total')}</th>
+                      <tr className="border-y-2 border-gray-200 bg-gray-100 text-left text-xs font-bold uppercase tracking-wider text-gray-600">
+                        <th className="px-4 py-3 md:px-5">{t('dashboard.recent.number')}</th>
+                        <th className="px-3 py-3">{t('dashboard.recent.time')}</th>
+                        <th className="px-3 py-3">{t('dashboard.recent.customer')}</th>
+                        <th className="px-3 py-3 text-right">{t('dashboard.recent.items')}</th>
+                        <th className="px-3 py-3">{t('dashboard.recent.method')}</th>
+                        <th className="px-4 py-3 text-right md:px-5">{t('dashboard.recent.total')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#17201D]/[0.06]">
                       {o.recent.map((r, i) => (
-                        <tr key={r.id} className="hover:bg-white/50">
+                        <tr key={r.id} className="hover:bg-gray-50">
                           <td className="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-[#2F3A35] md:px-5">{r.number || '—'}</td>
                           <td className="whitespace-nowrap px-3 py-3 text-[#5F675F] tabular-nums">{shortTime(r.createdAt)}</td>
                           <td className="px-3 py-3">

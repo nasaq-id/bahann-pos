@@ -113,26 +113,27 @@ export class DashboardUseCase {
     return this.repo.getRecentTransactions(outletIds, limit, startTs, endTs, statuses)
   }
 
-  async exportReport(outletIds: string[], userId: string, plan: string, days: number) {
+  /** Everything the finance report export holds: the summary, every day of the period, and the best sellers. */
+  async exportReport(outletIds: string[], tenantId: string, plan: string, days: number) {
     const limits = getLimits(plan)
     if (!limits.canExport) {
       return { allowed: false as const, message: 'Fitur export tersedia mulai plan Starter. Upgrade untuk menggunakan fitur ini.' }
     }
 
-    if (outletIds.length === 0) return { allowed: true as const, salesTrend: [], topProducts: [] }
-
     const now = new Date()
     const { startTs, endTs } = buildDateRange(days, now)
-
-    const [trendRows, topRows] = await Promise.all([
-      this.repo.getSalesTrend(outletIds, startTs, endTs),
-      this.repo.getTopProducts(outletIds, startTs, endTs, 10),
+    const [stats, trendRows, topRows] = await Promise.all([
+      this.getStats(outletIds, tenantId, days),
+      outletIds.length > 0 ? this.repo.getSalesTrend(outletIds, startTs, endTs) : Promise.resolve([]),
+      outletIds.length > 0 ? this.repo.getTopProducts(outletIds, startTs, endTs, 100) : Promise.resolve([]),
     ])
 
     return {
       allowed: true as const,
+      stats,
       salesTrend: fillTrendGaps(trendRows, days, now),
       topProducts: topRows,
     }
   }
+
 }

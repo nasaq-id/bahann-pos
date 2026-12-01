@@ -107,7 +107,7 @@ export const dashboardRouter = router({
     .input(
       z.object({
         outletId: z.string().uuid().optional(),
-        limit: z.number().default(5),
+        limit: z.number().int().min(1).max(1000).default(5),
         days: z.number().default(7),
       }).optional()
     )
@@ -146,7 +146,7 @@ export const dashboardRouter = router({
     .input(
       z.object({
         outletId: z.string().uuid().optional(),
-        limit: z.number().default(10),
+        limit: z.number().int().min(1).max(500).default(10),
         days: z.number().optional(),
         /** Only these statuses, e.g. ['completed'] for a list of money taken; every status when left out. */
         statuses: z.array(z.enum(['pending', 'completed', 'voided', 'refunded'])).optional(),
@@ -168,19 +168,19 @@ export const dashboardRouter = router({
   exportReport: protectedProcedure
     .input(z.object({
       outletId: z.string().uuid().optional(),
-      days: z.number().default(30),
+      days: z.number().int().min(0).max(3660).default(30),
     }))
     .query(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
       const outletIds = await resolveOutletIds(ctx.userId, tenantId, input.outletId)
       const plan = await container.userRepository().getPlan(ctx.userId)
       const useCase = container.dashboardUseCase()
-      const result = await useCase.exportReport(outletIds, ctx.userId, plan, input.days)
+      const result = await useCase.exportReport(outletIds, tenantId, plan, input.days)
 
       if (!result.allowed) {
         throw new TRPCError({ code: 'FORBIDDEN', message: result.message })
       }
 
-      return { salesTrend: result.salesTrend, topProducts: result.topProducts }
+      return { stats: result.stats, salesTrend: result.salesTrend, topProducts: result.topProducts }
     }),
 })

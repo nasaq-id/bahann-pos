@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useCallback } from 'react'
+import { DataTable, Pill } from '@/components/ui/DataTable'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -50,6 +52,7 @@ function StyledSelect<T extends string>({ label, value, onChange, options }: {
 }
 
 export default function UsersManagementPage() {
+  const { t } = useLanguage()
   const { showToast } = useToast()
   const utils = trpc.useUtils()
   const { data: users } = trpc.users.list.useQuery()
@@ -233,44 +236,38 @@ export default function UsersManagementPage() {
       />
 
       {/* Users Table */}
-      <div className="glass-surface bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm overflow-hidden">
-        <div className="px-4 md:px-6 py-4 border-b border-gray-100 dark:border-gray-700">
-          <p className="text-sm font-semibold text-gray-900 dark:text-white">Daftar Pengguna</p>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="bg-gray-50 dark:bg-gray-800/60 border-b border-gray-100 dark:border-gray-700">
-                {['Nama', 'Email', 'Role', 'Scope', 'Aksi'].map(h => (
-                  <th key={h} className="px-3 md:px-4 py-2.5 text-left text-[11px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-              {users?.map(user => (
-                <tr key={user.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
-                  <td className="px-3 md:px-4 py-3 text-sm font-semibold text-gray-900 dark:text-white">{user.name}</td>
-                  <td className="px-3 md:px-4 py-3 text-xs text-gray-500 dark:text-gray-400">{user.email}</td>
-                  <td className="px-3 md:px-4 py-3">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] rounded-full font-bold bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-700">
-                      <RoleBadgeContent {...getRoleBadge(user)} />
-                    </span>
-                  </td>
-                  <td className="px-3 md:px-4 py-3 text-xs text-gray-500 dark:text-gray-400">{getScopeInfo(user)}</td>
-                  <td className="px-3 md:px-4 py-3">
-                    <Button size="sm" variant="outline" onClick={() => openEditUser(user)}>Edit</Button>
-                  </td>
-                </tr>
-              ))}
-              {!users?.length && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-gray-400 text-sm">Belum ada pengguna</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <DataTable
+        rows={users ?? []}
+        rowKey={user => user.id}
+        empty={t('users.list.empty')}
+        title={<>{t('users.list.title')} <span className="font-normal text-gray-600 dark:text-gray-400">({users?.length ?? 0})</span></>}
+        footer={t('users.list.count').replace('{count}', String(users?.length ?? 0))}
+        columns={[
+          { key: 'name', header: t('users.list.col.name'), cell: user => user.name, className: 'font-semibold text-gray-900 dark:text-white' },
+          { key: 'email', header: t('users.list.col.email'), cell: user => user.email, className: 'text-xs text-gray-600 dark:text-gray-400' },
+          { key: 'role', header: t('users.list.col.role'), cell: user => (
+            <Pill className="border border-blue-200 bg-blue-100 text-blue-800 dark:border-blue-700 dark:bg-blue-900/50 dark:text-blue-300">
+              <RoleBadgeContent {...getRoleBadge(user)} />
+            </Pill>
+          ) },
+          { key: 'scope', header: t('users.list.col.scope'), cell: user => getScopeInfo(user), className: 'text-xs text-gray-600 dark:text-gray-400' },
+          { key: 'actions', header: t('transactions.list.col.actions'), align: 'right', hideOnMobile: true,
+            cell: user => <Button size="sm" variant="outline" onClick={() => openEditUser(user)}>{t('common.edit')}</Button> },
+        ]}
+        mobile={user => (
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-gray-900">{user.name}</p>
+              <p className="truncate text-xs text-gray-600">{user.email}</p>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <Pill className="border border-blue-200 bg-blue-100 text-blue-800"><RoleBadgeContent {...getRoleBadge(user)} /></Pill>
+                <span className="text-xs text-gray-600">{getScopeInfo(user)}</span>
+              </div>
+            </div>
+            <Button size="sm" variant="outline" onClick={() => openEditUser(user)}>{t('common.edit')}</Button>
+          </div>
+        )}
+      />
 
       {/* Add User Modal */}
       {showAddUser && (

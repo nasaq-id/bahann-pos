@@ -20,6 +20,43 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-01 · Tables in one style; every export to Excel/PDF, whole lists, WIB
+
+Every list table now uses `src/components/ui/DataTable.tsx`, the Riwayat Pergerakan Stok look (bordered card, grey
+header bar with small upper-case column names, divided rows, row count in a footer, one card per row on phones):
+transactions, stock history, inventory, products, users, audit log, sales history (3 tables, with totals rows), manual
+discount report; the admin, dashboard, import preview and store-domain tables take the same header. Exports share
+`src/lib/exporters/sheet.ts`: Excel (.xlsx, real numbers `#,##0` and real dates in WIB, totals row with `SUM`,
+autofilter; Excel in Indonesian locale reads a comma CSV as one column, so CSV is gone) and PDF (store name, period,
+outlet, generated time in WIB, summary boxes, totals, "Halaman x dari y").
+
+Bugs found before the change:
+- Laporan → Export "PDF" downloaded a `.txt` with zeros (it read `data.stats`, which the API never sent); CSV held only the daily trend.
+- Transactions export asked for 5000 rows in one request; the database answers at most 1000, so larger exports were cut without warning. The list page only ever showed the first 50 sales.
+- `transactions.getSummary` and its refunds were read in one request each, so a period with more than 1000 sales was summed short.
+- Riwayat Penjualan's "Laporan Per Produk" was added up from the 50 latest sales only, and its export buttons were disabled ("segera hadir"). It now reads per-product totals for the whole period from the database (`getTopProducts`, up to 1000 products).
+- Export times used the device's time zone; dates in tables now always show WIB.
+
+| # | Environment | Scenario | Expected | Result |
+|---|---|---|---|---|
+| T1 | Unit (Jest) | Excel writer: sheets, numbers, WIB date serial, `SUM` totals; PDF without Excel-only columns; paging drops a row repeated at a page edge and reports the cap; finance report sheets, shares, missing cost note | pass | ✅ 8/8; whole suite 280 pass |
+| T2 | Local app → production DB, test tenant | Transactions → Export Excel | all 279 sales (list shows 50), no duplicate numbers, net total row = sum, dates are Excel dates `dd/mm/yyyy hh:mm` | ✅ 279/279, total Rp 11.177.028,57 = sum |
+| T3 | same | Transactions → Export PDF | a PDF | ✅ |
+| T4 | same | Pergerakan Stok → Export Excel | every movement | ✅ 72/72 |
+| T5 | same | Inventori → Export Excel | stock total, stock per outlet, value, "Hitung fisik" column | ✅ |
+| T6 | same | Laporan → Export Data → Excel / PDF | sheets Ringkasan, Penjualan harian, Produk terlaris; revenue a number; a real PDF | ✅ |
+| T7 | same | Riwayat → Export Excel / PDF | 3 sheets; a PDF | ✅ |
+| T8 | Sample data, `TZ=America/New_York` | Render both exporters to files, read back, PDF pages to PNG | WIB times, tidy columns, totals, page footer | ✅ (01:00Z shows 08:00) |
+| T9 | Local app, try-out owner | `pnpm qa:contrast` desk and phone | 0 | ✅ 0 / 0 on 31 pages |
+
+Test-harness incident: the screenshot script opened several browser contexts from one saved session
+(`e2e/.auth/workshop.json`); the second refresh with the same token was taken as token reuse and every refresh token of
+the test account was revoked (`auth.refresh` answered 500, "Refresh token already used"). Working as designed. The next
+workshop E2E run needs `WORKSHOP_TEST_PASSWORD` to log in again; one context per saved session from now on.
+(Small follow-up: a reused refresh token should answer 401, not 500.)
+
+---
+
 ## 2026-12-01 · Catat Stok redesigned; reasons kept on stock movements, migration 075
 
 The stock page had two forms (goods in, then an adjustment), a date field the server never used, stat cards unrelated

@@ -9,7 +9,10 @@ import { StatCard } from '@/components/ui/StatCard'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { trpc } from '@/lib/trpc/client'
 import { formatCurrency } from '@/lib/utils'
-import { Package, Store, AlertTriangle, CheckCircle, ClipboardList, AlertOctagon, Search } from 'lucide-react'
+import { Package, Store, AlertTriangle, CheckCircle, Search, FileSpreadsheet } from 'lucide-react'
+import { DataTable, Pill } from '@/components/ui/DataTable'
+import { useToast } from '@/components/ui/Toast'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
 
 function StyledSelect({ label, value, onChange, options }: {
   label: string; value: string; onChange: (v: string) => void
@@ -31,20 +34,32 @@ function StyledSelect({ label, value, onChange, options }: {
 }
 
 const SEVERITY_BADGE: Record<string, string> = {
-  critical: 'bg-red-600 text-white',
-  warning:  'bg-yellow-600 text-white',
-  low:      'bg-orange-600 text-white',
+  critical: 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300',
+  warning:  'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
+  low:      'bg-orange-100 text-orange-800 dark:bg-orange-900/50 dark:text-orange-300',
 }
-const SEVERITY_LABEL: Record<string, string> = {
-  critical: 'CRITICAL',
-  warning:  'WARNING',
-  low:      'LOW',
+const severity = (stock: number) => (stock <= 5 ? 'critical' : stock <= 10 ? 'warning' : 'low')
+
+function StockFigure({ stock }: { stock: number }) {
+  const { t } = useLanguage()
+  const status = stock <= 0 ? 'out' : stock <= 10 ? 'low' : 'ok'
+  const color = status === 'out' ? 'text-red-700' : status === 'low' ? 'text-amber-800' : 'text-green-700'
+  return (
+    <>
+      <span className={`block text-base font-bold tabular-nums ${color}`}>{stock.toLocaleString('id-ID')}</span>
+      <span className="block text-[10px] text-gray-600">{t(`inventory.stock.${status}`)}</span>
+    </>
+  )
 }
 
 export default function InventoryMonitorPage() {
   const [selectedOutletId, setSelectedOutletId] = useState('')
   const [stockThreshold,   setStockThreshold]   = useState<10 | 20 | 50>(10)
   const [searchQuery, setSearchQuery] = useState('')
+  const [exporting, setExporting] = useState(false)
+  const { t } = useLanguage()
+  const { showToast } = useToast()
+  const { data: branding } = trpc.businessProfile.branding.useQuery(undefined, { retry: false, staleTime: 5 * 60 * 1000 })
 
   const { data: outletsResponse }   = trpc.outlets.getAll.useQuery()
   const outlets                     = outletsResponse?.outlets || []
@@ -68,6 +83,47 @@ export default function InventoryMonitorPage() {
     : lowStock
   const selectedOutlet   = outlets.find(o => o.id === selectedOutletId)
   const healthyCount     = (products?.length || 0) - (filteredLowStock?.length || 0)
+
+  // Stock list for a count (stock opname): one row per product, the stock per outlet when all outlets are shown.
+  const handleExport = async () => {
+    setExporting(true)
+    try {
+      const { downloadXlsx } = await import('@/lib/exporters/sheet')
+      const { exportWords } = await import('@/lib/exporters/transactions-exporter')
+      type Item = (typeof filteredProducts)[number]
+      const perOutlet = selectedOutletId ? [] : outlets.map(o => ({
+        header: `${t('inventory.col.stock')} ${o.name}`, kind: 'number' as const,
+        value: (p: Item) => p.stockByOutlet.find(s => s.outletId === o.id)?.stock ?? null,
+      }))
+      await downloadXlsx(`stok-${new Date().toISOString().slice(0, 10)}.xlsx`, {
+        title: t('inventory.export.title'),
+        store: branding?.displayName || undefined,
+        lines: [
+          `${t('transactions.export.filter.outlet')}: ${selectedOutlet?.name ?? t('transactions.export.allOutlets')}`,
+          ...(searchQuery.trim() ? [`${t('movements.export.search')}: ${searchQuery.trim()}`] : []),
+        ],
+      }, [{
+        name: t('inventory.export.sheet'),
+        rows: filteredProducts,
+        columns: [
+          { header: t('inventory.col.product'), value: (p: Item) => p.name },
+          { header: t('inventory.col.sku'), value: (p: Item) => p.sku },
+          { header: t('inventory.col.category'), value: (p: Item) => p.category || t('inventory.general') },
+          { header: selectedOutletId ? t('inventory.col.stock') : t('inventory.col.stockTotal'), kind: 'number', value: (p: Item) => p.currentStock, total: true },
+          ...perOutlet,
+          { header: t('inventory.col.price'), kind: 'money', value: (p: Item) => p.price },
+          { header: t('inventory.col.value'), kind: 'money', value: (p: Item) => Math.max(p.currentStock, 0) * (p.price || 0), total: true },
+          { header: t('inventory.col.status'), value: (p: Item) => t(`inventory.stock.${p.currentStock <= 0 ? 'out' : p.currentStock <= 10 ? 'low' : 'ok'}`) },
+          { header: t('inventory.col.counted'), value: () => null },
+        ],
+      }], exportWords(t))
+      showToast(t('inventory.export.done').replace('{count}', String(filteredProducts.length)), 'success')
+    } catch {
+      showToast(t('transactions.export.failed'), 'error')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   return (
     <div className="space-y-4 md:space-y-6">
@@ -126,103 +182,75 @@ export default function InventoryMonitorPage() {
 
       {/* Low Stock Alert */}
       {filteredLowStock && filteredLowStock.length > 0 && (
-        <div className="glass-surface bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm overflow-hidden">
-          <div className="flex items-center justify-between px-4 md:px-6 py-4 border-b border-gray-100 dark:border-gray-700">
-            <p className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-1.5"><AlertTriangle className="w-4 h-4 text-amber-700" /> Butuh Perhatian Segera</p>
-            <span className="px-2.5 py-0.5 bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 text-[11px] font-bold rounded-full">
-              {filteredLowStock.length} item
-            </span>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="bg-gray-50 dark:bg-gray-800/60 border-b border-gray-100 dark:border-gray-700">
-                  {['Produk', 'SKU', 'Kategori', 'Outlet', 'Stok', 'Status'].map((h, i) => (
-                    <th key={h} className={`px-3 md:px-4 py-2.5 text-left text-[11px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider ${i >= 1 && i <= 3 ? 'hidden md:table-cell' : ''}`}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                {filteredLowStock.map(item => {
-                  const sev = item.currentStock <= 5 ? 'critical' : item.currentStock <= 10 ? 'warning' : 'low'
-                  return (
-                    <tr key={`${item.productId}-${item.outletId}`}
-                      className={`hover:opacity-80 transition-opacity ${sev === 'critical' ? 'bg-red-50 dark:bg-red-900/20' : sev === 'warning' ? 'bg-yellow-50 dark:bg-yellow-900/20' : 'bg-orange-50 dark:bg-orange-900/20'}`}>
-                      <td className="px-3 md:px-4 py-3 text-sm font-semibold text-gray-900 dark:text-gray-100">
-                        {item.productName}
-                        <p className="text-xs font-normal text-gray-500 md:hidden">{item.outletName}</p>
-                      </td>
-                      <td className="hidden md:table-cell px-3 md:px-4 py-3 font-mono text-xs text-gray-600 dark:text-gray-400">{item.productSku}</td>
-                      <td className="hidden md:table-cell px-3 md:px-4 py-3 text-xs text-gray-600 dark:text-gray-400">{item.productCategory || '—'}</td>
-                      <td className="hidden md:table-cell px-3 md:px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300">{item.outletName}</td>
-                      <td className="px-3 md:px-4 py-3 text-right">
-                        <p className="text-lg font-bold text-gray-900 dark:text-gray-100">{item.currentStock}</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">unit</p>
-                      </td>
-                      <td className="px-3 md:px-4 py-3 text-right">
-                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${SEVERITY_BADGE[sev]}`}>
-                          {SEVERITY_LABEL[sev]}
-                        </span>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <DataTable
+          rows={filteredLowStock}
+          rowKey={item => `${item.productId}-${item.outletId}`}
+          title={<span className="flex items-center gap-1.5"><AlertTriangle className="h-4 w-4 text-amber-700" /> {t('inventory.urgent')}</span>}
+          actions={<Pill className="bg-red-100 text-red-700">{t('inventory.itemCount').replace('{count}', String(filteredLowStock.length))}</Pill>}
+          columns={[
+            { key: 'name', header: t('inventory.col.product'), cell: item => <span className="font-semibold text-gray-900 dark:text-gray-100">{item.productName}</span> },
+            { key: 'sku', header: t('inventory.col.sku'), cell: item => item.productSku, className: 'font-mono text-xs text-gray-600', from: 'lg' },
+            { key: 'category', header: t('inventory.col.category'), cell: item => item.productCategory || '—', className: 'text-xs text-gray-600', from: 'lg' },
+            { key: 'outlet', header: t('inventory.col.outlet'), cell: item => item.outletName, className: 'text-xs text-gray-600' },
+            { key: 'stock', header: t('inventory.col.stock'), align: 'right', cell: item => <span className="text-base font-bold text-gray-900 dark:text-gray-100">{item.currentStock}</span> },
+            { key: 'status', header: t('inventory.col.status'), align: 'center', cell: item => { const sev = severity(item.currentStock); return <Pill className={SEVERITY_BADGE[sev]}>{t(`inventory.severity.${sev}`)}</Pill> } },
+          ]}
+          mobile={item => {
+            const sev = severity(item.currentStock)
+            return (
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-gray-900">{item.productName}</p>
+                  <p className="text-xs text-gray-600">{item.outletName}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="text-base font-bold text-gray-900">{item.currentStock}</span>
+                  <Pill className={SEVERITY_BADGE[sev]}>{t(`inventory.severity.${sev}`)}</Pill>
+                </div>
+              </div>
+            )
+          }}
+        />
       )}
 
       {/* All Products */}
-      <SectionCard title="Semua Inventori Produk">
-        {inventoryLoading ? (
-          <div className="py-10 text-center text-gray-400 dark:text-gray-500 text-sm">Memuat inventori...</div>
-        ) : !products || products.length === 0 ? (
-          <EmptyState icon={<Package />} title="Tidak ada produk" description="Tambahkan produk untuk mulai memantau inventori."
-            action={<Button variant="primary" onClick={() => window.location.href = '/products'}>Tambah Produk</Button>} />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="bg-gray-50 dark:bg-gray-800/60 border-b border-gray-100 dark:border-gray-700">
-                  {['Nama Produk', 'SKU', 'Kategori', 'Stok', 'Harga'].map((h, i) => (
-                    <th key={h} className={`px-3 md:px-4 py-2.5 text-left text-[11px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider ${i === 1 || i === 2 ? 'hidden md:table-cell' : ''} ${i === 4 ? 'text-right md:text-left' : ''}`}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                {filteredProducts.map(product => {
-                  const status = product.currentStock === 0 ? 'out' : product.currentStock <= 10 ? 'low' : 'ok'
-                  const stockColor = status === 'out' ? 'text-red-600' : status === 'low' ? 'text-amber-700' : 'text-green-700'
-                  return (
-                    <tr key={product.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
-                      <td className="px-3 md:px-4 py-3 text-sm font-semibold text-gray-900 dark:text-gray-100">
-                        {product.name}
-                        <span className="mt-1 block w-fit rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700 md:hidden">{product.category || 'Umum'}</span>
-                      </td>
-                      <td className="hidden md:table-cell px-3 md:px-4 py-3 font-mono text-xs text-gray-600 dark:text-gray-400">{product.sku}</td>
-                      <td className="hidden md:table-cell px-3 md:px-4 py-3">
-                        <span className="px-2 py-0.5 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded-full text-[10px] font-semibold">
-                          {product.category || 'Umum'}
-                        </span>
-                      </td>
-                      <td className="px-3 md:px-4 py-3">
-                        <p className={`text-base font-bold ${stockColor}`}>{product.currentStock.toLocaleString()}</p>
-                        <p className="text-[10px] text-gray-500 dark:text-gray-400">
-                          {status === 'out' ? 'Habis' : status === 'low' ? 'Rendah' : 'Tersedia'}
-                        </p>
-                      </td>
-                      <td className="px-3 md:px-4 py-3 text-right text-sm font-semibold text-gray-900 tabular-nums whitespace-nowrap md:text-left dark:text-gray-100">
-                        {formatCurrency(product.price || 0)}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </SectionCard>
+      {!inventoryLoading && products.length === 0 ? (
+        <EmptyState icon={<Package />} title="Tidak ada produk" description="Tambahkan produk untuk mulai memantau inventori."
+          action={<Button variant="primary" onClick={() => window.location.href = '/products'}>Tambah Produk</Button>} />
+      ) : (
+        <DataTable
+          rows={filteredProducts}
+          rowKey={product => product.id}
+          loading={inventoryLoading}
+          empty={t('table.noMatch').replace('{query}', searchQuery)}
+          title={<>{t('inventory.all')} <span className="font-normal text-gray-600">({filteredProducts.length.toLocaleString('id-ID')})</span></>}
+          actions={
+            <Button variant="outline" size="sm" onClick={handleExport} disabled={exporting || filteredProducts.length === 0}>
+              <FileSpreadsheet className="mr-1.5 h-4 w-4" />
+              {exporting ? t('transactions.export.exporting') : t('transactions.export.xlsx')}
+            </Button>
+          }
+          footer={t('inventory.footer')
+            .replace('{count}', filteredProducts.length.toLocaleString('id-ID'))
+            .replace('{value}', formatCurrency(filteredProducts.reduce((sum, p) => sum + Math.max(p.currentStock, 0) * (p.price || 0), 0)))}
+          columns={[
+            { key: 'name', header: t('inventory.col.product'), cell: product => <span className="font-semibold text-gray-900 dark:text-gray-100">{product.name}</span> },
+            { key: 'sku', header: t('inventory.col.sku'), cell: product => product.sku, className: 'font-mono text-xs text-gray-600' },
+            { key: 'category', header: t('inventory.col.category'), cell: product => <Pill className="bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">{product.category || t('inventory.general')}</Pill> },
+            { key: 'stock', header: t('inventory.col.stock'), align: 'right', cell: product => <StockFigure stock={product.currentStock} /> },
+            { key: 'price', header: t('inventory.col.price'), align: 'right', cell: product => formatCurrency(product.price || 0), className: 'whitespace-nowrap font-semibold tabular-nums text-gray-900 dark:text-gray-100' },
+          ]}
+          mobile={product => (
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-gray-900">{product.name}</p>
+                <p className="text-xs text-gray-600">{product.category || t('inventory.general')} · {formatCurrency(product.price || 0)}</p>
+              </div>
+              <div className="shrink-0 text-right"><StockFigure stock={product.currentStock} /></div>
+            </div>
+          )}
+        />
+      )}
     </div>
   )
 }

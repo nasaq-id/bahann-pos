@@ -115,7 +115,7 @@ Laku POS supports multiple business types (Retail, FnB, Service, Hybrid) with fl
 - **Recharts** charts lazy-loaded via wrapper components in `src/components/charts/`.
 - **PWA / Offline**: service worker at `public/sw.js`; offline DB via Dexie in `src/lib/offline/`; `SyncManager` auto-syncs quick-cashier sales every 30 seconds when online. The workshop station (`/pos/notes`) is local-first: cached data + an outbox of operations sent to `workshop.offline.push` (idempotent per op id). See `docs/OFFLINE_MODE.md`.
 - **Payment**: `src/lib/payment/` — supports `cash`, `qris` (static QRIS), `bank_transfer`, `debit`, `credit_card`; QRIS generation via `qris-generator.ts`.
-- **Exports**: CSV and PDF generators in `src/lib/exporters/`.
+- **Exports**: Excel (.xlsx) and PDF through `src/lib/exporters/sheet.ts` (`downloadXlsx`, `downloadPdf`: real numbers and WIB dates, totals rows, page footer; `fetchAllPages` reads a list 500 at a time, the database returns at most 1000 rows per request). No CSV: Excel in Indonesian locale reads a comma CSV as one column. Tables use `src/components/ui/DataTable.tsx` (the stock-history look, phone cards, totals row).
 - **Rate limiting**: `src/lib/security/rateLimiter.ts` — presets `LOGIN` (5/15 min), `API` (100/min), `SENSITIVE` (10/min).
 - **Audit logging**: `src/lib/audit.ts`; DB table via `supabase/migrations/005_audit_logs.sql`.
 - **Sentry**: configured via `withSentryConfig` in `next.config.ts`; per-runtime configs in `sentry.client/server/edge.config.ts`.

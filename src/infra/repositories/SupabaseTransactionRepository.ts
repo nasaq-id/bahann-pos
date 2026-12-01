@@ -63,6 +63,21 @@ interface TransactionItemRow {
   discount_note?: string | null
 }
 
+/** PostgREST returns at most 1000 rows per request; read a whole result page by page. */
+const READ_PAGE = 1000
+async function readAllRows<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>,
+  what: string,
+): Promise<T[]> {
+  const rows: T[] = []
+  for (let from = 0; ; from += READ_PAGE) {
+    const { data, error } = await page(from, from + READ_PAGE - 1)
+    if (error) throw new Error(`Failed to fetch ${what}: ${error.message}`)
+    rows.push(...((data ?? []) as T[]))
+    if (!data || data.length < READ_PAGE) return rows
+  }
+}
+
 const TRANSACTION_WITH_RELATIONS_SELECT = `
   *,
   transaction_items (*),
@@ -346,6 +361,7 @@ export class SupabaseTransactionRepository implements TransactionRepository {
       )
       .in('outlet_id', outletIds)
       .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
 
     if (filters.outletId) query = query.eq('outlet_id', filters.outletId)
     if (filters.status) query = query.eq('status', filters.status)
@@ -378,15 +394,15 @@ export class SupabaseTransactionRepository implements TransactionRepository {
   }
 
   async findRefundsForSummary(outletIds: string[], outletId: string | undefined, dateFrom: string, dateTo: string) {
-    const { data, error } = await supabase
+    const rows = await readAllRows<{ amount: number | string; payment_method: string }>((from, to) => supabase
       .from('transaction_refunds')
       .select('amount, payment_method, sale:transactions!transaction_id!inner(outlet_id)')
       .in('sale.outlet_id', outletId ? [outletId] : outletIds)
       .gte('created_at', dateFrom)
       .lte('created_at', dateTo)
-
-    if (error) throw new Error(`Failed to fetch refunds for the summary: ${error.message}`)
-    return (data ?? []).map((r) => ({ amount: Number(r.amount), paymentMethod: r.payment_method }))
+      .order('id')
+      .range(from, to), 'refunds for the summary')
+    return rows.map((r) => ({ amount: Number(r.amount), paymentMethod: r.payment_method }))
   }
 
   async findByOutletIdsForSummary(
@@ -395,20 +411,18 @@ export class SupabaseTransactionRepository implements TransactionRepository {
     dateFrom: string,
     dateTo: string,
   ): Promise<Transaction[]> {
-    let query = supabase
-      .from('transactions')
-      .select('*')
-      .in('outlet_id', outletIds)
-      .gte('created_at', dateFrom)
-      .lte('created_at', dateTo)
+    const rows = await readAllRows<TransactionRow>((from, to) => {
+      let query = supabase
+        .from('transactions')
+        .select('*')
+        .in('outlet_id', outletIds)
+        .gte('created_at', dateFrom)
+        .lte('created_at', dateTo)
+      if (outletId) query = query.eq('outlet_id', outletId)
+      return query.order('id').range(from, to)
+    }, 'transaction summary')
 
-    if (outletId) query = query.eq('outlet_id', outletId)
-
-    const { data, error } = await query
-
-    if (error) throw new Error(`Failed to fetch transaction summary: ${error.message}`)
-
-    return (data as TransactionRow[]).map(toTransaction)
+    return rows.map(toTransaction)
   }
 
   async countByOutletSince(outletId: string, since: string): Promise<number> {

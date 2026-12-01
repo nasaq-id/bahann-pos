@@ -67,14 +67,14 @@ export function StoreDomainCard({ tenantId }: { tenantId: string }) {
         <div className="mt-4 space-y-3">
           <div>
             <p className="text-xs font-semibold text-gray-700">{t('admin.domain.records')}</p>
-            <table className="mt-1.5 w-full max-w-xl text-left text-sm">
-              <thead><tr className="text-xs text-gray-600"><th className="py-1 pr-4 font-medium">{t('admin.domain.type')}</th><th className="py-1 pr-4 font-medium">{t('admin.domain.name')}</th><th className="py-1 font-medium">{t('admin.domain.value')}</th></tr></thead>
+            <div className="mt-1.5 max-w-xl overflow-hidden rounded-xl border-2 border-gray-200"><table className="w-full text-left text-sm">
+              <thead><tr className="border-b-2 border-gray-200 bg-gray-100 text-xs font-bold uppercase tracking-wider text-gray-600"><th className="px-3 py-2">{t('admin.domain.type')}</th><th className="px-3 py-2">{t('admin.domain.name')}</th><th className="px-3 py-2">{t('admin.domain.value')}</th></tr></thead>
               <tbody className="font-mono text-gray-900">
                 {info.data.records.map((r) => (
-                  <tr key={`${r.type}-${r.value}`} className="border-t border-gray-100"><td className="py-1.5 pr-4">{r.type}</td><td className="py-1.5 pr-4">{r.name}</td><td className="py-1.5 break-all">{r.value}</td></tr>
+                  <tr key={`${r.type}-${r.value}`} className="border-t border-gray-100"><td className="px-3 py-2">{r.type}</td><td className="px-3 py-2">{r.name}</td><td className="break-all px-3 py-2">{r.value}</td></tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
             {!info.data.automation && (
               <p className="mt-2 text-xs text-gray-700">
                 {t('admin.domain.manual')} <code className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-gray-900">vercel domains add {domain} bahann-pos</code>{' '}

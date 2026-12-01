@@ -121,11 +121,11 @@ function PaymentsContent() {
       </div>
 
       {/* Table */}
-      <div className="glass-surface bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm overflow-hidden">
+      <div className="glass-surface bg-white dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
         {isLoading ? (
-          <div className="p-8 text-center text-sm text-gray-400">Memuat data...</div>
+          <div className="p-8 text-center text-sm text-gray-600">Memuat data...</div>
         ) : requests.length === 0 ? (
-          <div className="p-8 text-center text-sm text-gray-400 dark:text-gray-500">
+          <div className="p-8 text-center text-sm text-gray-600 dark:text-gray-400">
             <CreditCard className="w-8 h-8 mx-auto mb-2 opacity-30" />
             Belum ada permintaan pembayaran
           </div>
@@ -135,7 +135,7 @@ function PaymentsContent() {
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-gray-100 dark:border-gray-700 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  <tr className="bg-gray-100 dark:bg-gray-700 border-b-2 border-gray-200 dark:border-gray-600 text-left text-xs font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
                     <th className="px-4 py-3">Tenant</th>
                     <th className="px-4 py-3">Plan</th>
                     <th className="px-4 py-3">Jumlah</th>

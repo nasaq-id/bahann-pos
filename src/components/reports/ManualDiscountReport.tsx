@@ -1,5 +1,6 @@
 'use client'
 
+import { DataTable } from '@/components/ui/DataTable'
 import { SectionCard } from '@/components/ui/SectionCard'
 import { trpc } from '@/lib/trpc/client'
 import { formatCurrency, formatDateTime } from '@/lib/utils'
@@ -62,48 +63,38 @@ export function ManualDiscountReport({ outletId, days }: Props) {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-gray-100 text-left text-[11px] uppercase tracking-wider text-gray-500 dark:border-gray-700">
-                  <th className="px-2 py-2">{t('reports.discounts.col.when')}</th>
-                  <th className="px-2 py-2">{t('reports.discounts.col.cashier')}</th>
-                  <th className="px-2 py-2">{t('reports.discounts.col.what')}</th>
-                  <th className="px-2 py-2 text-right">{t('reports.discounts.col.amount')}</th>
-                  <th className="px-2 py-2">{t('reports.discounts.col.reason')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                {data.rows.map((r, i) => (
-                  <tr key={`${r.transactionId}-${r.kind}-${r.item ?? ''}-${i}`} className={r.status === 'completed' ? '' : 'text-gray-400 line-through'}>
-                    <td className="px-2 py-2 align-top">
-                      <span className="block whitespace-nowrap text-xs">{formatDateTime(r.at)}</span>
-                      <span className="block font-mono text-[11px] text-gray-400">{r.transactionNumber}</span>
-                    </td>
-                    <td className="px-2 py-2 align-top">{r.cashier}</td>
-                    <td className="px-2 py-2 align-top">
-                      {r.kind === 'sale' ? (
-                        <span className="font-medium">{t('reports.discounts.wholeSale')}</span>
-                      ) : (
-                        <>
-                          <span className="block font-medium">{r.item} × {r.quantity}</span>
-                          <span className="block text-xs text-gray-500">
-                            {formatCurrency(r.listPrice ?? 0)} → {formatCurrency(r.unitPrice ?? 0)}
-                          </span>
-                        </>
-                      )}
-                    </td>
-                    <td className="px-2 py-2 text-right align-top font-semibold">{formatCurrency(r.amount)}</td>
-                    <td className="px-2 py-2 align-top">
-                      <span className="block">{reasonText(r.reason)}</span>
-                      {r.note && <span className="block text-xs text-gray-500">{r.note}</span>}
-                      {r.status !== 'completed' && <span className="block text-xs no-underline">{r.status}</span>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            rows={data.rows}
+            rowKey={(r) => `${r.transactionId}-${r.kind}-${r.item ?? ''}-${data.rows.indexOf(r)}`}
+            rowClassName={(r) => (r.status === 'completed' ? '' : 'text-gray-500 line-through')}
+            footer={t('reports.discounts.count').replace('{count}', String(data.rows.length))}
+            columns={[
+              { key: 'when', header: t('reports.discounts.col.when'), cell: (r) => (
+                <>
+                  <span className="block whitespace-nowrap text-xs">{formatDateTime(r.at)}</span>
+                  <span className="block font-mono text-[11px] text-gray-600">{r.transactionNumber}</span>
+                </>
+              ) },
+              { key: 'cashier', header: t('reports.discounts.col.cashier'), cell: (r) => r.cashier },
+              { key: 'what', header: t('reports.discounts.col.what'), cell: (r) => r.kind === 'sale' ? (
+                <span className="font-medium">{t('reports.discounts.wholeSale')}</span>
+              ) : (
+                <>
+                  <span className="block font-medium">{r.item} × {r.quantity}</span>
+                  <span className="block text-xs text-gray-600">{formatCurrency(r.listPrice ?? 0)} → {formatCurrency(r.unitPrice ?? 0)}</span>
+                </>
+              ) },
+              { key: 'amount', header: t('reports.discounts.col.amount'), align: 'right', cell: (r) => formatCurrency(r.amount), className: 'whitespace-nowrap font-semibold tabular-nums' },
+              { key: 'reason', header: t('reports.discounts.col.reason'), cell: (r) => (
+                <>
+                  <span className="block">{reasonText(r.reason)}</span>
+                  {r.note && <span className="block text-xs text-gray-600">{r.note}</span>}
+                  {r.status !== 'completed' && <span className="block text-xs no-underline">{t(`export.status.${r.status}`)}</span>}
+                </>
+              ) },
+            ]}
+            totals={{ when: t('export.total'), amount: formatCurrency(data.rows.filter((r) => r.status === 'completed').reduce((n, r) => n + r.amount, 0)) }}
+          />
           {data.truncated && <p className="text-xs text-gray-500">{t('reports.discounts.truncated')}</p>}
         </div>
       )}

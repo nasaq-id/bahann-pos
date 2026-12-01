@@ -175,7 +175,7 @@ export default function ReportsPage() {
       >
         {canExport && showExporter && (
           <Suspense fallback={<ExportLoadingSkeleton />}>
-            <ReportExporter outletId={selectedOutletId || undefined} days={dateRange} onClose={() => setShowExporter(false)} />
+            <ReportExporter outletId={selectedOutletId || undefined} outletName={outlets.find(o => o.id === selectedOutletId)?.name} days={dateRange} onClose={() => setShowExporter(false)} />
           </Suspense>
         )}
       </SectionCard>

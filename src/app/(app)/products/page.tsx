@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { SectionCard } from '@/components/ui/SectionCard'
 import { StatCard } from '@/components/ui/StatCard'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { DataTable, Pill } from '@/components/ui/DataTable'
 import { useToast } from '@/components/ui/Toast'
 import { BulkImportModal } from '@/components/products/BulkImportModal'
 import { trpc } from '@/lib/trpc/client'
@@ -479,6 +480,36 @@ export default function ProductsPage() {
     setIsBatchDeleteOpen(true)
   }
 
+  type ProductRow = (typeof products)[number]
+  const productName = (product: ProductRow) => {
+    const p = product as ProductRow & { item_type?: string; stock_behavior?: string }
+    return (
+      <span className="flex items-center gap-1.5">
+        <span className="text-sm font-semibold text-gray-900 dark:text-white">{product.name}</span>
+        {p.item_type && p.item_type !== 'PRODUCT' && (
+          <Pill className="bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300">{t(`products.itemType.${p.item_type}`)}</Pill>
+        )}
+        {p.stock_behavior && p.stock_behavior !== 'TRACKED' && (
+          <Pill className="bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300">
+            {p.stock_behavior === 'UNTRACKED' ? '∞' : <ChefHat className="h-3 w-3" />}
+          </Pill>
+        )}
+      </span>
+    )
+  }
+
+  const productActions = (product: ProductRow) => (
+    <div className="flex items-center justify-end gap-1.5">
+      <Button variant="outline" size="sm" onClick={() => handleEdit(product)}>
+        <Pencil className="mr-1 h-3.5 w-3.5" /> {t('common.edit')}
+      </Button>
+      <Button variant="outline" size="sm" onClick={() => handleDelete(product.id, product.name)} disabled={deleteProduct.isPending}
+        className="text-red-700 hover:bg-red-50">
+        <Trash2 className="mr-1 h-3.5 w-3.5" /> {t('common.delete')}
+      </Button>
+    </div>
+  )
+
   return (
     <div className="space-y-4 md:space-y-6">
       <PageHeader title="Manajemen Produk" subtitle="Kelola katalog produk kamu" />
@@ -538,99 +569,57 @@ export default function ProductsPage() {
       )}
 
       {/* Table */}
-      <div className="glass-surface bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm overflow-hidden">
-        <div className="px-4 md:px-6 py-4 border-b border-gray-100 dark:border-gray-700">
-          <p className="text-sm font-semibold text-gray-900 dark:text-white">Daftar Produk</p>
-        </div>
-
-        {isLoading ? (
-          <div className="py-12 flex flex-col items-center gap-3">
-            <div className="w-10 h-10 rounded-full border-4 border-gray-200 dark:border-gray-700 border-t-blue-500 animate-spin" />
-            <p className="text-sm text-gray-400">Memuat produk…</p>
-          </div>
-        ) : products.length === 0 ? (
-          <EmptyState icon={<Package />} title="Tidak ada produk"
-            description={searchTerm || categoryFilter ? 'Tidak ada produk yang cocok. Coba ubah filter.' : 'Mulai dengan menambahkan produk pertama kamu.'}
-            action={
-              !searchTerm && !categoryFilter
-                ? (canManage ? <Button variant="primary" onClick={handleAddNew}>Tambah Produk Pertama</Button> : undefined)
-                : <Button variant="secondary" onClick={() => { setSearchTerm(''); setCategoryFilter('') }}>Reset Filter</Button>
-            }
-          />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="bg-gray-50/60 dark:bg-gray-800/60 border-b border-gray-100 dark:border-gray-700">
-                  <th className="w-10 px-3 md:px-4 py-2.5">
-                    <input type="checkbox" className="w-4 h-4 accent-blue-500 cursor-pointer"
-                      checked={selectedProducts.size === products.length && products.length > 0}
-                      onChange={toggleSelectAll} />
-                  </th>
-                  {['SKU', 'Nama', 'Kategori', 'Harga', ...(canManage ? ['Aksi'] : [])].map(h => (
-                    <th key={h} className="px-3 md:px-4 py-2.5 text-left text-[11px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                {products.map(product => (
-                  <tr key={product.id}
-                    className={`transition-colors ${selectedProducts.has(product.id) ? 'bg-blue-50 dark:bg-blue-900/20' : 'hover:bg-gray-50 dark:hover:bg-gray-700/30'}`}
-                  >
-                    <td className="px-3 md:px-4 py-3 text-center">
-                      <input type="checkbox" className="w-4 h-4 accent-blue-500 cursor-pointer"
-                        checked={selectedProducts.has(product.id)} onChange={() => toggleSelect(product.id)} />
-                    </td>
-                    <td className="px-3 md:px-4 py-3">
-                      <span className="font-mono text-xs text-gray-700 dark:text-gray-300">{product.sku}</span>
-                    </td>
-                    <td className="px-3 md:px-4 py-3">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-sm font-semibold text-gray-900 dark:text-white">{product.name}</span>
-                        {(product as any).item_type && (product as any).item_type !== 'PRODUCT' && (
-                          <span className="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300">
-                            {(product as any).item_type === 'SERVICE' ? 'Jasa' : (product as any).item_type === 'MENU' ? 'Menu' : (product as any).item_type === 'PACKAGE' ? 'Paket' : ''}
-                          </span>
-                        )}
-                        {(product as any).stock_behavior && (product as any).stock_behavior !== 'TRACKED' && (
-                          <span className="shrink-0 inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400">
-                            {(product as any).stock_behavior === 'UNTRACKED' ? '∞' : <ChefHat className="w-3 h-3" />}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-3 md:px-4 py-3">
-                      {product.category ? (
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300">
-                          {product.category}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-gray-400 dark:text-gray-500 italic">—</span>
-                      )}
-                    </td>
-                    <td className="px-3 md:px-4 py-3 text-sm font-semibold text-gray-900 dark:text-white">
-                      {fmtCurrency(product.price)}
-                    </td>
-                    {canManage && <td className="px-3 md:px-4 py-3">
-                      <div className="flex items-center gap-1.5">
-                        <button onClick={() => handleEdit(product)}
-                          className="px-2.5 py-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors">
-                          <Pencil className="w-3.5 h-3.5 inline mr-0.5" /> Edit
-                        </button>
-                        <button onClick={() => handleDelete(product.id, product.name)}
-                          disabled={deleteProduct.isPending}
-                          className="px-2.5 py-1 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors disabled:opacity-40">
-                          <Trash2 className="w-3.5 h-3.5 inline mr-0.5" /> Hapus
-                        </button>
-                      </div>
-                    </td>}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      {!isLoading && products.length === 0 ? (
+        <EmptyState icon={<Package />} title="Tidak ada produk"
+          description={searchTerm || categoryFilter ? 'Tidak ada produk yang cocok. Coba ubah filter.' : 'Mulai dengan menambahkan produk pertama kamu.'}
+          action={
+            !searchTerm && !categoryFilter
+              ? (canManage ? <Button variant="primary" onClick={handleAddNew}>Tambah Produk Pertama</Button> : undefined)
+              : <Button variant="secondary" onClick={() => { setSearchTerm(''); setCategoryFilter('') }}>Reset Filter</Button>
+          }
+        />
+      ) : (
+        <DataTable
+          rows={products}
+          rowKey={product => product.id}
+          loading={isLoading}
+          title={<>{t('products.list.title')} <span className="font-normal text-gray-600 dark:text-gray-400">({products.length.toLocaleString('id-ID')})</span></>}
+          footer={selectedProducts.size > 0
+            ? t('products.list.selected').replace('{count}', String(selectedProducts.size)).replace('{total}', products.length.toLocaleString('id-ID'))
+            : t('products.list.count').replace('{count}', products.length.toLocaleString('id-ID'))}
+          rowClassName={product => selectedProducts.has(product.id) ? 'bg-[#E8F3F0] dark:bg-teal-900/20' : ''}
+          columns={[
+            {
+              key: 'select', className: 'w-10',
+              header: <input type="checkbox" aria-label={t('products.list.selectAll')} className="h-4 w-4 cursor-pointer accent-[#0F5F56]"
+                checked={selectedProducts.size === products.length && products.length > 0} onChange={toggleSelectAll} />,
+              cell: product => <input type="checkbox" aria-label={product.name} className="h-4 w-4 cursor-pointer accent-[#0F5F56]"
+                checked={selectedProducts.has(product.id)} onChange={() => toggleSelect(product.id)} />,
+            },
+            { key: 'sku', header: t('inventory.col.sku'), cell: product => product.sku, className: 'font-mono text-xs text-gray-700 dark:text-gray-300' },
+            { key: 'name', header: t('products.list.col.name'), cell: product => productName(product) },
+            { key: 'category', header: t('inventory.col.category'), cell: product => product.category
+              ? <Pill className="bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300">{product.category}</Pill>
+              : <span className="text-xs text-gray-600">—</span> },
+            { key: 'price', header: t('inventory.col.price'), align: 'right', cell: product => fmtCurrency(product.price), className: 'whitespace-nowrap font-semibold tabular-nums text-gray-900 dark:text-white' },
+            ...(canManage ? [{ key: 'actions', header: t('transactions.list.col.actions'), align: 'right' as const, cell: (product: (typeof products)[number]) => productActions(product) }] : []),
+          ]}
+          mobile={product => (
+            <div className="flex items-start gap-3">
+              <input type="checkbox" aria-label={product.name} className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-[#0F5F56]"
+                checked={selectedProducts.has(product.id)} onChange={() => toggleSelect(product.id)} />
+              <div className="min-w-0 flex-1">
+                {productName(product)}
+                <p className="mt-0.5 text-xs text-gray-600"><span className="font-mono">{product.sku}</span>{product.category ? ` · ${product.category}` : ''}</p>
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="text-sm font-semibold tabular-nums text-gray-900">{fmtCurrency(product.price)}</p>
+                {canManage && <div className="mt-1">{productActions(product)}</div>}
+              </div>
+            </div>
+          )}
+        />
+      )}
 
       {isModalOpen && typeDefaults && (
         <ProductFormModal product={editingProduct}
