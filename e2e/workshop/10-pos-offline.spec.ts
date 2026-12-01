@@ -7,7 +7,6 @@ test('quick cashier: a sale made offline is sent when the connection is back', a
   const a = api(page)
   await page.goto('/pos/sales')
   await page.getByRole('button', { name: new RegExp(ITEMS.oilChange.name) }).first().click()
-  await page.getByRole('button', { name: 'Tambah ke Keranjang' }).click()
 
   await context.setOffline(true)
   await page.getByRole('button', { name: /Bayar/ }).last().click()

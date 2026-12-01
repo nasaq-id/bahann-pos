@@ -14,7 +14,7 @@ import { formatCurrency, generateTransactionId } from '@/lib/utils'
 import { offlineDb } from '@/lib/offline/database'
 import { readPosCache, writePosCache } from '@/lib/offline/posCache'
 import { useOffline } from '@/hooks/useOffline'
-import { AlertTriangle, BadgePercent, Ban, Check, CloudOff, CreditCard, Eye, LayoutGrid, List, MessageCircle, Package, Pencil, Printer, RefreshCw, ScanLine, Search, ShoppingCart, Store, Sunrise, Trash2, WalletCards, X } from 'lucide-react'
+import { AlertTriangle, BadgePercent, Ban, CloudOff, CreditCard, Eye, LayoutGrid, List, MessageCircle, Minus, Package, Pencil, Plus, Printer, RefreshCw, ScanLine, Search, ShoppingCart, Store, Sunrise, Trash2, WalletCards, X } from 'lucide-react'
 import { PriceOverrideModal, type PriceChange } from '@/components/discount/PriceOverrideModal'
 import { ManualDiscountModal } from '@/components/discount/ManualDiscountModal'
 import type { DiscountReason, ManualDiscount } from '@/domain/sales/manualDiscount'
@@ -74,14 +74,12 @@ type CachedInventoryItem = {
 
 export default function SalesTransactionPage() {
   const { t } = useLanguage()
-  const [selectedProductId, setSelectedProductId] = useState('')
   const [selectedOutletId, setSelectedOutletId] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       return localStorage.getItem('lakupos-outlet') || ''
     }
     return ''
   })
-  const [quantity, setQuantity] = useState(1)
   const [cart, setCart] = useState<CartItem[]>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('lakupos-cart')
@@ -108,7 +106,6 @@ export default function SalesTransactionPage() {
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
   const [isPromoExpanded, setIsPromoExpanded] = useState(false)
   const [isScannerOpen, setIsScannerOpen] = useState(false)
-  const [barcodeInput, setBarcodeInput] = useState('')
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false)
   const [pendingTransactionId, setPendingTransactionId] = useState<string>('')
   const [productSearch, setProductSearch] = useState('')
@@ -127,8 +124,6 @@ export default function SalesTransactionPage() {
   })
 
   const productSelectRef = useRef<HTMLInputElement>(null)
-  const quantityInputRef = useRef<HTMLInputElement>(null)
-  const barcodeInputRef = useRef<HTMLInputElement>(null)
   const receiptRef = useRef<HTMLDivElement>(null)
   const cartDebounceRef = useRef<NodeJS.Timeout | null>(null)
 
@@ -244,11 +239,8 @@ export default function SalesTransactionPage() {
     { enabled: !!selectedOutletId && !isOffline }
   )
 
-  const selectedProduct = products?.find(p => p.id === selectedProductId)
   const selectedOutlet = outlets?.find(o => o.id === selectedOutletId)
   const effectiveInventoryList = inventoryList ?? cachedInventoryList
-  const selectedProductStock = effectiveInventoryList?.find(p => p.id === selectedProductId)
-  const availableStock = selectedProductStock?.currentStock ?? 0
 
   const filteredOutlets = outlets?.filter(o => {
     const q = outletSearch.toLowerCase()
@@ -272,60 +264,22 @@ export default function SalesTransactionPage() {
   // Get unique categories from products
   const categories = [...new Set(products?.map(p => p.category).filter((c): c is string => !!c))].sort()
 
-  const handleAddToCart = () => {
-    if (!selectedProduct) { setError('Silakan pilih produk'); return }
-    if (quantity <= 0) { setError('Jumlah harus lebih dari 0'); return }
-    // Skip stock check for UNTRACKED items (services, standard menu)
-    const isUntracked = selectedProduct.stock_behavior === 'UNTRACKED' || selectedProduct.stock_behavior === 'CONSUMED'
-    if (!isUntracked && selectedOutletId && availableStock < quantity) {
-      setError(`Stok tidak cukup! Hanya ${availableStock} unit tersedia`)
-      return
-    }
-    const unitPrice = selectedProduct.price || 0
-    const existingItemIndex = cart.findIndex(item => item.productId === selectedProduct.id)
-    if (existingItemIndex >= 0) {
-      const updatedCart = [...cart]
-      updatedCart[existingItemIndex].quantity += quantity
-      updatedCart[existingItemIndex].total = updatedCart[existingItemIndex].quantity * updatedCart[existingItemIndex].unitPrice
-      setCart(updatedCart)
-    } else {
-      setCart([...cart, {
-        productId: selectedProduct.id,
-        productName: selectedProduct.name,
-        productSku: selectedProduct.sku,
-        quantity,
-        unitPrice,
-        total: quantity * unitPrice,
-        listPrice: unitPrice,
-      }])
-    }
-    setLastAddedId(selectedProduct.id)
-    setSelectedProductId('')
-    setQuantity(1)
-    setError('')
-    setTimeout(() => productSelectRef.current?.focus(), 100)
-  }
-
-  const handleQuickQuantity = (qty: number) => setQuantity(qty)
-
   const findByCode = (code: string) => {
     const trimmed = code.trim()
     return products?.find(p => p.barcode && p.barcode === trimmed)
       ?? products?.find(p => p.sku === trimmed.toUpperCase())
   }
 
-  const handleBarcodeScan = (barcode: string) => {
-    setIsScannerOpen(false)
-    const product = findByCode(barcode)
-    if (!product) {
-      setError(`Produk dengan barcode ${barcode.trim()} tidak ditemukan`)
-      setTimeout(() => setError(''), 3000)
-      return
-    }
-    const inCart = cart.find(item => item.productId === product.id)?.quantity ?? 0
-    const isUntracked = product.stock_behavior === 'UNTRACKED' || product.stock_behavior === 'CONSUMED'
-    const stock = effectiveInventoryList?.find(p => p.id === product.id)?.currentStock
-    if (!isUntracked && selectedOutletId && stock !== undefined && stock < inCart + 1) {
+  type Product = NonNullable<typeof products>[number]
+  const stockOf = (productId: string) => effectiveInventoryList?.find(p => p.id === productId)?.currentStock
+  const isUntracked = (product: Product) => product.stock_behavior === 'UNTRACKED' || product.stock_behavior === 'CONSUMED'
+  const inCartQty = new Map(cart.map(item => [item.productId, item.quantity]))
+
+  /** One more of a product in the cart: a tap on the product, a scan, or Enter in the search all land here. */
+  const addProduct = (product: Product) => {
+    const inCart = inCartQty.get(product.id) ?? 0
+    const stock = stockOf(product.id)
+    if (!isUntracked(product) && selectedOutletId && stock !== undefined && stock < inCart + 1) {
       setError(`Stok ${product.name} tidak cukup! Hanya ${stock} unit tersedia`)
       setTimeout(() => setError(''), 3000)
       return
@@ -338,25 +292,37 @@ export default function SalesTransactionPage() {
       : [...current, { productId: product.id, productName: product.name, productSku: product.sku, quantity: 1, unitPrice, total: unitPrice, listPrice: unitPrice }])
     setLastAddedId(product.id)
     setError('')
-    setShowSuccess(true)
-    setTimeout(() => setShowSuccess(false), 2000)
+  }
+
+  /** One less; the last one takes the line out of the cart. */
+  const removeOne = (productId: string) => {
+    setCart(current => current.flatMap(item => item.productId !== productId ? [item]
+      : item.quantity > 1 ? [{ ...item, quantity: item.quantity - 1, total: (item.quantity - 1) * item.unitPrice }] : []))
+  }
+
+  const handleBarcodeScan = (barcode: string) => {
+    setIsScannerOpen(false)
+    const product = findByCode(barcode)
+    if (!product) {
+      setError(`Produk dengan barcode ${barcode.trim()} tidak ditemukan`)
+      setTimeout(() => setError(''), 3000)
+      return
+    }
+    addProduct(product)
   }
 
   // A scan with no text field focused (the USB scanner types like a keyboard).
   useBarcodeWedge(handleBarcodeScan, !!selectedOutletId && !isPaymentModalOpen && !isShiftModalOpen)
 
-  /** Enter in the product search: a scanned or typed barcode/SKU goes straight into the cart. */
+  /**
+   * Enter in the product search: a scanned or typed barcode/SKU goes straight into the cart, and so does the only
+   * product left by a search.
+   */
   const handleSearchEnter = () => {
     const code = productSearch.trim()
     if (!code) return
-    if (findByCode(code)) { handleBarcodeScan(code); setProductSearch('') }
-    else if (/^\d{8,}$/.test(code)) { handleBarcodeScan(code); setProductSearch('') }
-  }
-
-  const handleBarcodeInputChange = (e: React.ChangeEvent<HTMLInputElement>) => setBarcodeInput(e.target.value.toUpperCase())
-
-  const handleBarcodeInputSubmit = () => {
-    if (barcodeInput.trim()) { handleBarcodeScan(barcodeInput.trim()); setBarcodeInput('') }
+    if (findByCode(code) || /^\d{8,}$/.test(code)) { handleBarcodeScan(code); setProductSearch('') }
+    else if (filteredProducts.length === 1) { addProduct(filteredProducts[0]); setProductSearch('') }
   }
 
   useEffect(() => {
@@ -368,14 +334,6 @@ export default function SalesTransactionPage() {
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [products])
-
-  const handleProductChange = (productId: string) => {
-    setSelectedProductId(productId)
-    if (productId) {
-      setProductSearch('')
-      setTimeout(() => { quantityInputRef.current?.focus(); quantityInputRef.current?.select() }, 100)
-    }
-  }
 
   const handleRemoveFromCart = (productId: string) => setCart(cart.filter(item => item.productId !== productId))
 
@@ -722,328 +680,159 @@ export default function SalesTransactionPage() {
             </div>
           )}
 
-          {/* Product Picker — fills remaining height */}
+          {/* Product picker: search, categories, then the products; a tap adds one to the cart */}
           <div className={`${surfaceClass} flex flex-col overflow-hidden md:flex-1 md:min-h-0`}>
-            {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-200 shrink-0 gap-2">
-              <div>
-                <p className="font-semibold text-neutral-900 text-sm shrink-0">Cari & pilih produk</p>
-                <p className="mt-1 text-xs text-neutral-500">{selectedOutletId ? `${filteredProducts.length} item siap dijual` : 'Pilih outlet sebelum mencari barang'}</p>
-              </div>
-              <div className="flex gap-1 items-center">
-                <input ref={barcodeInputRef} type="text" value={barcodeInput} onChange={handleBarcodeInputChange} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleBarcodeInputSubmit() } }} placeholder="Scan SKU..." disabled={!selectedOutletId} className="hidden md:block w-32 rounded-lg border border-neutral-200 bg-[#F8F9F9] px-3 py-2 text-xs uppercase text-neutral-900 focus:border-emerald-500 focus:outline-none disabled:opacity-50" />
-                <Button variant="secondary" size="sm" onClick={handleBarcodeInputSubmit} disabled={!selectedOutletId || !barcodeInput.trim()} className="hidden md:flex !rounded-lg !border-neutral-200 !bg-[#F8F9F9] !text-neutral-700 hover:!bg-white">OK</Button>
-                <Button variant="secondary" size="sm" onClick={() => setIsScannerOpen(true)} disabled={!selectedOutletId} className="!rounded-lg !border-neutral-200 !bg-[#F8F9F9] !text-neutral-700 hover:!bg-white">
-                  <ScanLine className="mr-1 h-4 w-4" />
-                  <span className="hidden sm:inline">Scan</span>
-                </Button>
-              </div>
-            </div>
-
-            <div className="flex flex-col flex-1 overflow-hidden p-3 gap-2">
+            <div className="flex shrink-0 flex-col gap-2.5 border-b border-neutral-200 p-3">
               {!selectedOutletId && (
-                <div className="p-2 bg-yellow-50 dark:bg-yellow-900/30 border border-yellow-200 dark:border-yellow-800 rounded-lg shrink-0">
-                  <p className="flex items-center gap-1.5 text-xs text-yellow-800 dark:text-yellow-300 font-semibold"><AlertTriangle className="w-3.5 h-3.5 shrink-0" /> Pilih outlet terlebih dahulu</p>
-                </div>
+                <p className="flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> Pilih outlet terlebih dahulu
+                </p>
               )}
-
-              {/* Search + View Toggle */}
-              <div className="flex gap-2 shrink-0">
-                <div className="relative flex-1 min-w-0">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-                  <input ref={productSelectRef} type="text" value={productSearch} onChange={(e) => setProductSearch(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleSearchEnter() } }} placeholder="Cari produk / scan barcode..." disabled={!selectedOutletId} className="w-full pl-10 pr-8 py-2.5 border border-neutral-200 rounded-lg bg-[#F8F9F9] text-sm text-neutral-900 focus:border-emerald-500 focus:outline-none disabled:opacity-50" />
-                  {productSearch && <button onClick={() => setProductSearch('')} aria-label="Hapus pencarian" className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 hover:bg-neutral-200 rounded-full w-6 h-6 flex items-center justify-center transition-colors"><X className="w-4 h-4" /></button>}
+              <div className="flex items-center gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+                  <input ref={productSelectRef} type="text" value={productSearch} onChange={(e) => setProductSearch(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleSearchEnter() } }}
+                    placeholder="Cari atau scan produk" disabled={!selectedOutletId} aria-label="Cari produk"
+                    className="w-full border border-neutral-200 bg-[#F8F9F9] py-2.5 pl-10 pr-9 text-sm text-neutral-900 focus:border-[#0F5F56] focus:bg-white focus:outline-none disabled:opacity-50" />
+                  {productSearch && (
+                    <button onClick={() => setProductSearch('')} aria-label="Hapus pencarian"
+                      className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center text-neutral-500 hover:bg-neutral-200 hover:text-neutral-700">
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
                 </div>
-                {categories.length > 0 && (
-                  <select
-                    value={selectedCategory}
-                    onChange={(e) => setSelectedCategory(e.target.value)}
-                    disabled={!selectedOutletId}
-                    className="hidden sm:block px-2 py-2 border-2 border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-xs text-gray-900 dark:text-gray-100 focus:border-blue-500 focus:outline-none disabled:opacity-50 cursor-pointer max-w-[140px]"
-                  >
-                    <option value="">Semua</option>
-                    {categories.map(cat => (
-                      <option key={cat} value={cat}>{cat}</option>
-                    ))}
-                  </select>
-                )}
-                <div className="flex border border-neutral-200 rounded-xl overflow-hidden shrink-0 bg-white">
-                  <button onClick={() => { setViewMode('list'); localStorage.setItem('lakupos-view-mode', 'list') }}
-                    className={`p-1.5 md:p-2 transition-colors ${viewMode === 'list' ? 'bg-neutral-900 text-white' : 'text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100'}`}>
-                    <List size={16} />
-                  </button>
-                  <button onClick={() => { setViewMode('grid'); localStorage.setItem('lakupos-view-mode', 'grid') }}
-                    className={`p-1.5 md:p-2 transition-colors ${viewMode === 'grid' ? 'bg-neutral-900 text-white' : 'text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100'}`}>
-                    <LayoutGrid size={16} />
-                  </button>
+                <button onClick={() => setIsScannerOpen(true)} disabled={!selectedOutletId} aria-label="Scan dengan kamera" title="Scan dengan kamera"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center border border-neutral-200 bg-white text-neutral-700 transition-colors hover:border-[#0F5F56]/40 hover:text-[#0F5F56] disabled:opacity-50">
+                  <ScanLine className="h-[18px] w-[18px]" />
+                </button>
+                <div className="flex shrink-0 overflow-hidden rounded-full border border-neutral-200 bg-white p-0.5">
+                  {(['list', 'grid'] as const).map((mode) => (
+                    <button key={mode} onClick={() => { setViewMode(mode); try { localStorage.setItem('lakupos-view-mode', mode) } catch { /* private mode */ } }}
+                      aria-label={mode === 'list' ? 'Tampilan daftar' : 'Tampilan kotak'} aria-pressed={viewMode === mode}
+                      className={`flex h-8 w-8 items-center justify-center transition-colors ${viewMode === mode ? 'bg-[#0F5F56] text-white' : 'text-neutral-500 hover:text-neutral-800'}`}>
+                      {mode === 'list' ? <List size={16} /> : <LayoutGrid size={16} />}
+                    </button>
+                  ))}
                 </div>
               </div>
-
-              {/* Mobile category filter (inline pills) */}
               {categories.length > 0 && (
-                <div className="flex sm:hidden gap-1.5 overflow-x-auto shrink-0 pb-0.5 -mx-0.5 px-0.5">
-                  <button
-                    onClick={() => setSelectedCategory('')}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors ${selectedCategory === '' ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'}`}
-                  >Semua</button>
-                  {categories.map(cat => (
-                    <button
-                      key={cat}
-                      onClick={() => setSelectedCategory(cat)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors ${selectedCategory === cat ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'}`}
-                    >{cat}</button>
+                <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none]">
+                  {['', ...categories].map((cat) => (
+                    <button key={cat || 'all'} onClick={() => setSelectedCategory(cat)} disabled={!selectedOutletId}
+                      className={`shrink-0 whitespace-nowrap border px-3 py-1 text-xs font-semibold transition-colors disabled:opacity-50 ${selectedCategory === cat ? 'border-[#0F5F56] bg-[#0F5F56] text-white' : 'border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300'}`}>
+                      {cat || 'Semua'}
+                    </button>
                   ))}
                 </div>
               )}
+            </div>
 
-              {/* Product table/grid */}
-              <div className="border-2 border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden flex flex-col flex-1 min-h-0">
-                {viewMode === 'list' ? (
-                  <>
-                    {/* Desktop header */}
-                    <div className="hidden md:grid grid-cols-12 gap-2 px-3 py-2 bg-gray-100 dark:bg-gray-700 border-b-2 border-gray-200 dark:border-gray-600 shrink-0">
-                      <span className="col-span-5 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Produk</span>
-                      <span className="col-span-3 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Harga</span>
-                      <span className="col-span-2 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center">Stok</span>
-                      <span className="col-span-2 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center">Pilih</span>
-                    </div>
-                    {/* Mobile header */}
-                <div className="md:hidden grid grid-cols-12 px-3 py-2 bg-gray-100 dark:bg-gray-700 border-b-2 border-gray-200 dark:border-gray-600 shrink-0">
-                  <span className="col-span-7 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Produk</span>
-                  <span className="col-span-3 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Harga</span>
-                  <span className="col-span-2 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-right">Stok</span>
+            <div className="max-h-[55dvh] flex-1 overflow-y-auto md:max-h-none">
+              {showProductsLoading ? (
+                viewMode === 'list' ? <ProductListSkeleton rows={6} /> : <div className="p-3"><ProductGridSkeleton count={8} /></div>
+              ) : !selectedOutletId ? (
+                <div className="py-10 text-center text-sm text-neutral-500">Pilih outlet untuk melihat produk</div>
+              ) : filteredProducts.length === 0 ? (
+                <div className="py-10 text-center">
+                  <Package className="mx-auto mb-3 h-7 w-7 text-neutral-400" aria-hidden="true" />
+                  <p className="mb-1 text-sm font-semibold text-neutral-700">{productSearch ? `"${productSearch}" tidak ditemukan` : 'Tidak ada produk'}</p>
+                  <p className="text-xs text-neutral-500">{productSearch ? 'Coba kata kunci lain' : 'Tambahkan produk terlebih dahulu'}</p>
                 </div>
-                <div className="max-h-[55dvh] overflow-y-auto flex-1 divide-y divide-gray-100 dark:divide-gray-700 md:max-h-none">
-                  {showProductsLoading ? (
-                    <ProductListSkeleton rows={6} />
-                  ) : !selectedOutletId ? (
-                    <div className="py-4 md:py-8 text-center text-sm text-gray-400 dark:text-gray-500">Pilih outlet untuk melihat produk</div>
-                  ) : filteredProducts.length === 0 ? (
-                    <div className="py-8 text-center">
-                      <div className="mx-auto mb-3 flex items-center justify-center">
-                        <Package className="h-7 w-7 text-gray-400 dark:text-gray-500" aria-hidden="true" />
-                      </div>
-                      <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                        {productSearch ? `"${productSearch}" tidak ditemukan` : 'Tidak ada produk'}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {productSearch ? 'Coba kata kunci lain' : 'Tambahkan produk terlebih dahulu'}
-                      </p>
-                    </div>
-                  ) : visibleProducts.map(product => {
-                    const stock = effectiveInventoryList?.find(p => p.id === product.id)?.currentStock ?? 0
-                    const isSelected = selectedProductId === product.id
-                    const isUntrackedItem = product.stock_behavior === 'UNTRACKED' || product.stock_behavior === 'CONSUMED'
-                    const isOutOfStock = !isUntrackedItem && stock === 0
-                    const itemTypeBadge = product.item_type === 'SERVICE' ? 'Jasa' : product.item_type === 'MENU' ? 'Menu' : product.item_type === 'PACKAGE' ? 'Paket' : null
+              ) : viewMode === 'list' ? (
+                <ul className="divide-y divide-neutral-100">
+                  {visibleProducts.map((product) => {
+                    const stock = stockOf(product.id) ?? 0
+                    const untracked = isUntracked(product)
+                    const outOfStock = !untracked && stock === 0
+                    const qty = inCartQty.get(product.id) ?? 0
+                    const typeBadge = product.item_type === 'SERVICE' ? 'Jasa' : product.item_type === 'MENU' ? 'Menu' : product.item_type === 'PACKAGE' ? 'Paket' : null
                     return (
-                      <button key={product.id} onClick={() => !isOutOfStock && handleProductChange(isSelected ? '' : product.id)} disabled={isOutOfStock}
-                        className={`w-full text-left transition-all ${isSelected ? 'bg-blue-50 dark:bg-blue-900/40' : isOutOfStock ? 'opacity-40 cursor-not-allowed bg-white dark:bg-gray-800' : 'bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700/60 active:bg-gray-100'}`}>
-                        {/* Desktop row */}
-                        <div className="hidden md:grid grid-cols-12 gap-2 px-3 py-2.5">
-                          <div className="col-span-5 min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <p className={`text-sm font-semibold truncate ${isSelected ? 'text-blue-700 dark:text-blue-300' : 'text-gray-900 dark:text-gray-100'}`}>{product.name}</p>
-                              {itemTypeBadge && (
-                                <span className="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300">{itemTypeBadge}</span>
+                      <li key={product.id} className={`flex items-center gap-2 px-3 transition-colors ${qty > 0 ? 'bg-[#F1F8F6]' : ''} ${outOfStock ? 'opacity-50' : ''}`}>
+                        <button onClick={() => addProduct(product)} disabled={outOfStock}
+                          className="btn-tile flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left disabled:cursor-not-allowed">
+                          <span className={`hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br text-[11px] font-extrabold sm:flex ${getCategoryGradient(product.category)}`}>{getInitials(product.name)}</span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center gap-1.5">
+                              <span className="truncate text-sm font-semibold text-neutral-900">{product.name}</span>
+                              {typeBadge && <span className="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">{typeBadge}</span>}
+                            </span>
+                            <span className="mt-0.5 block truncate text-xs text-neutral-500">
+                              {product.sku}
+                              {!untracked && (
+                                <span className={stock === 0 ? 'font-semibold text-red-700' : stock <= 10 ? 'font-semibold text-amber-800' : ''}>
+                                  {' · '}{stock === 0 ? 'Habis' : stock <= 10 ? `Sisa ${stock}` : `Stok ${stock}`}
+                                </span>
                               )}
-                            </div>
-                            <p className="text-xs text-gray-400 dark:text-gray-500 truncate">{product.sku}</p>
-                          </div>
-                          <div className="col-span-3 flex items-center">
-                            <span className={`text-sm font-bold ${isSelected ? 'text-blue-600 dark:text-blue-400' : 'text-gray-700 dark:text-gray-300'}`}>{formatCurrency(product.price || 0)}</span>
-                          </div>
-                          <div className="col-span-2 flex items-center justify-center">
-                            {isUntrackedItem ? (
-                              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400">∞</span>
-                            ) : (
-                              <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${stock === 0 ? 'bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-400' : stock <= 10 ? 'bg-yellow-100 dark:bg-yellow-900/50 text-yellow-700 dark:text-yellow-400' : 'bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-400'}`}>{stock === 0 ? 'Habis' : stock}</span>
-                            )}
-                          </div>
-                          <div className="col-span-2 flex items-center justify-center">
-                            {isSelected ? <span className="w-5 h-5 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs"><Check className="w-3 h-3" /></span> : <span className="w-5 h-5 rounded-full border-2 border-gray-300 dark:border-gray-600" />}
-                          </div>
+                            </span>
+                          </span>
+                          <span className="shrink-0 text-sm font-bold text-neutral-900 tabular-nums">{formatCurrency(product.price || 0)}</span>
+                        </button>
+                        {qty > 0 ? (
+                          <span className="flex shrink-0 items-center gap-1">
+                            <button onClick={() => removeOne(product.id)} aria-label={`Kurangi ${product.name}`}
+                              className="flex h-8 w-8 items-center justify-center border border-neutral-300 bg-white text-neutral-700 hover:border-neutral-400"><Minus className="h-3.5 w-3.5" /></button>
+                            <span className="w-6 text-center text-sm font-bold text-[#0F5F56] tabular-nums">{qty}</span>
+                            <button onClick={() => addProduct(product)} disabled={outOfStock} aria-label={`Tambah ${product.name}`}
+                              className="flex h-8 w-8 items-center justify-center bg-[#0F5F56] text-white hover:bg-[#0B4F48] disabled:opacity-50"><Plus className="h-3.5 w-3.5" /></button>
+                          </span>
+                        ) : (
+                          <button onClick={() => addProduct(product)} disabled={outOfStock} aria-label={`Tambah ${product.name}`}
+                            className="flex h-8 w-8 shrink-0 items-center justify-center border border-[#0F5F56]/30 bg-white text-[#0F5F56] transition-colors hover:bg-[#0F5F56] hover:text-white disabled:opacity-50">
+                            <Plus className="h-4 w-4" />
+                          </button>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : (
+                <div className="grid grid-cols-2 gap-3 p-3 sm:grid-cols-3 lg:grid-cols-4">
+                  {visibleProducts.map((product) => {
+                    const stock = stockOf(product.id) ?? 0
+                    const untracked = isUntracked(product)
+                    const outOfStock = !untracked && stock === 0
+                    const qty = inCartQty.get(product.id) ?? 0
+                    const typeBadge = product.item_type === 'SERVICE' ? 'Jasa' : product.item_type === 'MENU' ? 'Menu' : product.item_type === 'PACKAGE' ? 'Paket' : null
+                    const imageUrl = product.image_url || (product as { imageUrl?: string }).imageUrl
+                    return (
+                      <button key={product.id} onClick={() => addProduct(product)} disabled={outOfStock}
+                        className={`btn-tile group relative flex flex-col overflow-hidden rounded-xl border text-left transition-all duration-150 ${
+                          qty > 0 ? 'border-[#0F5F56] bg-[#F1F8F6] shadow-sm ring-2 ring-[#0F5F56]/15'
+                          : outOfStock ? 'cursor-not-allowed border-neutral-200 bg-neutral-50 opacity-50'
+                          : 'border-neutral-200 bg-white hover:border-neutral-300 hover:shadow-md active:scale-[0.98]'}`}>
+                        <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-neutral-100">
+                          {imageUrl ? (
+                            <img src={imageUrl} alt={product.name} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
+                          ) : (
+                            <div className={`flex h-full w-full items-center justify-center bg-gradient-to-br text-base font-extrabold tracking-wider md:text-lg ${getCategoryGradient(product.category)}`}>{getInitials(product.name)}</div>
+                          )}
+                          {qty > 0 && (
+                            <span className="absolute right-2 top-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-[#0F5F56] px-2 text-xs font-bold text-white shadow-md">×{qty}</span>
+                          )}
+                          {!untracked && stock <= 10 && (
+                            <span className={`absolute bottom-1.5 left-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold text-white ${stock === 0 ? 'bg-red-700' : 'bg-amber-700'}`}>{stock === 0 ? 'Habis' : `Sisa ${stock}`}</span>
+                          )}
                         </div>
-                        {/* Mobile row — bigger touch target, 3 cols */}
-                        <div className="md:hidden grid grid-cols-12 px-3 py-3">
-                          <div className="col-span-7 min-w-0 flex flex-col justify-center">
-                            <div className="flex items-center gap-1.5">
-                              <p className={`text-sm font-semibold truncate leading-tight ${isSelected ? 'text-blue-700 dark:text-blue-300' : 'text-gray-900 dark:text-gray-100'}`}>{product.name}</p>
-                              {itemTypeBadge && (
-                                <span className="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300">{itemTypeBadge}</span>
-                              )}
-                            </div>
-                            <p className="text-xs text-gray-400 dark:text-gray-500 truncate">{product.sku}</p>
-                          </div>
-                          <div className="col-span-3 flex items-center">
-                            <span className={`text-xs font-bold ${isSelected ? 'text-blue-600 dark:text-blue-400' : 'text-gray-700 dark:text-gray-300'}`}>{formatCurrency(product.price || 0)}</span>
-                          </div>
-                          <div className="col-span-2 flex items-center justify-end">
-                            {isSelected
-                              ? <span className="w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs shrink-0"><Check className="w-3.5 h-3.5" /></span>
-                              : isUntrackedItem
-                                ? <span className="text-xs font-bold px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-500">∞</span>
-                                : <span className={`text-xs font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap ${stock === 0 ? 'bg-red-100 text-red-700' : stock <= 10 ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'}`}>{stock === 0 ? <X className="inline w-3 h-3" /> : stock}</span>
-                            }
+                        <div className="flex flex-1 flex-col justify-between gap-1 p-2.5">
+                          <p className="line-clamp-2 text-xs font-semibold leading-snug text-neutral-900 md:text-sm">{product.name}</p>
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-xs font-extrabold text-neutral-900 md:text-sm">{formatCurrency(product.price || 0)}</span>
+                            {typeBadge && <span className="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">{typeBadge}</span>}
                           </div>
                         </div>
                       </button>
                     )
                   })}
                 </div>
-                {selectedOutletId && filteredProducts.length > 0 && (
-                  <div className="px-3 py-1 bg-gray-50 dark:bg-gray-700/50 border-t border-gray-200 dark:border-gray-700 shrink-0">
-                    <p className="text-xs text-gray-400 dark:text-gray-500">{filteredProducts.length} produk{productSearch && ` · "${productSearch}"`}</p>
-                    {hiddenCount > 0 && <p className="text-xs text-amber-700 dark:text-amber-400">{t('pos.moreProducts').replace('{shown}', String(visibleProducts.length)).replace('{n}', String(hiddenCount))}</p>}
-                  </div>
-                )}
-                  </>
-                ) : (
-                  /* Grid view */
-                  <div className="max-h-[55dvh] overflow-y-auto flex-1 p-3 md:max-h-none">
-                    {showProductsLoading ? (
-                      <ProductGridSkeleton count={8} />
-                    ) : !selectedOutletId ? (
-                      <div className="py-8 text-center text-sm text-gray-400 dark:text-gray-500">Pilih outlet untuk melihat produk</div>
-                    ) : filteredProducts.length === 0 ? (
-                      <div className="py-8 text-center">
-                        <div className="mx-auto mb-3 flex items-center justify-center">
-                          <Package className="h-7 w-7 text-gray-400 dark:text-gray-500" aria-hidden="true" />
-                        </div>
-                        <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                          {productSearch ? `"${productSearch}" tidak ditemukan` : 'Tidak ada produk'}
-                        </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                          {productSearch ? 'Coba kata kunci lain' : 'Tambahkan produk terlebih dahulu'}
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                        {visibleProducts.map(product => {
-                          const stock = effectiveInventoryList?.find(p => p.id === product.id)?.currentStock ?? 0
-                          const isSelected = selectedProductId === product.id
-                          const isUntrackedItem = product.stock_behavior === 'UNTRACKED' || product.stock_behavior === 'CONSUMED'
-                          const isOutOfStock = !isUntrackedItem && stock === 0
-                          const itemTypeBadge = product.item_type === 'SERVICE' ? 'Jasa' : product.item_type === 'MENU' ? 'Menu' : product.item_type === 'PACKAGE' ? 'Paket' : null
-                          const imageUrl = product.image_url || (product as any).imageUrl
-
-                          return (
-                            <button key={product.id} onClick={() => !isOutOfStock && handleProductChange(isSelected ? '' : product.id)} disabled={isOutOfStock}
-                              className={`btn-tile group text-left rounded-lg border-2 transition-all duration-200 overflow-hidden flex flex-col cursor-pointer ${
-                                isSelected ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 shadow-md ring-2 ring-blue-400/30 scale-[1.01]'
-                                : isOutOfStock ? 'border-neutral-200 dark:border-neutral-800 opacity-40 cursor-not-allowed bg-neutral-50 dark:bg-neutral-900'
-                                : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-neutral-300 dark:hover:border-neutral-700 hover:shadow-md active:scale-[0.99]'
-                              }`}>
-                              {/* Product Image / Avatar Container */}
-                              <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-100 dark:bg-neutral-800 shrink-0">
-                                {imageUrl ? (
-                                  <img
-                                    src={imageUrl}
-                                    alt={product.name}
-                                    className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                    loading="lazy"
-                                  />
-                                ) : (
-                                  <div className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${getCategoryGradient(product.category)} border-b font-extrabold text-base md:text-lg tracking-wider`}>
-                                    {getInitials(product.name)}
-                                  </div>
-                                )}
-
-                                {/* Selection Checkmark Badge */}
-                                {isSelected && (
-                                  <div className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-blue-600 text-white shadow-md">
-                                    <Check className="h-3.5 w-3.5 stroke-[3]" />
-                                  </div>
-                                )}
-
-                                {/* Stock Badge Overlay */}
-                                <div className="absolute bottom-1.5 left-1.5">
-                                  {isUntrackedItem ? (
-                                    <span className="rounded-full bg-neutral-900/80 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">∞</span>
-                                  ) : (
-                                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold shadow-sm backdrop-blur-md ${
-                                      stock === 0
-                                        ? 'bg-red-600/90 text-white'
-                                        : stock <= 10
-                                        ? 'bg-amber-500/90 text-white'
-                                        : 'bg-emerald-600/90 text-white'
-                                    }`}>
-                                      {stock === 0 ? 'Habis' : stock}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-
-                              {/* Info Content */}
-                              <div className="p-2.5 flex flex-col flex-1 justify-between gap-1">
-                                <div>
-                                  <p className={`text-xs md:text-sm font-semibold truncate ${isSelected ? 'text-blue-900 dark:text-blue-200' : 'text-neutral-900 dark:text-neutral-100'}`}>
-                                    {product.name}
-                                  </p>
-                                  <p className="text-[11px] text-neutral-400 dark:text-neutral-500 truncate">{product.sku}</p>
-                                </div>
-
-                                <div className="flex items-center justify-between mt-1 pt-1 border-t border-neutral-100 dark:border-neutral-800">
-                                  <span className={`text-xs md:text-sm font-extrabold ${isSelected ? 'text-blue-600 dark:text-blue-400' : 'text-neutral-900 dark:text-neutral-100'}`}>
-                                    {formatCurrency(product.price || 0)}
-                                  </span>
-                                  {itemTypeBadge && (
-                                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300">
-                                      {itemTypeBadge}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </button>
-                          )
-                        })}
-                      </div>
-                    )}
-                    {selectedOutletId && filteredProducts.length > 0 && (
-                      <p className="text-xs text-neutral-400 dark:text-neutral-500 mt-3 text-center">{filteredProducts.length} produk</p>
-                    )}
-                    {selectedOutletId && hiddenCount > 0 && (
-                      <p className="text-xs text-amber-700 dark:text-amber-400 mt-1 text-center">{t('pos.moreProducts').replace('{shown}', String(visibleProducts.length)).replace('{n}', String(hiddenCount))}</p>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Qty + Add */}
-              {selectedProduct && (
-                <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl shrink-0">
-                  {/* Product info row */}
-                  <div className="flex items-center gap-2 mb-2.5 min-w-0">
-                    <p className="text-xs md:text-sm font-bold text-emerald-950 truncate flex-1">{selectedProduct.name}</p>
-                    <span className="text-xs font-bold text-emerald-800 shrink-0">{formatCurrency(selectedProduct.price || 0)}</span>
-                    {selectedOutletId && (
-                      selectedProduct.stock_behavior === 'UNTRACKED' || selectedProduct.stock_behavior === 'CONSUMED' ? (
-                        <span className="shrink-0 text-xs font-bold px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400">
-                          Tanpa Stok
-                        </span>
-                      ) : (
-                        <span className={`shrink-0 text-xs font-bold px-2 py-0.5 rounded-full ${availableStock === 0 ? 'bg-red-100 text-red-700' : availableStock <= 10 ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'}`}>
-                          {availableStock === 0 ? 'Habis' : `Stok: ${availableStock}`}
-                        </span>
-                      )
-                    )}
-                  </div>
-                  {/* Quick qty + input row */}
-                  <div className="flex items-center gap-1.5 mb-2">
-                    <div className="flex gap-1 flex-wrap">
-                      {[1, 2, 3, 5, 10].map(q => (
-                        <button key={q} onClick={() => handleQuickQuantity(q)} className={`min-w-11 min-h-11 text-xs font-bold rounded-lg border transition-colors ${quantity === q ? 'bg-blue-500 text-white border-blue-500' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:border-blue-300'}`}>{q}</button>
-                      ))}
-                    </div>
-                    <input ref={quantityInputRef} type="number" min="1" max={availableStock || 999} value={quantity} onChange={(e) => setQuantity(parseInt(e.target.value) || 1)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddToCart() } }} onFocus={(e) => e.target.select()} className="w-14 px-2 py-1.5 text-center border-2 border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:border-blue-500 focus:outline-none text-sm font-bold shrink-0" />
-                  </div>
-                  {/* Add button — full width */}
-                  <Button variant="primary" size="md" fullWidth onClick={handleAddToCart} disabled={productsLoading || (!!selectedOutletId && availableStock === 0 && selectedProduct.stock_behavior === 'TRACKED')} className="!rounded-lg !border-emerald-700 !bg-emerald-600 !text-white hover:!bg-emerald-700 active:scale-95 transition-transform duration-100">
-                    Tambah ke Keranjang
-                  </Button>
-                </div>
               )}
             </div>
+            {selectedOutletId && filteredProducts.length > 0 && (
+              <div className="shrink-0 border-t border-neutral-100 px-3 py-1.5 text-xs text-neutral-500">
+                {filteredProducts.length} produk{productSearch && ` untuk "${productSearch}"`} · ketuk untuk menambah ke keranjang
+                {hiddenCount > 0 && <span className="block text-amber-800">{t('pos.moreProducts').replace('{shown}', String(visibleProducts.length)).replace('{n}', String(hiddenCount))}</span>}
+              </div>
+            )}
           </div>
         </div>
 

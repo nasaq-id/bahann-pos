@@ -96,7 +96,6 @@ test('quick cashier: price change and percent discount with reasons; void needs 
 
   await page.goto('/pos/sales')
   await page.getByRole('button', { name: new RegExp(ITEMS.sparkPlug.name) }).first().click()
-  await page.getByRole('button', { name: 'Tambah ke Keranjang' }).click()
   await page.getByRole('button', { name: /Checkout/ }).first().click()
   // The innermost panel holding both the cart heading and its pay button.
   const drawer = page.locator('div')
