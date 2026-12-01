@@ -5,6 +5,8 @@ export interface StockMovement {
   previous_stock: number;
   new_stock: number;
   reason: string | null;
+  /** Where it came from: sale, void, refund, receive (goods in), adjustment; null on older rows. */
+  reference_type?: string | null;
   created_at: string;
   product?: { id: string; name: string; sku: string } | null;
   outlet?: { id: string; name: string } | null;

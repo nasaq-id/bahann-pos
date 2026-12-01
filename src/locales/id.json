@@ -1244,5 +1244,7 @@
   "dashboard.topMember.share": "{pct} dari omzet periode ini",
   "dashboard.methods.total": "Total",
   "dashboard.methods.transfer": "Transfer",
-  "notices.qris": "QRIS {amount} dikonfirmasi untuk nota {number}"
+  "notices.qris": "QRIS {amount} dikonfirmasi untuk nota {number}",
+  "movements.reference.receive": "Barang datang",
+  "movements.reference.adjustment": "Penyesuaian"
 }

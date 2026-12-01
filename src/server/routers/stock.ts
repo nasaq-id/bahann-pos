@@ -12,6 +12,10 @@ export const stockRouter = router({
         outletId: z.string().uuid(),
         stockIn: z.number().int().min(0),
         stockOut: z.number().int().min(0),
+        /** 'receive' (goods in) or 'adjustment' (taken out by hand); kept on the stock movement (migration 075). */
+        kind: z.enum(['receive', 'adjustment']).optional(),
+        /** The reason or a note; required for an adjustment. */
+        reason: z.string().trim().max(200).optional(),
         // Sent by older screens; the server works from the current level instead.
         stockDate: z.string().optional(),
         stockAwal: z.number().optional(),
@@ -32,6 +36,8 @@ export const stockRouter = router({
         stockIn: input.stockIn,
         stockOut: input.stockOut,
         userId: ctx.userId,
+        kind: input.kind,
+        reason: input.reason,
       })
 
       return { success: true, ...result }

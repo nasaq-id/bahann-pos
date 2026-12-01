@@ -20,6 +20,24 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-01 · Catat Stok redesigned; reasons kept on stock movements, migration 075
+
+The stock page had two forms (goods in, then an adjustment), a date field the server never used, stat cards unrelated
+to recording stock, and an adjustment whose reason and photo were dropped (only the quantity reached the server). Now,
+as in Square's or SHOPLINE's stock actions: one card with "Barang datang" / "Kurangi stok", a searchable item list with
+stock, a − qty + stepper with quick adds, a reason (chips for taking out, an optional note for goods in), the level
+before and after, and one button; beside it "Perlu diisi ulang" with an "Isi" button that starts goods in for that
+item, and the last five records. The photo field was removed rather than kept without being stored.
+
+| # | Environment | Scenario | Result |
+|---|---|---|---|
+| 56.1 | Production DB | 075 dry run (BEGIN … ROLLBACK: one new function version), apply, record, reload; smoke test 4 s later | ✅ 4/4 (`E2E-SMK-MX4M2YZ3-*`); one `stock_record_movement` version left |
+| 56.2 | API, localhost app → production DB, workshop test tenant (`stock-api.mjs`) | Goods in +3 with a note; taking out without a reason refused; −2 "Rusak"; more than there is refused; an older call without type or reason still records; warehouse history shows both with type and reason, plus the untyped row; sales history does not; level back to start | ✅ 9/9 |
+| 56.3 | Browser, localhost | Pick an item by search, +1 saved; "Kurangi stok" waits for a reason; −1 "Rusak" saved, level back to start; "Baru dicatat" shows both with type and reason; screenshots desk and phone | ✅ 4/4 |
+| 56.4 | Contrast QA, Jest, lint | desk and phone | ✅ 0, 274 pass, 0 errors |
+
+---
+
 ## 2026-12-01 · Static QRIS tracked without a payment gateway, migration 074 (production DB, localhost app)
 
 A static QRIS reports nothing to the app; the payment only shows in the store's bank or e-wallet app. Now: the QRIS image

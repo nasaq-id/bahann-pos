@@ -17,6 +17,10 @@ export interface DailyStockRepository {
     stockIn: number;
     stockOut: number;
     userId: string;
+    /** 'receive' (goods in) or 'adjustment' (taken out by hand), kept on the stock movement. */
+    kind?: 'receive' | 'adjustment';
+    /** Why, or a note (supplier, invoice, "rusak"), kept on the stock movement. */
+    reason?: string | null;
   }): Promise<{ previousStock: number; newStock: number }>;
   getLatestByProduct(outletId: string, productId: string): Promise<DailyStock | null>;
   getByDate(outletId: string, productId: string, date: Date): Promise<DailyStock | null>;

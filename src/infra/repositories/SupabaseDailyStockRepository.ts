@@ -33,6 +33,8 @@ export class SupabaseDailyStockRepository implements DailyStockRepository {
     stockIn: number;
     stockOut: number;
     userId: string;
+    kind?: 'receive' | 'adjustment';
+    reason?: string | null;
   }): Promise<{ previousStock: number; newStock: number }> {
     const { data, error } = await supabase.rpc('stock_record_movement', {
       p_tenant_id: input.tenantId,
@@ -41,6 +43,8 @@ export class SupabaseDailyStockRepository implements DailyStockRepository {
       p_in: input.stockIn,
       p_out: input.stockOut,
       p_user_id: input.userId,
+      p_reference_type: input.kind ?? null,
+      p_reason: input.reason?.trim() || null,
     });
     if (error) {
       const short = /^INSUFFICIENT_STOCK:([0-9a-f-]+):(-?\d+):(\d+)$/.exec(error.message);

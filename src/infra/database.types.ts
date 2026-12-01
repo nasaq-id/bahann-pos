@@ -3972,6 +3972,8 @@ export type Database = {
           p_out: number
           p_outlet_id: string
           p_product_id: string
+          p_reason?: string | null
+          p_reference_type?: string | null
           p_tenant_id: string
           p_user_id: string
         }

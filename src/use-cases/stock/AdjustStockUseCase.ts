@@ -11,6 +11,10 @@ export interface AdjustStockInput {
   /** Units taken out (damage, loss, own use). */
   stockOut: number;
   userId: string;
+  /** 'receive' (goods in) or 'adjustment' (taken out by hand), shown in the stock history. */
+  kind?: 'receive' | 'adjustment';
+  /** Why, or a note (supplier, invoice, "rusak"); an adjustment needs one. */
+  reason?: string | null;
 }
 
 /**
@@ -26,6 +30,9 @@ export class AdjustStockUseCase {
   async execute(input: AdjustStockInput): Promise<{ previousStock: number; newStock: number }> {
     if (input.stockIn < 0 || input.stockOut < 0 || (input.stockIn === 0 && input.stockOut === 0)) {
       throw new Error('Enter how many units come in or go out');
+    }
+    if (input.kind === 'adjustment' && !input.reason?.trim()) {
+      throw new Error('An adjustment needs a reason');
     }
 
     try {
