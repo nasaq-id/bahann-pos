@@ -37,6 +37,12 @@ search on its own line above outlet, product and period.
 | 54.3 | Screenshots 1440, 820, 360 px | Picker list and grid; filter rows on the four pages; no horizontal overflow | ✅ after evening out the period pills on phones |
 | 54.4 | Contrast QA, Jest, lint | desk and phone | ✅ 0 findings, 265 pass, 0 errors |
 
+Then, on the owner's request, the cart button left the top bar: on desktop the cart drawer opens from "Keranjang (n)" in
+the checkout card, whose Bayar button is about a fifth bigger (58px); on phones the bottom bar's total opens the cart
+and its Bayar is bigger and green. Specs 10 and 12 pass again (3/3, `12` now opens the drawer with "Keranjang");
+contrast QA 0 on desk and phone (the phone run has 10 open states, not 11: the cart button only shows with items in
+the cart, and QA starts with an empty one).
+
 Found on the way: the local dev server had not picked up the earlier `button` radius rule in `globals.css` (production
 had it); restarting the dev server fixed the local view.
 

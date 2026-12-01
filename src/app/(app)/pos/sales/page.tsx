@@ -14,7 +14,7 @@ import { formatCurrency, generateTransactionId } from '@/lib/utils'
 import { offlineDb } from '@/lib/offline/database'
 import { readPosCache, writePosCache } from '@/lib/offline/posCache'
 import { useOffline } from '@/hooks/useOffline'
-import { AlertTriangle, BadgePercent, Ban, CloudOff, CreditCard, Eye, LayoutGrid, List, MessageCircle, Minus, Package, Pencil, Plus, Printer, RefreshCw, ScanLine, Search, ShoppingCart, Store, Sunrise, Trash2, WalletCards, X } from 'lucide-react'
+import { AlertTriangle, BadgePercent, Ban, CloudOff, CreditCard, Eye, LayoutGrid, List, MessageCircle, Minus, Package, Pencil, Plus, Printer, RefreshCw, ScanLine, Search, ShoppingCart, Store, Sunrise, Trash2, X } from 'lucide-react'
 import { PriceOverrideModal, type PriceChange } from '@/components/discount/PriceOverrideModal'
 import { ManualDiscountModal } from '@/components/discount/ManualDiscountModal'
 import type { DiscountReason, ManualDiscount } from '@/domain/sales/manualDiscount'
@@ -574,24 +574,6 @@ export default function SalesTransactionPage() {
               </button>
             )}
 
-            <button
-              onClick={() => setIsCartOpen(true)}
-              className="relative inline-flex items-center gap-2 rounded-lg bg-neutral-950 px-3.5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-800"
-            >
-              <ShoppingCart className="h-4 w-4" />
-              {/* Read out on phones too, where only the icon shows: the name matches the visible label. */}
-              <span className="sr-only sm:not-sr-only">Checkout</span>
-              {cartItemCount > 0 && (
-                <>
-                  <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white">
-                    {cartItemCount}
-                  </span>
-                  <span className="hidden text-xs font-normal text-neutral-300 md:inline">
-                    {formatCurrency(cartTotal)}
-                  </span>
-                </>
-              )}
-            </button>
           </div>
         </div>
       </div>
@@ -693,7 +675,7 @@ export default function SalesTransactionPage() {
                   <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
                   <input ref={productSelectRef} type="text" value={productSearch} onChange={(e) => setProductSearch(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleSearchEnter() } }}
-                    placeholder="Cari atau scan produk" disabled={!selectedOutletId} aria-label="Cari produk"
+                    placeholder="Cari produk" disabled={!selectedOutletId} aria-label="Cari produk"
                     className="w-full border border-neutral-200 bg-[#F8F9F9] py-2.5 pl-10 pr-9 text-sm text-neutral-900 focus:border-[#0F5F56] focus:bg-white focus:outline-none disabled:opacity-50" />
                   {productSearch && (
                     <button onClick={() => setProductSearch('')} aria-label="Hapus pencarian"
@@ -846,9 +828,12 @@ export default function SalesTransactionPage() {
                 <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-white/70">Checkout</p>
                 <p className="mt-1 text-sm font-semibold text-white">Ringkasan pembayaran</p>
               </div>
-              <div className="rounded-xl bg-white/10 p-2 text-white">
-                <WalletCards className="h-4 w-4" />
-              </div>
+              <button onClick={() => setIsCartOpen(true)} disabled={cart.length === 0}
+                className="relative inline-flex items-center gap-1.5 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 disabled:opacity-60">
+                <ShoppingCart className="h-4 w-4" />
+                Keranjang
+                {cartItemCount > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold text-[#0F5F56]">{cartItemCount}</span>}
+              </button>
             </div>
 
             {/* Cart, one line per item, so every scan shows up next to the total */}
@@ -959,8 +944,9 @@ export default function SalesTransactionPage() {
               </div>
             )}
 
-            <Button variant="primary" size="lg" fullWidth onClick={handleCompleteSale} disabled={checkoutDisabled} className="mt-4 !rounded-lg !border-white !bg-white !text-[#0F5F56] hover:!bg-white/90">
-              {checkoutLabel}
+            {/* The main action of the page: about a fifth bigger than a regular large button */}
+            <Button variant="primary" size="lg" fullWidth onClick={handleCompleteSale} disabled={checkoutDisabled} className="mt-4 !min-h-[58px] !border-white !bg-white !text-lg !font-bold !text-[#0F5F56] hover:!bg-white/90">
+              <span className="inline-flex items-center gap-2"><CreditCard className="h-5 w-5" />{checkoutLabel}</span>
             </Button>
 
             <div className="mt-4 space-y-1.5">
@@ -1063,16 +1049,23 @@ export default function SalesTransactionPage() {
           </>
         ) : cart.length > 0 ? (
           <>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs text-gray-500 dark:text-gray-400">{cartItemCount} item{totalDiscount > 0 && <span className="text-green-600 ml-1">· Diskon -{formatCurrency(totalDiscount)}</span>}</p>
-              <p className="text-base font-bold text-blue-600 dark:text-blue-400 leading-tight">{formatCurrency(cartTotal)}</p>
-            </div>
+            <button onClick={() => setIsCartOpen(true)} aria-label={`Keranjang, ${cartItemCount} item, ${formatCurrency(cartTotal)}`}
+              className="btn-tile flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1 py-1 text-left hover:bg-neutral-50">
+              <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0F5F56]/10 text-[#0F5F56]">
+                <ShoppingCart className="h-5 w-5" />
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#0F5F56] px-1 text-[11px] font-bold text-white">{cartItemCount}</span>
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs text-neutral-600">Keranjang{totalDiscount > 0 && <span className="ml-1 text-emerald-700">· Diskon -{formatCurrency(totalDiscount)}</span>}</span>
+                <span className="block text-base font-bold leading-tight text-neutral-900">{formatCurrency(cartTotal)}</span>
+              </span>
+            </button>
             <button
               onClick={handleCompleteSale}
               disabled={checkoutDisabled}
-              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:dark:bg-gray-700 text-white rounded-lg font-bold text-sm transition-colors shrink-0"
+              className="shrink-0 bg-[#0F5F56] px-6 py-3 text-base font-bold text-white transition-colors hover:bg-[#0B4F48] disabled:bg-gray-300"
             >
-              {!selectedOutletId ? 'Pilih outlet' : checkoutDisabled || needsShift ? checkoutLabel : <span className="inline-flex items-center gap-1.5"><CreditCard className="w-4 h-4" /> Bayar</span>}
+              {!selectedOutletId ? 'Pilih outlet' : checkoutDisabled || needsShift ? checkoutLabel : <span className="inline-flex items-center gap-2"><CreditCard className="h-5 w-5" /> Bayar</span>}
             </button>
           </>
         ) : (
