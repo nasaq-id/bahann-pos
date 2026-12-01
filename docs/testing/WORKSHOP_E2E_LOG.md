@@ -20,6 +20,27 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-02 · Cashier page showed every stocked product "Habis" after another account used the browser
+
+- Found by the user on `abdulgofurcoc5@gmail.com` (Uji Bengkel (test)): Gudang had stock, the cashier page offered the
+  services only. Not a cache. The cashier page keeps the chosen outlet (and the cart) in `localStorage`; a browser
+  where another account had logged in still held that account's outlet. The page never checked it against this
+  account's outlets, so it did not pick the store's only outlet, the server refused the outlet's stock (403), and an
+  unknown stock was drawn as 0: every tracked product "Habis", services still sellable. The other account's cart
+  showed too.
+- Fix: once the account's outlets are known from the server, an outlet that is not one of them is forgotten with its
+  cart (the only outlet is picked again); a stock not known yet is shown as nothing, never as "Habis". The service
+  notes page already checked its outlet against the list.
+
+| # | Environment | Scenario | Expected | Result |
+|---|---|---|---|---|
+| S1 | Production, the user's Brave, coc5 (read only) | `stock.getInventoryList` for the outlet and for all | the stock the warehouse shows | ✅ Busi 33, Kampas 78, Oli AHM 66, Oli Federal 0 (never recorded); server right |
+| S2 | Local app → production DB, try-out owner, before the fix | another store's outlet id and a cart line in `localStorage`, open Penjualan | (reproduce) | ❌ inventory 403, 10 "Habis", 0 stock shown, outlet not picked, other cart shown |
+| S3 | same, after the fix | same | outlet picked, stock shown, other cart gone | ✅ inventory 200, 0 "Habis", stock shown ("Sisa 3", …), outlet stored is the store's own |
+| S4 | same | `pnpm qa:contrast` desk and phone | 0 | ✅ 0 / 0 |
+
+---
+
 ## 2026-12-02 · Export buttons at the top of every page
 
 - Laporan had its export at the bottom of the page behind an "Export Data" panel, Riwayat had an export section at

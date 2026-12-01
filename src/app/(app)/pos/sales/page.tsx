@@ -204,6 +204,16 @@ export default function SalesTransactionPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [outlets, userProfile])
 
+  // The outlet (and cart) kept in this browser may be another account's: someone else logged in here before.
+  // The server refuses that outlet's stock, which made every product read "Habis". Once this account's
+  // outlets are known from the server, forget an outlet that is not one of them and the cart that came with it.
+  useEffect(() => {
+    const own = outletsResponse?.outlets
+    if (!own || !selectedOutletId || own.some((o) => o.id === selectedOutletId)) return
+    setSelectedOutletId(own.length === 1 ? own[0].id : '')
+    setCart([])
+  }, [outletsResponse, selectedOutletId])
+
   const { data: inventoryList } = trpc.stock.getInventoryList.useQuery(
     { outletId: selectedOutletId || undefined },
     { enabled: !!selectedOutletId }
@@ -724,7 +734,8 @@ export default function SalesTransactionPage() {
               ) : viewMode === 'list' ? (
                 <ul className="divide-y divide-neutral-100">
                   {visibleProducts.map((product) => {
-                    const stock = stockOf(product.id) ?? 0
+                    // Unknown until the outlet's stock has loaded: shown as nothing, never as "Habis".
+                    const stock = stockOf(product.id)
                     const untracked = isUntracked(product)
                     const outOfStock = !untracked && stock === 0
                     const qty = inCartQty.get(product.id) ?? 0
@@ -741,7 +752,7 @@ export default function SalesTransactionPage() {
                             </span>
                             <span className="mt-0.5 block truncate text-xs text-neutral-500">
                               {product.sku}
-                              {!untracked && (
+                              {!untracked && stock !== undefined && (
                                 <span className={stock === 0 ? 'font-semibold text-red-700' : stock <= 10 ? 'font-semibold text-amber-800' : ''}>
                                   {' · '}{stock === 0 ? 'Habis' : stock <= 10 ? `Sisa ${stock}` : `Stok ${stock}`}
                                 </span>
@@ -771,7 +782,8 @@ export default function SalesTransactionPage() {
               ) : (
                 <div className="grid grid-cols-2 gap-3 p-3 sm:grid-cols-3 lg:grid-cols-4">
                   {visibleProducts.map((product) => {
-                    const stock = stockOf(product.id) ?? 0
+                    // Unknown until the outlet's stock has loaded: shown as nothing, never as "Habis".
+                    const stock = stockOf(product.id)
                     const untracked = isUntracked(product)
                     const outOfStock = !untracked && stock === 0
                     const qty = inCartQty.get(product.id) ?? 0
@@ -792,7 +804,7 @@ export default function SalesTransactionPage() {
                           {qty > 0 && (
                             <span className="absolute right-2 top-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-[#0F5F56] px-2 text-xs font-bold text-white shadow-md">×{qty}</span>
                           )}
-                          {!untracked && stock <= 10 && (
+                          {!untracked && stock !== undefined && stock <= 10 && (
                             <span className={`absolute bottom-1.5 left-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold text-white ${stock === 0 ? 'bg-red-700' : 'bg-amber-700'}`}>{stock === 0 ? 'Habis' : `Sisa ${stock}`}</span>
                           )}
                         </div>
