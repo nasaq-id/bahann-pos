@@ -584,7 +584,7 @@ export default function StockManagementPage() {
       {lowStock && lowStock.length > 0 && (
         <div className={`${panelClass} overflow-hidden`}>
           <div className="px-4 md:px-6 py-4 border-b border-neutral-100 flex items-center justify-between">
-            <p className="text-sm font-bold text-neutral-950 flex items-center gap-1.5"><AlertTriangle className="w-4 h-4 text-yellow-500" /> Stok Hampir Habis</p>
+            <p className="text-sm font-bold text-neutral-950 flex items-center gap-1.5"><AlertTriangle className="w-4 h-4 text-amber-700" /> Stok Hampir Habis</p>
             <span className="px-2.5 py-0.5 bg-red-100 text-red-700 text-xs font-bold rounded-full">
               {lowStock.length} produk
             </span>

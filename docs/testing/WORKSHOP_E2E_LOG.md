@@ -20,6 +20,24 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-01 · Dashboard back to the reference style (dreamspos, 26 Nov)
+
+The outside audit found that `8459db6` (28 Nov) had simplified the dashboard the owner asked to be "more attractive,
+livelier charts" after the dreamspos laundry-pos reference (26 Nov), without being asked. Rebuilt in that spirit, not
+its layout, with the store's own data: four KPI cards (icon in a coloured ring, change chip, small bars), quick links
+as tiles, the best customer as a gradient hero card (initials, champion, next two, share of revenue), daily sales
+beside today's hours, payment donut, fading bars for best sellers, column bars for categories, recent sales with
+initials and method chips, the owner's notices beside them, mechanics, low stock and devices at the bottom. The old
+layout's empty block next to the right column is gone (rows align to the top).
+
+| # | Environment | Scenario | Result |
+|---|---|---|---|
+| 53.1 | Browser, localhost app, workshop test tenant | Dashboard desk (1440) and phone (390): no cut-off figures or labels, initials from names with brackets | ✅ after fixing truncated KPI values and quick links on phones |
+| 53.2 | Contrast QA, try-out owner | desk and phone | ✅ 0 after darkening the low-stock warning icon on Gudang → Stok / Inventaris (1.91:1, not from this change) |
+| 53.3 | Jest, lint | whole suite | ✅ 265 pass, 0 lint errors |
+
+---
+
 ## 2026-12-01 · Dashboard data fixes from an outside audit (Muse AI)
 
 An outside audit of 24–30 Nov named two dashboard bugs. Checked against the code before fixing:

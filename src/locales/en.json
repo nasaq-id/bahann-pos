@@ -1239,5 +1239,9 @@
   "transactions.sendReceipt.openWa": "Open WhatsApp",
   "transactions.sendReceipt.done": "Receipt sent to WhatsApp",
   "transactions.sendReceipt.failed": "The receipt was not sent. Check the number and try again.",
-  "settings.whatsapp.suggested": "Filled in from your account's WhatsApp number. Press Save to use it."
+  "settings.whatsapp.suggested": "Filled in from your account's WhatsApp number. Press Save to use it.",
+  "dashboard.todayChip": "{n} sales today",
+  "dashboard.topMember.share": "{pct} of revenue this period",
+  "dashboard.methods.total": "Total",
+  "dashboard.methods.transfer": "Transfer"
 }

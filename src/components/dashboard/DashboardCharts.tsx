@@ -2,7 +2,7 @@
 
 // Recharts is heavy, so the dashboard loads this file lazily.
 import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
 import { formatCurrency } from '@/lib/utils'
 import type { DashboardOverview } from '@/domain/dashboard/overview'
@@ -13,7 +13,7 @@ export const CHART = {
   amber: '#E9A23B',
   grid: '#EEF0F0',
   axis: '#8A9188',
-  series: ['#0F5F56', '#E9A23B', '#5FB3A6', '#C9772B', '#8A9188', '#2F6F9F'],
+  series: ['#0F5F56', '#E9A23B', '#3FB3A3', '#E3734B', '#5B8DEF', '#8A9188'],
 }
 
 /** "Rp 1,2 jt" / "Rp 250 rb" for axes, where full amounts do not fit. */
@@ -83,6 +83,22 @@ export function HourlyChart({ hours }: { hours: DashboardOverview['hourlyToday']
         <Area type="monotone" dataKey="revenue" stroke={CHART.brand} strokeWidth={2} fill="url(#hourFill)" animationDuration={700}
           dot={false} activeDot={{ r: 4, fill: CHART.brand, stroke: '#fff', strokeWidth: 2 }} />
       </AreaChart>
+    </ResponsiveContainer>
+  )
+}
+
+/** Share of revenue per payment method, as a ring; the total sits in the middle (drawn by the page). */
+export function PaymentDonut({ methods, labelOf }: { methods: DashboardOverview['paymentMethods']; labelOf: (m: string) => string }) {
+  const data = methods.map((m) => ({ ...m, name: labelOf(m.method) }))
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <PieChart>
+        <Pie data={data} dataKey="revenue" nameKey="name" innerRadius="66%" outerRadius="96%" paddingAngle={data.length > 1 ? 3 : 0}
+          cornerRadius={6} stroke="none" animationDuration={700}>
+          {data.map((_, i) => <Cell key={i} fill={CHART.series[i % CHART.series.length]} />)}
+        </Pie>
+        <Tooltip {...tooltipStyle} formatter={(v) => formatCurrency(Number(v))} />
+      </PieChart>
     </ResponsiveContainer>
   )
 }

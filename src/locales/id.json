@@ -1239,5 +1239,9 @@
   "transactions.sendReceipt.openWa": "Buka WhatsApp",
   "transactions.sendReceipt.done": "Nota dikirim ke WhatsApp",
   "transactions.sendReceipt.failed": "Nota gagal terkirim. Periksa nomornya lalu coba lagi.",
-  "settings.whatsapp.suggested": "Diisi dari nomor WhatsApp akun Anda. Tekan Simpan untuk memakainya."
+  "settings.whatsapp.suggested": "Diisi dari nomor WhatsApp akun Anda. Tekan Simpan untuk memakainya.",
+  "dashboard.todayChip": "{n} transaksi hari ini",
+  "dashboard.topMember.share": "{pct} dari omzet periode ini",
+  "dashboard.methods.total": "Total",
+  "dashboard.methods.transfer": "Transfer"
 }
