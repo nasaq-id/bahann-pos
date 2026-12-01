@@ -20,6 +20,20 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-02 · Checkboxes made less plain
+
+- The user found the new checkbox still read as an old plain square when unchecked (the production CSS was live,
+  not a cache). Now 18px with a 5px radius, a 1.5px border (#8A9188, 3.3:1) and a light shadow; hover turns the
+  border teal with a light teal fill and ring; the tick and the dash pop in when checked. Chosen rows in Produk were
+  already tinted teal.
+
+| # | Environment | Scenario | Expected | Result |
+|---|---|---|---|---|
+| S1 | Local app → production DB, try-out owner (read only) | Produk: two rows ticked, hover on another | dash in "select all", ticked rows tinted, teal hover ring | ✅ screenshots checked at 2× |
+| S2 | same | `pnpm qa:contrast` desk and phone | 0 | ✅ 0 / 0 |
+
+---
+
 ## 2026-12-02 · Product export (round trip with the import); checkboxes in one enterprise style
 
 - Produk → Export Excel (top right): the list as shown (search, category) in the import template's columns (SKU, Nama
