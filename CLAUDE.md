@@ -154,6 +154,13 @@ Supabase migrations live in `supabase/migrations/`. Run via Supabase CLI. When a
 
 Applying one: `supabase db query --linked --project-ref <ref> -f supabase/migrations/<file>.sql`, then `insert into _migrations (filename) values ('<file>.sql')`. Migrations 045–073 were applied this way, and `_migrations` is the record of what production has.
 
+### CI
+
+GitHub Actions (`.github/workflows/ci.yml`: lint, typecheck, test, build) runs on the mirror
+**nasaq-id/bahann-pos**, not on nohypelabs/bahann-pos, whose account is locked by a GitHub billing issue so its jobs
+never start. `origin` has two push URLs (nohypelabs, then nasaq-id), so `git push origin main` updates both; Vercel
+deploys from nohypelabs. The mirror's build secrets are CI placeholders, not production values.
+
 ### Testing and the E2E log
 
 Every end-to-end run (browser flows, API-driven flows, DB checks after a flow) is written up in
