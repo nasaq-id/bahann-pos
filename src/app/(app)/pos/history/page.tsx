@@ -181,7 +181,22 @@ export default function SalesHistoryPage() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <PageHeader title="Riwayat Penjualan" subtitle="Lihat dan analisis semua transaksi penjualan" />
+      <PageHeader title="Riwayat Penjualan" subtitle="Lihat dan analisis semua transaksi penjualan" action={canExport ? (
+        <div className="flex flex-wrap items-center gap-2" title={t('history.export.contents')}>
+          <Button variant="primary" size="sm" onClick={() => handleExport('xlsx')} disabled={exporting !== null || !productTotals}>
+            <FileSpreadsheet className="mr-1.5 h-4 w-4" />
+            {exporting === 'xlsx' ? t('transactions.export.exporting') : t('transactions.export.xlsx')}
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => handleExport('pdf')} disabled={exporting !== null || !productTotals}>
+            <FileText className="mr-1.5 h-4 w-4" />
+            {exporting === 'pdf' ? t('transactions.export.exporting') : t('transactions.export.pdf')}
+          </Button>
+        </div>
+      ) : (
+        <a href="/settings/subscriptions" className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800 hover:underline">
+          <Lock className="h-3.5 w-3.5" /> {t('transactions.export.locked')}
+        </a>
+      )} />
 
       {/* Filters: search across the whole width, then outlet, product and period in one row */}
       <SectionCard title="Filter">
@@ -330,31 +345,6 @@ export default function SalesHistoryPage() {
         />
       )}
 
-      {/* Export */}
-      <SectionCard title={t('history.export.section')}>
-        {canExport ? (
-          <div className="space-y-3">
-            <p className="text-sm text-gray-700">{t('history.export.contents')}</p>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="primary" onClick={() => handleExport('xlsx')} disabled={exporting !== null || !productTotals}>
-                <FileSpreadsheet className="mr-1.5 h-4 w-4" />
-                {exporting === 'xlsx' ? t('transactions.export.exporting') : t('transactions.export.xlsx')}
-              </Button>
-              <Button variant="outline" onClick={() => handleExport('pdf')} disabled={exporting !== null || !productTotals}>
-                <FileText className="mr-1.5 h-4 w-4" />
-                {exporting === 'pdf' ? t('transactions.export.exporting') : t('transactions.export.pdf')}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
-            <p className="text-sm font-medium text-amber-800">
-              <Lock className="mr-1 inline h-4 w-4" /> {t('transactions.export.locked')}
-            </p>
-            <a href="/settings/subscriptions" className="mt-1 inline-block text-sm text-amber-800 underline">{t('reports.export.upgrade')}</a>
-          </div>
-        )}
-      </SectionCard>
     </div>
   )
 }

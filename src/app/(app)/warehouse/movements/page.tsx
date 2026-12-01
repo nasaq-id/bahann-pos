@@ -144,7 +144,12 @@ export default function StockMovementsPage() {
 
   return (
     <div className="flex h-full flex-col">
-      <PageHeader title={t('movements.title')} subtitle={t('movements.subtitle')} />
+      <PageHeader title={t('movements.title')} subtitle={t('movements.subtitle')} action={
+        <Button variant="primary" size="sm" onClick={handleExport} disabled={exporting || !total}>
+          <FileSpreadsheet className="mr-1.5 h-4 w-4" />
+          {exporting ? t('transactions.export.exporting') : t('transactions.export.xlsx')}
+        </Button>
+      } />
 
       <div className="flex-1 space-y-4 overflow-y-auto p-4 md:p-6">
         <div className="flex flex-col gap-3 md:flex-row">
@@ -169,12 +174,6 @@ export default function StockMovementsPage() {
           empty={search ? t('table.noMatch').replace('{query}', search) : t('movements.empty')}
           maxHeight="max-h-[60vh]"
           title={<>{t('movements.title')} <span className="font-normal text-gray-600">({total.toLocaleString('id-ID')})</span></>}
-          actions={
-            <Button variant="outline" size="sm" onClick={handleExport} disabled={exporting || !total}>
-              <FileSpreadsheet className="mr-1.5 h-4 w-4" />
-              {exporting ? t('transactions.export.exporting') : t('transactions.export.xlsx')}
-            </Button>
-          }
           footer={t('movements.count').replace('{shown}', filteredMovements.length.toLocaleString('id-ID')).replace('{total}', total.toLocaleString('id-ID'))}
           footerActions={movements.length < total && (
             <Button variant="outline" size="sm" onClick={() => setShown((n) => n + PAGE)} disabled={isLoading}>

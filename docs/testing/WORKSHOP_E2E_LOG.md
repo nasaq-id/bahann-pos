@@ -20,6 +20,22 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-02 · Export buttons at the top of every page
+
+- Laporan had its export at the bottom of the page behind an "Export Data" panel, Riwayat had an export section at
+  the bottom, and Transaksi, Inventori and Riwayat Stok had theirs on the table's toolbar (Inventori's under a first
+  table). Every export now sits in the page header, top right next to the title (top of the page on phones):
+  "Export Excel" as the main button, "Export PDF" next to it where there is one. Laporan reads the report when a
+  button is pressed, so there is no panel to open first.
+
+| # | Environment | Scenario | Expected | Result |
+|---|---|---|---|---|
+| S1 | Local app → production DB, try-out owner (read only) | Laporan, Riwayat, Transaksi, Inventori, Riwayat Stok at 1440 px and 390 px | Export Excel at the same place on every page | ✅ y = 85 px on desk, 77 px on phone, all five; screenshots checked |
+| S2 | same | Laporan → Export Excel | a download | ✅ `laporan-keuangan-2026-12-02.xlsx` |
+| S3 | same | `pnpm qa:contrast` desk and phone | 0 | ✅ 0 / 0 |
+
+---
+
 ## 2026-12-02 · Stat cards in the dashboard's style
 
 - The stat cards on Inventori and nine other pages (tinted boxes, coloured labels; the superadmin panel had its own

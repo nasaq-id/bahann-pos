@@ -224,7 +224,27 @@ export default function TransactionsPage() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <PageHeader title="Manajemen Transaksi" subtitle="Lihat, void, dan refund transaksi" />
+      <PageHeader title="Manajemen Transaksi" subtitle="Lihat, void, dan refund transaksi" action={
+        <div className="flex flex-wrap items-center gap-2">
+          {canExport === false ? (
+            <a href="/settings/subscriptions"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800 dark:text-amber-300 hover:underline">
+              <Lock className="w-3.5 h-3.5" /> {t('transactions.export.locked')}
+            </a>
+          ) : canExport && (
+            <>
+              <Button variant="primary" size="sm" onClick={() => handleExport('xlsx')} disabled={exporting !== null || !data?.total}>
+                <FileSpreadsheet className="w-4 h-4 mr-1.5" />
+                {exporting === 'xlsx' ? t('transactions.export.exporting') : t('transactions.export.xlsx')}
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => handleExport('pdf')} disabled={exporting !== null || !data?.total}>
+                <FileText className="w-4 h-4 mr-1.5" />
+                {exporting === 'pdf' ? t('transactions.export.exporting') : t('transactions.export.pdf')}
+              </Button>
+            </>
+          )}
+        </div>
+      } />
 
       {/* Filter bar */}
       <SectionCard title="Filter">
@@ -265,23 +285,6 @@ export default function TransactionsPage() {
           rowKey={tx => tx.id}
           loading={isLoading}
           title={<>{t('transactions.list.title')} <span className="font-normal text-gray-600 dark:text-gray-400">({(data?.total || 0).toLocaleString('id-ID')})</span></>}
-          actions={canExport === false ? (
-            <a href="/settings/subscriptions"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800 dark:text-amber-300 hover:underline">
-              <Lock className="w-3.5 h-3.5" /> {t('transactions.export.locked')}
-            </a>
-          ) : canExport && (
-            <>
-              <Button variant="outline" size="sm" onClick={() => handleExport('xlsx')} disabled={exporting !== null || !data?.total}>
-                <FileSpreadsheet className="w-4 h-4 mr-1.5" />
-                {exporting === 'xlsx' ? t('transactions.export.exporting') : t('transactions.export.xlsx')}
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => handleExport('pdf')} disabled={exporting !== null || !data?.total}>
-                <FileText className="w-4 h-4 mr-1.5" />
-                {exporting === 'pdf' ? t('transactions.export.exporting') : t('transactions.export.pdf')}
-              </Button>
-            </>
-          )}
           footer={t('transactions.list.count')
             .replace('{shown}', (data?.transactions.length ?? 0).toLocaleString('id-ID'))
             .replace('{total}', (data?.total ?? 0).toLocaleString('id-ID'))}

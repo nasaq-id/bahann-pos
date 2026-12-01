@@ -8,11 +8,12 @@ import { StatCard } from '@/components/ui/StatCard'
 import { FilterBar } from '@/components/ui/FilterBar'
 import { UpgradeModal } from '@/components/ui/UpgradeModal'
 import { trpc } from '@/lib/trpc/client'
-import { ChartSkeleton, ExportLoadingSkeleton } from '@/components/ui/Skeletons'
+import { ChartSkeleton } from '@/components/ui/Skeletons'
 import { formatCurrency } from '@/lib/utils'
 import { getLimits } from '@/lib/plans'
 import { ManualDiscountReport } from '@/components/reports/ManualDiscountReport'
-import { DollarSign, TrendingUp, Receipt, Package, BarChart3, Trophy, FileText, Download, Lock } from 'lucide-react'
+import ReportExporter from '@/components/reports/ReportExporter'
+import { DollarSign, TrendingUp, Receipt, Package, Lock } from 'lucide-react'
 
 const RevenueLineChart = lazy(() => import('@/components/charts/RevenueLineChartLazy'))
 const ItemsSoldBarChart = lazy(() => import('@/components/charts/ItemsSoldBarChartLazy'))
@@ -20,14 +21,12 @@ const ItemsSoldBarChart = lazy(() => import('@/components/charts/ItemsSoldBarCha
 const formatDate = (date: string) => new Date(date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
 
 const RevenuePieChart   = lazy(() => import('@/components/charts/RevenuePieChartLazy'))
-const ReportExporter    = lazy(() => import('@/components/reports/ReportExporter'))
 
 const COLORS = ['#2563eb', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981']
 
 export default function ReportsPage() {
   const [selectedOutletId, setSelectedOutletId] = useState('')
   const [dateRange, setDateRange]               = useState<1 | 7 | 14 | 30 | 0>(30)
-  const [showExporter, setShowExporter]         = useState(false)
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
 
   const { data: planData }       = trpc.auth.getPlan.useQuery()
@@ -49,7 +48,13 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <PageHeader title="Laporan Keuangan" subtitle="Analitik revenue dan penjualan yang komprehensif" />
+      <PageHeader
+        title="Laporan Keuangan"
+        subtitle="Analitik revenue dan penjualan yang komprehensif"
+        action={canExport
+          ? <ReportExporter outletId={selectedOutletId || undefined} outletName={outlets.find(o => o.id === selectedOutletId)?.name} days={dateRange} />
+          : <Button variant="secondary" size="sm" onClick={() => setShowUpgradeModal(true)}><Lock className="w-4 h-4 mr-1" /> Upgrade untuk Export</Button>}
+      />
 
       <FilterBar
         outlets={outletOptions}
@@ -164,21 +169,6 @@ export default function ReportsPage() {
       </SectionCard>
 
       <ManualDiscountReport outletId={selectedOutletId || undefined} days={dateRange} />
-
-      {/* Export */}
-      <SectionCard
-        title="Export Laporan"
-        action={canExport
-          ? <Button variant="primary" onClick={() => setShowExporter(!showExporter)}><Download className="w-4 h-4 mr-1" /> Export Data</Button>
-          : <Button variant="secondary" onClick={() => setShowUpgradeModal(true)}><Lock className="w-4 h-4 mr-1" /> Upgrade untuk Export</Button>
-        }
-      >
-        {canExport && showExporter && (
-          <Suspense fallback={<ExportLoadingSkeleton />}>
-            <ReportExporter outletId={selectedOutletId || undefined} outletName={outlets.find(o => o.id === selectedOutletId)?.name} days={dateRange} onClose={() => setShowExporter(false)} />
-          </Suspense>
-        )}
-      </SectionCard>
 
       <UpgradeModal
         isOpen={showUpgradeModal}

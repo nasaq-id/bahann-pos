@@ -127,7 +127,12 @@ export default function InventoryMonitorPage() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <PageHeader title="Monitor Inventori" subtitle="Level stok real-time di semua lokasi" />
+      <PageHeader title="Monitor Inventori" subtitle="Level stok real-time di semua lokasi" action={
+        <Button variant="primary" size="sm" onClick={handleExport} disabled={exporting || filteredProducts.length === 0}>
+          <FileSpreadsheet className="mr-1.5 h-4 w-4" />
+          {exporting ? t('transactions.export.exporting') : t('transactions.export.xlsx')}
+        </Button>
+      } />
 
       {/* Filters */}
       <SectionCard title="Filter">
@@ -224,12 +229,6 @@ export default function InventoryMonitorPage() {
           loading={inventoryLoading}
           empty={t('table.noMatch').replace('{query}', searchQuery)}
           title={<>{t('inventory.all')} <span className="font-normal text-gray-600">({filteredProducts.length.toLocaleString('id-ID')})</span></>}
-          actions={
-            <Button variant="outline" size="sm" onClick={handleExport} disabled={exporting || filteredProducts.length === 0}>
-              <FileSpreadsheet className="mr-1.5 h-4 w-4" />
-              {exporting ? t('transactions.export.exporting') : t('transactions.export.xlsx')}
-            </Button>
-          }
           footer={t('inventory.footer')
             .replace('{count}', filteredProducts.length.toLocaleString('id-ID'))
             .replace('{value}', formatCurrency(filteredProducts.reduce((sum, p) => sum + Math.max(p.currentStock, 0) * (p.price || 0), 0)))}
