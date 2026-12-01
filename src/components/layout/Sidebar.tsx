@@ -20,7 +20,7 @@ import { Inbox,
   Receipt, ArrowDownUp, CheckCircle, Wrench, IdCard,
 } from 'lucide-react'
 import { SidebarToggleIcon } from './SidebarToggleIcon'
-import { SetupSidebarStatus } from '@/components/setup/SetupStatus'
+import { SetupBrand, SetupRailButton } from '@/components/setup/SetupStatus'
 import { useSetupGuide } from '@/components/setup/SetupGuideContext'
 import { GUIDE_ICON } from '@/components/setup/setupSteps'
 
@@ -288,10 +288,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
               </div>
             ) : (
               <>
-                <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5 rounded-md">
-                  <img src={brandLogo} alt="" className="h-7 w-7 flex-shrink-0 rounded-md object-contain" />
-                  <span className="truncate whitespace-nowrap text-[15px] font-semibold text-[#17201d]">{brandName}</span>
-                </Link>
+                <SetupBrand logo={brandLogo} name={brandName} />
                 <button type="button" onClick={onToggleDesktop}
                   aria-label={t('sidebar.collapse')}
                   title={`${t('sidebar.collapse')} (${shortcut})`}
@@ -335,14 +332,13 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
               </div>
             </div>
           )}
-          {!showCollapsed && <SetupSidebarStatus collapsed={false} />}
 
           {showCollapsed && (
             <div className="flex flex-col items-center py-2">
               <Link href="/profile" className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0f5f56] text-sm font-bold text-white transition-opacity hover:opacity-90" title={userName} aria-label={userName}>
                 {userInitial}
               </Link>
-              <SetupSidebarStatus collapsed />
+              <SetupRailButton />
             </div>
           )}
 

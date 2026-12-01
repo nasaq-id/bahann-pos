@@ -1404,7 +1404,7 @@
   "setupGuide.hide": "Hide the guide",
   "setupGuide.optional": "Optional",
   "setupGuide.phaseOf": "Phase {n} of {total}: {phase}",
-  "setupGuide.phaseShort": "Phase {n} of {total} · {phase}",
+  "setupGuide.phaseCompact": "Phase {n}/{total} · {phase}",
   "setupGuide.phaseLabel": "Phase {n}",
   "setupGuide.progress": "{done} of {total} required steps done",
   "setupGuide.statusAria": "Store setup: {done} of {total} steps done",

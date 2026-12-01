@@ -1404,7 +1404,7 @@
   "setupGuide.hide": "Sembunyikan panduan",
   "setupGuide.optional": "Opsional",
   "setupGuide.phaseOf": "Fase {n} dari {total}: {phase}",
-  "setupGuide.phaseShort": "Fase {n} dari {total} · {phase}",
+  "setupGuide.phaseCompact": "Fase {n}/{total} · {phase}",
   "setupGuide.phaseLabel": "Fase {n}",
   "setupGuide.progress": "{done} dari {total} langkah wajib selesai",
   "setupGuide.statusAria": "Persiapan toko: {done} dari {total} langkah selesai",

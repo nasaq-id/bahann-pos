@@ -1,72 +1,82 @@
 'use client'
 
-import { CheckCircle2, ChevronRight } from 'lucide-react'
+import Link from 'next/link'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { useSetupGuide } from './SetupGuideContext'
-import { GUIDE_ICON, stepText } from './setupSteps'
+import { GUIDE_ICON } from './setupSteps'
 
-/**
- * The store's setup status in the sidebar: the phase it is in, progress, and the next thing to do.
- * Opens the guide. On the icon rail it is one button with the count of required steps left.
- */
-export function SetupSidebarStatus({ collapsed }: { collapsed: boolean }) {
+/** "Persiapan toko: 4 dari 7 langkah selesai · Fase 1/4 · Profil toko", for tooltips and screen readers. */
+function useStatusLabel() {
   const ctx = useSetupGuide()
   const { t } = useLanguage()
-  if (!ctx?.visible || !ctx.guide) return null
-  const { guide, setOpen } = ctx
+  const guide = ctx?.guide
+  if (!guide || guide.ready || !guide.current) return null
+  const progress = t('setupGuide.statusAria').replace('{done}', String(guide.requiredDone)).replace('{total}', String(guide.requiredTotal))
+  const phase = t('setupGuide.phaseCompact').replace('{n}', String(guide.phaseNumber)).replace('{total}', String(guide.phases.length))
+    .replace('{phase}', t(`setupGuide.phase.${guide.current.phase}`))
+  return { progress, phase, label: `${progress} · ${phase}` }
+}
+
+/**
+ * The sidebar header's logo and store name. While the store is being set up, the logo opens the guide
+ * (as Edura Teacher's logo opens its assistant): a ring around it fills with progress, a badge counts the
+ * required steps left, and the phase sits under the store name. Once ready it is the plain header again.
+ */
+export function SetupBrand({ logo, name }: { logo: string; name: string }) {
+  const ctx = useSetupGuide()
+  const status = useStatusLabel()
+  const guide = ctx?.guide
+  if (!ctx?.visible || !guide || !status) {
+    return (
+      <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5 rounded-md">
+        <img src={logo} alt="" className="h-7 w-7 flex-shrink-0 rounded-md object-contain" />
+        <span className="truncate whitespace-nowrap text-[15px] font-semibold text-[#17201d]">{name}</span>
+      </Link>
+    )
+  }
+
+  const open = () => ctx.setOpen(true)
   const left = guide.requiredTotal - guide.requiredDone
-  const percent = Math.round((guide.requiredDone / guide.requiredTotal) * 100)
-  const label = guide.ready
-    ? t('setupGuide.readyTitle')
-    : t('setupGuide.statusAria').replace('{done}', String(guide.requiredDone)).replace('{total}', String(guide.requiredTotal))
-
-  if (collapsed) {
-    return (
-      <button type="button" onClick={() => setOpen(true)} title={label} aria-label={label} data-testid="setup-status"
-        className="relative mx-auto mt-1 flex h-10 w-10 items-center justify-center rounded-lg text-[#0f5f56] transition-colors hover:bg-[#0f5f56]/[0.09]">
-        {guide.ready ? <CheckCircle2 className="h-[18px] w-[18px] text-green-700" /> : <GUIDE_ICON className="h-[18px] w-[18px]" />}
-        {!guide.ready && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#b45309] px-1 text-[10px] font-bold text-white">
-            {left}
-          </span>
-        )}
-      </button>
-    )
-  }
-
-  if (guide.ready) {
-    return (
-      <button type="button" onClick={() => setOpen(true)} data-testid="setup-status"
-        className="mx-3 mt-2 flex items-center gap-2.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 text-left transition-colors hover:bg-green-100">
-        <CheckCircle2 className="h-5 w-5 flex-shrink-0 text-green-700" />
-        <span className="min-w-0 flex-1 text-sm font-semibold text-green-900">{t('setupGuide.readyTitle')}</span>
-        <ChevronRight className="h-4 w-4 flex-shrink-0 text-green-800" />
-      </button>
-    )
-  }
-
-  const current = guide.current!
+  // Ring: r 16 in a 36 box, circumference 2πr.
+  const circumference = 2 * Math.PI * 16
+  const filled = (guide.requiredDone / guide.requiredTotal) * circumference
   return (
-    <button type="button" onClick={() => setOpen(true)} data-testid="setup-status"
-      className="mx-3 mt-2 block rounded-lg border border-[#0f5f56]/25 bg-[#E8F3F0] p-3 text-left transition-colors hover:bg-[#dcede8]">
-      <span className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#0b4e48]">
-          <GUIDE_ICON className="h-3.5 w-3.5" />
-          {t('setupGuide.eyebrow')}
+    <div className="flex min-w-0 items-center gap-2.5">
+      <button type="button" onClick={open} title={status.label} aria-label={status.label} data-testid="setup-status"
+        className="relative h-9 w-9 flex-shrink-0 rounded-full transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5f56]/40">
+        <svg viewBox="0 0 36 36" className="absolute inset-0 h-9 w-9 -rotate-90" aria-hidden="true">
+          <circle cx="18" cy="18" r="16" fill="none" stroke="#0f5f56" strokeOpacity="0.15" strokeWidth="2.5" />
+          <circle cx="18" cy="18" r="16" fill="none" stroke="#0f5f56" strokeWidth="2.5" strokeLinecap="round"
+            strokeDasharray={`${filled} ${circumference}`} className="transition-[stroke-dasharray] duration-500" />
+        </svg>
+        <img src={logo} alt="" className="absolute inset-[7px] h-[22px] w-[22px] rounded object-contain" />
+        <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#b45309] px-1 text-[10px] font-bold text-white ring-2 ring-white">
+          {left}
         </span>
-        <span className="text-xs font-bold text-[#0b4e48]">{guide.requiredDone}/{guide.requiredTotal}</span>
-      </span>
-      <span className="mt-1 block text-[13px] font-semibold text-[#17201d]">
-        {t('setupGuide.phaseShort').replace('{n}', String(guide.phaseNumber)).replace('{total}', String(guide.phases.length)).replace('{phase}', t(`setupGuide.phase.${current.phase}`))}
-      </span>
-      <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[#0f5f56]/15">
-        <span className="block h-full rounded-full bg-[#0f5f56] transition-[width] duration-500" style={{ width: `${percent}%` }} />
-      </span>
-      <span className="mt-2 flex items-center gap-1 text-xs text-[#3f4a44]">
-        <span className="min-w-0 flex-1 truncate">
-          {t('setupGuide.nextShort')} <span className="font-semibold text-[#17201d]">{t(stepText(current, 'title'))}</span>
-        </span>
-        <ChevronRight className="h-3.5 w-3.5 flex-shrink-0" />
+      </button>
+      <div className="min-w-0 leading-tight">
+        <Link href="/dashboard" className="block truncate whitespace-nowrap text-[15px] font-semibold text-[#17201d]">{name}</Link>
+        <button type="button" onClick={open} tabIndex={-1} aria-hidden="true"
+          className="block max-w-full truncate whitespace-nowrap text-left text-[11px] font-semibold text-[#0b4e48] hover:underline">
+          {status.phase}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** On the icon rail the logo expands the sidebar, so the guide gets its own small button while the store is not ready. */
+export function SetupRailButton() {
+  const ctx = useSetupGuide()
+  const status = useStatusLabel()
+  if (!ctx?.visible || !ctx.guide || !status) return null
+  const { guide, setOpen } = ctx
+  return (
+    <button type="button" onClick={() => setOpen(true)} title={status.label} aria-label={status.label} data-testid="setup-status-rail"
+      className="relative mx-auto mt-1 flex h-10 w-10 items-center justify-center rounded-lg text-[#0f5f56] transition-colors hover:bg-[#0f5f56]/[0.09]">
+      <GUIDE_ICON className="h-[18px] w-[18px]" />
+      <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#b45309] px-1 text-[10px] font-bold text-white">
+        {guide.requiredTotal - guide.requiredDone}
       </span>
     </button>
   )

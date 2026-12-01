@@ -20,6 +20,23 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-02 · Setup status moved into the sidebar logo
+
+- The setup card under the profile took room from the menu (user, 2 Dec). As in Edura Teacher, the store's logo in
+  the sidebar header now opens the guide: a ring around it fills with progress, a badge counts the required steps
+  left, and "Fase 2/4 · Barang & jasa" sits under the store name, in the header's existing height. Once the store is
+  ready the header is the plain logo and name again. The icon rail keeps its small guide button; phones keep the
+  top-bar button.
+
+| # | Environment | Scenario | Expected | Result |
+|---|---|---|---|---|
+| S1 | Local app → production DB, new throwaway store `E2E Toko Setup 3` | the 18-check browser run of 1 Dec, reading progress from the logo's label | as on 1 Dec | ✅ 17/18; S3 counted "Opsional" twice, it is three times since phase 3 is labelled "Opsional" (test fixed) |
+| S2 | same | `pnpm qa:contrast` desk and phone | 0 | ✅ 0 / 0 |
+
+The store was deleted afterwards with `scripts/e2e-delete-tenants.sql` (1 tenant, audit trigger on, 7 tenants left).
+
+---
+
 ## 2026-12-01 · Owner setup guide: the store's phase in the sidebar and a tour through each step
 
 - A new owner had no path from an empty store to the first day at the counter. The sidebar now shows "Persiapan toko":
