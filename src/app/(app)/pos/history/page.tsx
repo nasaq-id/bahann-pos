@@ -2,11 +2,10 @@
 
 import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SectionCard } from '@/components/ui/SectionCard'
 import { StatCard } from '@/components/ui/StatCard'
-import { FilterBar } from '@/components/ui/FilterBar'
+import { FilterSearch, FilterSelect, PeriodPills } from '@/components/ui/FilterBar'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { trpc } from '@/lib/trpc/client'
 import { getLimits } from '@/lib/plans'
@@ -119,32 +118,15 @@ export default function SalesHistoryPage() {
     <div className="space-y-4 md:space-y-6">
       <PageHeader title="Riwayat Penjualan" subtitle="Lihat dan analisis semua transaksi penjualan" />
 
-      {/* Filters */}
+      {/* Filters: search across the whole width, then outlet, product and period in one row */}
       <SectionCard title="Filter">
-        <div className="space-y-3">
-          <FilterBar
-            outlets={outletOptions}
-            outletValue={selectedOutletId}
-            onOutletChange={setSelectedOutletId}
-            periodValue={dateRange}
-            onPeriodChange={v => setDateRange(v as 1 | 7 | 14 | 30 | 0)}
-          />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div className="relative">
-              <select
-                value={selectedProductId}
-                onChange={e => setSelectedProductId(e.target.value)}
-                className="w-full appearance-none pl-3 pr-8 py-2 text-sm border-2 border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-medium focus:outline-none focus:border-blue-400 dark:focus:border-blue-500 transition-colors"
-              >
-                <option value="">Semua Produk</option>
-                {products.map(p => (
-                  <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>
-                ))}
-              </select>
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs">▾</span>
-            </div>
-            <Input type="text" placeholder="Cari ID transaksi, produk, SKU, outlet, kasir..."
-              value={searchQuery} onChange={e => setSearchQuery(e.target.value)} fullWidth />
+        <div className="space-y-2.5">
+          <FilterSearch value={searchQuery} onChange={setSearchQuery} placeholder="Cari transaksi, produk, atau kasir" />
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto]">
+            <FilterSelect value={selectedOutletId} onChange={setSelectedOutletId} options={outletOptions} placeholder="Semua Outlet" />
+            <FilterSelect value={selectedProductId} onChange={setSelectedProductId}
+              options={products.map((p) => ({ value: p.id, label: `${p.name} (${p.sku})` }))} placeholder="Semua Produk" />
+            <PeriodPills value={dateRange} onChange={(v) => setDateRange(v as 1 | 7 | 14 | 30 | 0)} className="sm:col-span-2 lg:col-span-1" />
           </div>
         </div>
       </SectionCard>

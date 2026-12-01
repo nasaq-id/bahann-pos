@@ -20,6 +20,28 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-01 · Cashier product picker: one tap adds; filter rows tidied
+
+The quick cashier used to need two steps per item (select the product, then "Tambah ke Keranjang" in a panel below)
+and stacked a second SKU box, a camera button, the search, a category dropdown and, on phones, category pills. Now,
+as in Square or Shopify POS, a tap (or the row's +) adds one, a − qty + stepper shows on products in the cart, Enter on
+the only search result adds it, the SKU box is gone (the search and the USB scanner take codes) and categories are one
+row of chips. The shared filter row (`FilterBar`: Riwayat, Pendapatan, Laporan Keuangan, Dasbor) had controls of
+different heights; every filter control is now 40px, the period pills share the width on phones, and Riwayat puts the
+search on its own line above outlet, product and period.
+
+| # | Environment | Scenario | Result |
+|---|---|---|---|
+| 54.1 | Browser, localhost app, workshop test tenant | Tap adds 1; + adds another; − takes one off; the last − removes the line; Enter on the only result adds it and clears the search; a typed SKU goes in; Enter with several results adds nothing; a category chip narrows the list; an out-of-stock item cannot be added | ✅ 9/9 |
+| 54.2 | Playwright workshop suite, specs 10 and 12 (updated: no separate add button) | Offline quick sale reaches the server; note and quick-cashier discounts, void with reason and PIN | ✅ 3/3 (`TRX-MX4JFDU6-3R3FV`, `TRX-MX4JFMIL-XMJB2`, `TRX-MX4JFXGJ-26R71`) |
+| 54.3 | Screenshots 1440, 820, 360 px | Picker list and grid; filter rows on the four pages; no horizontal overflow | ✅ after evening out the period pills on phones |
+| 54.4 | Contrast QA, Jest, lint | desk and phone | ✅ 0 findings, 265 pass, 0 errors |
+
+Found on the way: the local dev server had not picked up the earlier `button` radius rule in `globals.css` (production
+had it); restarting the dev server fixed the local view.
+
+---
+
 ## 2026-12-01 · Dashboard back to the reference style (dreamspos, 26 Nov)
 
 The outside audit found that `8459db6` (28 Nov) had simplified the dashboard the owner asked to be "more attractive,
