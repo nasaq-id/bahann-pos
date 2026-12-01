@@ -30,7 +30,7 @@ export default function RevenueTrackingPage() {
   const outlets = outletsResponse?.outlets || []
   const { data: stats }            = trpc.dashboard.getStats.useQuery({ outletId: selectedOutletId || undefined, days: dateRange })
   const { data: salesTrend }       = trpc.dashboard.getSalesTrend.useQuery({ outletId: selectedOutletId || undefined, days: dateRange })
-  const { data: recentTransactions } = trpc.dashboard.getRecentTransactions.useQuery({ outletId: selectedOutletId || undefined, limit: 10, days: dateRange || undefined })
+  const { data: recentTransactions } = trpc.dashboard.getRecentTransactions.useQuery({ outletId: selectedOutletId || undefined, limit: 10, days: dateRange || undefined, statuses: ['completed'] })
 
   const totalRevenue  = salesTrend?.reduce((s, d) => s + d.revenue, 0) || 0
   const averageDaily  = salesTrend && salesTrend.length > 0 ? totalRevenue / salesTrend.length : 0

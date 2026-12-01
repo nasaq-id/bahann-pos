@@ -106,11 +106,11 @@ export class DashboardUseCase {
     return this.repo.getLowStock(outletIds, threshold)
   }
 
-  async getRecentTransactions(outletIds: string[], limit: number, days?: number) {
+  async getRecentTransactions(outletIds: string[], limit: number, days?: number, statuses?: string[]) {
     if (outletIds.length === 0) return []
     const now = new Date()
     const { startTs, endTs } = buildDateRange(days, now)
-    return this.repo.getRecentTransactions(outletIds, limit, startTs, endTs)
+    return this.repo.getRecentTransactions(outletIds, limit, startTs, endTs, statuses)
   }
 
   async exportReport(outletIds: string[], userId: string, plan: string, days: number) {

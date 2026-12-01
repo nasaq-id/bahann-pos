@@ -24,6 +24,7 @@ async function fetchSales(tenantId: string, outletIds: string[], fromIso: string
       .in('status', ['completed', 'refunded'])
       .gte('created_at', fromIso)
       .order('created_at')
+      .order('id')
       .range(page * PAGE, page * PAGE + PAGE - 1)
     if (error) fail('load sales for the dashboard', error)
     for (const t of (data ?? []) as Row[]) {
@@ -54,21 +55,30 @@ async function fetchSales(tenantId: string, outletIds: string[], fromIso: string
 }
 
 /**
- * Refunds made since `fromIso`, as negative rows on the day they were made. A line returned to stock takes its
- * cost back with it; one that was not (damaged) leaves its cost as a loss.
+ * Refunds made since `fromIso`, as negative rows on the day they were made, paged past PostgREST's 1000-row cap like
+ * the sales (unpaged, refunds past the first 1000 were dropped and revenue read too high). A line returned to stock
+ * takes its cost back with it; one that was not (damaged) leaves its cost as a loss.
  */
 async function fetchRefunds(tenantId: string, outletIds: string[], fromIso: string): Promise<SaleRow[]> {
-  const { data, error } = await supabase
-    .from('transaction_refunds')
-    .select(`id, amount, created_at,
-      sale:transactions!transaction_id!inner(transaction_id, payment_method, customer_id, outlet_id),
-      items:transaction_refund_items(quantity, amount, restock,
-        item:transaction_items!transaction_item_id(product_id, product_name, unit_cost, product:products(item_type, category)))`)
-    .eq('tenant_id', tenantId)
-    .in('sale.outlet_id', outletIds)
-    .gte('created_at', fromIso)
-  if (error) fail('load refunds for the dashboard', error)
-  return ((data ?? []) as Row[]).map((r) => {
+  const raw: Row[] = []
+  for (let page = 0; ; page += 1) {
+    const { data, error } = await supabase
+      .from('transaction_refunds')
+      .select(`id, amount, created_at,
+        sale:transactions!transaction_id!inner(transaction_id, payment_method, customer_id, outlet_id),
+        items:transaction_refund_items(quantity, amount, restock,
+          item:transaction_items!transaction_item_id(product_id, product_name, unit_cost, product:products(item_type, category)))`)
+      .eq('tenant_id', tenantId)
+      .in('sale.outlet_id', outletIds)
+      .gte('created_at', fromIso)
+      .order('created_at')
+      .order('id')
+      .range(page * PAGE, page * PAGE + PAGE - 1)
+    if (error) fail('load refunds for the dashboard', error)
+    raw.push(...((data ?? []) as Row[]))
+    if (!data || data.length < PAGE) break
+  }
+  return raw.map((r) => {
     const sale = r.sale as Row
     return {
       id: r.id as string,

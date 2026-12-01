@@ -20,6 +20,23 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-01 · Dashboard data fixes from an outside audit (Muse AI)
+
+An outside audit of 24–30 Nov named two dashboard bugs. Checked against the code before fixing:
+- **Refunds not paged (valid):** `fetchRefunds` in `SupabaseDashboardOverview.ts` read only PostgREST's first 1000
+  rows while the sales were paged, so a period with more refunds would show revenue too high. Now paged the same way;
+  both sort by `created_at, id` so pages neither skip nor repeat rows.
+- **Recent transactions (half valid):** the Pendapatan page listed voided and unpaid sales in green as money taken; it
+  now asks for completed sales only (`statuses`). The Riwayat page keeps every status, as it shows a status badge.
+  The audit's other claim, that the limit counted item lines, was wrong: it counts sales, each listed once per line.
+
+| # | Environment | Scenario | Result |
+|---|---|---|---|
+| 52.1 | Jest | Statuses passed through; no query without outlets | ✅ 6/6 dashboard tests |
+| 52.2 | API, localhost app → production DB, workshop test tenant | Overview for 30 days loads; history list has voided, completed, refunded; revenue list only completed; 50 sales gave 51 rows | ✅ 4/4 |
+
+---
+
 ## 2026-12-01 · Server-trusted discounts and offline sales (audit branch), discounts follow the PIN setting
 
 An outside audit (branch `fix/server-trusted-discounts-offline`, commit `b2eece5`) closed ways a client could make the

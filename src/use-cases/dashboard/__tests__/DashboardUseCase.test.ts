@@ -70,3 +70,14 @@ describe('DashboardUseCase.getStats', () => {
     expect(stats.operatingProfit).toBe(0);
   });
 });
+
+describe('DashboardUseCase.getRecentTransactions', () => {
+  it('passes the statuses to narrow to, and asks nothing without outlets', async () => {
+    const repo = makeRepo();
+    const useCase = new DashboardUseCase(repo);
+    await useCase.getRecentTransactions(['outlet-1'], 10, 7, ['completed']);
+    expect(repo.getRecentTransactions).toHaveBeenCalledWith(['outlet-1'], 10, expect.any(String), expect.any(String), ['completed']);
+    await expect(useCase.getRecentTransactions([], 10)).resolves.toEqual([]);
+    expect(repo.getRecentTransactions).toHaveBeenCalledTimes(1);
+  });
+});

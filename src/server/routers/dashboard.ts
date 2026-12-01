@@ -148,17 +148,20 @@ export const dashboardRouter = router({
         outletId: z.string().uuid().optional(),
         limit: z.number().default(10),
         days: z.number().optional(),
+        /** Only these statuses, e.g. ['completed'] for a list of money taken; every status when left out. */
+        statuses: z.array(z.enum(['pending', 'completed', 'voided', 'refunded'])).optional(),
       }).optional()
     )
     .query(async ({ input, ctx }) => {
       const limit = input?.limit || 10
       const days = input?.days
+      const statuses = input?.statuses
       const tenantId = ctx.session.tenantId!
       const useCase = container.dashboardUseCase()
       const outletIds = await resolveOutletIds(ctx.userId, tenantId, input?.outletId)
-      const cacheKey = dashKey('recent', tenantId, outletIds, `${limit}:${days ?? 'all'}`)
+      const cacheKey = dashKey('recent', tenantId, outletIds, `${limit}:${days ?? 'all'}:${statuses?.join(',') ?? 'any'}`)
       return withCache(cacheKey, 30, async () => {
-        return useCase.getRecentTransactions(outletIds, limit, days)
+        return useCase.getRecentTransactions(outletIds, limit, days, statuses)
       })
     }),
 
