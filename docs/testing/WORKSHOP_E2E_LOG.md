@@ -35,6 +35,7 @@ layout's empty block next to the right column is gone (rows align to the top).
 | 53.1 | Browser, localhost app, workshop test tenant | Dashboard desk (1440) and phone (390): no cut-off figures or labels, initials from names with brackets | ✅ after fixing truncated KPI values and quick links on phones |
 | 53.2 | Contrast QA, try-out owner | desk and phone | ✅ 0 after darkening the low-stock warning icon on Gudang → Stok / Inventaris (1.91:1, not from this change) |
 | 53.3 | Jest, lint | whole suite | ✅ 265 pass, 0 lint errors |
+| 53.4 | Same, after the owner asked for more colour | Daily bars one colour per day (services in a lighter shade), donut for categories, payment methods as coloured columns, one colour per best seller; contrast QA desk and phone | ✅ 0 findings |
 
 ---
 

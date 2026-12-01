@@ -13,7 +13,9 @@ export const CHART = {
   amber: '#E9A23B',
   grid: '#EEF0F0',
   axis: '#8A9188',
-  series: ['#0F5F56', '#E9A23B', '#3FB3A3', '#E3734B', '#5B8DEF', '#8A9188'],
+  series: ['#0F5F56', '#E9A23B', '#3FB3A3', '#E3734B', '#5B8DEF', '#8B5CF6', '#D9508A'],
+  /** One colour per day on the daily chart, so the bars read apart. */
+  days: ['#0F5F56', '#3FB3A3', '#5B8DEF', '#8B5CF6', '#D9508A', '#E3734B', '#E9A23B'],
 }
 
 /** "Rp 1,2 jt" / "Rp 250 rb" for axes, where full amounts do not fit. */
@@ -54,8 +56,13 @@ export function DailySalesChart({ daily, labels }: { daily: DashboardOverview['d
         <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: CHART.axis }} interval="preserveStartEnd" minTickGap={12} />
         <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: CHART.axis }} tickFormatter={compactRupiah} width={56} />
         <Tooltip {...tooltipStyle} formatter={(v, name) => [formatCurrency(Number(v)), name === 'goods' ? labels.goods : labels.services]} />
-        <Bar dataKey="goods" stackId="s" fill={CHART.brand} radius={[0, 0, 4, 4]} animationDuration={600} />
-        <Bar dataKey="services" stackId="s" fill={CHART.amber} radius={[4, 4, 0, 0]} animationDuration={600} />
+        {/* Each day its own colour: goods in full, services in a lighter shade of it */}
+        <Bar dataKey="goods" stackId="s" radius={[0, 0, 6, 6]} animationDuration={600}>
+          {data.map((_, i) => <Cell key={i} fill={CHART.days[i % CHART.days.length]} />)}
+        </Bar>
+        <Bar dataKey="services" stackId="s" radius={[6, 6, 0, 0]} animationDuration={600}>
+          {data.map((_, i) => <Cell key={i} fill={CHART.days[i % CHART.days.length]} fillOpacity={0.45} />)}
+        </Bar>
       </BarChart>
     </ResponsiveContainer>
   )
@@ -87,15 +94,14 @@ export function HourlyChart({ hours }: { hours: DashboardOverview['hourlyToday']
   )
 }
 
-/** Share of revenue per payment method, as a ring; the total sits in the middle (drawn by the page). */
-export function PaymentDonut({ methods, labelOf }: { methods: DashboardOverview['paymentMethods']; labelOf: (m: string) => string }) {
-  const data = methods.map((m) => ({ ...m, name: labelOf(m.method) }))
+/** A ring of shares, one colour per slice; the total sits in the middle (drawn by the page). */
+export function ShareDonut({ slices }: { slices: { name: string; value: number }[] }) {
   return (
     <ResponsiveContainer width="100%" height="100%">
       <PieChart>
-        <Pie data={data} dataKey="revenue" nameKey="name" innerRadius="66%" outerRadius="96%" paddingAngle={data.length > 1 ? 3 : 0}
+        <Pie data={slices} dataKey="value" nameKey="name" innerRadius="62%" outerRadius="96%" paddingAngle={slices.length > 1 ? 3 : 0}
           cornerRadius={6} stroke="none" animationDuration={700}>
-          {data.map((_, i) => <Cell key={i} fill={CHART.series[i % CHART.series.length]} />)}
+          {slices.map((_, i) => <Cell key={i} fill={CHART.series[i % CHART.series.length]} />)}
         </Pie>
         <Tooltip {...tooltipStyle} formatter={(v) => formatCurrency(Number(v))} />
       </PieChart>

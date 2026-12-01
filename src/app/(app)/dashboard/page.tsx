@@ -17,9 +17,11 @@ const charts = () => import('@/components/dashboard/DashboardCharts')
 const Sparkline = lazy(() => charts().then((m) => ({ default: m.Sparkline })))
 const DailySalesChart = lazy(() => charts().then((m) => ({ default: m.DailySalesChart })))
 const HourlyChart = lazy(() => charts().then((m) => ({ default: m.HourlyChart })))
-const PaymentDonut = lazy(() => charts().then((m) => ({ default: m.PaymentDonut })))
+const ShareDonut = lazy(() => charts().then((m) => ({ default: m.ShareDonut })))
 
-const SERIES = ['#0F5F56', '#E9A23B', '#3FB3A3', '#E3734B', '#5B8DEF', '#8A9188']
+const SERIES = ['#0F5F56', '#E9A23B', '#3FB3A3', '#E3734B', '#5B8DEF', '#8B5CF6', '#D9508A']
+/** Payment methods start further along the palette so they do not repeat the category colours next to them. */
+const METHOD_COLORS = ['#5B8DEF', '#8B5CF6', '#D9508A', '#E3734B', '#3FB3A3', '#E9A23B']
 const PERIODS = [
   { value: 1, label: 'Hari ini' },
   { value: 7, label: '7 hari' },
@@ -203,8 +205,9 @@ export default function DashboardPage() {
   const methodTotal = (o?.paymentMethods ?? []).reduce((s, m) => s + m.revenue, 0)
   const todayTotal = (o?.hourlyToday ?? []).reduce((s, h) => s + h.revenue, 0)
   const todayCount = (o?.hourlyToday ?? []).reduce((s, h) => s + h.transactions, 0)
-  const topCategories = (o?.categories ?? []).slice(0, 4)
-  const maxShare = Math.max(0.0001, ...topCategories.map((c) => c.share))
+  const categoryTotal = (o?.categories ?? []).reduce((s, c) => s + c.revenue, 0)
+  const methods = (o?.paymentMethods ?? []).slice(0, 4)
+  const maxMethod = Math.max(1, ...methods.map((m) => m.revenue))
   const shortTime = (iso: string) => new Date(iso).toLocaleString('id-ID', days === 1 ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
   const scopeName = outletId
     ? outlets.find((x) => x.id === outletId)?.name
@@ -350,8 +353,8 @@ export default function DashboardPage() {
             className="xl:col-span-2"
             action={
               <div className="flex items-center gap-3 text-xs font-medium text-[#2F3A35]">
-                <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#0F5F56]" />{t('dashboard.daily.goods')}</span>
-                <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#E9A23B]" />{t('dashboard.daily.services')}</span>
+                <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#5B8DEF]" />{t('dashboard.daily.goods')}</span>
+                <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#5B8DEF]/45" />{t('dashboard.daily.services')}</span>
               </div>
             }
           >
@@ -373,31 +376,31 @@ export default function DashboardPage() {
           </Panel>
         </div>
 
-        {/* How people pay, what sells, and which categories */}
+        {/* What sells by category, which items, and how people pay */}
         <div className="grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-3">
-          <Panel title={t('dashboard.methods.title')}>
-            {loading || !o ? <Skeleton className="h-[260px]" /> : o.paymentMethods.length === 0 ? (
+          <Panel title={t('dashboard.categories.title')}>
+            {loading || !o ? <Skeleton className="h-[260px]" /> : o.categories.length === 0 ? (
               <p className="text-sm text-[#5F675F]">{t('dashboard.empty')}</p>
             ) : (
               <>
                 <div className="relative mx-auto h-[180px] w-[180px]">
                   <Suspense fallback={<Skeleton className="h-full w-full rounded-full" />}>
-                    <PaymentDonut methods={o.paymentMethods} labelOf={methodLabel} />
+                    <ShareDonut slices={o.categories.slice(0, 7).map((c) => ({ name: c.category, value: c.revenue }))} />
                   </Suspense>
                   <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
                     <div>
                       <p className="text-xs text-[#5F675F]">{t('dashboard.methods.total')}</p>
-                      <p className="text-sm font-bold text-[#17201D] tabular-nums">{formatCurrency(methodTotal)}</p>
+                      <p className="text-sm font-bold text-[#17201D] tabular-nums">{formatCurrency(categoryTotal)}</p>
                     </div>
                   </div>
                 </div>
                 <ul className="mt-4 space-y-2">
-                  {o.paymentMethods.map((m, i) => (
-                    <li key={m.method} className="flex items-center gap-2 text-sm">
+                  {o.categories.slice(0, 7).map((c, i) => (
+                    <li key={c.category} className="flex items-center gap-2 text-sm">
                       <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: SERIES[i % SERIES.length] }} />
-                      <span className="flex-1 truncate text-[#17201D]">{methodLabel(m.method)}</span>
-                      <span className="text-xs text-[#5F675F] tabular-nums">{m.count}× · {methodTotal ? pct(m.revenue / methodTotal) : '0%'}</span>
-                      <span className="w-28 text-right font-semibold text-[#17201D] tabular-nums">{formatCurrency(m.revenue)}</span>
+                      <span className="min-w-0 flex-1 truncate text-[#17201D]">{c.category}</span>
+                      <span className="text-xs font-semibold text-[#2F3A35] tabular-nums">{pct(c.share)}</span>
+                      <span className="w-28 text-right font-semibold text-[#17201D] tabular-nums">{formatCurrency(c.revenue)}</span>
                     </li>
                   ))}
                 </ul>
@@ -410,18 +413,17 @@ export default function DashboardPage() {
               <p className="text-sm text-[#5F675F]">{t('dashboard.empty')}</p>
             ) : (
               <>
-                {/* Stacked bars, widest first, fading down the list */}
+                {/* One colour per item, widest first */}
                 <div className="space-y-1.5">
                   {o.topItems.slice(0, 5).map((item, i) => (
-                    <motion.div key={`${item.name}-bar-${i}`} className="h-6 rounded-lg"
-                      style={{ background: item.isService ? '#E9A23B' : '#0F5F56', opacity: 1 - i * 0.17 }}
+                    <motion.div key={`${item.name}-bar-${i}`} className="h-6 rounded-lg" style={{ background: SERIES[(i + 2) % SERIES.length] }}
                       initial={{ width: 0 }} animate={{ width: `${Math.max(8, (item.quantity / maxItemQty) * 100)}%` }} transition={{ duration: 0.5, ease: 'easeOut', delay: i * 0.05 }} />
                   ))}
                 </div>
                 <ul className="mt-4 space-y-2">
                   {o.topItems.slice(0, 5).map((item, i) => (
                     <li key={`${item.name}-${i}`} className="flex items-center gap-2 text-sm">
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: item.isService ? '#E9A23B' : '#0F5F56', opacity: 1 - i * 0.17 }} />
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: SERIES[(i + 2) % SERIES.length] }} />
                       <span className="min-w-0 flex-1 truncate text-[#17201D]">
                         {item.name}
                         {item.isService && <span className="ml-1.5 text-[11px] font-semibold text-[#9A5B05]">{t('dashboard.daily.services')}</span>}
@@ -434,20 +436,20 @@ export default function DashboardPage() {
             )}
           </Panel>
 
-          <Panel title={t('dashboard.categories.title')}>
-            {loading || !o ? <Skeleton className="h-[260px]" /> : topCategories.length === 0 ? (
+          <Panel title={t('dashboard.methods.title')}>
+            {loading || !o ? <Skeleton className="h-[260px]" /> : methods.length === 0 ? (
               <p className="text-sm text-[#5F675F]">{t('dashboard.empty')}</p>
             ) : (
-              <div className="grid h-full grid-cols-4 gap-2.5" style={{ gridTemplateColumns: `repeat(${topCategories.length}, minmax(0, 1fr))` }}>
-                {topCategories.map((c, i) => (
-                  <div key={c.category} className="flex min-w-0 flex-col items-center">
+              <div className="grid gap-2.5" style={{ gridTemplateColumns: `repeat(${Math.max(methods.length, 2)}, minmax(0, 1fr))` }}>
+                {methods.map((m, i) => (
+                  <div key={m.method} className="flex min-w-0 flex-col items-center">
                     <div className="relative flex h-44 w-full items-end overflow-hidden rounded-2xl bg-[#17201D]/[0.05]">
-                      <motion.div className="w-full rounded-2xl" style={{ background: SERIES[i % SERIES.length] }}
-                        initial={{ height: 0 }} animate={{ height: `${Math.max(8, (c.share / maxShare) * 100)}%` }} transition={{ duration: 0.6, ease: 'easeOut', delay: i * 0.06 }} />
+                      <motion.div className="w-full rounded-2xl" style={{ background: METHOD_COLORS[i % METHOD_COLORS.length] }}
+                        initial={{ height: 0 }} animate={{ height: `${Math.max(8, (m.revenue / maxMethod) * 100)}%` }} transition={{ duration: 0.6, ease: 'easeOut', delay: i * 0.06 }} />
                     </div>
-                    <p className="mt-2 w-full truncate text-center text-xs font-medium text-[#2F3A35]" title={c.category}>{c.category}</p>
-                    <span className="mt-1 rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums text-[#17201D]" style={{ borderColor: SERIES[i % SERIES.length] }}>{pct(c.share)}</span>
-                    <p className="mt-0.5 text-[11px] text-[#5F675F] tabular-nums">{formatCurrency(c.revenue)}</p>
+                    <p className="mt-2 w-full truncate text-center text-xs font-medium text-[#2F3A35]" title={methodLabel(m.method)}>{methodLabel(m.method)}</p>
+                    <span className="mt-1 rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums text-[#17201D]" style={{ borderColor: METHOD_COLORS[i % METHOD_COLORS.length] }}>{methodTotal ? pct(m.revenue / methodTotal) : '0%'}</span>
+                    <p className="mt-0.5 text-[11px] text-[#5F675F] tabular-nums">{m.count}× · {formatCurrency(m.revenue)}</p>
                   </div>
                 ))}
               </div>
