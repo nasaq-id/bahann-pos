@@ -377,8 +377,10 @@ export const authRouter = router({
       })
     }
 
-    const useCase = container.refreshTokenUseCase()
-    return await useCase.execute()
+    const result = await container.refreshTokenUseCase().execute()
+    // A missing, expired, reused or revoked refresh token is the end of a session (401), not a server error.
+    if (!result.success) throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Sesi berakhir. Silakan masuk lagi.' })
+    return result
   }),
 
   /**

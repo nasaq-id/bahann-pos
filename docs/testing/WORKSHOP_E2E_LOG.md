@@ -20,6 +20,30 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-01 · Inventory lists stock-tracked products only; a rejected refresh token answers 401
+
+- Inventori (and the stock pickers that use `stock.getInventoryList`) listed services with stock 0 "Habis". The list now
+  holds TRACKED products only, as the stock page already promised. It also read products with `limit 10000` (the
+  database returns 1000; Mr Bengkel has ~900 parts) and made one stock query per product: products are now read 1000 at
+  a time and every level comes from one paged `current_stock_levels` call (migration 057). Riwayat shows "—" as the
+  stock of an untracked product instead of a red "0 unit".
+- `auth.refresh` answered 500 for a missing, unknown, expired, reused or revoked refresh token, and cleared the
+  cookies on any failure, a database error included. Now: token not accepted → 401 UNAUTHORIZED, cookies cleared;
+  server failure → 500, cookies kept. The browser already sends the user to the login page on either.
+
+| # | Environment | Scenario | Expected | Result |
+|---|---|---|---|---|
+| S1 | Unit (Jest) | Refresh use case: accepted, no cookie, rejected, server failure | tokens set / missing / rejected + cleared / thrown, cookies kept | ✅ 4/4; suite 284 pass |
+| S2 | Local app → production DB, try-out owner (Mr Bengkel Uji Coba: 15 products, 10 tracked, 5 services) | `stock.getInventoryList` against the database | the 10 tracked products, no service, each stock = latest `daily_stock` rows | ✅ 10/10, 0 services, 0 differences |
+| S3 | same | `auth.refresh` with the session's token, then without a cookie, then with an unknown token; the session after | 200 + new cookie; 401; 401 UNAUTHORIZED; still works | ✅ (was 500 for the two rejections) |
+| S4 | same, browser | Inventori; Riwayat (Semua); Kasir: tap "Jasa Ganti Kampas Rem" | no services; "—" as a service's stock; the service is not "out of stock" and goes in the cart | ✅ Keranjang 1, Rp 20.000 |
+| S5 | same | `pnpm qa:contrast` desk and phone | 0 | ✅ 0 / 0 |
+
+The reused-token case was not replayed on the try-out account (it revokes every session of that account, which the
+client may be using); it is covered by S1 and by the 1 Dec harness incident above.
+
+---
+
 ## 2026-12-01 · Tables in one style; every export to Excel/PDF, whole lists, WIB
 
 Every list table now uses `src/components/ui/DataTable.tsx`, the Riwayat Pergerakan Stok look (bordered card, grey

@@ -163,6 +163,17 @@ export async function createRefreshToken(
 }
 
 /**
+ * The refresh token itself is not accepted (unknown, expired, used before, revoked): the session is over and the
+ * user must log in again. Other errors from rotation are failures of the server, not of the token.
+ */
+export class RefreshTokenRejectedError extends Error {
+  constructor(readonly reason: 'unknown' | 'expired' | 'reused' | 'revoked') {
+    super(`Refresh token rejected: ${reason}`)
+    this.name = 'RefreshTokenRejectedError'
+  }
+}
+
+/**
  * Rotate refresh token (generate new tokens and invalidate old one)
  * This implements refresh token rotation for security
  *
@@ -182,13 +193,15 @@ export async function rotateRefreshToken(
       .eq('token_hash', tokenHash)
       .single()
 
-    if (fetchError || !storedToken) {
-      throw new Error('Invalid refresh token')
+    // PGRST116: no row, the token is unknown. Any other error is the database failing, not the token.
+    if (fetchError && fetchError.code !== 'PGRST116') throw new Error(`Failed to read refresh token: ${fetchError.message}`)
+    if (!storedToken) {
+      throw new RefreshTokenRejectedError('unknown')
     }
 
     // Check if token is expired
     if (new Date(storedToken.expires_at) < new Date()) {
-      throw new Error('Refresh token expired')
+      throw new RefreshTokenRejectedError('expired')
     }
 
     // Check if token was already used (prevents reuse attacks)
@@ -199,12 +212,12 @@ export async function rotateRefreshToken(
       })
       // Revoke all tokens for this user (possible security breach)
       await revokeAllUserTokens(storedToken.user_id)
-      throw new Error('Refresh token already used - security breach detected')
+      throw new RefreshTokenRejectedError('reused')
     }
 
     // Check if token was revoked
     if (storedToken.revoked_at) {
-      throw new Error('Refresh token was revoked')
+      throw new RefreshTokenRejectedError('revoked')
     }
 
     // Mark old token as used
@@ -223,7 +236,8 @@ export async function rotateRefreshToken(
 
     return newTokens
   } catch (error) {
-    logger.error('Error rotating refresh token', error)
+    if (error instanceof RefreshTokenRejectedError) logger.warn('Refresh token rejected', { reason: error.reason })
+    else logger.error('Error rotating refresh token', error)
     throw error
   }
 }

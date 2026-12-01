@@ -1,7 +1,7 @@
 import { supabaseAdmin as supabase } from '../supabase/server';
 import { type Tables, type TablesInsert } from '../database.types';
 import { DailyStock } from '@/domain/entities/DailyStock';
-import { DailyStockRepository, type DailyStockWithOutlet } from '@/domain/repositories/DailyStockRepository';
+import { DailyStockRepository, type DailyStockWithOutlet, type StockLevel } from '@/domain/repositories/DailyStockRepository';
 import { InsufficientStockError } from '@/domain/errors/DomainException';
 
 type DailyStockRow = Tables<'daily_stock'>;
@@ -80,6 +80,32 @@ export class SupabaseDailyStockRepository implements DailyStockRepository {
       stockAkhir: data.stock_akhir ?? 0,
       createdAt: data.created_at ? new Date(data.created_at) : new Date(),
     };
+  }
+
+  async currentLevels(tenantId: string): Promise<StockLevel[]> {
+    // current_stock_levels (migration 057) returns one row per product and outlet, ordered; read it 1000 at a time,
+    // the most one request returns.
+    const rows: { product_id: string; outlet_id: string; stock: number; stock_date: string }[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase
+        .rpc('current_stock_levels', { p_tenant_id: tenantId })
+        .range(from, from + 999);
+      if (error) throw new Error(`Failed to read stock levels: ${error.message}`);
+      rows.push(...((data ?? []) as typeof rows));
+      if (!data || data.length < 1000) break;
+    }
+
+    const { data: outlets, error } = await supabase.from('outlets').select('id, name').eq('tenant_id', tenantId);
+    if (error) throw new Error(`Failed to read outlets: ${error.message}`);
+    const names = new Map((outlets ?? []).map((o) => [o.id, o.name]));
+
+    return rows.map((r) => ({
+      productId: r.product_id,
+      outletId: r.outlet_id,
+      outletName: names.get(r.outlet_id) ?? 'Unknown',
+      stock: r.stock ?? 0,
+      stockDate: r.stock_date,
+    }));
   }
 
   async getStockByProduct(productId: string, outletId?: string, tenantId?: string): Promise<DailyStockWithOutlet[]> {

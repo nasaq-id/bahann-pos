@@ -87,11 +87,12 @@ export default function SalesHistoryPage() {
       sku: p.sku || '',
       totalQty: sold.get(p.id)?.totalQuantity ?? 0,
       totalRevenue: sold.get(p.id)?.totalRevenue ?? 0,
-      currentStock: inventoryList?.find(i => i.id === p.id)?.currentStock ?? 0,
+      // Only stock-tracked products are in the inventory list; services and other untracked items have no stock.
+      currentStock: inventoryList?.find(i => i.id === p.id)?.currentStock ?? null,
     }))
     for (const p of productTotals ?? []) {
       if (!rows.some(r => r.id === p.productId)) {
-        rows.push({ id: p.productId, name: p.productName, sku: p.productSku === 'N/A' ? '' : p.productSku, totalQty: p.totalQuantity, totalRevenue: p.totalRevenue, currentStock: 0 })
+        rows.push({ id: p.productId, name: p.productName, sku: p.productSku === 'N/A' ? '' : p.productSku, totalQty: p.totalQuantity, totalRevenue: p.totalRevenue, currentStock: null })
       }
     }
     const q = searchQuery.toLowerCase()
@@ -212,13 +213,13 @@ export default function SalesHistoryPage() {
           { key: 'sku', header: t('inventory.col.sku'), cell: p => p.sku || '—', className: 'font-mono text-xs text-gray-600' },
           { key: 'sold', header: t('history.col.sold'), align: 'right', cell: p => <Pill className={p.totalQty ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}>{p.totalQty.toLocaleString('id-ID')} unit</Pill> },
           { key: 'revenue', header: t('history.col.revenue'), align: 'right', cell: p => formatCurrency(p.totalRevenue), className: 'whitespace-nowrap font-bold tabular-nums text-green-700' },
-          { key: 'stock', header: t('history.col.stockNow'), align: 'right', cell: p => <Pill className={stockTone(p.currentStock)}>{p.currentStock.toLocaleString('id-ID')} unit</Pill> },
+          { key: 'stock', header: t('history.col.stockNow'), align: 'right', cell: p => p.currentStock === null ? <span className="text-gray-600">—</span> : <Pill className={stockTone(p.currentStock)}>{p.currentStock.toLocaleString('id-ID')} unit</Pill> },
         ]}
         totals={{
           name: t('export.total'),
           sold: `${sum(productSummary, p => p.totalQty).toLocaleString('id-ID')} unit`,
           revenue: formatCurrency(sum(productSummary, p => p.totalRevenue)),
-          stock: `${sum(productSummary, p => p.currentStock).toLocaleString('id-ID')} unit`,
+          stock: `${sum(productSummary, p => p.currentStock ?? 0).toLocaleString('id-ID')} unit`,
         }}
         mobile={p => (
           <div className="flex items-start justify-between gap-3">
@@ -226,7 +227,7 @@ export default function SalesHistoryPage() {
               <p className="text-sm font-semibold text-gray-900">{p.name}</p>
               <p className="text-xs text-gray-600">
                 {p.sku && <span className="font-mono">{p.sku} · </span>}
-                {t('history.col.sold')} <span className="font-semibold text-blue-700">{p.totalQty.toLocaleString('id-ID')}</span> · {t('history.col.stockNow')} {p.currentStock.toLocaleString('id-ID')}
+                {t('history.col.sold')} <span className="font-semibold text-blue-700">{p.totalQty.toLocaleString('id-ID')}</span>{p.currentStock !== null && <> · {t('history.col.stockNow')} {p.currentStock.toLocaleString('id-ID')}</>}
               </p>
             </div>
             <p className="shrink-0 text-sm font-bold tabular-nums text-green-700">{formatCurrency(p.totalRevenue)}</p>

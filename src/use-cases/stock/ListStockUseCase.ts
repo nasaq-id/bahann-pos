@@ -2,13 +2,6 @@ import { ProductRepository } from '@/domain/repositories/ProductRepository';
 import { DailyStockRepository } from '@/domain/repositories/DailyStockRepository';
 import { StockMovementRepository, StockMovement, StockMovementFilters } from '@/domain/repositories/StockMovementRepository';
 
-interface StockRecord {
-  outletId: string;
-  outletName?: string;
-  stockAkhir: number;
-  stockDate: Date;
-}
-
 export interface InventoryItem {
   id: string;
   sku: string;
@@ -35,56 +28,45 @@ export class ListStockUseCase {
     return this.dailyStockRepo.getLatestByProduct(outletId, productId);
   }
 
-  async getInventoryList(tenantId?: string, outletId?: string): Promise<InventoryItem[]> {
-    const { data: products } = await this.productRepo.list(
-      { tenantId },
-      1,
-      10000,
-    );
+  /**
+   * Products whose stock is counted (TRACKED; services and other untracked items have no stock) with their current
+   * level per outlet. Products are read 1000 at a time and every level in one read, so a catalogue of any size is
+   * complete and the page does not make one query per product.
+   */
+  async getInventoryList(tenantId: string, outletId?: string): Promise<InventoryItem[]> {
+    const products: Awaited<ReturnType<ProductRepository['list']>>['data'] = [];
+    for (let page = 1; page <= 20; page++) {
+      const { data, total } = await this.productRepo.list({ tenantId, stockBehavior: 'TRACKED' }, page, 1000);
+      products.push(...data);
+      if (data.length < 1000 || products.length >= total) break;
+    }
 
-    const inventoryList = await Promise.all(
-      products.map(async (product) => {
-        const stockRecords = await this.dailyStockRepo.getStockByProduct(product.id, outletId, tenantId);
+    const levels = (await this.dailyStockRepo.currentLevels(tenantId))
+      .filter((l) => !outletId || l.outletId === outletId);
+    const byProduct = new Map<string, typeof levels>();
+    for (const level of levels) {
+      const list = byProduct.get(level.productId) ?? [];
+      list.push(level);
+      byProduct.set(level.productId, list);
+    }
 
-        const stockByOutlet = stockRecords.reduce(
-          (acc: StockRecord[], record) => {
-            const existing = acc.find((r) => r.outletId === record.outletId);
-            if (!existing || record.stockDate > existing.stockDate) {
-              return [...acc.filter((r) => r.outletId !== record.outletId), {
-                outletId: record.outletId,
-                outletName: record.outletName,
-                stockAkhir: record.stockAkhir,
-                stockDate: record.stockDate,
-              }];
-            }
-            return acc;
-          },
-          [],
-        );
-
-        const totalStock = stockByOutlet.reduce(
-          (sum, record) => sum + (record.stockAkhir || 0),
-          0,
-        );
-
-        return {
-          id: product.id,
-          sku: product.sku,
-          name: product.name,
-          category: product.category,
-          price: product.price,
-          currentStock: totalStock,
-          stockByOutlet: stockByOutlet.map((record) => ({
-            outletId: record.outletId,
-            outletName: record.outletName || 'Unknown',
-            stock: record.stockAkhir || 0,
-            lastUpdated: record.stockDate.toISOString().split('T')[0],
-          })),
-        };
-      }),
-    );
-
-    return inventoryList;
+    return products.map((product) => {
+      const stockByOutlet = byProduct.get(product.id) ?? [];
+      return {
+        id: product.id,
+        sku: product.sku,
+        name: product.name,
+        category: product.category,
+        price: product.price,
+        currentStock: stockByOutlet.reduce((sum, l) => sum + l.stock, 0),
+        stockByOutlet: stockByOutlet.map((l) => ({
+          outletId: l.outletId,
+          outletName: l.outletName,
+          stock: l.stock,
+          lastUpdated: l.stockDate,
+        })),
+      };
+    });
   }
 
   async getMovements(filters: StockMovementFilters): Promise<{ movements: StockMovement[]; total: number }> {

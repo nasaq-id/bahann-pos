@@ -1,5 +1,6 @@
 export interface TokenRotator {
-  rotate(refreshToken: string): Promise<{ accessToken: string; refreshToken: string }>
+  /** New tokens, or null when the refresh token is not accepted (unknown, expired, used before, revoked). */
+  rotate(refreshToken: string): Promise<{ accessToken: string; refreshToken: string } | null>
 }
 
 export interface AuthCookieManager {
@@ -8,29 +9,32 @@ export interface AuthCookieManager {
   clearTokens(): Promise<void>
 }
 
+export type RefreshResult =
+  | { success: true; message: string }
+  /** No usable refresh token: the session is over. */
+  | { success: false; reason: 'missing' | 'rejected' }
+
 export class RefreshTokenUseCase {
   constructor(
     private readonly tokenRotator: TokenRotator,
     private readonly cookieManager: AuthCookieManager,
   ) {}
 
-  async execute(): Promise<{ success: boolean; message: string }> {
+  /**
+   * Renews the session from the refresh cookie. A token that is missing or not accepted ends the session (cookies
+   * cleared); a failure of the server itself is thrown and leaves the cookies, so a later try can still succeed.
+   */
+  async execute(): Promise<RefreshResult> {
     const refreshToken = await this.cookieManager.getRefreshToken()
+    if (!refreshToken) return { success: false, reason: 'missing' }
 
-    if (!refreshToken) {
-      throw new Error('No refresh token found')
-    }
-
-    try {
-      const { accessToken, refreshToken: newRefreshToken } =
-        await this.tokenRotator.rotate(refreshToken)
-
-      await this.cookieManager.setTokens(accessToken, newRefreshToken)
-
-      return { success: true, message: 'Tokens refreshed successfully' }
-    } catch {
+    const tokens = await this.tokenRotator.rotate(refreshToken)
+    if (!tokens) {
       await this.cookieManager.clearTokens()
-      throw new Error('Failed to refresh token - please login again')
+      return { success: false, reason: 'rejected' }
     }
+
+    await this.cookieManager.setTokens(tokens.accessToken, tokens.refreshToken)
+    return { success: true, message: 'Tokens refreshed successfully' }
   }
 }

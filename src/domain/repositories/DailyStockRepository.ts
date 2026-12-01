@@ -25,4 +25,15 @@ export interface DailyStockRepository {
   getLatestByProduct(outletId: string, productId: string): Promise<DailyStock | null>;
   getByDate(outletId: string, productId: string, date: Date): Promise<DailyStock | null>;
   getStockByProduct(productId: string, outletId?: string, tenantId?: string): Promise<DailyStockWithOutlet[]>;
+  /** The current level of every product at every outlet of a tenant (its latest daily_stock row), in one read. */
+  currentLevels(tenantId: string): Promise<StockLevel[]>;
+}
+
+export interface StockLevel {
+  productId: string;
+  outletId: string;
+  outletName: string;
+  stock: number;
+  /** Business date of the row the level comes from, YYYY-MM-DD. */
+  stockDate: string;
 }
