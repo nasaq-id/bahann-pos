@@ -15,8 +15,8 @@ Untuk menyiapkan PC kasir klien lewat remote dulu, lalu di lokasi tinggal colok 
 Siapkan di laptop kita:
 
 - [ ] Folder `deployment/kasir-windows` terbaru (shortcut membuka `https://mrbengkel.com/pos/notes`).
-- [ ] Driver printer XS80 dari sumber resmi (CD/flashdisk di dus printer, atau link resmi Iware) di `drivers/`, dan
-      baris tabel di `drivers/README.md` diisi.
+- [x] Driver printer XS80 dari Drive driver resmi Iware sudah ada di `drivers/` (`Windows POS80Setup_20220415.zip`,
+      sumbernya di `drivers/README.md`). Folder `drivers/` tidak ada di git: salin dari laptop ini.
 - [ ] Akun kasir yang akan dipakai: akun asli kalau toko asli sudah dibuat (go-live), kalau belum pakai akun kasir
       uji coba dulu.
 
@@ -33,7 +33,8 @@ Chrome dan Laku POS:
 
 - [ ] Google Chrome terpasang dan versi terbaru.
 - [ ] Salin folder `kasir-windows` ke PC (fitur transfer file AnyDesk/RustDesk), misalnya ke `Documents\kasir-windows`.
-- [ ] Pasang driver printer XS80 dari `drivers\`. Printer belum dicolok tidak apa-apa; port USB dipilih di lokasi.
+- [ ] Pasang driver printer XS80: ekstrak `drivers\Windows POS80Setup_20220415.zip`, jalankan `POS80Setup_20220415.exe`,
+      pilih model **POS80**. Printer belum dicolok tidak apa-apa; port USB dipilih di lokasi.
 - [ ] Jalankan `setup-kasir.bat` (double-click, tidak perlu admin). Muncul shortcut **Laku POS Kasir** di desktop dan
       di Startup.
 - [ ] Buka shortcut: halaman login Mr Bengkel muncul (nama dan foto bengkel).
