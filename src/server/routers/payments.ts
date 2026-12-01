@@ -4,7 +4,7 @@ import { router, adminProcedure, protectedProcedure } from '../trpc'
 import { container } from '@/infra/container'
 import { AppError } from '@/shared/exceptions/AppError'
 import { supabaseAdmin } from '@/infra/supabase/server'
-import { assertOutletAccessible, discountPermissionChecker, requirePermission } from '@/server/lib/tenant'
+import { assertOutletAccessible, discountCheckFor, requirePermission } from '@/server/lib/tenant'
 import { offlinePlanCeiling } from '@/domain/sales/offlineSale'
 import { createAuditLog } from '@/lib/audit'
 import { MONTHLY_TRANSACTION_LIMITS } from '@/lib/plans'
@@ -240,10 +240,8 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
           ? { serviceOrderId: note.serviceOrderId, customerId: note.customerId, vehicleId: note.vehicleId, voucher: note.voucher }
           : null,
         manualDiscount: note ? note.manualDiscount : input.manualDiscount,
-        // A service note's prices and discount were set on the note; the cashier's own discounts are checked here.
-        canGiveDiscount: note
-          ? undefined
-          : discountPermissionChecker(ctx.userId, tenantId, ctx.session.role, input.outletId),
+        // Discounts given by hand (a service note's prices and discount included), in stores that check them.
+        canGiveDiscount: await discountCheckFor(ctx.userId, tenantId, ctx.session.role, input.outletId),
         notes: note?.voucher ? `Voucher ${note.voucher.code}${input.notes ? ` | ${input.notes}` : ''}` : input.notes,
         planLimit: effectiveLimit,
         currentMonthCount: planUsage.count,

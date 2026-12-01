@@ -15,7 +15,7 @@ import {
   requirePermission,
   assertOutletAccessible,
   userHasPermission,
-  discountPermissionChecker,
+  discountCheckFor,
 } from '@/server/lib/tenant'
 import { offlinePlanCeiling } from '@/domain/sales/offlineSale'
 import { container } from '@/infra/container'
@@ -271,7 +271,7 @@ export const transactionsRouter = router({
           amountPaid: input.amountPaid,
           promotion: input.promotionId ? { promotionId: input.promotionId, discount: input.discountAmount } : null,
           manualDiscount: input.manualDiscount,
-          canGiveDiscount: discountPermissionChecker(ctx.userId, tenantId, ctx.session.role, input.outletId),
+          canGiveDiscount: await discountCheckFor(ctx.userId, tenantId, ctx.session.role, input.outletId),
           notes: input.notes,
           planLimit: effectiveLimit,
           currentMonthCount,

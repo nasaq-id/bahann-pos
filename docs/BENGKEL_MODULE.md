@@ -102,8 +102,15 @@ reason is recorded. Rules live in `src/domain/sales/manualDiscount.ts`; migratio
   with `report.outlet.view`.
 - Works offline on the service note (`note.setItem` carries the reason, `note.setDiscount`, `note.payCash` pins
   both) and on the quick cashier (stored with the offline sale and sent by the sync manager).
-- No limit per cashier for now (decided 25 Nov): the reason and the report are the control. A "max discount
-  without the store manager's PIN" setting can be added later.
+- **Who may discount follows the store's correction setting** (1 Dec, after the server-trust audit):
+  - **Tanpa PIN** (`tenants.corrections_need_approval = false`, e.g. Mr Bengkel): no limit. The reason, the report
+    and the owner's Tembusan Kasir are the control, as for voids and refunds.
+  - **Wajibkan PIN** (the default): discounts given by hand up to 10% of the sale at list price need
+    `pos.discount.apply_small` (cashiers have it); more needs `pos.discount.apply_large` (owner, admin, area and
+    store managers), otherwise `DISCOUNT_NOT_ALLOWED`. It counts lowered lines, the amount off, and a service
+    note's agreed prices below list, checked against whoever completes the sale (`discountCheckFor` in
+    `src/server/lib/tenant.ts`). There is no approval prompt for a discount yet: a manager completes that sale.
+  - Offline sales follow the same rule; a refused one stays on the device for the owner.
 
 ## Voids
 

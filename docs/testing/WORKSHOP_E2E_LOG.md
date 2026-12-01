@@ -20,6 +20,25 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-01 · Server-trusted discounts and offline sales (audit branch), discounts follow the PIN setting
+
+An outside audit (branch `fix/server-trusted-discounts-offline`, commit `b2eece5`) closed ways a client could make the
+server accept what it says: an offline sale's promotion discount is priced again from the promotion as it stood then;
+offline sales must be at most 7 days old, not in the future and inside their shift; they count toward the plan limit
+with 20% headroom (only the free plan has a limit); a device named on a sale must be registered and active. It also
+made discounts above 10% need a manager, which conflicted with the client's choice of corrections without a PIN, so
+that check now applies only to stores in **Wajibkan PIN** mode and also covers service-note prices
+(`docs/BENGKEL_MODULE.md` → Manual discounts).
+
+| # | Environment | Scenario | Result |
+|---|---|---|---|
+| 51.1 | Production DB (read) | Which roles hold the discount permissions | CASHIER `apply_small` only; OWNER also `apply_large`. No registered devices, no sale with a device id in 30 days (the device check refuses nothing today) |
+| 51.2 | Jest | Audit branch alone, then with the PIN-setting change: offline time window, plan headroom, discount tiers incl. note prices, no check in a no-PIN store | ✅ 262/264, then 264/266 pass (2 skipped as before) |
+| 51.3 | API, localhost app → production DB, try-out store "Mr Bengkel (Uji Coba)" (no PIN), **cashier** account | Cash sale with 30% off (`OTHER`, with a note) on the cashier screen | ✅ accepted, discount and reason recorded (`E2E-DISC-MX4FJ4Z6`, Rp 73.500 off Rp 245.000), then voided at once |
+| 51.4 | — | Cashier refused above 10% in a Wajibkan PIN store | Unit tests only (no cashier account on the PIN-mode test tenant) |
+
+---
+
 ## 2026-12-01 · Cash drawer through the XS80 (laptop, Linux/CUPS, mrbengkel.com)
 
 The drawer is plugged into the XS80's drawer port; the printer gives it the pulse. Setup as in the 27 Nov printer

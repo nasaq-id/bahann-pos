@@ -357,13 +357,31 @@ describe('CreateTransactionUseCase cashier discount permissions', () => {
     expect(transactionRepo.checkout).toHaveBeenCalled();
   });
 
-  it("does not count a service note's agreed price as a cashier discount", async () => {
-    const { useCase } = makeUseCase();
-    const canGiveDiscount = allow();
-    await useCase.execute({
+  it("counts a service note's agreed price below list as a discount given by hand", async () => {
+    const { useCase, transactionRepo } = makeUseCase();
+    const canGiveDiscount = allow('pos.discount.apply_small');
+    await expect(useCase.execute({
       ...pending, canGiveDiscount,
       items: [{ productId: 'prod-1', quantity: 1, agreedUnitPrice: 1000, agreedReason: { reason: 'OWNER_POLICY', note: null } }],
-    });
+    })).rejects.toMatchObject({ code: 'DISCOUNT_NOT_ALLOWED' });
+    expect(canGiveDiscount).toHaveBeenCalledWith('pos.discount.apply_large');
+    expect(transactionRepo.checkout).not.toHaveBeenCalled();
+  });
+
+  it('does not check a note price at or above list', async () => {
+    const { useCase } = makeUseCase();
+    const canGiveDiscount = allow();
+    await useCase.execute({ ...pending, canGiveDiscount, items: [{ productId: 'prod-1', quantity: 1, agreedUnitPrice: 6000 }] });
     expect(canGiveDiscount).not.toHaveBeenCalled();
+  });
+
+  it('lets any discount through in a store that does not check them (no check passed)', async () => {
+    const { useCase, transactionRepo } = makeUseCase();
+    await useCase.execute({
+      ...pending,
+      items: [{ productId: 'prod-1', quantity: 2, priceOverride: { unitPrice: 1000, reason: 'OWNER_POLICY' } }],
+      manualDiscount: { amount: 500, reason: 'ROUNDING' },
+    });
+    expect(transactionRepo.checkout).toHaveBeenCalled();
   });
 });

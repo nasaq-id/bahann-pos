@@ -70,9 +70,10 @@ export interface CreateTransactionInput {
   /** An amount the cashier takes off the whole sale, with a reason; added to the other discounts. */
   manualDiscount?: { amount: number; reason?: string | null; note?: string | null } | null
   /**
-   * Whether the cashier holds a discount permission. Asked only when the sale carries a cashier discount (a line
-   * below its list price or an amount off the sale). Left out where the discount does not come from the cashier,
-   * such as a service note's own prices.
+   * Whether the person completing the sale holds a discount permission. Asked only when the sale carries a discount
+   * given by hand (a line below its list price, including a service note's agreed price, or an amount off the sale).
+   * Left out when the store does not check discounts: a store whose cashiers correct sales without a PIN
+   * (tenants.corrections_need_approval = false) lets them discount too, recorded and shown to the owner.
    */
   canGiveDiscount?: (permission: DiscountPermission) => Promise<boolean>
   notes?: string
@@ -119,8 +120,8 @@ type ResolvedTransactionItem = {
   unitCost: number | null
   listPrice: number
   justification: DiscountJustification | null
-  /** Sold below list price by the cashier (not a price agreed on a service note). */
-  cashierOverride: boolean
+  /** Sold below list price by hand: a cashier's price override or a service note's agreed price. */
+  discountedByHand: boolean
 }
 
 /**
@@ -304,9 +305,10 @@ export class CreateTransactionUseCase {
   }
 
   /**
-   * Refuses a cashier discount the cashier may not give: any amount needs pos.discount.apply_small, and more than
-   * SMALL_DISCOUNT_MAX_PERCENT of the sale at list price needs pos.discount.apply_large. Offline sales too: a refused
-   * one stays on the device for the owner (migration 067), so the flag cannot be used to get around this.
+   * In a store that checks discounts, refuses a discount given by hand that the person may not give: any amount
+   * needs pos.discount.apply_small, and more than SMALL_DISCOUNT_MAX_PERCENT of the sale at list price needs
+   * pos.discount.apply_large. Offline sales too: a refused one stays on the device for the owner (migration 067), so
+   * the flag cannot be used to get around this.
    */
   private async authorizeCashierDiscount(
     input: CreateTransactionInput,
@@ -316,7 +318,7 @@ export class CreateTransactionUseCase {
     if (!input.canGiveDiscount) return
     const listSubtotal = items.reduce((sum, item) => sum + item.quantity * item.listPrice, 0)
     const lineDiscount = items
-      .filter((item) => item.cashierOverride)
+      .filter((item) => item.discountedByHand)
       .reduce((sum, item) => sum + item.quantity * Math.max(0, item.listPrice - item.unitPrice), 0)
     const permission = requiredDiscountPermission(listSubtotal, lineDiscount + manualAmount)
     if (!permission) return
@@ -368,14 +370,17 @@ export class CreateTransactionUseCase {
       const listPrice = this.resolveUnitPrice(product, item.unitPrice)
       let unitPrice = listPrice
       let justification: DiscountJustification | null = null
-      let cashierOverride = false
+      let discountedByHand = false
       if (item.agreedUnitPrice !== undefined) {
         unitPrice = item.agreedUnitPrice
-        if (unitPrice < listPrice) justification = item.agreedReason ?? null
+        if (unitPrice < listPrice) {
+          justification = item.agreedReason ?? null
+          discountedByHand = true
+        }
       } else if (item.priceOverride && item.priceOverride.unitPrice < listPrice) {
         justification = justifyDiscount(item.priceOverride)
         unitPrice = Math.max(0, item.priceOverride.unitPrice)
-        cashierOverride = true
+        discountedByHand = true
       }
 
       return {
@@ -388,7 +393,7 @@ export class CreateTransactionUseCase {
         unitCost: product.cost_price != null ? Number(product.cost_price) : null,
         listPrice,
         justification,
-        cashierOverride,
+        discountedByHand,
       }
     })
   }

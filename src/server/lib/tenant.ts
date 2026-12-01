@@ -180,6 +180,22 @@ export const assertProductBelongsToTenant = async (
 }
 
 /**
+ * The discount check for CreateTransactionUseCase, or undefined when the store does not check discounts. Stores
+ * whose cashiers correct sales without a PIN (tenants.corrections_need_approval = false, migration 070) let them give
+ * discounts too; every discount is still recorded with its reason and shown to the owner (owner_notices).
+ */
+export async function discountCheckFor(
+  userId: string,
+  tenantId: string,
+  role: string | null | undefined,
+  outletId: string,
+): Promise<((permission: string) => Promise<boolean>) | undefined> {
+  const { data } = await supabaseAdmin.from('tenants').select('corrections_need_approval').eq('id', tenantId).maybeSingle()
+  const checks = (data as { corrections_need_approval?: boolean } | null)?.corrections_need_approval ?? true
+  return checks ? discountPermissionChecker(userId, tenantId, role, outletId) : undefined
+}
+
+/**
  * Answers whether the user may give a cashier discount of the given tier, for CreateTransactionUseCase. Same rules
  * as the rest of the RBAC: the legacy admin role and an impersonating superadmin hold every permission.
  */
