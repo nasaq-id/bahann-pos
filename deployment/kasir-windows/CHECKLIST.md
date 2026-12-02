@@ -33,8 +33,10 @@ Chrome dan Laku POS:
 
 - [ ] Google Chrome terpasang dan versi terbaru.
 - [ ] Salin folder `kasir-windows` ke PC (fitur transfer file AnyDesk/RustDesk), misalnya ke `Documents\kasir-windows`.
-- [ ] Pasang driver printer XS80: ekstrak `drivers\Windows POS80Setup_20220415.zip`, jalankan `POS80Setup_20220415.exe`,
-      pilih model **POS80**. Printer belum dicolok tidak apa-apa; port USB dipilih di lokasi.
+- [ ] Pasang driver printer XS80 tanpa installer berjendela (bisa lewat SSH): `printer-pos80.ps1` sebagai admin
+      (berkasnya di `drivers\POS80`, lihat `drivers/README.md`). Hasilnya driver **POS80**, antrean **POS80 Kasir**
+      (default, di `NUL:` sampai printer dicolok) dan tugas **LakuPOS sambung printer** yang memindahkannya ke port
+      USB printer tiap login/start. Cara lama (jendela): `POS80Setup_20220415.exe`, pilih model **POS80**.
 - [ ] Jalankan `setup-kasir.bat` (double-click, tidak perlu admin). Muncul shortcut **Laku POS Kasir** di desktop dan
       di Startup.
 - [ ] Buka shortcut: halaman login Mr Bengkel muncul (nama dan foto bengkel).
@@ -47,8 +49,11 @@ Chrome dan Laku POS:
 Printer dan laci:
 
 - [ ] Colok printer XS80 (USB) dan laci ke port **DK** di belakang printer.
-- [ ] Di pengaturan printer Windows: printer XS80 jadi **default**, port USB yang benar, kertas **80 mm** (80 × 210 mm
-      atau "receipt"), **auto cut** setelah job, laci **open drawer before printing**.
+- [ ] Sambungkan antrean ke port USB: logout/login Windows, atau jalankan `sambung-printer.ps1` (admin/SSH). Di
+      `C:\LakuPOS\printer-pos80.log` tertulis `port NUL: -> USB00x`. Kalau Windows membuat antrean lain sendiri
+      untuk printer ini, hapus yang itu; **POS80 Kasir** tetap default.
+- [ ] Di Printing Preferences **POS80 Kasir**: kertas **72 × 210 mm** (atau 72 × 3276 untuk gulungan, cek tidak boros
+      kertas), **auto cut** setelah job, laci **open drawer before printing**.
 - [ ] Print test page Windows: tercetak dan terpotong.
 - [ ] Tutup jendela Laku POS, jalankan `print-settings-once.bat`, buat 1 penjualan tunai, Print Struk **lewat dialog**:
       tujuan XS80, Margins **None**, Scale **Default**. Laci terbuka, struk tercetak.

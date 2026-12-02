@@ -18,8 +18,19 @@ the print dialog comes back. The shortcut uses its own profile (`%LOCALAPPDATA%\
 starts its own Chrome. `--app=` gives it a window without an address bar or tabs, like a PWA.
 
 Tested on Linux with the same printer on 27 Nov 2026 (E2E log entry 16). First Windows install on 2 Dec 2026 (Mr Bengkel's
-cashier PC, Windows 11 Pro, over SSH): `setup-kasir.bat` made both shortcuts and the policy as expected; the printer
-driver and the print steps still wait for the printer on site.
+cashier PC, Windows 11 Pro, over SSH): `setup-kasir.bat` made both shortcuts and the policy as expected. The printer
+driver went on over SSH the same day with `printer-pos80.ps1` (no vendor window): driver POS80, queue "POS80 Kasir" on
+`NUL:` as the default printer, a discarded test print rendered and left the queue. Plugging the printer in and the
+print steps wait for the visit.
+
+Run over SSH as admin: `powershell -NoProfile -ExecutionPolicy Bypass -File C:\LakuPOS\kasir-windows\printer-pos80.ps1`.
+It needs `drivers\POS80\` (`cpplotdrv.dll`, `cpplotdui.dll` from `DriverFiles\Driver\64` and `POS80.ini` from
+`DriverFiles\ModelConfigs` of the extracted `POS80Setup_20220415.exe`, a WinRAR self-extractor: `7z x`). It installs the
+driver the way the vendor's DriverSetup does (files into `spool\drivers\x64`, then `AddPrinterDriverEx`, no INF: the
+signed `cpoem.inf` lists only five other models), writes the user's default printer to the registry
+(`SetDefaultPrinter` is not supported without a desktop) and registers `sambung-printer.ps1` at logon and start-up; it
+finds the USB port Windows gave the XS80 (`VID_0418&PID_5011`) and moves the queue there. Log:
+`C:\LakuPOS\printer-pos80.log`.
 
 Run over SSH (no console to answer `pause`): `cmd /c "C:\LakuPOS\kasir-windows\setup-kasir.bat < NUL"`.
 
