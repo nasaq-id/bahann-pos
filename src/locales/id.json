@@ -1520,5 +1520,7 @@
   "period.from": "Dari tanggal",
   "period.to": "Sampai tanggal",
   "period.allTime": "Semua waktu",
-  "period.days": "{n} hari"
+  "period.days": "{n} hari",
+  "workshop.notes.open": "Buka nota",
+  "workshop.notes.noteTitle": "Nota servis"
 }

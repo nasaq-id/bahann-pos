@@ -20,6 +20,20 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-02 · Service notes open in a modal over the list
+
+- Nota Servis replaced the whole page with the note editor (back with "← Nota Servis"). A card now opens the note in
+  a modal over the list (full screen on phones), with its own close button; Escape and a click outside close it;
+  `?note=` still links to a note. The editor is unchanged inside (`inModal` only hides its back link); its pay bar
+  stays at the bottom of the modal. Cards show the complaint, customer, mechanic, items, age and the note total.
+
+| # | Environment | Scenario | Expected | Result |
+|---|---|---|---|---|
+| S1 | Local app → production DB, try-out owner (open and close only) | card → modal; Escape; close button; reload with `?note=` | modal over the list with the editor and pay bar; closes; the link opens it | ✅ 6/6; screenshots checked at 1440 and 390 px |
+| S2 | same | `pnpm qa:contrast` desk and phone | 0 | ✅ 0 / 0 |
+
+---
+
 ## 2026-12-02 · Long lists in pages; reports take a chosen date span
 
 - With the shop's 577 parts, Produk and Inventori were one long scroll. `DataTable` now pages: 25 rows by default

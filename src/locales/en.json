@@ -1520,5 +1520,7 @@
   "period.from": "From date",
   "period.to": "To date",
   "period.allTime": "All time",
-  "period.days": "{n} days"
+  "period.days": "{n} days",
+  "workshop.notes.open": "Open note",
+  "workshop.notes.noteTitle": "Service note"
 }

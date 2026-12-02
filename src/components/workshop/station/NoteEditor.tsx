@@ -35,6 +35,8 @@ interface Props {
   station: StationNotes
   online: boolean
   onBack: () => void
+  /** Shown inside the notes page's modal, which has its own close button: no back link. */
+  inModal?: boolean
 }
 
 const now = () => new Date().toISOString()
@@ -43,7 +45,7 @@ function cashierName(): string {
   try { return JSON.parse(localStorage.getItem('user') ?? '{}').name || 'Kasir' } catch { return 'Kasir' }
 }
 
-export function NoteEditor({ noteId, catalog, station, online, onBack }: Props) {
+export function NoteEditor({ noteId, catalog, station, online, onBack, inModal = false }: Props) {
   const { t, language } = useLanguage()
   const { showToast } = useToast()
 
@@ -281,9 +283,11 @@ export function NoteEditor({ noteId, catalog, station, online, onBack }: Props) 
   return (
     <>
     <div className="space-y-4 md:space-y-6">
-      <button onClick={onBack} className="inline-flex items-center gap-1 text-sm text-[#0F5F56]">
-        <ArrowLeft className="w-4 h-4" /> {t('workshop.notes.title')}
-      </button>
+      {!inModal && (
+        <button onClick={onBack} className="inline-flex items-center gap-1 text-sm text-[#0F5F56]">
+          <ArrowLeft className="w-4 h-4" /> {t('workshop.notes.title')}
+        </button>
+      )}
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
