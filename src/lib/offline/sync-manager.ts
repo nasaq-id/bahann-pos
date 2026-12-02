@@ -50,6 +50,7 @@ function toTransactionCreateInput(transaction: OfflineTransaction) {
     promotionId: transaction.promotionId,
     manualDiscount: transaction.manualDiscount ?? undefined,
     notes: transaction.notes,
+    customerId: transaction.customerId ?? undefined,
     // Already paid at the counter: recorded at its own time, never refused for stock.
     offline: { occurredAt: new Date(transaction.timestamp).toISOString() },
   }

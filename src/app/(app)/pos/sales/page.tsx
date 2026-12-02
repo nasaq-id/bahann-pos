@@ -14,7 +14,7 @@ import { formatCurrency, generateTransactionId } from '@/lib/utils'
 import { offlineDb } from '@/lib/offline/database'
 import { readPosCache, writePosCache } from '@/lib/offline/posCache'
 import { useOffline } from '@/hooks/useOffline'
-import { AlertTriangle, BadgePercent, Ban, CloudOff, CreditCard, Eye, LayoutGrid, List, MessageCircle, Minus, Package, Pencil, Plus, Printer, RefreshCw, ScanLine, Search, ShoppingCart, Store, Trash2, X } from 'lucide-react'
+import { AlertTriangle, BadgePercent, Ban, ClipboardList, IdCard, CloudOff, CreditCard, Eye, Flame, PauseCircle, LayoutGrid, List, MessageCircle, Minus, Package, Pencil, Plus, Printer, RefreshCw, ScanLine, Search, ShoppingCart, Store, Trash2, X } from 'lucide-react'
 import { PriceOverrideModal, type PriceChange } from '@/components/discount/PriceOverrideModal'
 import { ManualDiscountModal } from '@/components/discount/ManualDiscountModal'
 import type { DiscountReason, ManualDiscount } from '@/domain/sales/manualDiscount'
@@ -24,9 +24,12 @@ import { OpenShiftModal } from '@/components/shift/OpenShiftModal'
 import { useBarcodeWedge } from '@/hooks/useBarcodeWedge'
 import { friendlyError } from '@/lib/errors/friendlyError'
 import { SUPPORT_WHATSAPP_NUMBER } from '@/lib/contact'
+import { Pager } from '@/components/ui/DataTable'
+import { useOpsBadges } from '@/components/layout/useOpsBadges'
 
 /** Product cards drawn at once; the rest are reached by searching or scanning. */
-const MAX_VISIBLE_PRODUCTS = 120
+// The product list shows a page of this many at a time; search and scan still cover the whole catalogue.
+const PRODUCTS_PER_PAGE = 60
 
 const getCategoryGradient = (category?: string | null) => {
   const gradients = [
@@ -66,6 +69,44 @@ const priceOverrideOf = (item: CartItem) =>
   item.discountReason && item.listPrice !== undefined && item.unitPrice < item.listPrice
     ? { unitPrice: item.unitPrice, reason: item.discountReason, note: item.discountNote ?? null }
     : undefined
+
+/**
+ * A cart put aside (Square's "save sale", Shopify's "hold cart"): a customer who only buys parts steps away, the
+ * cashier serves the next one and picks it up again. Kept on this device per outlet, so it works offline too; at
+ * most HELD_LIMIT. A promo code is not kept (its discount is priced from the cart): it is entered again.
+ */
+/** A customer (member) chosen for the sale at the quick cashier. */
+interface SaleMember {
+  id: string
+  name: string
+  memberCode: string | null
+  isMember: boolean
+}
+
+interface HeldCart {
+  id: string
+  label: string
+  items: CartItem[]
+  manualDiscount: ManualDiscount | null
+  member?: SaleMember | null
+  heldAt: string
+}
+const HELD_LIMIT = 10
+const heldKey = (outletId: string) => `lakupos-held-carts:${outletId}`
+function readHeld(outletId: string): HeldCart[] {
+  try { return JSON.parse(localStorage.getItem(heldKey(outletId)) ?? '[]') as HeldCart[] } catch { return [] }
+}
+function writeHeld(outletId: string, carts: HeldCart[]) {
+  try { localStorage.setItem(heldKey(outletId), JSON.stringify(carts)) } catch { /* storage full or blocked */ }
+}
+
+/** A sale's time in WIB: "14:05" today, "29/11 14:05" on another day. */
+function shortTime(iso: string): string {
+  const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', ...o }).format(new Date(iso))
+  const day = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(d)
+  const time = fmt({ hour: '2-digit', minute: '2-digit' })
+  return day(new Date(iso)) === day(new Date()) ? time : `${fmt({ day: '2-digit', month: '2-digit' })} ${time}`
+}
 
 type CachedInventoryItem = {
   id: string
@@ -110,10 +151,17 @@ export default function SalesTransactionPage() {
   const [pendingTransactionId, setPendingTransactionId] = useState<string>('')
   const [productSearch, setProductSearch] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('')
+  const [productPageState, setProductPageState] = useState({ key: '', page: 1 })
+  const productListRef = useRef<HTMLDivElement>(null)
   const [outletSearch, setOutletSearch] = useState('')
   const [isCartOpen, setIsCartOpen] = useState(false)
   const [isShiftModalOpen, setIsShiftModalOpen] = useState(false)
   const [manualDiscount, setManualDiscount] = useState<ManualDiscount | null>(null)
+  const [heldCarts, setHeldCarts] = useState<HeldCart[]>([])
+  const [member, setMember] = useState<SaleMember | null>(null)
+  const [isMemberOpen, setIsMemberOpen] = useState(false)
+  const [memberQuery, setMemberQuery] = useState('')
+  const [isHeldOpen, setIsHeldOpen] = useState(false)
   const [isDiscountOpen, setIsDiscountOpen] = useState(false)
   const [priceEditId, setPriceEditId] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<'list' | 'grid'>(() => {
@@ -266,11 +314,6 @@ export default function SalesTransactionPage() {
     return matchesSearch && matchesCategory
   }) || []
 
-  // A large catalogue (a workshop's ~900 parts) stays searchable and scannable in
-  // full; only the cards drawn at once are capped.
-  const visibleProducts = filteredProducts.slice(0, MAX_VISIBLE_PRODUCTS)
-  const hiddenCount = filteredProducts.length - visibleProducts.length
-
   // Get unique categories from products
   const categories = [...new Set(products?.map(p => p.category).filter((c): c is string => !!c))].sort()
 
@@ -283,6 +326,94 @@ export default function SalesTransactionPage() {
   type Product = NonNullable<typeof products>[number]
   const stockOf = (productId: string) => effectiveInventoryList?.find(p => p.id === productId)?.currentStock
   const isUntracked = (product: Product) => product.stock_behavior === 'UNTRACKED' || product.stock_behavior === 'CONSUMED'
+  const soldOut = (product: Product) => !isUntracked(product) && stockOf(product.id) === 0
+
+  // What can be sold first; out-of-stock items last, still listed so the cashier can tell the customer.
+  const orderedProducts = [...filteredProducts.filter((p) => !soldOut(p)), ...filteredProducts.filter(soldOut)]
+  // A page at a time, back to the first page whenever the search, category or outlet changes.
+  const productListKey = `${productSearch}|${selectedCategory}|${selectedOutletId}`
+  const productPageCount = Math.max(1, Math.ceil(orderedProducts.length / PRODUCTS_PER_PAGE))
+  const productPage = productPageState.key === productListKey ? Math.min(productPageState.page, productPageCount) : 1
+  const visibleProducts = orderedProducts.slice((productPage - 1) * PRODUCTS_PER_PAGE, productPage * PRODUCTS_PER_PAGE)
+  const goToProductPage = (page: number) => {
+    setProductPageState({ key: productListKey, page })
+    productListRef.current?.scrollTo({ top: 0 })
+  }
+
+  const memberRow = (dark: boolean) => canUseWorkshop && (
+    <div className={`flex items-center justify-between gap-2 text-xs ${dark ? 'text-white/85' : 'text-[#5F675F]'}`} data-testid="sale-member">
+      <span className="shrink-0">{t('pos.member.customer')}</span>
+      {member ? (
+        <span className={`inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold ${dark ? 'bg-white/15 text-white' : 'bg-[#E8F3F0] text-[#0B4E48]'}`}>
+          <IdCard className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">{member.name}{member.memberCode ? ` · ${member.memberCode}` : ''}</span>
+          <button onClick={() => setMember(null)} aria-label={t('pos.member.clear')} className="shrink-0 opacity-80 hover:opacity-100"><X className="h-3.5 w-3.5" /></button>
+        </span>
+      ) : (
+        <button onClick={() => { setMemberQuery(''); setIsMemberOpen(true) }} disabled={isOffline}
+          title={isOffline ? t('pos.member.needsOnline') : undefined}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-semibold transition-colors disabled:opacity-50 ${dark ? 'border-white/20 text-white hover:bg-white/10' : 'border-[#0F5F56]/30 text-[#0B4E48] hover:bg-[#E8F3F0]'}`}>
+          <IdCard className="h-3.5 w-3.5" /> {t('pos.member.pick')}
+        </button>
+      )}
+    </div>
+  )
+
+  // Held carts of this outlet, read when the outlet is chosen.
+  useEffect(() => {
+    setHeldCarts(selectedOutletId ? readHeld(selectedOutletId) : [])
+  }, [selectedOutletId])
+  const saveHeld = (carts: HeldCart[]) => { setHeldCarts(carts); if (selectedOutletId) writeHeld(selectedOutletId, carts) }
+  /** Puts the current cart aside; false when nothing was held (empty cart, or the list is full). */
+  const holdCart = (list: HeldCart[] = heldCarts): HeldCart[] | null => {
+    if (cart.length === 0 || !selectedOutletId) return null
+    if (list.length >= HELD_LIMIT) { setError(t('pos.hold.full').replace('{n}', String(HELD_LIMIT))); return null }
+    const held: HeldCart = {
+      id: crypto.randomUUID(),
+      label: member ? member.name : `${t('pos.hold.label')} ${list.length + 1}`,
+      items: cart,
+      manualDiscount,
+      member,
+      heldAt: new Date().toISOString(),
+    }
+    const next = [...list, held]
+    saveHeld(next)
+    setCart([]); setAppliedPromo(null); setPromoCode(''); setManualDiscount(null); setMember(null)
+    return next
+  }
+  const resumeHeld = (held: HeldCart) => {
+    let list = heldCarts.filter((h) => h.id !== held.id)
+    // The cart on the counter is put aside first, never lost.
+    if (cart.length > 0) {
+      const next = holdCart(list)
+      if (!next) return
+      list = next
+    }
+    saveHeld(list)
+    setCart(held.items); setManualDiscount(held.manualDiscount); setMember(held.member ?? null); setAppliedPromo(null); setPromoCode('')
+    setIsHeldOpen(false)
+  }
+  const dropHeld = (held: HeldCart) => {
+    if (!window.confirm(t('pos.hold.dropConfirm').replace('{label}', held.label))) return
+    saveHeld(heldCarts.filter((h) => h.id !== held.id))
+  }
+
+  // Members live in the workshop module (customers, stamp cards); the picker shows where it is on.
+  const { canUseWorkshop } = useOpsBadges()
+  const memberTerm = memberQuery.trim()
+  const { data: memberResults, isFetching: memberSearching } = trpc.workshop.customers.search.useQuery(
+    { query: memberTerm },
+    { enabled: isMemberOpen && memberTerm.length >= 2 && !isOffline, staleTime: 30 * 1000, retry: false },
+  )
+
+  // Best sellers of the last 30 days at this outlet, one tap to the cart.
+  const { data: topSellers } = trpc.dashboard.getTopProducts.useQuery(
+    { outletId: selectedOutletId || undefined, days: 30, limit: 8 },
+    { enabled: !!selectedOutletId && !isOffline, staleTime: 10 * 60 * 1000, retry: false },
+  )
+  const quickPicks = (topSellers ?? [])
+    .map((row) => products.find((p) => p.id === row.productId))
+    .filter((p): p is Product => !!p)
   const inCartQty = new Map(cart.map(item => [item.productId, item.quantity]))
 
   /** One more of a product in the cart: a tap on the product, a scan, or Enter in the search all land here. */
@@ -390,7 +521,6 @@ export default function SalesTransactionPage() {
           ? 'Keranjang kosong'
           : `Bayar ${formatCurrency(cartTotal)}`
   const surfaceClass = 'glass-surface rounded-xl border border-neutral-200 bg-white shadow-[0_1px_0_rgba(28,25,23,0.04)]'
-  const chipClass = 'inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1 text-[11px] font-medium text-neutral-600'
 
   useEffect(() => {
     const handleKeyPress = (e: KeyboardEvent) => {
@@ -487,6 +617,7 @@ export default function SalesTransactionPage() {
           subtotal: cartSubtotal,
           discount: totalDiscount,
           manualDiscount,
+          customerId: member?.id ?? null,
           total: cartTotal,
           paymentMethod: transactionPayload.paymentMethod,
           amountPaid: cartTotal,
@@ -533,6 +664,7 @@ export default function SalesTransactionPage() {
       setPromoCode('')
       setAppliedPromo(null)
       setManualDiscount(null)
+      setMember(null)
       setPendingTransactionId('')
       refetchPlanUsage()
       setTimeout(() => setShowSuccess(false), 3000)
@@ -545,48 +677,6 @@ export default function SalesTransactionPage() {
 
   return (
     <div className="flex flex-col rounded-xl border border-white/70 bg-white/25 shadow-[0_20px_45px_-35px_rgba(28,25,23,0.45)] md:h-[calc(100vh-4rem)] md:overflow-hidden">
-
-      {/* ── Top Bar ── */}
-      <div className="glass-bar shrink-0 rounded-t-xl border-b border-white/70 bg-white px-4 py-3 md:rounded-none">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-neutral-500">Kasir Aktif</p>
-            <div className="mt-0.5 flex items-center gap-2">
-              <h1 className="text-base font-semibold leading-tight text-neutral-950 md:text-lg">Point of Sale</h1>
-              <span className={`hidden rounded-full px-2.5 py-1 text-[10px] font-semibold sm:inline-flex ${isOffline ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
-                {isOffline ? 'Offline Queue' : 'Online'}
-              </span>
-            </div>
-            <p className="mt-1 hidden text-xs text-neutral-500 md:block">
-              Cari barang, scan SKU, lalu checkout dengan alur yang tetap cepat saat toko sedang ramai.
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {selectedOutlet ? (
-                <span className={`${chipClass} max-md:hidden`}>
-                  <Store className="h-3.5 w-3.5 text-emerald-600" />
-                  <span className="truncate">{selectedOutlet.name}</span>
-                </span>
-              ) : (
-                <span className={`${chipClass} max-md:hidden`}>Pilih outlet untuk mulai transaksi</span>
-              )}
-              {pendingTransactions > 0 && (
-                <span className={chipClass}>
-                  <RefreshCw className="h-3.5 w-3.5 text-amber-600" />
-                  {pendingTransactions} pending sync
-                </span>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            {planUsage && planUsage.limit !== null && !planUsage.isAtLimit && planUsage.count >= 80 && (
-              <button onClick={() => setShowUpgradeModal(true)} className="hidden rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 sm:block">
-                <AlertTriangle className="inline w-3.5 h-3.5 mr-1 -mt-0.5" />{planUsage.count}/{planUsage.limit}
-              </button>
-            )}
-
-          </div>
-        </div>
-      </div>
 
       {/* ── Mobile error/success banner ── */}
       {isOffline && (
@@ -624,6 +714,28 @@ export default function SalesTransactionPage() {
                 {selectedOutlet.address && <p className="truncate text-xs text-[#5F675F]">{selectedOutlet.address}</p>}
               </div>
               <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
+                {/* Moved here from a second title block under the top bar, which repeated the page title. */}
+                <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${isOffline ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
+                  {isOffline ? <CloudOff className="h-3.5 w-3.5" /> : <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />}
+                  {isOffline ? t('pos.status.offline') : t('pos.status.online')}
+                </span>
+                {heldCarts.length > 0 && (
+                  <button type="button" onClick={() => setIsHeldOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#0F5F56]/30 bg-[#E8F3F0] px-2.5 py-1 text-xs font-semibold text-[#0B4E48] hover:bg-[#dcede8]">
+                    <ClipboardList className="h-3.5 w-3.5" /> {t('pos.hold.list').replace('{n}', String(heldCarts.length))}
+                  </button>
+                )}
+                {pendingTransactions > 0 && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900">
+                    <RefreshCw className="h-3.5 w-3.5" /> {t('pos.status.pending').replace('{n}', String(pendingTransactions))}
+                  </span>
+                )}
+                {planUsage && planUsage.limit !== null && !planUsage.isAtLimit && planUsage.count >= 80 && (
+                  <button onClick={() => setShowUpgradeModal(true)} title={t('pos.status.quota')}
+                    className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900">
+                    <AlertTriangle className="h-3.5 w-3.5" />{planUsage.count}/{planUsage.limit}
+                  </button>
+                )}
                 {!isOffline && shiftChecked && (activeShift ? (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />{t('pos.shift.open')}
@@ -708,7 +820,8 @@ export default function SalesTransactionPage() {
                 </div>
               </div>
               {categories.length > 0 && (
-                <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none]">
+                <div className="-mx-3 flex gap-1.5 overflow-x-auto pb-0.5 pl-3 pr-10 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)]">
+                  {/* The row scrolls sideways; the fading right edge says more categories follow. */}
                   {['', ...categories].map((cat) => (
                     <button key={cat || 'all'} onClick={() => setSelectedCategory(cat)} disabled={!selectedOutletId}
                       className={`shrink-0 whitespace-nowrap border px-3 py-1 text-xs font-semibold transition-colors disabled:opacity-50 ${selectedCategory === cat ? 'border-[#0F5F56] bg-[#0F5F56] text-white' : 'border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300'}`}>
@@ -717,9 +830,24 @@ export default function SalesTransactionPage() {
                   ))}
                 </div>
               )}
+              {quickPicks.length > 0 && !productSearch && !selectedCategory && (
+                <div className="flex min-w-0 items-center gap-1.5" data-testid="quick-picks">
+                  <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-[#9A5B05]">
+                    <Flame className="h-3.5 w-3.5" /> {t('pos.quickPicks')}
+                  </span>
+                  <div className="flex min-w-0 gap-1.5 overflow-x-auto pr-10 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)]">
+                    {quickPicks.map((product) => (
+                      <button key={product.id} onClick={() => addProduct(product)} disabled={soldOut(product)} title={product.name}
+                        className="max-w-[12rem] shrink-0 truncate border border-[#E9A23B]/40 bg-[#E9A23B]/10 px-3 py-1 text-xs font-semibold text-[#6B3F00] transition-colors hover:bg-[#E9A23B]/20 disabled:opacity-40">
+                        {product.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
-            <div className="max-h-[55dvh] flex-1 overflow-y-auto md:max-h-none">
+            <div ref={productListRef} className="max-h-[55dvh] flex-1 overflow-y-auto md:max-h-none">
               {showProductsLoading ? (
                 viewMode === 'list' ? <ProductListSkeleton rows={6} /> : <div className="p-3"><ProductGridSkeleton count={8} /></div>
               ) : !selectedOutletId ? (
@@ -823,8 +951,10 @@ export default function SalesTransactionPage() {
             {selectedOutletId && filteredProducts.length > 0 && (
               <div className="shrink-0 border-t border-neutral-100 px-3 py-1.5 text-xs text-neutral-500">
                 {filteredProducts.length} produk{productSearch && ` untuk "${productSearch}"`} · ketuk untuk menambah ke keranjang
-                {hiddenCount > 0 && <span className="block text-amber-800">{t('pos.moreProducts').replace('{shown}', String(visibleProducts.length)).replace('{n}', String(hiddenCount))}</span>}
               </div>
+            )}
+            {selectedOutletId && productPageCount > 1 && (
+              <Pager page={productPage} pageSize={PRODUCTS_PER_PAGE} total={orderedProducts.length} onPageChange={goToProductPage} />
             )}
           </div>
         </div>
@@ -874,6 +1004,8 @@ export default function SalesTransactionPage() {
               </div>
             )}
 
+            <div className="mt-3">{memberRow(true)}</div>
+
             {/* Total on one line with its label; subtotal and discount share the next line */}
             <div className="mt-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
               <div className="flex items-end justify-between gap-3">
@@ -895,7 +1027,24 @@ export default function SalesTransactionPage() {
                 </span>
               </div>
             </div>
-            {/* Promo */}
+            {cart.length === 0 && (
+              <p className="mt-3 rounded-lg border border-dashed border-white/20 px-3 py-2.5 text-sm text-white/85">{t('pos.cart.emptyHint')}</p>
+            )}
+
+            {/* Hold the sale / pick a held one up again */}
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => holdCart()} disabled={cart.length === 0} data-testid="hold-cart"
+                className="inline-flex items-center justify-center gap-1.5 border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/15 disabled:opacity-40">
+                <PauseCircle className="h-4 w-4" /> {t('pos.hold.button')}
+              </button>
+              <button type="button" onClick={() => setIsHeldOpen(true)} disabled={heldCarts.length === 0} data-testid="held-list"
+                className="inline-flex items-center justify-center gap-1.5 border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/15 disabled:opacity-40">
+                <ClipboardList className="h-4 w-4" /> {t('pos.hold.list').replace('{n}', String(heldCarts.length))}
+              </button>
+            </div>
+
+            {/* Promo and a discount by hand: only once something is in the cart. */}
+            {cart.length > 0 && (<>
             <div className="mt-4">
               <button onClick={() => setIsPromoExpanded(!isPromoExpanded)} className="flex items-center justify-between w-full text-left rounded-lg px-2 -mx-2 py-1 hover:bg-white/5 transition-colors">
                 <span className="text-xs font-semibold text-neutral-200">Kode Promo</span>
@@ -934,6 +1083,7 @@ export default function SalesTransactionPage() {
                 </p>
               )}
             </div>
+            </>)}
 
             {/* Summary */}
             {cart.length > 0 && (
@@ -980,15 +1130,24 @@ export default function SalesTransactionPage() {
               <div className="overflow-y-auto flex-1 space-y-1.5">
                 {!recentTransactions || recentTransactions.length === 0 ? (
                   <p className="text-xs text-gray-400 dark:text-gray-500 text-center py-4">Belum ada transaksi</p>
-                ) : recentTransactions.map((t) => (
-                  <div key={t.id} className="glass-tint p-2 bg-white/55 dark:bg-gray-700/50 rounded-lg border border-white/70 dark:border-gray-700">
-                    <div className="flex items-start justify-between gap-1">
-                      <p className="text-xs font-semibold text-gray-900 dark:text-gray-100 truncate flex-1">{t.productName}</p>
-                      <p className="text-xs font-bold text-gray-900 dark:text-gray-100 shrink-0">{formatCurrency(t.revenue)}</p>
-                    </div>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{t.outletName} · {t.quantity}x</p>
-                  </div>
-                ))}
+                ) : recentTransactions.map((line) => {
+                  // A line of a recent sale: its time, and a tap puts the same item in the cart again.
+                  const again = products.find((p) => p.sku === line.productSku)
+                  return (
+                    <button key={line.id} type="button" onClick={() => again && addProduct(again)} disabled={!again || soldOut(again)}
+                      title={again ? t('pos.recent.addAgain') : undefined}
+                      className="btn-tile glass-tint block w-full rounded-lg border border-white/70 bg-white/55 p-2 text-left transition-colors hover:border-[#0F5F56]/40 hover:bg-white/80 disabled:cursor-default disabled:hover:border-white/70 disabled:hover:bg-white/55 dark:border-gray-700 dark:bg-gray-700/50">
+                      <div className="flex items-start justify-between gap-1">
+                        <p className="flex-1 truncate text-xs font-semibold text-gray-900 dark:text-gray-100">{line.productName}</p>
+                        <p className="shrink-0 text-xs font-bold text-gray-900 dark:text-gray-100">{formatCurrency(line.revenue)}</p>
+                      </div>
+                      <div className="flex items-center justify-between gap-1 text-xs text-gray-500 dark:text-gray-400">
+                        <span className="truncate">{shortTime(line.createdAt)} · {line.quantity}x</span>
+                        {again && !soldOut(again) && <Plus className="h-3.5 w-3.5 shrink-0 text-[#0F5F56]" />}
+                      </div>
+                    </button>
+                  )
+                })}
               </div>
             </div>
 
@@ -1085,6 +1244,82 @@ export default function SalesTransactionPage() {
       </div>
 
       {/* ── Cart Drawer ── */}
+      {isMemberOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 sm:items-center sm:p-4" onClick={(e) => { if (e.target === e.currentTarget) setIsMemberOpen(false) }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="member-title" data-testid="member-modal"
+            className="flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:max-w-md sm:rounded-2xl">
+            <div className="flex items-center justify-between border-b border-[#E4E6E7] px-4 py-3">
+              <h2 id="member-title" className="text-base font-bold text-[#17201D]">{t('pos.member.title')}</h2>
+              <button onClick={() => setIsMemberOpen(false)} aria-label={t('common.close')} className="flex h-9 w-9 items-center justify-center text-[#5F675F] hover:bg-[#F4F5F5]"><X className="h-5 w-5" /></button>
+            </div>
+            <div className="border-b border-[#E4E6E7] p-3">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F675F]" />
+                <input autoFocus type="text" value={memberQuery} onChange={(e) => setMemberQuery(e.target.value)} placeholder={t('pos.member.search')}
+                  aria-label={t('pos.member.search')}
+                  className="h-11 w-full border border-[#E4E6E7] bg-white pl-10 pr-4 text-sm text-[#17201D] placeholder:text-[#8A9188] focus:border-[#0F5F56] focus:outline-none focus:ring-2 focus:ring-[#8ECFC2]/35" />
+              </div>
+            </div>
+            <ul className="flex-1 divide-y divide-[#E4E6E7] overflow-y-auto">
+              {memberTerm.length < 2 ? (
+                <li className="px-4 py-8 text-center text-sm text-[#5F675F]">{t('pos.member.hint')}</li>
+              ) : memberSearching && !memberResults ? (
+                <li className="px-4 py-8 text-center text-sm text-[#5F675F]">{t('common.loading')}</li>
+              ) : (memberResults ?? []).length === 0 ? (
+                <li className="px-4 py-8 text-center text-sm text-[#5F675F]">{t('pos.member.none')}</li>
+              ) : (memberResults ?? []).map((c) => (
+                <li key={c.id}>
+                  <button type="button" className="btn-tile flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-[#F4F5F5]"
+                    onClick={() => { setMember({ id: c.id, name: c.name, memberCode: c.memberCode ?? null, isMember: !!c.isMember }); setIsMemberOpen(false) }}>
+                    <IdCard className="h-5 w-5 shrink-0 text-[#0F5F56]" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-[#17201D]">{c.name}</span>
+                      <span className="block truncate text-xs text-[#5F675F]">{[c.memberCode, c.phone].filter(Boolean).join(' · ') || '—'}</span>
+                    </span>
+                    {c.isMember && <span className="shrink-0 rounded-full bg-teal-100 px-2 py-0.5 text-[11px] font-bold text-teal-800">{t('workshop.member')}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {isHeldOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 sm:items-center sm:p-4" onClick={(e) => { if (e.target === e.currentTarget) setIsHeldOpen(false) }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="held-title" data-testid="held-modal"
+            className="flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:max-w-md sm:rounded-2xl">
+            <div className="flex items-center justify-between border-b border-[#E4E6E7] px-4 py-3">
+              <div>
+                <h2 id="held-title" className="text-base font-bold text-[#17201D]">{t('pos.hold.title')}</h2>
+                <p className="text-xs text-[#5F675F]">{t('pos.hold.subtitle')}</p>
+              </div>
+              <button onClick={() => setIsHeldOpen(false)} aria-label={t('common.close')} className="flex h-9 w-9 items-center justify-center text-[#5F675F] hover:bg-[#F4F5F5]"><X className="h-5 w-5" /></button>
+            </div>
+            <ul className="flex-1 divide-y divide-[#E4E6E7] overflow-y-auto">
+              {heldCarts.length === 0 && <li className="px-4 py-8 text-center text-sm text-[#5F675F]">{t('pos.hold.empty')}</li>}
+              {heldCarts.map((held) => {
+                const count = held.items.reduce((n, i) => n + i.quantity, 0)
+                const total = held.items.reduce((n, i) => n + i.total, 0) - (held.manualDiscount?.amount ?? 0)
+                return (
+                  <li key={held.id} className="flex items-center gap-3 px-4 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-[#17201D]">{held.label}</p>
+                      <p className="truncate text-xs text-[#5F675F]">{shortTime(held.heldAt)} · {count} item · {held.items.map((i) => i.productName).join(', ')}</p>
+                      <p className="text-sm font-bold tabular-nums text-[#17201D]">{formatCurrency(Math.max(0, total))}</p>
+                    </div>
+                    <div className="flex shrink-0 flex-col gap-1.5">
+                      <Button size="sm" onClick={() => resumeHeld(held)}>{t('pos.hold.resume')}</Button>
+                      <button onClick={() => dropHeld(held)} className="text-xs font-semibold text-red-700 hover:underline">{t('pos.hold.drop')}</button>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        </div>
+      )}
+
       {isCartOpen && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <div className="absolute inset-0 bg-black/40 cursor-pointer" onClick={() => setIsCartOpen(false)} />
@@ -1093,6 +1328,11 @@ export default function SalesTransactionPage() {
               <h2 className="flex items-center gap-2 text-base font-bold text-gray-900 dark:text-gray-100"><ShoppingCart className="w-4 h-4" /> Keranjang</h2>
               <div className="flex items-center gap-2">
                 {cart.length > 0 && (
+                  <button onClick={() => { holdCart(); setIsCartOpen(false) }} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[#0F5F56] hover:bg-[#E8F3F0]">
+                    <PauseCircle className="h-3.5 w-3.5" /> {t('pos.hold.button')}
+                  </button>
+                )}
+                {cart.length > 0 && (
                   <button onClick={() => setCart([])} className="text-xs text-red-500 hover:text-red-700 font-medium px-2 py-1 rounded-lg hover:bg-red-50">Kosongkan</button>
                 )}
                 <button onClick={() => setIsCartOpen(false)} aria-label={t('common.close')} className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-500"><X className="w-5 h-5" /></button>
@@ -1100,6 +1340,7 @@ export default function SalesTransactionPage() {
             </div>
 
             <div className="flex-1 overflow-y-auto p-3 space-y-2">
+              {memberRow(false)}
               {cart.length === 0 ? (
                 <div className="py-16 text-center">
                   <div className="mx-auto mb-4 flex items-center justify-center">
@@ -1266,6 +1507,7 @@ export default function SalesTransactionPage() {
         discountAmount={discountAmount}
         promotionCode={appliedPromo?.promoCode}
         manualDiscount={manualDiscount}
+        customerId={member?.id}
         notes={appliedPromo ? `Promo applied: ${appliedPromo.promoName}` : undefined}
         customerName={selectedOutlet?.name}
         onSuccess={handlePaymentSuccess}

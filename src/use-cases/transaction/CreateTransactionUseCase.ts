@@ -67,6 +67,8 @@ export interface CreateTransactionInput {
     vehicleId: string
     voucher: { id: string; code: string; discount: number } | null
   } | null
+  /** A member chosen at the quick cashier (already checked to be the store's); a service note brings its own. */
+  customerId?: string | null
   /** An amount the cashier takes off the whole sale, with a reason; added to the other discounts. */
   manualDiscount?: { amount: number; reason?: string | null; note?: string | null } | null
   /**
@@ -215,7 +217,7 @@ export class CreateTransactionUseCase {
           refundedAt: null,
           refundAmount: null,
           createdAt: input.occurredAt,
-          customerId: input.note?.customerId ?? null,
+          customerId: input.note?.customerId ?? input.customerId ?? null,
           vehicleId: input.note?.vehicleId ?? null,
           serviceOrderId: input.note?.serviceOrderId ?? null,
           voucherId: input.note?.voucher?.id ?? null,

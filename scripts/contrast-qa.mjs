@@ -80,7 +80,7 @@ const scan = (rootSel) => page.evaluate((rootSel) => {
 const STATES = [
   ['/products', /^Tambah$/], ['/products', /Import Excel/], ['/outlets', /^Tambah Outlet$/],
   ['/members', /Pelanggan baru/], ['/settings/users', /Tambah Pengguna/],
-  ['/pos/notes', /Nota baru/], ['/pos/sales', /^Buka Shift$/], ['/pos/sales', /^Keranjang/, 'phone'],
+  ['/pos/notes', /Nota baru/], ['/pos/sales', /^Buka Shift$/], ['/pos/sales', /^Pilih member$/, 'desk'], ['/pos/sales', /^Keranjang/, 'phone'],
   ['/transactions', /^Refund$/], ['/transactions', /^Tukar$/], ['/transactions', /^Kirim WA$/],
 ]
 const all = [], skipped = []

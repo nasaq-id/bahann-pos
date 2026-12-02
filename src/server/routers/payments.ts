@@ -11,6 +11,7 @@ import { MONTHLY_TRANSACTION_LIMITS } from '@/lib/plans'
 import { pickUniqueCode, qrisWithAmount } from '@/lib/payment/qrisPayload'
 import { manualDiscountInput, priceOverrideInput } from '@/shared/schemas/manualDiscount'
 import { readNoteCheckout, workshopCheckoutError, type NoteCheckout } from '@/server/lib/workshopSale'
+import { assertSaleCustomer } from '@/server/lib/saleCustomer'
 
 type CheckoutMethod = 'cash' | 'qris' | 'bank_transfer' | 'ewallet' | 'debit' | 'credit'
 
@@ -97,6 +98,8 @@ export const startCheckoutInput = z.object({
   /** Paying a workshop service note: items, prices and discount then come from the note. */
   serviceOrderId: z.string().uuid().optional(),
   voucherCode: z.string().max(40).optional(),
+  /** A member chosen at the quick cashier; a service note's customer comes from the note. */
+  customerId: z.string().uuid().optional(),
 })
 
 export type StartCheckoutInput = z.infer<typeof startCheckoutInput>
@@ -232,6 +235,8 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
       throw new TRPCError({ code: 'BAD_REQUEST', message: 'A promo discount needs its promo code' })
     }
 
+    if (input.customerId && !note) await assertSaleCustomer(tenantId, input.customerId)
+
     const instant = isInstantMethod(input.method)
     let transactionResult: Awaited<ReturnType<ReturnType<typeof container.createTransactionUseCase>['execute']>>
     try {
@@ -260,6 +265,7 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
           ? { serviceOrderId: note.serviceOrderId, customerId: note.customerId, vehicleId: note.vehicleId, voucher: note.voucher }
           : null,
         manualDiscount: note ? note.manualDiscount : input.manualDiscount,
+        customerId: note ? undefined : input.customerId,
         // Discounts given by hand (a service note's prices and discount included), in stores that check them.
         canGiveDiscount: await discountCheckFor(ctx.userId, tenantId, ctx.session.role, input.outletId),
         notes: note?.voucher ? `Voucher ${note.voucher.code}${input.notes ? ` | ${input.notes}` : ''}` : input.notes,

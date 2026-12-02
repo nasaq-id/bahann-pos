@@ -20,6 +20,35 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-02 · Quick cashier: hold a sale, pick a member, paged list, best sellers
+
+- The page had a second title block ("Kasir Aktif / Point of Sale") under the top bar; removed, its Online/Offline,
+  pending and quota chips moved into the outlet bar. Sidebar item "Penjualan" → "Kasir".
+- Product list: sellable items first, out-of-stock last; 60 per page with the table pager (replaces the 120 cap),
+  back to page 1 on a new search, category or outlet. "Terlaris" row (top 8 of the last 30 days at the outlet,
+  one tap to the cart) while nothing is searched. Category chips fade at the right edge.
+- Empty cart: a hint, promo code and manual discount hidden until something is in the cart.
+- Recent sales: time (WIB, "15.22" today or "01/12 15.22") and a tap adds the same item again (matched by SKU).
+- Hold a sale ("Tahan", as Square's saved sales): the cart (with its manual discount and member) is put aside on
+  this device per outlet, at most 10; "Tertahan (n)" lists them, "Lanjutkan" puts the open cart aside first, then
+  brings the held one back; "Hapus" asks first. A promo code is entered again on resume.
+- Member: "Pilih member" (workshop module on) searches the store's customers (name, phone, member code); the
+  sale keeps `customer_id`. `payments.startCheckout` and `transactions.create` (offline sync) take `customerId`,
+  checked to belong to the tenant (`src/server/lib/saleCustomer.ts`); a service note's own customer wins. Needs
+  internet to search; a sale made offline keeps the chosen member and sends it on sync.
+
+| # | Environment | Scenario | Expected | Result |
+|---|---|---|---|---|
+| K1 | Local app → production DB, try-out owner (no sale made) | open Kasir | no second title; chips in outlet bar; "Kasir" in the sidebar; empty-cart hint, no promo block | ✅ |
+| K2 | same | product list, 592 items | "1–60 dari 592", pages 1 2 … 10; Terlaris row; recent sales with time | ✅ |
+| H1 | same | add item → Tahan; add another → Tertahan → Lanjutkan; Hapus | cart cleared and held; open cart held first on resume; delete removes it | ✅ 5/5 |
+| M1 | same | Pilih member: 1 char; search; pick; remove | asks for 2; finds "Andi (contoh) M0001"; shown on the sale; removed | ✅ 4/4 (first run searched "ra", which matches neither of the store's 2 customers: test term, not a bug) |
+| U1 | Jest | `CreateTransactionUseCase`: chosen member kept; note's customer wins; walk-in null | | ✅ 298 passed |
+| U2 | Local app → production DB, try-out owner | `pnpm qa:contrast` desk and phone (member picker added to the open states) | 0 | ✅ 0 / 0 |
+| W1 | Local app → production DB, workshop test tenant | `e2e/workshop/13-quick-member.spec.ts` (new): pick the member of B1234UJI, sell Jasa Servis Ringan, pay cash; the stamp card goes up by one; with specs 10 and 12 (quick cashier online/offline) | stamp +1 (or a voucher on a full card) | ❌ not run: the saved session had expired (`auth.refresh`: "Sesi berakhir"), needs `WORKSHOP_TEST_PASSWORD` |
+
+---
+
 ## 2026-12-02 · Service notes open in a modal over the list
 
 - Nota Servis replaced the whole page with the note editor (back with "← Nota Servis"). A card now opens the note in

@@ -391,3 +391,26 @@ describe('CreateTransactionUseCase cashier discount permissions', () => {
     expect(transactionRepo.checkout).toHaveBeenCalled();
   });
 });
+
+describe('CreateTransactionUseCase customer', () => {
+  it('keeps a member chosen at the quick cashier on the sale', async () => {
+    const { useCase, transactionRepo } = makeUseCase();
+    await useCase.execute({ ...baseInput, amountPaid: 10000, customerId: 'cust-1', items: [{ productId: 'prod-1', quantity: 2 }] });
+    expect(transactionRepo.checkout.mock.calls[0][0].transaction.customerId).toBe('cust-1');
+  });
+
+  it("uses a service note's own customer when the sale pays a note", async () => {
+    const { useCase, transactionRepo } = makeUseCase();
+    await useCase.execute({
+      ...baseInput, amountPaid: 10000, customerId: 'cust-1', items: [{ productId: 'prod-1', quantity: 2 }],
+      note: { serviceOrderId: 'note-1', customerId: 'note-customer', vehicleId: 'vehicle-1', voucher: null },
+    });
+    expect(transactionRepo.checkout.mock.calls[0][0].transaction.customerId).toBe('note-customer');
+  });
+
+  it('leaves a walk-in sale without a customer', async () => {
+    const { useCase, transactionRepo } = makeUseCase();
+    await useCase.execute({ ...baseInput, amountPaid: 10000, items: [{ productId: 'prod-1', quantity: 2 }] });
+    expect(transactionRepo.checkout.mock.calls[0][0].transaction.customerId).toBeNull();
+  });
+});

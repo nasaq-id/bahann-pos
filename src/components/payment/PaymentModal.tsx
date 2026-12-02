@@ -77,6 +77,8 @@ interface PaymentModalProps {
   /** Paying a workshop service note: the server takes items, prices and discount from the note. */
   serviceOrderId?: string
   voucherCode?: string
+  /** A member chosen at the quick cashier. */
+  customerId?: string
   /** Called when the cashier leaves without paying a checkout that was already started. */
   onAbandonPending?: (paymentId: string) => void
   isOpen: boolean
@@ -115,6 +117,7 @@ export function PaymentModal({
   customerPhone,
   serviceOrderId,
   voucherCode,
+  customerId,
   onAbandonPending,
   isOpen,
   onClose,
@@ -152,6 +155,7 @@ export function PaymentModal({
       customerPhone,
       serviceOrderId,
       voucherCode,
+      customerId,
     })
   }
 

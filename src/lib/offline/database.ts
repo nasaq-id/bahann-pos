@@ -29,12 +29,14 @@ export interface OfflineTransaction {
     listPrice?: number
     discountReason?: DiscountReason
     discountNote?: string | null
-  }>
+}>
   subtotal: number
   /** All discounts: the promo plus manualDiscount. */
   discount: number
   /** An amount the cashier took off the whole sale, with its reason. */
   manualDiscount?: ManualDiscount | null
+  /** A member chosen at the quick cashier. */
+  customerId?: string | null
   total: number
   paymentMethod: PaymentMethod
   amountPaid: number

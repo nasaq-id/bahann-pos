@@ -23,6 +23,7 @@ import { endOfBusinessDay, startOfBusinessDay, toRangeEnd, toRangeStart } from '
 import { MONTHLY_TRANSACTION_LIMITS } from '@/lib/plans'
 import { manualDiscountInput, priceOverrideInput } from '@/shared/schemas/manualDiscount'
 import { loadManualDiscounts } from '@/server/lib/manualDiscountReport'
+import { assertSaleCustomer } from '@/server/lib/saleCustomer'
 
 const PLAN_LIMITS: Record<string, number> = MONTHLY_TRANSACTION_LIMITS
 
@@ -171,12 +172,15 @@ export const transactionsRouter = router({
          * past the plan limit (src/domain/sales/offlineSale.ts).
          */
         offline: z.object({ occurredAt: z.string().datetime() }).optional(),
+        /** A member chosen at the quick cashier, sent with a sale made offline. */
+        customerId: z.string().uuid().optional(),
       })
     )
     .mutation(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
 
       await assertOutletAccessible(ctx.userId, tenantId, input.outletId)
+      if (input.customerId) await assertSaleCustomer(tenantId, input.customerId)
       await requirePermission(ctx.userId, tenantId, 'pos.transaction.create', input.outletId)
 
       if (input.discountAmount > 0 && !input.promotionId) {
@@ -279,6 +283,7 @@ export const transactionsRouter = router({
           amountPaid: input.amountPaid,
           promotion: input.promotionId ? { promotionId: input.promotionId, discount: input.discountAmount } : null,
           manualDiscount: input.manualDiscount,
+          customerId: input.customerId,
           canGiveDiscount: await discountCheckFor(ctx.userId, tenantId, ctx.session.role, input.outletId),
           notes: input.notes,
           planLimit: effectiveLimit,
