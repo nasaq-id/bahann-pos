@@ -13,7 +13,7 @@ import { Inbox,
   LayoutDashboard, Package, ClipboardList, BarChart3,
   ShoppingCart, History, DollarSign, ArrowLeftRight,
   CreditCard, Ticket, Briefcase, Bell,
-  Tag, Store, Users, Shield, Star,
+  Tag, Store, MapPin, Users, Shield, Star,
   User, HelpCircle, Info,
   LogOut, Download,
   Settings, ChevronDown, Crown,
@@ -162,7 +162,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
   const [subBantuan, setSubBantuan] = useState(false)
 
   const { data: planData } = trpc.auth.getPlan.useQuery(undefined, { retry: false, staleTime: 5 * 60 * 1000 })
-  const { alertCount, pendingApprovalsCount, canUseInventory, canUseWorkshop, canSeeNotices, unreadNotices } = useOpsBadges()
+  const { alertCount, pendingApprovalsCount, canApprove, canUseInventory, canUseWorkshop } = useOpsBadges()
   const setupGuide = useSetupGuide()
   // The store's own name and logo when its owner set them (Pengaturan → Jenis Usaha), else Laku POS.
   const { data: branding } = trpc.businessProfile.branding.useQuery(undefined, { retry: false, staleTime: 5 * 60 * 1000 })
@@ -385,51 +385,67 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
               <SidebarItem href="/dashboard" icon={<LayoutDashboard />} label={t('sidebar.dashboard')} isCollapsed={showCollapsed} />
             </div>
 
-            {/* ═══ POS ═══ */}
-            <SidebarSection sectionKey="pos" title={t('sidebar.pos')} isCollapsed={showCollapsed} activePaths={['/pos']}>
-              <SidebarItem href="/pos/sales"   icon={<ShoppingCart />} label={t('sidebar.pos.sales')}   isCollapsed={showCollapsed} />
+            {/* Grouped by the job, as POS back offices are (Square, majoo, Moka). Stock alerts, approvals and the
+                cashier notices live in the top bar with their counts; the sidebar lists them only for someone the
+                top bar does not show them to (a cashier follows a request on Persetujuan). */}
+
+            {/* ═══ SELL ═══ */}
+            <SidebarSection sectionKey="sell" title={t('sidebar.group.sell')} isCollapsed={showCollapsed} activePaths={['/pos/sales', '/pos/notes']}>
+              <SidebarItem href="/pos/sales" icon={<ShoppingCart />} label={t('sidebar.pos.sales')} isCollapsed={showCollapsed} />
               {canUseWorkshop && (
-                <>
-                  <SidebarItem href="/pos/notes" icon={<Wrench />} label={t('sidebar.pos.notes')} isCollapsed={showCollapsed} />
-                  <SidebarItem href="/members"   icon={<IdCard />} label={t('sidebar.pos.members')} isCollapsed={showCollapsed} />
-                </>
-              )}
-              <SidebarItem href="/pos/history" icon={<History />}      label={t('sidebar.pos.history')} isCollapsed={showCollapsed} />
-              {canViewReports && (
-                <SidebarItem href="/pos/revenue" icon={<DollarSign />} label={t('sidebar.pos.revenue')} isCollapsed={showCollapsed} />
+                <SidebarItem href="/pos/notes" icon={<Wrench />} label={t('sidebar.pos.notes')} isCollapsed={showCollapsed} />
               )}
             </SidebarSection>
 
-            {/* ═══ WAREHOUSE — only when the business type enables inventory ═══ */}
-            {canUseInventory && (
-              <SidebarSection sectionKey="warehouse" title={t('sidebar.warehouse')} isCollapsed={showCollapsed} activePaths={['/warehouse']}>
-                <SidebarItem href="/warehouse/stock"     icon={<Package />}       label={t('sidebar.warehouse.stock')}     isCollapsed={showCollapsed} />
-                <SidebarItem href="/warehouse/movements" icon={<ArrowDownUp />}   label={t('sidebar.warehouse.movements')} isCollapsed={showCollapsed} />
-                <SidebarItem href="/warehouse/inventory" icon={<ClipboardList />} label={t('sidebar.warehouse.inventory')} isCollapsed={showCollapsed} />
-                <SidebarItem href="/warehouse/reports"   icon={<BarChart3 />}     label={t('sidebar.warehouse.reports')}   isCollapsed={showCollapsed} />
-              </SidebarSection>
-            )}
-
-            {/* ═══ MASTER DATA — product.manage or product.view ═══ */}
-            {canManageProducts && (
-              <SidebarSection sectionKey="masterdata" title={t('sidebar.masterData')} isCollapsed={showCollapsed} activePaths={['/products', '/outlets']}>
-                <SidebarItem href="/products" icon={<Tag />}   label={t('sidebar.masterData.products')} isCollapsed={showCollapsed} />
-                <SidebarItem href="/outlets"  icon={<Store />} label={t('sidebar.masterData.outlets')}  isCollapsed={showCollapsed} />
-              </SidebarSection>
-            )}
-
-            {/* ═══ OPERATIONS — all roles ═══ */}
-            <SidebarSection sectionKey="operations" title={t('sidebar.operations')} isCollapsed={showCollapsed} activePaths={['/transactions', '/payments', '/expenses', '/promotions', '/eod', '/alerts', '/approvals', '/notices']} badge={alertCount + pendingApprovalsCount + unreadNotices}>
+            {/* ═══ SALES — what was sold and paid, the day's close ═══ */}
+            <SidebarSection sectionKey="sales" title={t('sidebar.group.sales')} isCollapsed={showCollapsed}
+              activePaths={['/transactions', '/pos/history', '/payments', '/eod', '/approvals']}
+              badge={canApprove ? 0 : pendingApprovalsCount}>
               <SidebarItem href="/transactions" icon={<ArrowLeftRight />} label={t('sidebar.operations.transactions')} isCollapsed={showCollapsed} />
+              <SidebarItem href="/pos/history"  icon={<History />}        label={t('sidebar.pos.history')}             isCollapsed={showCollapsed} />
               <SidebarItem href="/payments"     icon={<CreditCard />}     label={t('sidebar.operations.payments')}     isCollapsed={showCollapsed} />
-              <SidebarItem href="/expenses"     icon={<Receipt />}        label={t('sidebar.operations.expenses')}     isCollapsed={showCollapsed} />
-              <SidebarItem href="/promotions"   icon={<Ticket />}         label={t('sidebar.operations.promotions')}   isCollapsed={showCollapsed} />
               <SidebarItem href="/eod"          icon={<Briefcase />}      label={t('sidebar.operations.eod')}          isCollapsed={showCollapsed} />
-              <SidebarItem href="/alerts"       icon={<Bell />}           label={t('sidebar.operations.alerts')}       isCollapsed={showCollapsed} badge={alertCount > 0 ? String(alertCount) : undefined} />
-              <SidebarItem href="/approvals"    icon={<CheckCircle />}    label={t('sidebar.operations.approvals')}      isCollapsed={showCollapsed} badge={pendingApprovalsCount > 0 ? String(pendingApprovalsCount) : undefined} />
-              {canSeeNotices && (
-                <SidebarItem href="/notices"    icon={<Inbox />}          label={t('sidebar.operations.notices')}        isCollapsed={showCollapsed} badge={unreadNotices > 0 ? String(unreadNotices) : undefined} />
+              {!canApprove && (
+                <SidebarItem href="/approvals"  icon={<CheckCircle />}    label={t('sidebar.operations.approvals')}    isCollapsed={showCollapsed} badge={pendingApprovalsCount > 0 ? String(pendingApprovalsCount) : undefined} />
               )}
+            </SidebarSection>
+
+            {/* ═══ ITEMS — the catalogue, its stock and promotions ═══ */}
+            <SidebarSection sectionKey="goods" title={t('sidebar.group.goods')} isCollapsed={showCollapsed}
+              activePaths={['/products', '/warehouse/stock', '/warehouse/inventory', '/warehouse/movements', '/promotions', '/alerts']}
+              badge={canUseInventory ? 0 : alertCount}>
+              {canManageProducts && (
+                <SidebarItem href="/products" icon={<Tag />} label={t('sidebar.masterData.products')} isCollapsed={showCollapsed} />
+              )}
+              {canUseInventory && (
+                <>
+                  <SidebarItem href="/warehouse/stock"     icon={<Package />}       label={t('sidebar.warehouse.stock')}     isCollapsed={showCollapsed} />
+                  <SidebarItem href="/warehouse/inventory" icon={<ClipboardList />} label={t('sidebar.warehouse.inventory')} isCollapsed={showCollapsed} />
+                  <SidebarItem href="/warehouse/movements" icon={<ArrowDownUp />}   label={t('sidebar.warehouse.movements')} isCollapsed={showCollapsed} />
+                </>
+              )}
+              <SidebarItem href="/promotions" icon={<Ticket />} label={t('sidebar.operations.promotions')} isCollapsed={showCollapsed} />
+              {!canUseInventory && (
+                <SidebarItem href="/alerts" icon={<Bell />} label={t('sidebar.operations.alerts')} isCollapsed={showCollapsed} badge={alertCount > 0 ? String(alertCount) : undefined} />
+              )}
+            </SidebarSection>
+
+            {/* ═══ CUSTOMERS — members and their stamp cards (workshop) ═══ */}
+            {canUseWorkshop && (
+              <SidebarSection sectionKey="customers" title={t('sidebar.group.customers')} isCollapsed={showCollapsed} activePaths={['/members']}>
+                <SidebarItem href="/members" icon={<IdCard />} label={t('sidebar.pos.members')} isCollapsed={showCollapsed} />
+              </SidebarSection>
+            )}
+
+            {/* ═══ REPORTS ═══ */}
+            <SidebarSection sectionKey="reports" title={t('sidebar.reports')} isCollapsed={showCollapsed} activePaths={['/warehouse/reports', '/pos/revenue', '/expenses']}>
+              {canUseInventory && (
+                <SidebarItem href="/warehouse/reports" icon={<BarChart3 />} label={t('sidebar.reports.sales')} isCollapsed={showCollapsed} />
+              )}
+              {canViewReports && (
+                <SidebarItem href="/pos/revenue" icon={<DollarSign />} label={t('sidebar.pos.revenue')} isCollapsed={showCollapsed} />
+              )}
+              <SidebarItem href="/expenses" icon={<Receipt />} label={t('sidebar.operations.expenses')} isCollapsed={showCollapsed} />
             </SidebarSection>
             </>)}
 
@@ -445,7 +461,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
               </button>
               <div className={`overflow-hidden transition-all duration-200 ${settingsOpen ? 'max-h-[800px] opacity-100' : 'max-h-0 opacity-0'}`}>
                 <div className="px-2 pb-2">
-                  {canManageSettings && !isPlatformView && (
+                  {(canManageSettings || canManageProducts) && !isPlatformView && (
                     <>
                       {/* Pengaturan sub-group */}
                       <button onClick={() => setSubPengaturan(!subPengaturan)}
@@ -455,6 +471,9 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
                       </button>
                       <div className={`overflow-hidden transition-all duration-200 ${subPengaturan ? 'max-h-80 opacity-100' : 'max-h-0 opacity-0'}`}>
                         <div className="space-y-0.5 pb-1">
+                          {canManageProducts && (
+                            <SidebarItem href="/outlets"                icon={<MapPin />}      label={t('sidebar.masterData.outlets')}    isCollapsed={false} />
+                          )}
                           {canManageSettings && (
                             <>
                               <SidebarItem href="/settings/business"      icon={<Store />}      label={t('settings.business.title')}       isCollapsed={false} />
@@ -516,17 +535,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
             <div className="border-t border-[#E4E6E7] p-2 flex-shrink-0 space-y-1">
               {!isPlatformView && (<>
               {canManageProducts && (
-                <>
-                  <SidebarItem href="/products"          icon={<Tag />}          label={t('sidebar.masterData.products')} isCollapsed={true} />
-                  <SidebarItem href="/outlets"           icon={<Store />}        label={t('sidebar.masterData.outlets')}  isCollapsed={true} />
-                </>
-              )}
-              <SidebarItem href="/transactions"      icon={<ArrowLeftRight />} label={t('sidebar.operations.transactions')} isCollapsed={true} />
-              <SidebarItem href="/expenses"          icon={<Receipt />}       label={t('sidebar.operations.expenses')} isCollapsed={true} />
-              <SidebarItem href="/alerts"            icon={<Bell />}          label={t('sidebar.operations.alerts')} isCollapsed={true} badge={alertCount > 0 ? String(alertCount) : undefined} />
-              <SidebarItem href="/approvals"         icon={<CheckCircle />}   label={t('sidebar.operations.approvals')}     isCollapsed={true} badge={pendingApprovalsCount > 0 ? String(pendingApprovalsCount) : undefined} />
-              {canSeeNotices && (
-                <SidebarItem href="/notices"         icon={<Inbox />}         label={t('sidebar.operations.notices')}       isCollapsed={true} badge={unreadNotices > 0 ? String(unreadNotices) : undefined} />
+                <SidebarItem href="/outlets"           icon={<MapPin />}        label={t('sidebar.masterData.outlets')}  isCollapsed={true} />
               )}
               {canManageSettings && (
                 <>

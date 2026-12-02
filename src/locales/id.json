@@ -1547,5 +1547,10 @@
   "pos.member.title": "Pilih member",
   "pos.member.search": "Cari nama, nomor HP, atau kode member",
   "pos.member.hint": "Ketik minimal 2 huruf atau angka.",
-  "pos.member.none": "Tidak ada pelanggan yang cocok."
+  "pos.member.none": "Tidak ada pelanggan yang cocok.",
+  "sidebar.group.sell": "Jualan",
+  "sidebar.group.sales": "Penjualan",
+  "sidebar.group.goods": "Barang",
+  "sidebar.group.customers": "Pelanggan",
+  "sidebar.reports.sales": "Laporan Penjualan"
 }

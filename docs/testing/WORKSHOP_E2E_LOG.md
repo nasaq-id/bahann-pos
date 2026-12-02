@@ -20,6 +20,27 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-02 · Sidebar grouped by job (stage 1 of 2)
+
+- About 20 menu items in five groups, some twice. Now grouped by the job, as POS back offices are (Square, majoo,
+  Moka): Dasbor · **Jualan** (Kasir, Nota Servis) · **Penjualan** (Transaksi, Riwayat, Pembayaran, Shift & Tutup Hari)
+  · **Barang** (Produk, Catat Stok, Inventori, Pergerakan Stok, Promosi) · **Pelanggan** (Member) · **Laporan**
+  (Laporan Penjualan, Pendapatan, Pengeluaran). Outlet moved to Pengaturan.
+- Stock alerts, approvals and cashier notices are top-bar icons with counts; the sidebar lists one only for someone the
+  top bar does not show it to (Persetujuan for a user who cannot approve, so a cashier still follows a request; Alert
+  Stok for a store without stock). The collapsed rail's footer no longer repeats menu items; Outlet has its own icon.
+- Same permissions as before for every page; no page changed. Stage 2 (later, after cashier RBAC): merge
+  Riwayat + Transaksi + Pembayaran, Catat Stok + Inventori + Pergerakan Stok, Laporan Penjualan + Pendapatan.
+
+| # | Environment | Scenario | Expected | Result |
+|---|---|---|---|---|
+| SB1 | Local app → production DB, try-out owner | open the sidebar | groups in order, no Operasional / Master Data / Gudang / Point of Sale, no top-bar items, Outlet under Pengaturan | ✅ 16 items (was 20) |
+| SB2 | same | open Laporan Penjualan, Member, Outlet | page opens, its item is marked | ✅ 3/3 |
+| SB3 | same | screenshots 1440 open/collapsed, 390 menu | readable, no duplicate icons | ✅ |
+| SB4 | same | `pnpm qa:contrast` desk and phone | 0 | ✅ 0 / 0 |
+
+---
+
 ## 2026-12-02 · Quick cashier: hold a sale, pick a member, paged list, best sellers
 
 - The page had a second title block ("Kasir Aktif / Point of Sale") under the top bar; removed, its Online/Offline,

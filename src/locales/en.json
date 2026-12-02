@@ -1547,5 +1547,10 @@
   "pos.member.title": "Pick a member",
   "pos.member.search": "Search name, phone or member code",
   "pos.member.hint": "Type at least 2 letters or digits.",
-  "pos.member.none": "No matching customer."
+  "pos.member.none": "No matching customer.",
+  "sidebar.group.sell": "Sell",
+  "sidebar.group.sales": "Sales",
+  "sidebar.group.goods": "Items",
+  "sidebar.group.customers": "Customers",
+  "sidebar.reports.sales": "Sales report"
 }
