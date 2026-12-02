@@ -17,7 +17,11 @@ PWA shares the user's normal Chrome profile, so if Chrome is already open for br
 the print dialog comes back. The shortcut uses its own profile (`%LOCALAPPDATA%\LakuPOS\chrome-kasir`), so it always
 starts its own Chrome. `--app=` gives it a window without an address bar or tabs, like a PWA.
 
-Tested on Linux with the same printer on 27 Nov 2026 (E2E log entry 16). **Not yet tested on Windows.**
+Tested on Linux with the same printer on 27 Nov 2026 (E2E log entry 16). First Windows install on 2 Dec 2026 (Mr Bengkel's
+cashier PC, Windows 11 Pro, over SSH): `setup-kasir.bat` made both shortcuts and the policy as expected; the printer
+driver and the print steps still wait for the printer on site.
+
+Run over SSH (no console to answer `pause`): `cmd /c "C:\LakuPOS\kasir-windows\setup-kasir.bat < NUL"`.
 
 ## On site, in this order
 
