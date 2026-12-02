@@ -22,6 +22,23 @@ pnpm test -- src/components/ui/__tests__/Button.test.tsx
 pnpm gen:types
 ```
 
+### Memory on the dev laptop (required)
+
+The laptop has 11G of RAM plus zram swap. When both pass 90%, systemd-oomd kills the cgroup using the most swap.
+Commands started straight from a terminal share that terminal's cgroup, so the terminal and the Claude session in it
+die together (five times between 30 Nov and 2 Dec 2026, each while `pnpm build`, `tsc` or E2E ran on top of a
+`next dev` left running for hours). On this laptop:
+
+- Run the dev server as its own capped unit, never in the foreground or with `&`:
+  `qa-dev start -- node_modules/.bin/next dev -p 3123` (port the workshop E2E expects), `qa-dev status`,
+  `qa-dev log`, `qa-dev stop`. Limits: 3.5G throttle / 4G kill / 3G swap.
+- Run every heavy command through `qa-scope`: `qa-scope pnpm build`, `qa-scope pnpm exec tsc --noEmit`,
+  `qa-scope pnpm test`, `qa-scope pnpm test:e2e:workshop`. Limits: 4G throttle / 5G kill / 3G swap (raise one
+  run with `QA_MEM_MAX=6G qa-scope …`). It ends with a `[qa-scope]` line giving peak RAM/swap; exit 137 with
+  "DIBUNUH OOM" means it ran out of memory, not that a test failed.
+- `qa-dev stop` before `pnpm build`. Do not leave the dev server running when the work is done.
+- Both scripts live in `~/.local/bin` on the laptop, not in this repo; on other machines run the plain commands.
+
 ## Architecture
 
 This is a **Clean Architecture / DDD** Next.js app (App Router). Dependency flow:
