@@ -7,6 +7,10 @@ const createJestConfig = nextJest({
 const customJestConfig = {
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
   testEnvironment: 'jest-environment-jsdom',
+  // The laptop has 11G of RAM shared with next dev and browsers; one jsdom worker per core
+  // filled it and systemd-oomd killed the terminal. Two workers, recycled when they bloat.
+  maxWorkers: 2,
+  workerIdleMemoryLimit: '512MB',
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
