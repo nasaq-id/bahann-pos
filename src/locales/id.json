@@ -1511,5 +1511,14 @@
   "products.export.all": "Semua produk",
   "products.export.category": "Kategori",
   "products.export.stock": "Stok",
-  "products.export.done": "{count} produk diekspor"
+  "products.export.done": "{count} produk diekspor",
+  "table.range": "{from}–{to} dari {total}",
+  "table.perPage": "Baris per halaman",
+  "table.pages": "Halaman",
+  "period.label": "Periode",
+  "period.custom": "Pilih tanggal",
+  "period.from": "Dari tanggal",
+  "period.to": "Sampai tanggal",
+  "period.allTime": "Semua waktu",
+  "period.days": "{n} hari"
 }

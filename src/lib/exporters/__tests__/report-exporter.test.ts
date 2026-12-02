@@ -19,6 +19,7 @@ describe('report exporter', () => {
   it('describes the period in WIB dates', () => {
     expect(periodLine(7, t, '2026-12-01')).toBe('reports.export.period: 25/11/2026 – 01/12/2026');
     expect(periodLine(0, t, '2026-12-01')).toBe('reports.export.period: reports.export.allTime');
+    expect(periodLine({ from: '2026-11-01', to: '2026-11-30' }, t)).toBe('reports.export.period: 01/11/2026 – 30/11/2026');
   });
 
   it('writes summary, daily and product sheets with totals and shares, and warns about missing cost prices', async () => {

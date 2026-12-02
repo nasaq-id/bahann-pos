@@ -701,6 +701,7 @@ export default function ProductsPage() {
       ) : (
         <DataTable
           rows={products}
+          pageSize={25}
           rowKey={product => product.id}
           loading={isLoading}
           title={<>{t('products.list.title')} <span className="font-normal text-gray-600 dark:text-gray-400">({products.length.toLocaleString('id-ID')})</span></>}

@@ -8,6 +8,7 @@ import { getRedisClient } from '@/lib/redis-upstash'
 import { container } from '@/infra/container'
 import { businessDate } from '@/lib/business/timezone'
 import { loadDashboardOverview } from '@/infra/repositories/SupabaseDashboardOverview'
+import type { Period } from '@/use-cases/dashboard/DashboardUseCase'
 
 const DASHBOARD_CACHE_TTL = 120 // 2 minutes
 
@@ -54,6 +55,15 @@ async function resolveOutletIds(userId: string, tenantId: string, specificOutlet
   return getUserOutletIds(userId, tenantId)
 }
 
+/** A chosen span of business days, YYYY-MM-DD, both ends included; used instead of `days` when both are given. */
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+const span = { from: day.optional(), to: day.optional() }
+function periodOf(input: { days?: number; from?: string; to?: string } | undefined, fallback?: number): Period {
+  if (input?.from && input?.to) return { from: input.from, to: input.to }
+  return input?.days ?? fallback
+}
+const periodKey = (p: Period) => (typeof p === 'object' ? `${p.from}..${p.to}` : `${p ?? 'all'}`)
+
 export const dashboardRouter = router({
   /**
    * Everything the dashboard cards and charts show for the last `days` business days, with
@@ -73,15 +83,17 @@ export const dashboardRouter = router({
       z.object({
         outletId: z.string().uuid().optional(),
         days: z.number().optional(),
+        ...span,
       }).optional()
     )
     .query(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
       const useCase = container.dashboardUseCase()
       const outletIds = await resolveOutletIds(ctx.userId, tenantId, input?.outletId)
-      const cacheKey = dashKey('stats', tenantId, outletIds, `${input?.days ?? 'all'}`)
+      const period = periodOf(input)
+      const cacheKey = dashKey('stats', tenantId, outletIds, periodKey(period))
       return withCache(cacheKey, DASHBOARD_CACHE_TTL, async () => {
-        return useCase.getStats(outletIds, tenantId, input?.days)
+        return useCase.getStats(outletIds, tenantId, period)
       })
     }),
 
@@ -90,16 +102,17 @@ export const dashboardRouter = router({
       z.object({
         outletId: z.string().uuid().optional(),
         days: z.number().default(7),
+        ...span,
       }).optional()
     )
     .query(async ({ input, ctx }) => {
-      const days = input?.days ?? 7
+      const period = periodOf(input, 7)
       const tenantId = ctx.session.tenantId!
       const useCase = container.dashboardUseCase()
       const outletIds = await resolveOutletIds(ctx.userId, tenantId, input?.outletId)
-      const cacheKey = dashKey('trend', tenantId, outletIds, `${days}`)
+      const cacheKey = dashKey('trend', tenantId, outletIds, periodKey(period))
       return withCache(cacheKey, DASHBOARD_CACHE_TTL, async () => {
-        return useCase.getSalesTrend(outletIds, days)
+        return useCase.getSalesTrend(outletIds, period)
       })
     }),
 
@@ -109,17 +122,18 @@ export const dashboardRouter = router({
         outletId: z.string().uuid().optional(),
         limit: z.number().int().min(1).max(1000).default(5),
         days: z.number().default(7),
+        ...span,
       }).optional()
     )
     .query(async ({ input, ctx }) => {
-      const days = input?.days ?? 7
+      const period = periodOf(input, 7)
       const limit = input?.limit || 5
       const tenantId = ctx.session.tenantId!
       const useCase = container.dashboardUseCase()
       const outletIds = await resolveOutletIds(ctx.userId, tenantId, input?.outletId)
-      const cacheKey = dashKey('top', tenantId, outletIds, `${days}:${limit}`)
+      const cacheKey = dashKey('top', tenantId, outletIds, `${periodKey(period)}:${limit}`)
       return withCache(cacheKey, DASHBOARD_CACHE_TTL, async () => {
-        return useCase.getTopProducts(outletIds, days, limit)
+        return useCase.getTopProducts(outletIds, period, limit)
       })
     }),
 
@@ -148,20 +162,21 @@ export const dashboardRouter = router({
         outletId: z.string().uuid().optional(),
         limit: z.number().int().min(1).max(500).default(10),
         days: z.number().optional(),
+        ...span,
         /** Only these statuses, e.g. ['completed'] for a list of money taken; every status when left out. */
         statuses: z.array(z.enum(['pending', 'completed', 'voided', 'refunded'])).optional(),
       }).optional()
     )
     .query(async ({ input, ctx }) => {
       const limit = input?.limit || 10
-      const days = input?.days
+      const period = periodOf(input)
       const statuses = input?.statuses
       const tenantId = ctx.session.tenantId!
       const useCase = container.dashboardUseCase()
       const outletIds = await resolveOutletIds(ctx.userId, tenantId, input?.outletId)
-      const cacheKey = dashKey('recent', tenantId, outletIds, `${limit}:${days ?? 'all'}:${statuses?.join(',') ?? 'any'}`)
+      const cacheKey = dashKey('recent', tenantId, outletIds, `${limit}:${periodKey(period)}:${statuses?.join(',') ?? 'any'}`)
       return withCache(cacheKey, 30, async () => {
-        return useCase.getRecentTransactions(outletIds, limit, days, statuses)
+        return useCase.getRecentTransactions(outletIds, limit, period, statuses)
       })
     }),
 
@@ -169,13 +184,14 @@ export const dashboardRouter = router({
     .input(z.object({
       outletId: z.string().uuid().optional(),
       days: z.number().int().min(0).max(3660).default(30),
+      ...span,
     }))
     .query(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
       const outletIds = await resolveOutletIds(ctx.userId, tenantId, input.outletId)
       const plan = await container.userRepository().getPlan(ctx.userId)
       const useCase = container.dashboardUseCase()
-      const result = await useCase.exportReport(outletIds, tenantId, plan, input.days)
+      const result = await useCase.exportReport(outletIds, tenantId, plan, periodOf(input, 30))
 
       if (!result.allowed) {
         throw new TRPCError({ code: 'FORBIDDEN', message: result.message })

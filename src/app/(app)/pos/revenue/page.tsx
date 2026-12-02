@@ -10,6 +10,8 @@ import { trpc } from '@/lib/trpc/client'
 import { formatCurrency } from '@/lib/utils'
 import { ChartSkeleton } from '@/components/ui/Skeletons'
 import { DollarSign, TrendingUp, BarChart3, Receipt, CreditCard, Package } from 'lucide-react'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { periodInput, periodLabel, type DateSpan, type ReportPeriod } from '@/lib/business/reportPeriod'
 
 const RevenueAreaChart    = lazy(() => import('@/components/charts/RevenueAreaChartLazy'))
 const DailyRevenueBarChart = lazy(() => import('@/components/charts/DailyRevenueBarChartLazy'))
@@ -25,12 +27,15 @@ function fmtDateTime(d: string) {
 export default function RevenueTrackingPage() {
   const [selectedOutletId, setSelectedOutletId] = useState('')
   const [dateRange, setDateRange] = useState<1 | 7 | 14 | 30 | 0>(1)
+  const [span, setSpan] = useState<DateSpan | null>(null)
+  const period: ReportPeriod = span ?? dateRange
+  const { t } = useLanguage()
 
   const { data: outletsResponse } = trpc.outlets.getAll.useQuery()
   const outlets = outletsResponse?.outlets || []
-  const { data: stats }            = trpc.dashboard.getStats.useQuery({ outletId: selectedOutletId || undefined, days: dateRange })
-  const { data: salesTrend }       = trpc.dashboard.getSalesTrend.useQuery({ outletId: selectedOutletId || undefined, days: dateRange })
-  const { data: recentTransactions } = trpc.dashboard.getRecentTransactions.useQuery({ outletId: selectedOutletId || undefined, limit: 10, days: dateRange || undefined, statuses: ['completed'] })
+  const { data: stats }            = trpc.dashboard.getStats.useQuery({ outletId: selectedOutletId || undefined, ...periodInput(period) })
+  const { data: salesTrend }       = trpc.dashboard.getSalesTrend.useQuery({ outletId: selectedOutletId || undefined, ...periodInput(period) })
+  const { data: recentTransactions } = trpc.dashboard.getRecentTransactions.useQuery({ outletId: selectedOutletId || undefined, limit: 10, ...periodInput(period), statuses: ['completed'] })
 
   const totalRevenue  = salesTrend?.reduce((s, d) => s + d.revenue, 0) || 0
   const averageDaily  = salesTrend && salesTrend.length > 0 ? totalRevenue / salesTrend.length : 0
@@ -55,10 +60,12 @@ export default function RevenueTrackingPage() {
         onOutletChange={setSelectedOutletId}
         periodValue={dateRange}
         onPeriodChange={v => setDateRange(v as 1 | 7 | 14 | 30 | 0)}
+        span={span}
+        onSpanChange={setSpan}
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-3">
-        <StatCard icon={<DollarSign />} label="Total Revenue"   value={formatCurrency(totalRevenue)} color="green" sub={dateRange === 0 ? 'All time' : `${dateRange} hari`} />
+        <StatCard icon={<DollarSign />} label="Total Revenue"   value={formatCurrency(totalRevenue)} color="green" sub={periodLabel(period, t)} />
         <StatCard icon={<TrendingUp />} label="Rata-rata/Hari"  value={formatCurrency(averageDaily)} color="blue"  sub="Per hari" />
         <StatCard icon={<BarChart3 />} label="Pertumbuhan"     value={`${growthRate >= 0 ? '+' : ''}${growthRate.toFixed(1)}%`} color={growthRate >= 0 ? 'green' : 'red'} sub="vs. periode sebelumnya" />
         <StatCard icon={<Receipt />} label="Transaksi"       value={stats?.transactionCount || 0} color="purple" sub="Selesai" />

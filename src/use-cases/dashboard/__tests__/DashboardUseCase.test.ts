@@ -81,3 +81,33 @@ describe('DashboardUseCase.getRecentTransactions', () => {
     expect(repo.getRecentTransactions).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('DashboardUseCase with a chosen date span', () => {
+  it('reads sales and expenses over the chosen WIB days, both ends included', async () => {
+    const repo = makeRepo();
+    await new DashboardUseCase(repo).getStats(['outlet-1'], 'tenant-1', { from: '2026-11-01', to: '2026-11-30' });
+
+    const [, salesStart, salesEnd] = repo.getSalesSummary.mock.calls[0];
+    const [, expenseStart, expenseEnd] = repo.getExpenseSummary.mock.calls[0];
+    expect(salesStart).toBe('2026-11-01T00:00:00+07:00');
+    expect(salesEnd).toBe('2026-11-30T23:59:59.999+07:00');
+    expect([expenseStart, expenseEnd]).toEqual(['2026-11-01', '2026-11-30']);
+  });
+
+  it('swaps a span given the wrong way round', async () => {
+    const repo = makeRepo();
+    await new DashboardUseCase(repo).getStats(['outlet-1'], 'tenant-1', { from: '2026-11-30', to: '2026-11-01' });
+    expect(repo.getExpenseSummary.mock.calls[0].slice(1)).toEqual(['2026-11-01', '2026-11-30']);
+  });
+
+  it('gives the trend one point for every day of the span, sales or not', async () => {
+    const repo = makeRepo({
+      getSalesTrend: jest.fn().mockResolvedValue([{ saleDate: '2026-11-03', revenue: 150_000, itemsSold: 2 }]),
+    });
+    const trend = await new DashboardUseCase(repo).getSalesTrend(['outlet-1'], { from: '2026-11-01', to: '2026-11-05' });
+
+    expect(trend.map((p) => p.date)).toEqual(['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05']);
+    expect(trend.find((p) => p.date === '2026-11-03')).toEqual({ date: '2026-11-03', revenue: 150_000, itemsSold: 2 });
+    expect(trend.filter((p) => p.revenue === 0)).toHaveLength(4);
+  });
+});

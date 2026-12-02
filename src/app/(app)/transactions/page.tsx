@@ -19,9 +19,8 @@ import { RefundModal } from '@/components/transactions/RefundModal'
 import { ExchangeModal, type ExchangeOutcome } from '@/components/transactions/ExchangeModal'
 import { SendReceiptModal } from '@/components/transactions/SendReceiptModal'
 
-// The list grows 50 at a time up to what one request may return; the export reads everything.
-const PAGE = 50
-const MAX_SHOWN = 500
+// The list is read a page at a time from the server; the export reads everything.
+const PAGE_SIZE = 25
 
 const STATUS_BADGE: Record<TransactionStatus, string> = {
   completed: 'bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-300',
@@ -81,9 +80,13 @@ export default function TransactionsPage() {
   const [showExchange, setShowExchange] = useState(false)
   const [showReceipt, setShowReceipt] = useState(false)
 
-  const [shown, setShown] = useState(PAGE)
-  const changeFilters = (update: (f: typeof filters) => typeof filters) => { setFilters(update); setShown(PAGE) }
-  const { data, isLoading, isFetching, refetch } = trpc.transactions.list.useQuery({ ...filters, limit: shown, offset: 0 }, { placeholderData: (prev) => prev })
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
+  const changeFilters = (update: (f: typeof filters) => typeof filters) => { setFilters(update); setPage(1) }
+  const { data, isLoading, refetch } = trpc.transactions.list.useQuery(
+    { ...filters, limit: pageSize, offset: (page - 1) * pageSize },
+    { placeholderData: (prev) => prev },
+  )
   const { data: outletsData }        = trpc.outlets.getAll.useQuery()
   const { data: actions }            = trpc.transactions.myActions.useQuery()
   const { data: planData }           = trpc.auth.getPlan.useQuery()
@@ -285,14 +288,11 @@ export default function TransactionsPage() {
           rowKey={tx => tx.id}
           loading={isLoading}
           title={<>{t('transactions.list.title')} <span className="font-normal text-gray-600 dark:text-gray-400">({(data?.total || 0).toLocaleString('id-ID')})</span></>}
-          footer={t('transactions.list.count')
-            .replace('{shown}', (data?.transactions.length ?? 0).toLocaleString('id-ID'))
-            .replace('{total}', (data?.total ?? 0).toLocaleString('id-ID'))}
-          footerActions={data && data.transactions.length < data.total && shown < MAX_SHOWN && (
-            <Button variant="outline" size="sm" disabled={isFetching} onClick={() => setShown(n => Math.min(n + PAGE, MAX_SHOWN))}>
-              {t('table.loadMore')}
-            </Button>
-          )}
+          serverPage={{
+            page, pageSize, total: data?.total ?? 0,
+            onPageChange: setPage,
+            onPageSizeChange: (n) => { setPageSize(n); setPage(1) },
+          }}
           columns={[
             { key: 'id', header: t('transactions.export.col.id'), cell: tx => tx.transactionId, className: 'font-mono text-xs text-gray-700 dark:text-gray-300' },
             { key: 'date', header: t('transactions.list.col.time'), cell: tx => formatDateTime(tx.createdAt), className: 'whitespace-nowrap text-xs text-gray-600 dark:text-gray-400' },

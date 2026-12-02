@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { trpc } from '@/lib/trpc/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -36,7 +36,7 @@ interface Movement {
   user?: { name?: string } | null
 }
 
-const PAGE = 100
+const PAGE_SIZE = 25
 
 export default function StockMovementsPage() {
   const { t } = useLanguage()
@@ -45,33 +45,33 @@ export default function StockMovementsPage() {
   const [search, setSearch] = useState('')
   const [outletFilter, setOutletFilter] = useState('')
   const [source, setSource] = useState<'' | 'sales' | 'warehouse'>('')
-  const [shown, setShown] = useState(PAGE)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
+  // The search runs on the server over every page, a moment after typing stops.
+  const [query, setQuery] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => { setQuery(search.trim()); setPage(1) }, 350)
+    return () => clearTimeout(timer)
+  }, [search])
   const [exporting, setExporting] = useState(false)
 
   const { data: outletsData } = trpc.outlets.getAll.useQuery()
   const outlets = outletsData?.outlets || []
   const { data: branding } = trpc.businessProfile.branding.useQuery(undefined, { retry: false, staleTime: 5 * 60 * 1000 })
 
-  const filters = { outletId: outletFilter || undefined, source: source || undefined }
-  // One query per page of 100, so "load more" only fetches the new page.
-  const pages = Array.from({ length: Math.ceil(shown / PAGE) }, (_, i) => i)
-  const queries = trpc.useQueries((q) => pages.map((i) => q.stock.getMovements({ ...filters, limit: PAGE, offset: i * PAGE })))
-  const isLoading = queries.some((q) => q.isLoading)
-  const total = queries[0]?.data?.total ?? 0
-  const movements = queries.flatMap((q) => (q.data?.movements ?? []) as Movement[])
-
-  const matches = (m: Movement) => {
-    if (!search) return true
-    const q = search.toLowerCase()
-    return [m.product?.name, m.product?.sku, m.user?.name, m.reason].some((v) => v?.toLowerCase().includes(q))
-  }
-  const filteredMovements = movements.filter(matches)
+  const filters = { outletId: outletFilter || undefined, source: source || undefined, search: query || undefined }
+  const { data, isLoading } = trpc.stock.getMovements.useQuery(
+    { ...filters, limit: pageSize, offset: (page - 1) * pageSize },
+    { placeholderData: (prev) => prev },
+  )
+  const total = data?.total ?? 0
+  const movements = (data?.movements ?? []) as Movement[]
 
   const typeLabel = (type: string) => t(`movements.type.${type}`)
   const detail = (m: Movement) => (m.reference_type ? `${t(`movements.reference.${m.reference_type}`)} ${m.reason ?? ''}`.trim() : m.reason ?? '')
   const signed = (m: Movement) => (m.new_stock >= m.previous_stock ? '+' : '-') + m.quantity
 
-  const resetPaging = <V,>(set: (v: V) => void) => (v: V) => { set(v); setShown(PAGE) }
+  const resetPaging = <V,>(set: (v: V) => void) => (v: V) => { set(v); setPage(1) }
 
   const handleExport = async () => {
     setExporting(true)
@@ -83,7 +83,7 @@ export default function StockMovementsPage() {
         (m) => m.id,
         { pageSize: 200 },
       )
-      const selected = rows.filter(matches)
+      const selected = rows
       if (!selected.length) { showToast(t('transactions.export.empty'), 'error'); return }
       const outletName = outlets.find((o) => o.id === outletFilter)?.name
       await downloadXlsx(`riwayat-stok-${businessDate()}.xlsx`, {
@@ -91,7 +91,7 @@ export default function StockMovementsPage() {
         store: branding?.displayName || undefined,
         lines: [
           `${t('transactions.export.filter.outlet')}: ${outletName ?? t('transactions.export.allOutlets')}   ·   ${t('movements.source')}: ${t(`movements.source.${source || 'all'}`)}`,
-          ...(search ? [`${t('movements.export.search')}: ${search}`] : []),
+          ...(query ? [`${t('movements.export.search')}: ${query}`] : []),
         ],
       }, [{
         name: t('movements.title'),
@@ -168,19 +168,13 @@ export default function StockMovementsPage() {
         </div>
 
         <DataTable
-          rows={filteredMovements}
+          rows={movements}
           columns={columns}
           rowKey={(m) => m.id}
           loading={isLoading && movements.length === 0}
-          empty={search ? t('table.noMatch').replace('{query}', search) : t('movements.empty')}
-          maxHeight="max-h-[60vh]"
+          empty={query ? t('table.noMatch').replace('{query}', query) : t('movements.empty')}
           title={<>{t('movements.title')} <span className="font-normal text-gray-600">({total.toLocaleString('id-ID')})</span></>}
-          footer={t('movements.count').replace('{shown}', filteredMovements.length.toLocaleString('id-ID')).replace('{total}', total.toLocaleString('id-ID'))}
-          footerActions={movements.length < total && (
-            <Button variant="outline" size="sm" onClick={() => setShown((n) => n + PAGE)} disabled={isLoading}>
-              {t('table.loadMore')}
-            </Button>
-          )}
+          serverPage={{ page, pageSize, total, onPageChange: setPage, onPageSizeChange: (n) => { setPageSize(n); setPage(1) } }}
           mobile={(m) => (
             <>
               <div className="mb-1 flex items-center justify-between gap-2">

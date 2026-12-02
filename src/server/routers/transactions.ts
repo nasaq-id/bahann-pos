@@ -19,7 +19,7 @@ import {
 } from '@/server/lib/tenant'
 import { offlinePlanCeiling } from '@/domain/sales/offlineSale'
 import { container } from '@/infra/container'
-import { toRangeEnd, toRangeStart } from '@/lib/business/timezone'
+import { endOfBusinessDay, startOfBusinessDay, toRangeEnd, toRangeStart } from '@/lib/business/timezone'
 import { MONTHLY_TRANSACTION_LIMITS } from '@/lib/plans'
 import { manualDiscountInput, priceOverrideInput } from '@/shared/schemas/manualDiscount'
 import { loadManualDiscounts } from '@/server/lib/manualDiscountReport'
@@ -113,6 +113,9 @@ export const transactionsRouter = router({
       outletId: z.string().uuid().optional(),
       /** Last N days; 0 for all time. */
       days: z.number().int().min(0).max(3660).default(30),
+      /** A chosen span of WIB business days (YYYY-MM-DD), used instead of `days` when both are given. */
+      from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+      to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     }))
     .query(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
@@ -122,6 +125,11 @@ export const transactionsRouter = router({
       }
       if (ctx.session.role !== 'admin') {
         await requirePermission(ctx.userId, tenantId, 'report.outlet.view', input.outletId)
+      }
+      if (input.from && input.to) {
+        const [first, last] = input.from <= input.to ? [input.from, input.to] : [input.to, input.from]
+        return loadManualDiscounts(tenantId, input.outletId ? [input.outletId] : outletIds,
+          new Date(startOfBusinessDay(first)), new Date(endOfBusinessDay(last)))
       }
       const since = input.days > 0 ? new Date(Date.now() - input.days * 24 * 60 * 60 * 1000) : null
       return loadManualDiscounts(tenantId, input.outletId ? [input.outletId] : outletIds, since)

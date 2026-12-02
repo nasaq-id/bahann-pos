@@ -15,6 +15,7 @@ import { DataTable, Pill } from '@/components/ui/DataTable'
 import { useToast } from '@/components/ui/Toast'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { businessDate } from '@/lib/business/timezone'
+import { periodInput, periodLabel, type DateSpan, type ReportPeriod } from '@/lib/business/reportPeriod'
 
 function fmtDateTime(d: string) {
   return new Date(d).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -40,6 +41,8 @@ const STATUS_ICON: Record<string, ReactNode> = {
 
 export default function SalesHistoryPage() {
   const [dateRange, setDateRange]           = useState<1 | 7 | 14 | 30 | 0>(1)
+  const [span, setSpan]                     = useState<DateSpan | null>(null)
+  const period: ReportPeriod                = span ?? dateRange
   const [selectedOutletId, setSelectedOutletId] = useState('')
   const [selectedProductId, setSelectedProductId] = useState('')
   const [searchQuery, setSearchQuery]       = useState('')
@@ -51,15 +54,15 @@ export default function SalesHistoryPage() {
   const { data: productsResponse } = trpc.products.getAll.useQuery({ all: true })
   const products                 = productsResponse?.products || []
 
-  const { data: salesTrend }         = trpc.dashboard.getSalesTrend.useQuery({ outletId: selectedOutletId || undefined, days: dateRange })
-  const { data: recentTransactions } = trpc.dashboard.getRecentTransactions.useQuery({ outletId: selectedOutletId || undefined, limit: SALES_SHOWN, days: dateRange || undefined })
+  const { data: salesTrend }         = trpc.dashboard.getSalesTrend.useQuery({ outletId: selectedOutletId || undefined, ...periodInput(period) })
+  const { data: recentTransactions } = trpc.dashboard.getRecentTransactions.useQuery({ outletId: selectedOutletId || undefined, limit: SALES_SHOWN, ...periodInput(period) })
   // Per-product figures come from the database for the whole period, not from the sales listed below.
-  const { data: productTotals }      = trpc.dashboard.getTopProducts.useQuery({ outletId: selectedOutletId || undefined, limit: 1000, days: dateRange })
+  const { data: productTotals }      = trpc.dashboard.getTopProducts.useQuery({ outletId: selectedOutletId || undefined, limit: 1000, ...periodInput(period) })
   const { data: branding }           = trpc.businessProfile.branding.useQuery(undefined, { retry: false, staleTime: 5 * 60 * 1000 })
   const { t } = useLanguage()
   const { showToast } = useToast()
   const [exporting, setExporting] = useState<'xlsx' | 'pdf' | null>(null)
-  const { data: stats }              = trpc.dashboard.getStats.useQuery({ outletId: selectedOutletId || undefined, days: dateRange })
+  const { data: stats }              = trpc.dashboard.getStats.useQuery({ outletId: selectedOutletId || undefined, ...periodInput(period) })
   const { data: inventoryList }      = trpc.stock.getInventoryList.useQuery({ outletId: selectedOutletId || undefined })
 
   const filteredTransactions = recentTransactions?.filter(tx => {
@@ -119,7 +122,7 @@ export default function SalesHistoryPage() {
         title: t('history.export.title'),
         store: branding?.displayName || undefined,
         lines: [
-          periodLine(dateRange, t),
+          periodLine(period, t),
           `${t('transactions.export.filter.outlet')}: ${outlets.find(o => o.id === selectedOutletId)?.name ?? t('transactions.export.allOutlets')}`,
           ...(searchQuery ? [`${t('movements.export.search')}: ${searchQuery}`] : []),
         ],
@@ -207,7 +210,7 @@ export default function SalesHistoryPage() {
             <FilterSelect value={selectedOutletId} onChange={setSelectedOutletId} options={outletOptions} placeholder="Semua Outlet" />
             <FilterSelect value={selectedProductId} onChange={setSelectedProductId}
               options={products.map((p) => ({ value: p.id, label: `${p.name} (${p.sku})` }))} placeholder="Semua Produk" />
-            <PeriodPills value={dateRange} onChange={(v) => setDateRange(v as 1 | 7 | 14 | 30 | 0)} className="sm:col-span-2 lg:col-span-1" />
+            <PeriodPills value={dateRange} onChange={(v) => setDateRange(v as 1 | 7 | 14 | 30 | 0)} span={span} onSpanChange={setSpan} className="sm:col-span-2 lg:col-span-1" />
           </div>
         </div>
       </SectionCard>
@@ -215,6 +218,7 @@ export default function SalesHistoryPage() {
       {/* Per product for the period */}
       <DataTable
         rows={productSummary}
+        pageSize={25}
         rowKey={p => p.id}
         loading={!productTotals}
         title={t('history.perProduct')}
@@ -259,7 +263,7 @@ export default function SalesHistoryPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
-        <StatCard icon={<DollarSign />} label="Total Revenue"   value={formatCurrency(stats?.totalRevenue || 0)}     color="green"  sub={dateRange === 0 ? 'All time' : `${dateRange} hari`} />
+        <StatCard icon={<DollarSign />} label="Total Revenue"   value={formatCurrency(stats?.totalRevenue || 0)}     color="green"  sub={periodLabel(period, t)} />
         <StatCard icon={<Receipt />} label="Transaksi"       value={stats?.transactionCount || 0}                  color="blue"   sub="Total penjualan" />
         <StatCard icon={<Package />} label="Item Terjual"    value={(stats?.totalItemsSold || 0).toLocaleString()} color="purple" sub="Unit" />
         <StatCard icon={<CreditCard />} label="Avg Transaksi"   value={formatCurrency(avgTx)}                         color="gray"   sub="Per penjualan" />
@@ -269,6 +273,7 @@ export default function SalesHistoryPage() {
       {salesTrend && salesTrend.length > 0 && (
         <DataTable
           rows={salesTrend}
+          pageSize={25}
           rowKey={d => d.date}
           title={t('history.daily')}
           columns={[
@@ -302,6 +307,7 @@ export default function SalesHistoryPage() {
       ) : (
         <DataTable
           rows={filteredTransactions ?? []}
+          pageSize={25}
           rowKey={tx => tx.id}
           loading={!recentTransactions}
           title={<>{t('history.lines')} <span className="font-normal text-gray-600">({(filteredTransactions?.length ?? 0).toLocaleString('id-ID')})</span></>}

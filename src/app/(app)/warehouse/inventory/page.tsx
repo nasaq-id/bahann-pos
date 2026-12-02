@@ -190,6 +190,7 @@ export default function InventoryMonitorPage() {
       {filteredLowStock && filteredLowStock.length > 0 && (
         <DataTable
           rows={filteredLowStock}
+          pageSize={25}
           rowKey={item => `${item.productId}-${item.outletId}`}
           title={<span className="flex items-center gap-1.5"><AlertTriangle className="h-4 w-4 text-amber-700" /> {t('inventory.urgent')}</span>}
           actions={<Pill className="bg-red-100 text-red-700">{t('inventory.itemCount').replace('{count}', String(filteredLowStock.length))}</Pill>}
@@ -226,6 +227,7 @@ export default function InventoryMonitorPage() {
       ) : (
         <DataTable
           rows={filteredProducts}
+          pageSize={25}
           rowKey={product => product.id}
           loading={inventoryLoading}
           empty={t('table.noMatch').replace('{query}', searchQuery)}

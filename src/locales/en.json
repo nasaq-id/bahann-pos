@@ -1511,5 +1511,14 @@
   "products.export.all": "All products",
   "products.export.category": "Category",
   "products.export.stock": "Stock",
-  "products.export.done": "{count} products exported"
+  "products.export.done": "{count} products exported",
+  "table.range": "{from}–{to} of {total}",
+  "table.perPage": "Rows per page",
+  "table.pages": "Pages",
+  "period.label": "Period",
+  "period.custom": "Pick dates",
+  "period.from": "From date",
+  "period.to": "To date",
+  "period.allTime": "All time",
+  "period.days": "{n} days"
 }

@@ -19,6 +19,9 @@ export interface StockMovementFilters {
   outletIds?: string[];
   /** sales: sales, voids and refunds; warehouse: stock in/out by hand and imports. */
   source?: 'sales' | 'warehouse';
+  /** Product name or SKU, the person's name, or the reason; needs tenantId to look up products and people. */
+  search?: string;
+  tenantId?: string;
   limit?: number;
   offset?: number;
 }

@@ -5,17 +5,18 @@ import { SectionCard } from '@/components/ui/SectionCard'
 import { trpc } from '@/lib/trpc/client'
 import { formatCurrency, formatDateTime } from '@/lib/utils'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { periodInput, type ReportPeriod } from '@/lib/business/reportPeriod'
 
 interface Props {
   outletId?: string
-  /** Last N days; 0 for all time. */
-  days: number
+  /** Last N days (0: all time) or a chosen span of dates. */
+  period: ReportPeriod
 }
 
 /** Discounts cashiers gave by hand, for the owner: totals per cashier and reason, then each one. */
-export function ManualDiscountReport({ outletId, days }: Props) {
+export function ManualDiscountReport({ outletId, period }: Props) {
   const { t } = useLanguage()
-  const { data, isLoading, error } = trpc.transactions.manualDiscounts.useQuery({ outletId, days }, { retry: false })
+  const { data, isLoading, error } = trpc.transactions.manualDiscounts.useQuery({ outletId, ...periodInput(period) }, { retry: false })
 
   // Shown only to people allowed to see outlet reports.
   if (error?.data?.code === 'FORBIDDEN') return null
@@ -65,6 +66,7 @@ export function ManualDiscountReport({ outletId, days }: Props) {
 
           <DataTable
             rows={data.rows}
+            pageSize={25}
             rowKey={(r) => `${r.transactionId}-${r.kind}-${r.item ?? ''}-${data.rows.indexOf(r)}`}
             rowClassName={(r) => (r.status === 'completed' ? '' : 'text-gray-500 line-through')}
             footer={t('reports.discounts.count').replace('{count}', String(data.rows.length))}

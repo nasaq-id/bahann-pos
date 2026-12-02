@@ -7,19 +7,20 @@ import { useToast } from '@/components/ui/Toast'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { friendlyError } from '@/lib/errors/friendlyError'
 import { trpc } from '@/lib/trpc/client'
+import { periodInput, type ReportPeriod } from '@/lib/business/reportPeriod'
 
 interface ReportExporterProps {
   outletId?: string
   /** Display name of the chosen outlet; absent for all outlets. */
   outletName?: string
-  days: number
+  period: ReportPeriod
 }
 
 /**
  * Excel and PDF buttons for the sales report, at the top of the page like every export. The report is
  * read when a button is pressed, for the outlet and period chosen at that moment.
  */
-export default function ReportExporter({ outletId, outletName, days }: ReportExporterProps) {
+export default function ReportExporter({ outletId, outletName, period }: ReportExporterProps) {
   const { t } = useLanguage()
   const { showToast } = useToast()
   const utils = trpc.useUtils()
@@ -29,12 +30,12 @@ export default function ReportExporter({ outletId, outletName, days }: ReportExp
   const handleExport = async (format: 'xlsx' | 'pdf') => {
     setExporting(format)
     try {
-      const data = await utils.dashboard.exportReport.fetch({ outletId: outletId || undefined, days })
+      const data = await utils.dashboard.exportReport.fetch({ outletId: outletId || undefined, ...periodInput(period) })
       const exporter = await import('@/lib/exporters/report-exporter')
       const header = {
         title: t('reports.export.title'),
         store: branding?.displayName || undefined,
-        lines: [exporter.periodLine(days, t), `${t('transactions.export.filter.outlet')}: ${outletName ?? t('transactions.export.allOutlets')}`],
+        lines: [exporter.periodLine(period, t), `${t('transactions.export.filter.outlet')}: ${outletName ?? t('transactions.export.allOutlets')}`],
       }
       if (format === 'xlsx') await exporter.exportReportXlsx(data, header, t)
       else await exporter.exportReportPdf(data, header, t)

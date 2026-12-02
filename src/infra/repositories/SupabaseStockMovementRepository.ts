@@ -56,6 +56,23 @@ export class SupabaseStockMovementRepository implements StockMovementRepository 
       query = query.in('outlet_id', filters.outletIds);
     }
 
+    // Search over every page, not only the one shown: the reason, or the products and people whose name matches.
+    // Characters that are part of the filter syntax are dropped; at most 150 products and 50 people keep the URL short.
+    const term = filters.search?.replace(/[%,()*\\]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (term && filters.tenantId) {
+      const like = `%${term}%`;
+      const [products, people] = await Promise.all([
+        supabase.from('products').select('id').eq('tenant_id', filters.tenantId).or(`name.ilike.${like},sku.ilike.${like}`).limit(150),
+        supabase.from('users').select('id').eq('tenant_id', filters.tenantId).ilike('name', like).limit(50),
+      ]);
+      if (products.error) throw new Error(`Failed to search products: ${products.error.message}`);
+      if (people.error) throw new Error(`Failed to search users: ${people.error.message}`);
+      const either = [`reason.ilike.${like}`];
+      if (products.data?.length) either.push(`product_id.in.(${products.data.map((p) => p.id).join(',')})`);
+      if (people.data?.length) either.push(`user_id.in.(${people.data.map((u) => u.id).join(',')})`);
+      query = query.or(either.join(','));
+    }
+
     const { data, error, count } = await query;
     if (error) throw new Error(`Failed to fetch movements: ${error.message}`);
 

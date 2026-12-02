@@ -14,6 +14,8 @@ import { getLimits } from '@/lib/plans'
 import { ManualDiscountReport } from '@/components/reports/ManualDiscountReport'
 import ReportExporter from '@/components/reports/ReportExporter'
 import { DollarSign, TrendingUp, Receipt, Package, Lock } from 'lucide-react'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { periodInput, periodLabel, type DateSpan, type ReportPeriod } from '@/lib/business/reportPeriod'
 
 const RevenueLineChart = lazy(() => import('@/components/charts/RevenueLineChartLazy'))
 const ItemsSoldBarChart = lazy(() => import('@/components/charts/ItemsSoldBarChartLazy'))
@@ -27,6 +29,9 @@ const COLORS = ['#2563eb', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981']
 export default function ReportsPage() {
   const [selectedOutletId, setSelectedOutletId] = useState('')
   const [dateRange, setDateRange]               = useState<1 | 7 | 14 | 30 | 0>(30)
+  const [span, setSpan]                         = useState<DateSpan | null>(null)
+  const period: ReportPeriod                    = span ?? dateRange
+  const { t }                                   = useLanguage()
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
 
   const { data: planData }       = trpc.auth.getPlan.useQuery()
@@ -34,9 +39,9 @@ export default function ReportsPage() {
   const { data: outletsResponse } = trpc.outlets.getAll.useQuery()
   const outlets                  = outletsResponse?.outlets || []
 
-  const { data: stats }        = trpc.dashboard.getStats.useQuery({ outletId: selectedOutletId || undefined, days: dateRange })
-  const { data: salesTrend }   = trpc.dashboard.getSalesTrend.useQuery({ outletId: selectedOutletId || undefined, days: dateRange })
-  const { data: topProducts }  = trpc.dashboard.getTopProducts.useQuery({ outletId: selectedOutletId || undefined, days: dateRange })
+  const { data: stats }        = trpc.dashboard.getStats.useQuery({ outletId: selectedOutletId || undefined, ...periodInput(period) })
+  const { data: salesTrend }   = trpc.dashboard.getSalesTrend.useQuery({ outletId: selectedOutletId || undefined, ...periodInput(period) })
+  const { data: topProducts }  = trpc.dashboard.getTopProducts.useQuery({ outletId: selectedOutletId || undefined, ...periodInput(period) })
 
   const avgDailyRevenue  = salesTrend?.length ? salesTrend.reduce((s, d) => s + d.revenue, 0) / salesTrend.length : 0
   const avgItemsPerDay   = salesTrend?.length ? salesTrend.reduce((s, d) => s + d.itemsSold, 0) / salesTrend.length : 0
@@ -52,7 +57,7 @@ export default function ReportsPage() {
         title="Laporan Keuangan"
         subtitle="Analitik revenue dan penjualan yang komprehensif"
         action={canExport
-          ? <ReportExporter outletId={selectedOutletId || undefined} outletName={outlets.find(o => o.id === selectedOutletId)?.name} days={dateRange} />
+          ? <ReportExporter outletId={selectedOutletId || undefined} outletName={outlets.find(o => o.id === selectedOutletId)?.name} period={period} />
           : <Button variant="secondary" size="sm" onClick={() => setShowUpgradeModal(true)}><Lock className="w-4 h-4 mr-1" /> Upgrade untuk Export</Button>}
       />
 
@@ -62,11 +67,13 @@ export default function ReportsPage() {
         onOutletChange={setSelectedOutletId}
         periodValue={dateRange}
         onPeriodChange={v => setDateRange(v as 1 | 7 | 14 | 30 | 0)}
+        span={span}
+        onSpanChange={setSpan}
       />
 
       {/* Key Metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-3">
-        <StatCard icon={<DollarSign />} label="Total Revenue"   value={formatCurrency(stats?.totalRevenue || 0)}     color="green"  sub={dateRange === 0 ? 'All time' : `${dateRange} hari`} />
+        <StatCard icon={<DollarSign />} label="Total Revenue"   value={formatCurrency(stats?.totalRevenue || 0)}     color="green"  sub={periodLabel(period, t)} />
         <StatCard icon={<TrendingUp />} label="Rata-rata/Hari"  value={formatCurrency(avgDailyRevenue)}              color="blue"   sub="Per hari" />
         <StatCard icon={<Receipt />} label="Transaksi"       value={stats?.transactionCount || 0}                 color="purple" sub="Selesai" />
         <StatCard icon={<Package />} label="Avg Item/Hari"   value={Math.round(avgItemsPerDay)}                   color="yellow" sub="Unit" />
@@ -168,7 +175,7 @@ export default function ReportsPage() {
         </div>
       </SectionCard>
 
-      <ManualDiscountReport outletId={selectedOutletId || undefined} days={dateRange} />
+      <ManualDiscountReport outletId={selectedOutletId || undefined} period={period} />
 
       <UpgradeModal
         isOpen={showUpgradeModal}

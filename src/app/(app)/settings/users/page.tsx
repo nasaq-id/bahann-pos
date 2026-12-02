@@ -238,6 +238,7 @@ export default function UsersManagementPage() {
       {/* Users Table */}
       <DataTable
         rows={users ?? []}
+        pageSize={25}
         rowKey={user => user.id}
         empty={t('users.list.empty')}
         title={<>{t('users.list.title')} <span className="font-normal text-gray-600 dark:text-gray-400">({users?.length ?? 0})</span></>}

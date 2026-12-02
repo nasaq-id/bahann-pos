@@ -7,8 +7,18 @@ import { addDays, businessDate, endOfBusinessDay, startOfBusinessDay } from '@/l
 
 interface DateRange { startTs: string; endTs: string; startDate: string; endDate: string }
 
-/** The last `days` business (WIB) days up to today; 0/undefined means all time. */
-function buildDateRange(days: number | undefined, now: Date): DateRange {
+/**
+ * A report period: the last N business (WIB) days up to today (0 or undefined: all time), or a span of business
+ * days chosen on the page, both ends included.
+ */
+export type Period = number | undefined | { from: string; to: string }
+
+function buildDateRange(period: Period, now: Date): DateRange {
+  if (typeof period === 'object') {
+    const [startDate, endDate] = period.from <= period.to ? [period.from, period.to] : [period.to, period.from]
+    return { startTs: startOfBusinessDay(startDate), endTs: endOfBusinessDay(endDate), startDate, endDate }
+  }
+  const days = period
   const endDate = businessDate(now)
   const startDate = days === undefined || days === 0 ? '2000-01-01' : addDays(endDate, -(days - 1))
   return {
@@ -21,11 +31,17 @@ function buildDateRange(days: number | undefined, now: Date): DateRange {
 
 interface TrendPoint { date: string; revenue: number; itemsSold: number }
 
-function fillTrendGaps(rows: SalesTrendRow[], days: number, now: Date): TrendPoint[] {
+/** Every day of the period gets a point, sales or not (up to a year of days for a chosen span). */
+function fillTrendGaps(rows: SalesTrendRow[], period: Period, now: Date): TrendPoint[] {
   const trendMap: Record<string, TrendPoint> = {}
-  if (days > 0) {
+  if (typeof period === 'object') {
+    const { startDate, endDate } = buildDateRange(period, now)
+    for (let ds = startDate, n = 0; ds <= endDate && n < 366; ds = addDays(ds, 1), n++) {
+      trendMap[ds] = { date: ds, revenue: 0, itemsSold: 0 }
+    }
+  } else if (period && period > 0) {
     const today = businessDate(now)
-    for (let i = days - 1; i >= 0; i--) {
+    for (let i = period - 1; i >= 0; i--) {
       const ds = addDays(today, -i)
       trendMap[ds] = { date: ds, revenue: 0, itemsSold: 0 }
     }
@@ -43,7 +59,7 @@ function fillTrendGaps(rows: SalesTrendRow[], days: number, now: Date): TrendPoi
 export class DashboardUseCase {
   constructor(private readonly repo: DashboardRepository) {}
 
-  async getStats(outletIds: string[], tenantId: string, days?: number) {
+  async getStats(outletIds: string[], tenantId: string, days?: Period) {
     const now = new Date()
     const { startTs, endTs, startDate, endDate } = buildDateRange(days, now)
 
@@ -83,7 +99,7 @@ export class DashboardUseCase {
     }
   }
 
-  async getSalesTrend(outletIds: string[], days: number) {
+  async getSalesTrend(outletIds: string[], days: Period) {
     const now = new Date()
     const { startTs, endTs } = buildDateRange(days, now)
 
@@ -93,7 +109,7 @@ export class DashboardUseCase {
     return fillTrendGaps(rows, days, now)
   }
 
-  async getTopProducts(outletIds: string[], days: number, limit: number) {
+  async getTopProducts(outletIds: string[], days: Period, limit: number) {
     const now = new Date()
     const { startTs, endTs } = buildDateRange(days, now)
 
@@ -106,7 +122,7 @@ export class DashboardUseCase {
     return this.repo.getLowStock(outletIds, threshold)
   }
 
-  async getRecentTransactions(outletIds: string[], limit: number, days?: number, statuses?: string[]) {
+  async getRecentTransactions(outletIds: string[], limit: number, days?: Period, statuses?: string[]) {
     if (outletIds.length === 0) return []
     const now = new Date()
     const { startTs, endTs } = buildDateRange(days, now)
@@ -114,7 +130,7 @@ export class DashboardUseCase {
   }
 
   /** Everything the finance report export holds: the summary, every day of the period, and the best sellers. */
-  async exportReport(outletIds: string[], tenantId: string, plan: string, days: number) {
+  async exportReport(outletIds: string[], tenantId: string, plan: string, days: Period) {
     const limits = getLimits(plan)
     if (!limits.canExport) {
       return { allowed: false as const, message: 'Fitur export tersedia mulai plan Starter. Upgrade untuk menggunakan fitur ini.' }

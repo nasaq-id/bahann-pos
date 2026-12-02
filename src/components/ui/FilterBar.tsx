@@ -1,6 +1,9 @@
 'use client'
 
-import { ChevronDown, Search, X } from 'lucide-react'
+import { CalendarDays, ChevronDown, Search, X } from 'lucide-react'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { businessDate } from '@/lib/business/timezone'
+import { defaultSpan, type DateSpan } from '@/lib/business/reportPeriod'
 
 interface PillOption {
   value: number
@@ -58,23 +61,49 @@ export function FilterSearch({ value, onChange, placeholder, className = '' }: {
   )
 }
 
-/** The period as one strip of pills; on a narrow screen the strip scrolls sideways instead of overflowing. */
-export function PeriodPills({ value, onChange, options = DEFAULT_PERIOD_OPTIONS, className = '' }: {
+/**
+ * The period as one strip of pills; on a narrow screen the strip scrolls sideways instead of overflowing. With
+ * `onSpanChange`, a last pill "Pilih tanggal" opens a from–to pair of dates (WIB days, both ends included).
+ */
+export function PeriodPills({ value, onChange, options = DEFAULT_PERIOD_OPTIONS, className = '', span, onSpanChange }: {
   value: number
   onChange: (value: number) => void
   options?: PillOption[]
   className?: string
+  span?: DateSpan | null
+  onSpanChange?: (span: DateSpan | null) => void
 }) {
+  const { t } = useLanguage()
+  const today = businessDate()
+  const pill = (on: boolean) => `h-full min-w-0 flex-1 whitespace-nowrap px-1.5 text-xs font-semibold transition-colors sm:flex-none sm:px-3 ${
+    on ? 'bg-[#0F5F56] text-white' : 'text-[#5F675F] hover:bg-[#F3F4F4] hover:text-[#17201D]'}`
+  const dateBox = `${CONTROL} min-w-0 flex-1 px-3 sm:w-[9.5rem] sm:flex-none`
   return (
-    <div role="group" aria-label="Periode"
-      className={`flex h-10 min-w-0 items-center gap-0.5 overflow-x-auto rounded-full border border-[#E4E6E7] bg-white p-1 [scrollbar-width:none] ${className}`}>
-      {options.map((opt) => (
-        <button key={opt.value} type="button" onClick={() => onChange(opt.value)} aria-pressed={value === opt.value}
-          className={`h-full min-w-0 flex-1 whitespace-nowrap px-1.5 text-xs font-semibold transition-colors sm:flex-none sm:px-3 ${
-            value === opt.value ? 'bg-[#0F5F56] text-white' : 'text-[#5F675F] hover:bg-[#F3F4F4] hover:text-[#17201D]'}`}>
-          {opt.label}
-        </button>
-      ))}
+    <div className={`flex min-w-0 flex-wrap items-center gap-2 ${className}`}>
+      <div role="group" aria-label={t('period.label')}
+        className="flex h-10 min-w-0 flex-1 items-center gap-0.5 overflow-x-auto rounded-full border border-[#E4E6E7] bg-white p-1 [scrollbar-width:none] sm:flex-none">
+        {options.map((opt) => (
+          <button key={opt.value} type="button" aria-pressed={!span && value === opt.value} className={pill(!span && value === opt.value)}
+            onClick={() => { onChange(opt.value); onSpanChange?.(null) }}>
+            {opt.label}
+          </button>
+        ))}
+        {onSpanChange && (
+          <button type="button" aria-pressed={!!span} className={`${pill(!!span)} inline-flex items-center justify-center gap-1`}
+            onClick={() => onSpanChange(span ?? defaultSpan(today))}>
+            <CalendarDays className="h-3.5 w-3.5" /> {t('period.custom')}
+          </button>
+        )}
+      </div>
+      {span && onSpanChange && (
+        <div className="flex w-full items-center gap-1.5 sm:w-auto" data-testid="period-span">
+          <input type="date" aria-label={t('period.from')} value={span.from} max={span.to}
+            onChange={(e) => e.target.value && onSpanChange({ ...span, from: e.target.value })} className={dateBox} />
+          <span className="text-xs text-[#5F675F]">–</span>
+          <input type="date" aria-label={t('period.to')} value={span.to} min={span.from} max={today}
+            onChange={(e) => e.target.value && onSpanChange({ ...span, to: e.target.value })} className={dateBox} />
+        </div>
+      )}
     </div>
   )
 }
@@ -89,6 +118,9 @@ interface FilterBarProps {
   outletValue?: string
   onOutletChange?: (value: string) => void
   outletPlaceholder?: string
+  /** A chosen span of dates, shown instead of the pills' period when set. */
+  span?: DateSpan | null
+  onSpanChange?: (span: DateSpan | null) => void
 }
 
 const DEFAULT_PERIOD_OPTIONS: PillOption[] = [
@@ -108,13 +140,15 @@ export function FilterBar({
   outletValue = '',
   onOutletChange,
   outletPlaceholder = 'Semua Outlet',
+  span,
+  onSpanChange,
 }: FilterBarProps) {
   return (
     <div className="flex min-w-0 flex-col items-stretch gap-2 sm:flex-row sm:items-center">
       {outlets && onOutletChange && (
         <FilterSelect value={outletValue} onChange={onOutletChange} options={outlets} placeholder={outletPlaceholder} className="sm:w-52" />
       )}
-      <PeriodPills value={periodValue} onChange={onPeriodChange} options={periodOptions} />
+      <PeriodPills value={periodValue} onChange={onPeriodChange} options={periodOptions} span={span} onSpanChange={onSpanChange} />
     </div>
   )
 }

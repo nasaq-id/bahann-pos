@@ -65,7 +65,8 @@ export function summarizeManualDiscounts(rows: ManualDiscountRow[], limit = ROW_
 type Row = Record<string, unknown>
 const nameOf = (v: unknown) => ((v as Row | null)?.name as string | undefined) ?? '-'
 
-export async function loadManualDiscounts(tenantId: string, outletIds: string[], since: Date | null): Promise<ManualDiscountReport> {
+/** `since`/`until`: the period's first and last instant (until left out: up to now). */
+export async function loadManualDiscounts(tenantId: string, outletIds: string[], since: Date | null, until?: Date | null): Promise<ManualDiscountReport> {
   if (outletIds.length === 0) return summarizeManualDiscounts([])
   const fail = (message: string) => { throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message }) }
 
@@ -78,6 +79,7 @@ export async function loadManualDiscounts(tenantId: string, outletIds: string[],
     .order('created_at', { ascending: false })
     .limit(ROW_LIMIT + 1)
   if (since) sales = sales.gte('created_at', since.toISOString())
+  if (until) sales = sales.lte('created_at', until.toISOString())
 
   let lines = supabaseAdmin
     .from('transaction_items')
@@ -89,6 +91,7 @@ export async function loadManualDiscounts(tenantId: string, outletIds: string[],
     .order('created_at', { ascending: false })
     .limit(ROW_LIMIT + 1)
   if (since) lines = lines.gte('sale.created_at', since.toISOString())
+  if (until) lines = lines.lte('sale.created_at', until.toISOString())
 
   const [saleResult, lineResult] = await Promise.all([sales, lines])
   if (saleResult.error) fail(saleResult.error.message)

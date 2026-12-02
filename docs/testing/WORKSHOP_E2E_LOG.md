@@ -20,6 +20,28 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-02 · Long lists in pages; reports take a chosen date span
+
+- With the shop's 577 parts, Produk and Inventori were one long scroll. `DataTable` now pages: 25 rows by default
+  (25/50/100), "1–25 dari 592", page numbers. Lists the page loads in full page in the browser (Produk, Inventori,
+  Riwayat per produk/harian/rincian, Diskon Manual, Pengguna); Transaksi and Riwayat Stok ask the server for one page
+  at a time instead of "Muat lebih banyak". Riwayat Stok's search now runs on the server (product name/SKU, person,
+  reason) so it covers every page.
+- Laporan, Pendapatan and Riwayat Penjualan get "Pilih tanggal" next to Hari Ini/7/14/30/Semua: a from–to pair of
+  WIB days. `dashboard.getStats/getSalesTrend/getTopProducts/getRecentTransactions/exportReport` and
+  `transactions.manualDiscounts` take `from`/`to`; the trend has a point for every day of the span; exports print the span.
+
+| # | Environment | Scenario | Expected | Result |
+|---|---|---|---|---|
+| S1 | Unit (Jest) | span in getStats (both ends, swapped), trend points, export period line | as specified | ✅ suite 295 pass |
+| S2 | Local app → production DB, try-out owner (read only, 592 products) | Produk: pager, page 2, search | 1–25 dari 592; 26–50 shows other rows; a search goes back to page 1 | ✅ |
+| S3 | same | Inventori; Transaksi; Riwayat Stok + search "AKI DRYPLUS" | pages; the stock search runs on the server | ✅ 1–25 dari 587; 1–15 dari 15; 1–25 dari 366 → 1–2 dari 2 |
+| S4 | same | Laporan: Pilih tanggal 01/11–30/11/2026; then 7 Hari; Riwayat | queries send from/to; cards show the span; a preset clears it | ✅ |
+| S5 | same, 390 px | Laporan with dates; Produk pager | dates on their own row; pager clear of the scan button | ✅ after two fixes (dates squeezed the pills; the scan button covered "next") |
+| S6 | same | `pnpm qa:contrast` desk and phone | 0 | ✅ 0 / 0 |
+
+---
+
 ## 2026-12-02 · Mr Bengkel's own catalogue imported into the try-out store
 
 - The shop sent two partial Excel files ("BARANG BENGKEL", 609 rows with costs but few prices; "Inventory Barang Mr.

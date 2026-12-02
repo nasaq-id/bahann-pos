@@ -7,6 +7,7 @@ import { formatCurrency } from '@/lib/utils'
 import { addDays, businessDate } from '@/lib/business/timezone'
 import { downloadPdf, downloadXlsx, wibDate, type AnySheet, type ExportColumn, type ExportHeader } from './sheet'
 import { exportWords } from './transactions-exporter'
+import type { ReportPeriod } from '@/lib/business/reportPeriod'
 
 export interface ReportData {
   stats: {
@@ -26,7 +27,9 @@ export interface ReportData {
 type Translate = (key: string) => string
 
 /** "Periode: 02/11/2026 – 01/12/2026" for the last `days` days, or all time for 0. */
-export function periodLine(days: number, t: Translate, today = businessDate()): string {
+export function periodLine(period: ReportPeriod, t: Translate, today = businessDate()): string {
+  if (typeof period !== 'number') return `${t('reports.export.period')}: ${wibDate(period.from)} – ${wibDate(period.to)}`
+  const days = period
   if (!days) return `${t('reports.export.period')}: ${t('reports.export.allTime')}`
   return `${t('reports.export.period')}: ${wibDate(addDays(today, -(days - 1)))} – ${wibDate(today)}`
 }
