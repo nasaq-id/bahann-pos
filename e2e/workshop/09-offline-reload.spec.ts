@@ -19,7 +19,8 @@ test('the station page reloads with no internet and keeps the work done offline'
 
   // F5 with no internet, on the note itself (?note=…) and on the list.
   await page.reload()
-  await expect(page.getByText(plate, { exact: true })).toBeVisible()
+  // The note opens in a modal over the list, whose card shows the plate too.
+  await expect(page.getByTestId('note-modal').getByText(plate, { exact: true })).toBeVisible()
   await expect(page.getByRole('status')).toContainText(t('workshop.offline.offline'))
   await page.goto('/pos/notes')
   await expect(page.getByRole('button', { name: new RegExp(plate) })).toContainText(t('workshop.offline.notSent'))

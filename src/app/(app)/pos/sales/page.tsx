@@ -1245,7 +1245,7 @@ export default function SalesTransactionPage() {
 
       {/* ── Cart Drawer ── */}
       {isMemberOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 sm:items-center sm:p-4" onClick={(e) => { if (e.target === e.currentTarget) setIsMemberOpen(false) }}>
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/45 sm:items-center sm:p-4" onClick={(e) => { if (e.target === e.currentTarget) setIsMemberOpen(false) }}>
           <div role="dialog" aria-modal="true" aria-labelledby="member-title" data-testid="member-modal"
             className="flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:max-w-md sm:rounded-2xl">
             <div className="flex items-center justify-between border-b border-[#E4E6E7] px-4 py-3">
@@ -1286,7 +1286,7 @@ export default function SalesTransactionPage() {
       )}
 
       {isHeldOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 sm:items-center sm:p-4" onClick={(e) => { if (e.target === e.currentTarget) setIsHeldOpen(false) }}>
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/45 sm:items-center sm:p-4" onClick={(e) => { if (e.target === e.currentTarget) setIsHeldOpen(false) }}>
           <div role="dialog" aria-modal="true" aria-labelledby="held-title" data-testid="held-modal"
             className="flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:max-w-md sm:rounded-2xl">
             <div className="flex items-center justify-between border-b border-[#E4E6E7] px-4 py-3">

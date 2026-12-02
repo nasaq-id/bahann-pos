@@ -9,8 +9,9 @@ test('walk-in customer on a new motor: open a note, agree a price, pay cash', as
   const plate = freshPlate('W')
 
   const noteId = await openNoteViaDialog(page, plate, { brand: 'Yamaha', model: 'NMAX', odometer: '15200', complaint: 'Servis rutin, busi' })
-  await expect(page.getByText(plate, { exact: true })).toBeVisible()
-  await expect(page.getByText(t('workshop.walkIn'))).toBeVisible()
+  // The note opens in a modal over the list, whose card shows the plate too.
+  await expect(page.getByTestId('note-modal').getByText(plate, { exact: true })).toBeVisible()
+  await expect(page.getByTestId('note-modal').getByText(t('workshop.walkIn'))).toBeVisible()
 
   await addItem(page, ITEMS.lightService)
   await addItem(page, ITEMS.sparkPlug)

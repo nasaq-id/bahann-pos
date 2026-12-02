@@ -13,6 +13,7 @@ type Report = {
   rows: { transactionId: string; kind: 'line' | 'sale'; amount: number; reason: string; status: string }[]
 }
 
+// A note opens in a modal (a dialog) too, so a dialog inside it is matched by its text twice: take the innermost.
 const reason = (code: string) => t(`discount.reason.${code}`)
 const findSale = async (page: Page, number: string) => {
   const res = await api(page).q<{ transactions: Tx[] }>('transactions.list', { limit: 50 })
@@ -21,7 +22,7 @@ const findSale = async (page: Page, number: string) => {
 
 /** The price dialog: a lower price is refused until a reason is chosen. */
 async function lowerPrice(page: Page, price: number, why: string) {
-  const dialog = page.getByRole('dialog').filter({ hasText: t('discount.line.newPrice') })
+  const dialog = page.getByRole('dialog').filter({ hasText: t('discount.line.newPrice') }).last()
   await dialog.getByLabel(t('discount.line.newPrice')).fill(String(price))
   await dialog.getByRole('button', { name: t('common.save') }).click()
   await expect(dialog.getByRole('alert')).toHaveText(t('discount.reasonRequired'))
@@ -45,7 +46,7 @@ test('service note: a lowered price and a discount on the note need a reason, pr
 
   // Rp5.000 off the note: "Other" needs a note.
   await page.getByRole('button', { name: t('discount.total.button'), exact: true }).click()
-  const dialog = page.getByRole('dialog').filter({ hasText: t('discount.total.due') })
+  const dialog = page.getByRole('dialog').filter({ hasText: t('discount.total.due') }).last()
   await dialog.getByLabel(t('discount.total.amount')).fill('5000')
   await dialog.getByRole('radio', { name: reason('OTHER') }).click()
   await dialog.getByRole('button', { name: t('common.save') }).click()
@@ -109,7 +110,7 @@ test('quick cashier: price change and percent discount with reasons; void needs 
 
   // 10% of 22.000 off the sale.
   await drawer.getByRole('button', { name: new RegExp(`^${t('discount.total.button')}`) }).click()
-  const dialog = page.getByRole('dialog').filter({ hasText: t('discount.total.due') })
+  const dialog = page.getByRole('dialog').filter({ hasText: t('discount.total.due') }).last()
   await dialog.getByRole('button', { name: '%' }).click()
   await dialog.getByLabel(t('discount.total.percent')).fill('10')
   await expect(dialog.getByText(rupiah(19_800))).toBeVisible()

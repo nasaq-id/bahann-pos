@@ -45,7 +45,12 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 | M1 | same | Pilih member: 1 char; search; pick; remove | asks for 2; finds "Andi (contoh) M0001"; shown on the sale; removed | ✅ 4/4 (first run searched "ra", which matches neither of the store's 2 customers: test term, not a bug) |
 | U1 | Jest | `CreateTransactionUseCase`: chosen member kept; note's customer wins; walk-in null | | ✅ 298 passed |
 | U2 | Local app → production DB, try-out owner | `pnpm qa:contrast` desk and phone (member picker added to the open states) | 0 | ✅ 0 / 0 |
-| W1 | Local app → production DB, workshop test tenant | `e2e/workshop/13-quick-member.spec.ts` (new): pick the member of B1234UJI, sell Jasa Servis Ringan, pay cash; the stamp card goes up by one; with specs 10 and 12 (quick cashier online/offline) | stamp +1 (or a voucher on a full card) | ❌ not run: the saved session had expired (`auth.refresh`: "Sesi berakhir"), needs `WORKSHOP_TEST_PASSWORD` |
+| W1 | Local app → production DB, workshop test tenant | `e2e/workshop/13-quick-member.spec.ts` (new), through the cart sheet: pick the member of B1234UJI, sell Jasa Servis Ringan, pay cash | the stamp card goes up by one | ❌ first run: the member list could not be clicked, the cart sheet's backdrop lay over it (both `z-50`, the sheet drawn later). Fixed: the member and held-sale modals are `z-[60]`. ✅ then: TRX-MX5WLECC-941HA, M0001, stamps 6 → 7 |
+| W2 | same | whole workshop suite (`pnpm test:e2e:workshop`, 14 tests) | all pass | 10/14 on the first run; 13 (member), 12 (manual discounts, both) and 10 (quick cashier offline) passed. The 4 failures were tests out of date after earlier UI changes, not app faults: 01 and 09 found the plate and "Pelanggan umum" twice (the note opens in a modal over the list since 61a64dd, the card shows them too) → look inside `note-modal`; 05 and 11 were covered by the owner's setup guide, which opens by itself on a store not yet ready (the test store is in phase 2) → the test session marks every step seen; 12's price dialog matched twice (inside the note modal) → innermost dialog. ✅ 14/14 after the fixes (01 walk-in E2EW5WR0VB paid 110.000; 11 import 940 created, 940 skipped, 940 updated) |
+
+The workshop test account's password was reset on 2 Dec (the old one was never stored); it is kept in `e2e/.env.workshop`
+(git-ignored, readable by the laptop user only) with `E2E_EMAIL`, `WORKSHOP_E2E_BASE_URL` and
+`PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium`. Rerun: `set -a; . e2e/.env.workshop; set +a; pnpm test:e2e:workshop`.
 
 ---
 
