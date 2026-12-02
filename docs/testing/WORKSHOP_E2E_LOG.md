@@ -20,6 +20,28 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-02 · Mr Bengkel's own catalogue imported into the try-out store
+
+- The shop sent two partial Excel files ("BARANG BENGKEL", 609 rows with costs but few prices; "Inventory Barang Mr.
+  Bengkel", 901 rows with codes, stock and prices but few costs). Merged outside the repo into
+  `proposals/2026-11-mr-bengkel/excel/Gabungan-Siap-Import.xlsx`: Inventory as the base, 35 missing costs taken from
+  the other file by exact name, categories suggested from the name; sheets "Siap Import" (577), "Perlu Dilengkapi"
+  (324: no or zero price, cost above price, duplicate names, negative stock) and "Konfirmasi (BARANG BENGKEL)" (524
+  items only in the other file). The client still has to fill the rest.
+- "Siap Import" imported into the try-out store (Mr Bengkel (Uji Coba)) through Produk → Import Excel, as the shop
+  will use it.
+
+| # | Environment | Scenario | Expected | Result |
+|---|---|---|---|---|
+| S1 | Local app → production DB, try-out owner | Import Excel preview of the merged file | the first sheet read, 577 rows ready, 353 with opening stock, outlet chosen | ✅ the dialog offered the three sheets and took "Siap Import" |
+| S2 | same | Impor 577 baris (existing SKU: skip) | 577 new, 0 failed, 353 stocked | ✅ 577 / 0 updated / 0 skipped / 0 failed / 353 stocked |
+| S3 | Production DB | products and stock against the file | 577 BRG products, 321 with cost, stock 1,675 | ✅ 577, 321, 1,675; 353 stock movements; BRG002, BRG121, BRG305 match name, price, cost and category |
+
+Note: the 224 imported items with stock 0 get no stock row (the import records stock only above 0), so the setup
+guide's "Catat stok awal" counts them as missing.
+
+---
+
 ## 2026-12-02 · Checkboxes made less plain
 
 - The user found the new checkbox still read as an old plain square when unchecked (the production CSS was live,
