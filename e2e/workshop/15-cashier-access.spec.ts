@@ -1,25 +1,8 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { canOpenRoute } from '../../src/lib/rbac/routes'
-import { api, evidence } from './helpers'
-import { testAccount, trpcMutation, trpcQuery } from './trpc'
-
-// A cashier of the workshop test tenant (`<local>+bengkel-kasir@<domain>`), created by the owner on the first run.
-// Its password is WORKSHOP_CASHIER_PASSWORD in e2e/.env.workshop.
-function cashierAccount() {
-  const { email: ownerEmail } = testAccount()
-  const password = process.env.WORKSHOP_CASHIER_PASSWORD
-  const email = ownerEmail.replace('+bengkel-uji@', '+bengkel-kasir@')
-  return { email, password }
-}
-
-async function ensureCashier(owner: Page) {
-  const { email, password } = cashierAccount()
-  const users = await trpcQuery<{ email: string }[] | { users: { email: string }[] }>(owner.request, 'users.list')
-  const list = Array.isArray(users) ? users : users.users
-  if (list.some((u) => u.email === email)) return
-  const outletId = await api(owner).outletId()
-  await trpcMutation(owner.request, 'users.create', { name: 'Kasir Uji E2E', email, password, roleKey: 'CASHIER', outletId })
-}
+import { evidence } from './helpers'
+import { cashierAccount, cashierPage, ensureCashier } from './cashier'
+import { trpcMutation, trpcQuery } from './trpc'
 
 /** tRPC error codes the page's own calls got back, as `procedure: CODE`. */
 function watchApiErrors(page: Page, errors: string[], current: () => string) {
@@ -41,17 +24,12 @@ const refused = async (request: APIRequestContext, path: string, input?: unknown
 
 test('cashier: only the counter pages, and the store figures stay closed', async ({ page, browser, baseURL }) => {
   test.setTimeout(300_000)
-  const { email, password } = cashierAccount()
-  test.skip(!password, 'Set WORKSHOP_CASHIER_PASSWORD in e2e/.env.workshop')
+  test.skip(!cashierAccount().password, 'Set WORKSHOP_CASHIER_PASSWORD in e2e/.env.workshop')
   await ensureCashier(page)
 
   // Its own browser, signed in as the cashier, as at the counter PC.
-  const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] }, serviceWorkers: 'block', locale: 'id-ID', timezoneId: 'Asia/Jakarta' })
-  const cashier = await context.newPage()
-  const { user } = await trpcMutation<{ user: { name: string; email: string; role: string } }>(context.request, 'auth.login', { email, password })
-  expect(user.role).toBe('user')
-  await context.addInitScript((u) => localStorage.setItem('user', JSON.stringify(u)), { name: user.name, email: user.email, role: user.role })
-  const me = await trpcQuery<{ userId: string }>(context.request, 'auth.me')
+  const { context, page: cashier, userId } = await cashierPage(browser, baseURL!)
+  const me = { userId }
 
   const errors: string[] = []
   let current = '/pos/sales'
@@ -64,7 +42,8 @@ test('cashier: only the counter pages, and the store figures stay closed', async
   const links = [...new Set(await cashier.locator('aside a[href^="/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')!)))].sort()
   for (const href of links) expect(canOpenRoute('user', href), `sidebar offers ${href}`).toBe(true)
   for (const href of ['/dashboard', '/reports/sales', '/promotions', '/outlets', '/settings/payments']) expect(links).not.toContain(href)
-  for (const href of ['/pos/sales', '/transactions', '/eod', '/members']) expect(links).toContain(href)
+  for (const href of ['/pos/sales', '/transactions', '/members']) expect(links).toContain(href)
+  await expect(cashier.getByTestId('shift-button')).toBeVisible()
   await expect(cashier.getByRole('link', { name: 'Buka pengaturan' })).toHaveCount(0)
   await expect(cashier.locator('header a[href="/dashboard"]')).toHaveCount(0)
 

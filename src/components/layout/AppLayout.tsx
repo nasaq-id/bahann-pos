@@ -2,6 +2,7 @@
 
 import { canOpenRoute } from '@/lib/rbac/routes'
 import { useSavedRole } from '@/lib/rbac/useSavedRole'
+import { ShiftButton } from '@/components/shift/ShiftButton'
 import { ReactNode, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -218,6 +219,8 @@ export function AppLayout({ children }: AppLayoutProps) {
                 })}
               </div>
               <SetupTopBarButton />
+              {/* Opening and closing the shift is a modal from here, not a page (owner's request, 4 Dec 2026). */}
+              {role !== null && role !== 'super_admin' && <ShiftButton />}
               {attentionLinks}
               {canOpenSettings && (
                 <Link

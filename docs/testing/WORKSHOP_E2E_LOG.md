@@ -20,6 +20,36 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-04 · Shift from the top bar; a shift close never locks the cashier out (076, 077)
+
+- The owner asked for the shift page (`/eod`) to be a modal from the top bar. New `src/components/shift/`: a Shift
+  button on every page and on phones (green dot while the user's shift is open; for an owner, an amber count of
+  cash differences to check) opening a modal: open with the drawer's cash; while open, opened at / opening cash /
+  sales (cash); close with a **blind count** (Toast, Square): the expected cash and the difference show only after
+  closing. `shifts.myOpen` (the caller's open shifts). `/eod` now redirects to the role's start page with
+  `?shift=open`; the sidebar item is gone; a manager logs in to the dashboard instead of `/eod`.
+- Found on the way: a close whose count did not match left the shift `pending_approval` with `closed_at` NULL, and
+  both `uq_shift_active` and `idx_shifts_one_active_per_cashier_outlet` then refused the cashier's next shift at that
+  outlet, with no screen anywhere to approve it. Production had 3 shifts, all open, so nobody was locked out yet.
+  `076_shift_close_never_blocks.sql`: `submit_shift` always ends the shift; `pending_approval` now means "difference
+  not checked by the owner"; `approve_shift` keeps the expected cash recorded at the count. `077_one_open_shift_index.sql`:
+  the index allows one *open* shift per cashier and outlet. The owner checks differences off in the modal ("Sudah
+  dicek"). Both applied to production and recorded in `_migrations`; the old page's "Selisih" (counted minus opening
+  cash) was wrong and is gone.
+- Smoke after each migration: spec 01 (walk-in checkout) passed within a minute (076: transaction
+  7d649b36-8027-4ace-8d83-a5f4596c49d3; 077: 3554f528-c5c9-4f14-b8bc-1c950f720a5a).
+- New spec `16-shift-modal` (test cashier): `/eod` → modal on Kasir; open Rp50.000; no difference shown before
+  closing; close Rp45.000 → -Rp5.000, "dicatat dan akan dicek pemilik"; owner sees it pending with counted 45.000 and
+  expected 50.000; the cashier opens the next shift at once; the owner marks it checked.
+- Runs:
+  - Spec 16 failed twice before passing. First, its own check: the closing hint mentions "Kas seharusnya". Then a
+    real one: `idx_shifts_one_active_per_cashier_outlet` still refused the next shift, which led to 077.
+  - Screenshots then showed the modal painted under the page, because it was inside the header's stacking context.
+    It now renders through a portal to `document.body`; re-checked on owner desktop and cashier phone.
+  - Full suite: **14/17 passed**; 14, 15 and 16 timed out on `page.goto` / an API call. The dev server was at 3.6G
+    RAM with 3G swap, throttled by its `qa-dev` cap after hours of runs. After a restart those three passed: **3/3**.
+  - Contrast QA **0** desk and phone (29 pages, `/eod` dropped from its list).
+
 ## 2026-12-04 · Promosi under Penjualan (audit U6)
 
 - Promosi moved from Barang to Penjualan (promotions are prices at the moment of sale, next to Transaksi). Owner's

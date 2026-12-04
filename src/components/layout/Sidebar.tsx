@@ -12,7 +12,7 @@ import { useOpsBadges } from './useOpsBadges'
 import { Inbox,
   LayoutDashboard, Package, BarChart3,
   ShoppingCart, DollarSign, ArrowLeftRight,
-  CreditCard, Ticket, Briefcase, Bell,
+  CreditCard, Ticket, Bell,
   Tag, Store, MapPin, Users, Shield, Star,
   HelpCircle,
   LogOut, Download,
@@ -408,14 +408,13 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
 
             {/* ═══ SALES — what was sold and paid, its promotions, the day's close ═══ */}
             <SidebarSection sectionKey="sales" title={t('sidebar.group.sales')} isCollapsed={showCollapsed}
-              activePaths={['/transactions', '/promotions', '/eod', '/approvals']}
+              activePaths={['/transactions', '/promotions', '/approvals']}
               badge={canApprove ? 0 : pendingApprovalsCount}>
               <SidebarItem href="/transactions" icon={<ArrowLeftRight />} label={t('sidebar.operations.transactions')} isCollapsed={showCollapsed} />
               {canManagePromotions && (
                 // Promotions are prices at the moment of sale (audit U6), next to the sales they apply to.
                 <SidebarItem href="/promotions" icon={<Ticket />} label={t('sidebar.operations.promotions')} isCollapsed={showCollapsed} />
               )}
-              <SidebarItem href="/eod"          icon={<Briefcase />}      label={t('sidebar.operations.eod')}          isCollapsed={showCollapsed} />
               {!canApprove && (
                 <SidebarItem href="/approvals"  icon={<CheckCircle />}    label={t('sidebar.operations.approvals')}    isCollapsed={showCollapsed} badge={pendingApprovalsCount > 0 ? String(pendingApprovalsCount) : undefined} />
               )}

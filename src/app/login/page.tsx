@@ -62,7 +62,7 @@ function LoginContent() {
       const roleRedirects: Record<string, string> = {
         super_admin: '/admin',
         admin: '/dashboard',
-        manager: '/eod',        // Kepala Toko → shift management
+        manager: '/dashboard',
         user: '/pos/sales',     // Kasir → langsung POS
       }
       const redirect = roleRedirects[result.user.role || 'user'] || '/dashboard'

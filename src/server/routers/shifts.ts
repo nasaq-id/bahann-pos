@@ -112,6 +112,20 @@ export const shiftsRouter = router({
    * Get current active shift for the authenticated cashier
    * Includes transaction counts
    */
+  /** The caller's own open shifts, one per outlet at most: the top bar's shift button shows whether one is open. */
+  myOpen: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = ctx.session.tenantId!
+    const { data, error } = await supabaseAdmin
+      .from('shifts')
+      .select('id, outlet_id, opened_at, opening_cash')
+      .eq('tenant_id', tenantId)
+      .eq('cashier_user_id', ctx.userId)
+      .eq('status', 'open')
+      .order('opened_at', { ascending: false })
+    if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: `Failed to read shifts: ${error.message}` })
+    return data ?? []
+  }),
+
   getActive: protectedProcedure
     .input(z.object({ outletId: z.string().uuid() }))
     .query(async ({ input, ctx }) => {

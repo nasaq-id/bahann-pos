@@ -1,0 +1,55 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { usePathname } from 'next/navigation'
+import { Clock } from 'lucide-react'
+import { trpc } from '@/lib/trpc/client'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { canReviewShifts, ShiftModal, usePendingShiftReviews } from './ShiftModal'
+import { useSavedRole } from '@/lib/rbac/useSavedRole'
+
+/**
+ * The top bar's shift button, on every page and on phones too: a green dot while the user's shift is open. It opens
+ * the shift modal; so does `?shift=open` on any page (where /eod and the setup guide's step now lead).
+ */
+export function ShiftButton() {
+  const { t } = useLanguage()
+  const pathname = usePathname()
+  const [open, setOpen] = useState(false)
+  const { data: myOpen } = trpc.shifts.myOpen.useQuery(undefined, { staleTime: 60_000, retry: false })
+  const shiftOpen = (myOpen?.length ?? 0) > 0
+  // An owner also sees how many cash differences wait to be checked.
+  const { data: pending } = usePendingShiftReviews(canReviewShifts(useSavedRole()))
+  const toCheck = pending?.shifts.length ?? 0
+  const label = [shiftOpen ? t('shift.buttonOpen') : t('shift.buttonClosed'), toCheck ? t('shift.review.count').replace('{n}', String(toCheck)) : '']
+    .filter(Boolean).join(' · ')
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('shift') !== 'open') return
+    params.delete('shift')
+    window.history.replaceState(null, '', `${pathname}${params.size ? `?${params}` : ''}`)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- opened by a link to the page, read once per page
+    setOpen(true)
+  }, [pathname])
+
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} title={label} aria-label={label} data-testid="shift-button"
+        className={`relative inline-flex h-10 items-center gap-2 rounded-lg border px-2.5 text-sm font-medium transition-colors lg:px-3 ${
+          open ? 'border-[#0b4e48] bg-[#0f5f56] text-white' : 'border-[#E4E6E7] bg-white text-[#5f675f] hover:bg-[#F4F5F5] hover:text-[#17201d]'
+        }`}>
+        <Clock className="h-5 w-5 lg:h-4 lg:w-4" />
+        <span className="hidden lg:inline">{t('shift.button')}</span>
+        {toCheck > 0 ? (
+          <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">{toCheck}</span>
+        ) : (
+          <span aria-hidden="true" className={`absolute -right-1 -top-1 h-3 w-3 rounded-full ring-2 ring-white ${shiftOpen ? 'bg-green-600' : 'bg-gray-400'}`} />
+        )}
+      </button>
+      {/* Out of the header's stacking context, or the page would paint over the modal. */}
+      {open && createPortal(<ShiftModal open onClose={() => setOpen(false)} />, document.body)}
+    </>
+  )
+}
