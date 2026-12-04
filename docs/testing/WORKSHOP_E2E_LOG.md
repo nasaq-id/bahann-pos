@@ -20,6 +20,21 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-04 · One-tap opening cash amounts in the shift modal (079)
+
+- Owner's request: buttons for the opening cash (50rb, 100rb, 1jt …) plus a custom amount, and the amounts editable
+  from the modal. `079_shift_cash_presets.sql`: `tenants.shift_cash_presets` (1–8 amounts, Rp1 to Rp100jt, default
+  50rb/100rb/200rb/500rb/1jt), applied to production (all 7 stores got the defaults) and recorded; checkout smoke
+  (spec 01) passed right after. `shifts.cashPresets` for everyone, `shifts.setCashPresets` for shift.approve (owner,
+  admin, store manager). The modal: the store's amounts as buttons (three per row) and "Jumlah lain", which clears
+  and focuses the field; amounts show with thousands dots; "Ubah pilihan" opens boxes to change, remove or add (up
+  to 8), saved sorted without repeats. The owner kept price editing for store managers (decision, no change).
+- Specs: 16 now opens with the 50rb button and checks a cashier has no "Ubah pilihan"; 17 has the manager add 75rb
+  from the modal, sees the button, then puts the old amounts back. 01 + 16 + 17 **3/3 passed**; full suite
+  **18/18 passed** (5.1 min, peak RAM 1.59G). Contrast QA **0** desk and phone. Screenshots of the modal and the
+  edit mode on desk and phone opened; "Jumlah lain" wrapped on two lines in a six-column row on desktop, so the
+  row is three columns everywhere.
+
 ## 2026-12-04 · Store manager (Kepala Toko) RBAC (078)
 
 - The database gave STORE_MANAGER approvals, stock, reports and the audit log, but not the counter's own void and

@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import { canOpenRoute } from '../../src/lib/rbac/routes'
 import { cashierPage, ensureCashier, ensureStaff, staffAccount, staffPage } from './cashier'
-import { evidence } from './helpers'
+import { evidence, t } from './helpers'
 import { trpcMutation, trpcQuery } from './trpc'
 
 const refused = async (request: APIRequestContext, path: string, input?: unknown, mutation = false) => {
@@ -63,6 +63,20 @@ test('store manager: runs the store (catalogue, reports, approvals) but not its 
   await trpcMutation(r, 'shifts.approve', { shiftId: opened.id, action: 'approve' })
   const after = await trpcQuery<{ shifts: { id: string }[] }>(r, 'shifts.list', { status: 'pending_approval', limit: 20 })
   expect(after.shifts.map((s) => s.id)).not.toContain(opened.id)
+
+  // The store's one-tap opening amounts: the manager adds Rp75.000 from the shift modal, then the old ones come back.
+  const before = await trpcQuery<number[]>(r, 'shifts.cashPresets')
+  for (const left of await trpcQuery<{ id: string }[]>(r, 'shifts.myOpen')) await trpcMutation(r, 'shifts.submit', { shiftId: left.id, actualCash: 0 })
+  await manager.goto('/dashboard?shift=open')
+  const modal = manager.getByTestId('shift-modal')
+  await modal.getByTestId('shift-presets-edit').click()
+  const editor = modal.getByTestId('shift-presets-editor')
+  await editor.getByRole('button', { name: t('shift.presetsAdd') }).click()
+  await editor.getByRole('textbox').last().fill('75000')
+  await editor.getByRole('button', { name: t('shift.presetsSave') }).click()
+  await expect(modal.getByRole('group', { name: t('shift.presets') }).getByRole('button', { name: '75rb', exact: true })).toBeVisible()
+  expect(await trpcQuery<number[]>(r, 'shifts.cashPresets')).toContain(75_000)
+  await trpcMutation(r, 'shifts.setCashPresets', { presets: before })
 
   evidence('manager access', { userId, links, product: sku, shiftChecked: opened.id })
   await context.close()

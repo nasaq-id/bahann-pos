@@ -1596,5 +1596,14 @@
   "shift.review.by": "oleh",
   "shift.review.mark": "Sudah dicek",
   "shift.review.marking": "Menyimpan…",
-  "shift.review.count": "{n} selisih kas perlu dicek"
+  "shift.review.count": "{n} selisih kas perlu dicek",
+  "shift.custom": "Jumlah lain",
+  "shift.presets": "Pilihan kas awal",
+  "shift.presetsEdit": "Ubah pilihan",
+  "shift.presetsRemove": "Hapus nominal",
+  "shift.presetsAdd": "Tambah",
+  "shift.presetsHint": "Minimal Rp1.000, paling banyak 8 pilihan. Berlaku di semua perangkat toko ini.",
+  "shift.presetsSave": "Simpan",
+  "shift.presetsSaving": "Menyimpan…",
+  "shift.presetsFailed": "Gagal menyimpan pilihan nominal. Coba lagi."
 }

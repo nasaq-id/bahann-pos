@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { Banknote, Clock, Moon, Receipt, Sunrise } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Banknote, Clock, Moon, Pencil, Plus, Receipt, Sunrise, X } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -38,6 +38,10 @@ interface ClosedShift {
 }
 
 const rupiah = (text: string) => Math.max(0, Number(text.replace(/\D/g, '')) || 0)
+/** Digits typed into a cash field, shown with thousands dots ("150.000"). */
+const shown = (digits: string) => (digits === '' ? '' : Number(digits).toLocaleString('id-ID'))
+/** Short labels for the store's one-tap opening amounts (migration 079); anything else is typed ("Jumlah lain"). */
+const presetLabel = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toLocaleString('id-ID')}jt` : `${(n / 1_000).toLocaleString('id-ID')}rb`)
 
 /**
  * Opening and closing the cashier's shift, from the top bar instead of a page of its own. Closing is a blind count,
@@ -51,6 +55,9 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
   const [pickedOutlet, setPickedOutlet] = useState('')
   const [openingCash, setOpeningCash] = useState('')
   const [counted, setCounted] = useState('')
+  const openingInput = useRef<HTMLInputElement>(null)
+  // Editing the one-tap amounts: digits per box, null while not editing.
+  const [presetDraft, setPresetDraft] = useState<string[] | null>(null)
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [closed, setClosed] = useState<ClosedShift | null>(null)
@@ -64,6 +71,12 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
   const canReview = canReviewShifts(useSavedRole())
   const { data: pending } = usePendingShiftReviews(open && canReview)
   const markChecked = trpc.shifts.approve.useMutation({ onSuccess: () => utils.shifts.list.invalidate() })
+  const { data: presets = [] } = trpc.shifts.cashPresets.useQuery(undefined, { enabled: open, staleTime: 5 * 60_000 })
+  const savePresets = trpc.shifts.setCashPresets.useMutation({
+    onSuccess: () => { setPresetDraft(null); utils.shifts.cashPresets.invalidate() },
+    onError: (err) => setError(friendlyError(err, t('shift.presetsFailed'))),
+  })
+  const draftValues = (presetDraft ?? []).map(rupiah).filter((n) => n >= 1_000)
 
   const refresh = () => Promise.all([utils.shifts.myOpen.invalidate(), utils.shifts.getActive.invalidate()])
   const openShift = trpc.shifts.open.useMutation()
@@ -143,7 +156,66 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
             {outletId && !isLoading && !active && (
               <>
                 <p className="text-sm text-gray-700 dark:text-gray-300">{t('shift.noShift')}</p>
-                <Input label={t('shift.openingCash')} inputMode="numeric" value={openingCash}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">{t('shift.presets')}</span>
+                  {canReview && !presetDraft && (
+                    <button type="button" onClick={() => setPresetDraft(presets.map(String))} data-testid="shift-presets-edit"
+                      className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-[#0F5F56] hover:bg-[#0F5F56]/10">
+                      <Pencil className="h-3.5 w-3.5" />{t('shift.presetsEdit')}
+                    </button>
+                  )}
+                </div>
+                {presetDraft ? (
+                  <div className="space-y-2 rounded-xl border border-gray-200 p-3 dark:border-gray-700" data-testid="shift-presets-editor">
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {presetDraft.map((digits, i) => (
+                        <div key={i} className="relative">
+                          <input inputMode="numeric" aria-label={`${t('shift.presets')} ${i + 1}`} value={shown(digits)}
+                            onChange={(e) => setPresetDraft(presetDraft.map((d, j) => (j === i ? e.target.value.replace(/\D/g, '') : d)))}
+                            className="h-10 w-full rounded-full border border-[#E4E6E7] bg-white pl-4 pr-9 text-sm font-semibold text-[#17201D] focus:border-[#0F5F56] focus:outline-none" />
+                          <button type="button" aria-label={t('shift.presetsRemove')} disabled={presetDraft.length <= 1}
+                            onClick={() => setPresetDraft(presetDraft.filter((_, j) => j !== i))}
+                            className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-gray-600 hover:bg-gray-100 disabled:opacity-40">
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ))}
+                      {presetDraft.length < 8 && (
+                        <button type="button" onClick={() => setPresetDraft([...presetDraft, ''])}
+                          className="inline-flex h-10 items-center justify-center gap-1 rounded-full border border-dashed border-[#B9BFB8] text-sm font-semibold text-[#2F3A35] hover:bg-[#F3F4F4]">
+                          <Plus className="h-4 w-4" />{t('shift.presetsAdd')}
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-xs text-gray-600 dark:text-gray-400">{t('shift.presetsHint')}</p>
+                    <div className="flex justify-end gap-2">
+                      <Button variant="secondary" size="sm" onClick={() => setPresetDraft(null)}>{t('common.cancel')}</Button>
+                      <Button variant="primary" size="sm" disabled={savePresets.isPending || draftValues.length === 0}
+                        onClick={() => savePresets.mutate({ presets: draftValues })}>
+                        {savePresets.isPending ? t('shift.presetsSaving') : t('shift.presetsSave')}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                <div role="group" aria-label={t('shift.presets')} className="grid grid-cols-3 gap-2">
+                  {presets.map((n) => {
+                    const on = openingCash === String(n)
+                    return (
+                      <button key={n} type="button" aria-pressed={on} onClick={() => setOpeningCash(String(n))}
+                        className={`h-10 rounded-full border text-sm font-semibold transition-colors ${on
+                          ? 'border-[#0F5F56] bg-[#0F5F56] text-white'
+                          : 'border-[#E4E6E7] bg-white text-[#2F3A35] hover:bg-[#F3F4F4]'}`}>
+                        {presetLabel(n)}
+                      </button>
+                    )
+                  })}
+                  <button type="button" onClick={() => { setOpeningCash(''); openingInput.current?.focus() }}
+                    className="h-10 rounded-full border border-dashed border-[#B9BFB8] bg-white text-sm font-semibold text-[#2F3A35] hover:bg-[#F3F4F4]">
+                    {t('shift.custom')}
+                  </button>
+                </div>
+                )}
+                <Input ref={openingInput} label={t('shift.openingCash')} inputMode="numeric" value={shown(openingCash)}
                   onChange={(e) => setOpeningCash(e.target.value.replace(/\D/g, ''))} placeholder="0" fullWidth />
                 <Button variant="primary" size="lg" fullWidth onClick={handleOpen} disabled={openShift.isPending}>
                   <Sunrise className="mr-1.5 inline h-4 w-4" />{openShift.isPending ? t('shift.opening') : t('shift.open')}
@@ -168,7 +240,7 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
                   </div>
                 </div>
                 <p className="text-sm text-gray-700 dark:text-gray-300">{t('shift.closeHint')}</p>
-                <Input label={t('shift.counted')} inputMode="numeric" value={counted}
+                <Input label={t('shift.counted')} inputMode="numeric" value={shown(counted)}
                   onChange={(e) => setCounted(e.target.value.replace(/\D/g, ''))} placeholder="0" fullWidth />
                 <label className="block">
                   <span className="mb-1.5 block text-xs font-semibold text-gray-700 dark:text-gray-300">{t('shift.note')}</span>

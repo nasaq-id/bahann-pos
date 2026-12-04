@@ -1596,5 +1596,14 @@
   "shift.review.by": "by",
   "shift.review.mark": "Mark checked",
   "shift.review.marking": "Saving…",
-  "shift.review.count": "{n} cash differences to check"
+  "shift.review.count": "{n} cash differences to check",
+  "shift.custom": "Other amount",
+  "shift.presets": "Opening cash presets",
+  "shift.presetsEdit": "Edit amounts",
+  "shift.presetsRemove": "Remove amount",
+  "shift.presetsAdd": "Add",
+  "shift.presetsHint": "At least Rp1,000, up to 8 amounts. Applies on every device of this store.",
+  "shift.presetsSave": "Save",
+  "shift.presetsSaving": "Saving…",
+  "shift.presetsFailed": "Could not save the amounts. Try again."
 }

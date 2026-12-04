@@ -112,6 +112,22 @@ export const shiftsRouter = router({
    * Get current active shift for the authenticated cashier
    * Includes transaction counts
    */
+  /** The store's one-tap opening cash amounts (migration 079), for the shift modal. */
+  cashPresets: protectedProcedure.query(async ({ ctx }) => {
+    const { data } = await supabaseAdmin.from('tenants').select('shift_cash_presets').eq('id', ctx.session.tenantId!).maybeSingle()
+    return ((data as { shift_cash_presets?: number[] } | null)?.shift_cash_presets ?? [50_000, 100_000, 200_000, 500_000, 1_000_000])
+  }),
+
+  /** Changes those amounts: owners, admins and store managers (shift.approve). Sorted, without repeats. */
+  setCashPresets: staffProcedure('shift.approve')
+    .input(z.object({ presets: z.array(z.number().int().min(1_000).max(100_000_000)).min(1).max(8) }))
+    .mutation(async ({ input, ctx }) => {
+      const presets = [...new Set(input.presets)].sort((a, b) => a - b)
+      const { error } = await supabaseAdmin.from('tenants').update({ shift_cash_presets: presets }).eq('id', ctx.session.tenantId!)
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: `Failed to save the amounts: ${error.message}` })
+      return presets
+    }),
+
   /** The caller's own open shifts, one per outlet at most: the top bar's shift button shows whether one is open. */
   myOpen: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = ctx.session.tenantId!

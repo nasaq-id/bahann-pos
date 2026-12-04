@@ -21,8 +21,10 @@ test('shift: opened and closed from the top bar, a blind count shows the differe
   await expect(modal).toBeVisible()
   await expect(cashier.getByTestId('shift-button')).toHaveAttribute('aria-label', t('shift.buttonClosed'))
 
-  // Open with Rp50.000 in the drawer.
-  await modal.getByLabel(t('shift.openingCash')).fill('50000')
+  // Open with Rp50.000 in the drawer, one tap on the store's amounts; a cashier cannot change those amounts.
+  await expect(modal.getByTestId('shift-presets-edit')).toHaveCount(0)
+  await modal.getByRole('group', { name: t('shift.presets') }).getByRole('button', { name: '50rb', exact: true }).click()
+  await expect(modal.getByLabel(t('shift.openingCash'))).toHaveValue('50.000')
   await modal.getByRole('button', { name: t('shift.open') }).click()
   await expect(modal.getByLabel(t('shift.counted'))).toBeVisible()
   await expect(modal).toContainText('Rp 50.000')
