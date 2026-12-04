@@ -11,6 +11,7 @@ import { trpc } from '@/lib/trpc/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { workshopErrorMessage } from '@/lib/workshop/errors'
 import { StampProgramSettings } from '@/components/workshop/StampProgramSettings'
+import { ReminderSettings } from '@/components/workshop/ReminderSettings'
 
 export default function WorkshopSettingsPage() {
   const { t, language } = useLanguage()
@@ -44,6 +45,8 @@ export default function WorkshopSettingsPage() {
       <PageHeader title={t('workshop.settings.title')} subtitle={t('workshop.settings.subtitle')} />
 
       <StampProgramSettings />
+
+      <ReminderSettings />
 
       <SectionCard title={t('workshop.settings.mechanics')}>
         <form className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 items-end mb-4" onSubmit={(e) => { e.preventDefault(); add() }}>

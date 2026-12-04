@@ -28,6 +28,8 @@ export interface Customer {
   joinedAt: string | null
   notes: string | null
   createdAt: string
+  /** Asked not to get service reminders (migration 080). */
+  serviceRemindersOff?: boolean
 }
 
 export interface Vehicle {

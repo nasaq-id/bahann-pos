@@ -30,6 +30,7 @@ export default function MemberDetailPage({ params }: { params: Promise<{ id: str
   const saveVehicle = trpc.workshop.vehicles.save.useMutation()
   const issueVoucher = trpc.workshop.loyalty.issueVoucher.useMutation()
   const voidVoucher = trpc.workshop.loyalty.voidVoucher.useMutation()
+  const reminderOptOut = trpc.workshop.reminders.setOptOut.useMutation()
 
   const [draft, setDraft] = useState<{ name: string; phone: string; notes: string } | null>(null)
   const [vehicleForm, setVehicleForm] = useState<{ plate: string; brand: string; model: string } | null>(null)
@@ -101,6 +102,18 @@ export default function MemberDetailPage({ params }: { params: Promise<{ id: str
           )}
         </div>
         {stampCard && <StampProgress card={stampCard} />}
+      </div>
+
+      {/* Service reminders by WhatsApp (migration 080): on unless the customer asked not to get them. */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E4E6E7] bg-white px-4 py-3 text-sm dark:border-gray-700 dark:bg-gray-800" data-testid="reminder-optout">
+        <span className="text-gray-800 dark:text-gray-200">{customer.serviceRemindersOff ? t('reminders.member.off') : t('reminders.member.on')}</span>
+        <Button size="sm" variant="outline" disabled={reminderOptOut.isPending}
+          onClick={() => run(async () => {
+            await reminderOptOut.mutateAsync({ customerId: customer.id, off: !customer.serviceRemindersOff })
+            await utils.workshop.reminders.list.invalidate()
+          }, customer.serviceRemindersOff ? t('reminders.member.turnedOn') : t('reminders.member.turnedOff'))}>
+          {customer.serviceRemindersOff ? t('reminders.member.turnOn') : t('reminders.member.turnOff')}
+        </Button>
       </div>
 
       <SectionCard title={t('workshop.members.profile')}>

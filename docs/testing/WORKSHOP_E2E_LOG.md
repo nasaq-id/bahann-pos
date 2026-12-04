@@ -20,6 +20,26 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-04 · Service reminders by the cashier's WhatsApp (080)
+
+- Bu Mayang's request: remind customers who had a service, without WhatsApp API cost. Design and research in
+  docs/BENGKEL_MODULE.md "Service reminders": a motor is due by its own mileage (odometer on two visits, the store's
+  2,000 km), else its own rhythm (median gap), else the store's 60 days; personal intervals kept within 21–120 days.
+  Member → Pengingat Servis lists motors from 3 days before due to 180 days late, with the last work and "Kirim WA"
+  (wa.me with the filled message, marked sent), "Tunda 7 hari", "Lewati", "Jangan ingatkan lagi"; a count in the top
+  bar; settings (days, km, message) on Pengaturan → Bengkel; reminders on/off on the customer's page; the phone field
+  is now labelled "No. WhatsApp". Phone numbers were already stored (5 of 6 try-out customers had one).
+- `080_service_reminders.sql` (tenant settings, `customers.service_reminders_off`, `service_reminders`), applied to
+  production and recorded. Unit tests for the rule (9) pass; unit suite 307 passed.
+- New spec `18-service-reminders`: a fresh customer with 081234567890 and a Honda Beat paid through the offline push,
+  its note moved 70 days back with the Supabase CLI (test tenant only) → listed "Terlambat 10 hari" with "Jasa Servis
+  Ringan", link `https://wa.me/6281234567890?text=…` with "Halo Pengingat <plate>" and the plate; count included;
+  Kirim WA marks it and it leaves the list; the customer page turns reminders off and on. **Passed on the first run**
+  (plate E2ER97G16M, note 6dd67653-d669-48ef-915a-5022ba366f73).
+- Screenshots (a second due motor made the same way, then skipped): the list on desk and phone, the top-bar count,
+  Pengaturan → Bengkel, the customer page. Contrast QA **0** desk and phone (30 pages, the reminders page added).
+  Full suite **19/19 passed** (5.7 min, peak RAM 1.57G).
+
 ## 2026-12-04 · One-tap opening cash amounts in the shift modal (079)
 
 - Owner's request: buttons for the opening cash (50rb, 100rb, 1jt …) plus a custom amount, and the amounts editable

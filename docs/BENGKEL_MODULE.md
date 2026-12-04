@@ -112,6 +112,36 @@ reason is recorded. Rules live in `src/domain/sales/manualDiscount.ts`; migratio
     `src/server/lib/tenant.ts`). There is no approval prompt for a discount yet: a manager completes that sale.
   - Offline sales follow the same rule; a refused one stays on the device for the owner.
 
+## Service reminders (pengingat servis)
+
+Asked by Bu Mayang (4 Dec 2026): remind customers who have had a service to come back, without paying for WhatsApp
+messages. The app lists the motors due and opens the cashier's own WhatsApp with the message written; whoever sends it
+marks it. Migration `080_service_reminders.sql`.
+
+**When a motor is due** (`src/domain/services/ServiceReminder.ts`). Makers schedule a service every 4,000 km or
+4 months (Honda KPB, Yamaha Gear 125) and their mechanics advise an oil change every 2,000 km in city traffic; some
+scooters every 3,000 km or 3 months. So the motor's own record decides, in this order:
+
+1. Mileage: two visits with the odometer on the note give km a day; due when it should have done the store's km
+   (2,000 by default) since the last visit.
+2. Rhythm: two visits or more give the median gap between them (returns within a week are fixes, ignored).
+3. The store's interval, 60 days by default (about 2,000 km for a daily rider).
+
+1 and 2 stay between 21 and 120 days. The store sets its days (14–365), km (500–20,000) and message on
+Pengaturan → Bengkel (owner or admin).
+
+**The list** (`src/server/lib/serviceReminders.ts`, `workshop.reminders.list`): from 3 days before the due day to 180
+days after, by the outlet of the last visit; not a motor in the workshop now, nor one whose reminder for its last visit
+was sent or skipped (or put off past today), nor a customer who asked not to be reminded
+(`customers.service_reminders_off`, switched on the customer's page). A motor without a usable number is listed with
+"Isi nomor WA". The top bar shows how many with a number are waiting.
+
+**Actions** (`service_reminders`, one row per action on a visit): Kirim WA (wa.me with the message, marked sent),
+Tunda 7 hari, Lewati (this visit), Jangan ingatkan lagi (the customer). The next paid visit starts a new reminder.
+
+**The message**: `{nama}`, `{plat}`, `{motor}`, `{terakhir}` (last service date), `{toko}`; the default asks the
+customer to reply to set a time.
+
 ## Voids
 
 The cashier asks for a void on Transaksi with a reason (min. 10 characters), so the approver knows what happened.

@@ -6,6 +6,9 @@ import { createAuditLog } from '@/lib/audit'
 import { run, workshopAdminProcedure, workshopProcedure } from '@/server/lib/workshopProcedures'
 import { assertOutletAccessible, getUserOutletIds } from '@/server/lib/tenant'
 import { workshopOfflineRouter } from './workshopOffline'
+import { supabaseAdmin } from '@/infra/supabase/server'
+import { listDueReminders, recordReminder, reminderSettings } from '@/server/lib/serviceReminders'
+import { DEFAULT_REMINDER_MESSAGE } from '@/domain/services/ServiceReminder'
 import { DISCOUNT_NOTE_MAX } from '@/domain/sales/manualDiscount'
 import { discountReasonSchema } from '@/shared/schemas/manualDiscount'
 
@@ -280,7 +283,77 @@ const loyaltyRouter = router({
     }),
 })
 
+/**
+ * Service reminders sent by hand from the cashier's WhatsApp (migration 080, src/server/lib/serviceReminders.ts):
+ * the motors due, what was done about each, a customer's opt-out, and the store's interval and message.
+ */
+const remindersRouter = router({
+  list: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = ctx.session.tenantId!
+    return listDueReminders(tenantId, await getUserOutletIds(ctx.userId, tenantId))
+  }),
+
+  /** How many need sending now (due within the lead days and with a number), for the top bar. */
+  count: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = ctx.session.tenantId!
+    const due = await listDueReminders(tenantId, await getUserOutletIds(ctx.userId, tenantId))
+    return { count: due.filter((r) => r.phone).length }
+  }),
+
+  mark: protectedProcedure
+    .input(z.object({
+      vehicleId: id,
+      visitId: id,
+      action: z.enum(['sent', 'snoozed', 'skipped']),
+      snoozeDays: z.number().int().min(1).max(60).optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      try {
+        await recordReminder({ tenantId: ctx.session.tenantId!, userId: ctx.userId, ...input })
+      } catch (e) {
+        if ((e as Error).message === 'VISIT_NOT_FOUND') throw new TRPCError({ code: 'NOT_FOUND', message: 'Nota servis tidak ditemukan' })
+        throw e
+      }
+      return { success: true }
+    }),
+
+  /** A customer who asked not to be reminded (or changed their mind). */
+  setOptOut: protectedProcedure
+    .input(z.object({ customerId: id, off: z.boolean() }))
+    .mutation(async ({ input, ctx }) => {
+      const { error } = await supabaseAdmin.from('customers').update({ service_reminders_off: input.off })
+        .eq('tenant_id', ctx.session.tenantId!).eq('id', input.customerId)
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
+      return { success: true }
+    }),
+
+  settings: protectedProcedure.query(async ({ ctx }) => {
+    const { days, km, message } = await reminderSettings(ctx.session.tenantId!)
+    return { days, km, message, defaultMessage: DEFAULT_REMINDER_MESSAGE }
+  }),
+
+  saveSettings: adminProcedure
+    .input(z.object({
+      days: z.number().int().min(14).max(365),
+      km: z.number().int().min(500).max(20000),
+      message: z.string().trim().max(1000).nullable(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const message = input.message && input.message !== DEFAULT_REMINDER_MESSAGE ? input.message : null
+      const { error } = await supabaseAdmin.from('tenants')
+        .update({ service_reminder_days: input.days, service_reminder_km: input.km, service_reminder_message: message })
+        .eq('id', ctx.session!.tenantId!)
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
+      await createAuditLog({
+        userId: ctx.userId!, userEmail: ctx.session!.email || 'unknown', action: 'UPDATE', entityType: 'tenant',
+        entityId: ctx.session!.tenantId!, changes: { after: { serviceReminderDays: input.days, serviceReminderKm: input.km, customReminderMessage: !!message } },
+      })
+      return { success: true }
+    }),
+})
+
 export const workshopRouter = router({
+  reminders: remindersRouter,
   offline: workshopOfflineRouter,
   customers: customersRouter,
   vehicles: vehiclesRouter,

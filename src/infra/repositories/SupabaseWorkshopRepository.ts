@@ -40,6 +40,7 @@ const toCustomer = (r: Row): Customer => ({
   joinedAt: (r.joined_at as string | null) ?? null,
   notes: (r.notes as string | null) ?? null,
   createdAt: r.created_at as string,
+  serviceRemindersOff: (r.service_reminders_off as boolean | undefined) ?? false,
 })
 
 const toVehicle = (r: Row): Vehicle => ({

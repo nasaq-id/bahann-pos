@@ -2,11 +2,12 @@
 
 import { canOpenRoute } from '@/lib/rbac/routes'
 import { useSavedRole } from '@/lib/rbac/useSavedRole'
+import { trpc } from '@/lib/trpc/client'
 import { ShiftButton } from '@/components/shift/ShiftButton'
 import { ReactNode, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Bell, CheckCircle, Inbox, LayoutDashboard, Receipt, Settings, Warehouse, Wrench } from 'lucide-react'
+import { Bell, BellRing, CheckCircle, Inbox, LayoutDashboard, Receipt, Settings, Warehouse, Wrench } from 'lucide-react'
 import { SidebarToggleIcon } from './SidebarToggleIcon'
 import { Sidebar } from './Sidebar'
 import { OfflineIndicator } from '@/components/OfflineIndicator'
@@ -120,12 +121,20 @@ export function AppLayout({ children }: AppLayoutProps) {
   ].filter(({ href }) => role !== null && canOpenRoute(role, href))
   const canOpenSettings = role !== null && canOpenRoute(role, '/settings/payments')
   // Always visible, phone included: an approval keeps a cashier waiting at the counter.
+  // Motors due for a service reminder the cashier sends from their own WhatsApp (migration 080).
+  const { data: reminders } = trpc.workshop.reminders.count.useQuery(undefined, {
+    enabled: canUseWorkshop, staleTime: 5 * 60_000, refetchInterval: 10 * 60_000, retry: false,
+  })
+  const reminderCount = reminders?.count ?? 0
   const attention = [
     ...(canSeeNotices
       ? [{ href: '/notices', label: t('sidebar.operations.notices'), icon: Inbox, count: unreadNotices, tone: 'bg-red-600' }]
       : []),
     ...(canApprove
       ? [{ href: '/approvals', label: t('sidebar.operations.approvals'), icon: CheckCircle, count: pendingApprovalsCount, tone: 'bg-red-600' }]
+      : []),
+    ...(canUseWorkshop && reminderCount > 0
+      ? [{ href: '/members/reminders', label: t('reminders.badge'), icon: BellRing, count: reminderCount, tone: 'bg-[#0F5F56]' }]
       : []),
     ...(canUseInventory
       ? [{ href: '/alerts', label: t('sidebar.operations.alerts'), icon: Bell, count: alertCount, tone: 'bg-amber-500' }]
