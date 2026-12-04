@@ -20,6 +20,16 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-04 · Pages that used part of the width
+
+- Pengeluaran and Persetujuan were capped at `max-w-3xl` and Profil at `max-w-2xl`, left-aligned, leaving the right of
+  a desktop screen empty. (I first also named Promosi and Stock Alerts; the screenshots showed them full width, so they
+  were left as they were.) Pengeluaran: from lg, the form on the left (26rem) and the day's figures, list and
+  categories on the right; Persetujuan: full width; Profil (one card): centred, as Pengaturan → Pembayaran. Phones
+  unchanged.
+- Screenshots on desk and phone opened. Contrast QA **0** desk and phone. Full workshop suite **17/17 passed**
+  (4.2 min, peak RAM 1.35G).
+
 ## 2026-12-04 · Filters and search at the top of pages lined up
 
 - Owner: "filter-filter dan search posisinya dirapihkan, jangan ada yang gede sebelah". Screenshots of every page top

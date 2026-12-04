@@ -170,7 +170,7 @@ export default function ApprovalsPage() {
   ]
 
   return (
-    <div className="space-y-4 md:space-y-6 max-w-3xl">
+    <div className="space-y-4 md:space-y-6">
       <PageHeader
         title="Antrian Persetujuan"
         subtitle="Kelola permintaan void, refund, dan koreksi dari kasir"
