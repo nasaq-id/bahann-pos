@@ -5,15 +5,16 @@ import { getUserOutletIds } from '@/server/lib/tenant'
 import { supabaseAdmin } from '@/infra/supabase/server'
 import { businessDate } from '@/lib/business/timezone'
 
+// The page draws each category's icon itself (lucide-react).
 const EXPENSE_CATEGORIES = [
-  { value: 'listrik', label: 'Listrik', icon: '⚡' },
-  { value: 'air', label: 'Air', icon: '💧' },
-  { value: 'gaji', label: 'Gaji Karyawan', icon: '👤' },
-  { value: 'belanja_bahan', label: 'Belanja Bahan', icon: '🛒' },
-  { value: 'perbaikan', label: 'Perbaikan', icon: '🔧' },
-  { value: 'transport', label: 'Transport', icon: '🚗' },
-  { value: 'sewa', label: 'Sewa', icon: '🏠' },
-  { value: 'lainnya', label: 'Lainnya', icon: '📋' },
+  { value: 'listrik', label: 'Listrik' },
+  { value: 'air', label: 'Air' },
+  { value: 'gaji', label: 'Gaji Karyawan' },
+  { value: 'belanja_bahan', label: 'Belanja Bahan' },
+  { value: 'perbaikan', label: 'Perbaikan' },
+  { value: 'transport', label: 'Transport' },
+  { value: 'sewa', label: 'Sewa' },
+  { value: 'lainnya', label: 'Lainnya' },
 ] as const
 
 /** The outlets the caller may see; a requested outlet must be one of them. */

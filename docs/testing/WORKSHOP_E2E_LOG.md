@@ -20,6 +20,16 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-04 · Emoji icons replaced with lucide-react
+
+- Pengeluaran's category picker showed emoji sent by `expenses.getCategories` (⚡ 💧 👤 🛒 🔧 🚗 🏠 📋) while the list
+  below already drew lucide icons; the picker now uses the same `CATEGORY_ICONS` and the server sends labels only.
+  Also the setup guide's 👇 (now `ArrowDown`) and the About footer's ❤️ (now `Heart`, text split into
+  `about.footer.builtWith` / `about.footer.by`). Left alone: the WhatsApp text of a plan payment request (a message,
+  not the UI) and two unused example components.
+- Specs 14 + 15 **2/2 passed** (local app → production DB, `next dev -p 3123` under `qa-dev`). Contrast QA **0** desk
+  and phone. Screenshots of Pengeluaran (desk and phone) opened: eight line icons in the picker, no emoji.
+
 ## 2026-12-04 · Cashier RBAC; reports and stock pages as tabs (audit U2, U3)
 
 - Map first (every tRPC procedure and page for role `user`): pages had no role guard, and a cashier could read the

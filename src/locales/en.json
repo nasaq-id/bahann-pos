@@ -381,7 +381,8 @@
   "about.support.title": "Need Help or Custom Development?",
   "about.support.text1": "Need custom features, enterprise support, or have questions about implementation?",
   "about.support.text2": "Contact us for consultation, custom development, or enterprise solutions.",
-  "about.footer.builtWith": "Built with ❤️ by",
+  "about.footer.builtWith": "Built with",
+  "about.footer.by": "by",
   "about.footer.copyright": "All rights reserved.",
 
   "role.admin": "Admin",

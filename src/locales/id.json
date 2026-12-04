@@ -381,7 +381,8 @@
   "about.support.title": "Butuh Bantuan atau Pengembangan Kustom?",
   "about.support.text1": "Butuh fitur kustom, dukungan enterprise, atau punya pertanyaan tentang implementasi?",
   "about.support.text2": "Hubungi kami untuk konsultasi, pengembangan kustom, atau solusi enterprise.",
-  "about.footer.builtWith": "Dibuat dengan ❤️ oleh",
+  "about.footer.builtWith": "Dibuat dengan",
+  "about.footer.by": "oleh",
   "about.footer.copyright": "Hak cipta dilindungi.",
 
   "role.admin": "Admin",

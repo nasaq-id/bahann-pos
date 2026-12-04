@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { ArrowRight, Check, ChevronRight, X } from 'lucide-react'
+import { ArrowDown, ArrowRight, Check, ChevronRight, X } from 'lucide-react'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import type { SetupGuide, SetupPhase, SetupStep } from '@/domain/services/SetupGuide'
 import { useSetupGuide } from './SetupGuideContext'
@@ -92,7 +92,7 @@ export function SetupGuidePanel() {
                 </div>
               </div>
               <p className="mt-3 text-xs font-medium text-[#0b4e48]">
-                {t('setupGuide.clickBelow')} <span className="inline-block motion-safe:animate-bounce" aria-hidden="true">👇</span>
+                {t('setupGuide.clickBelow')} <ArrowDown className="inline-block h-3.5 w-3.5 align-[-2px] motion-safe:animate-bounce" aria-hidden="true" />
               </p>
               <button type="button" onClick={() => startStep(current)} data-testid="setup-guide-cta"
                 className="mt-1.5 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#0f5f56] px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#0b4e48] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5f56]/40 focus-visible:ring-offset-2">

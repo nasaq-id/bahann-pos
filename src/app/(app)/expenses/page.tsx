@@ -198,7 +198,7 @@ export default function ExpensesPage() {
                         : 'border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:border-gray-300 dark:hover:border-gray-600'
                     }`}
                   >
-                    <span className="text-base">{cat.icon}</span>
+                    <span aria-hidden="true">{CATEGORY_ICONS[cat.value] || CATEGORY_ICONS.lainnya}</span>
                     <span className="truncate w-full text-center">{cat.label}</span>
                   </button>
                 ))}

@@ -446,7 +446,7 @@ export default function AboutPage() {
       {/* Footer */}
       <div className="text-center py-4 md:py-8 border-t-2 border-gray-200 dark:border-gray-700">
         <p className="text-gray-600 dark:text-gray-400 mb-1 text-sm">
-          {t('about.footer.builtWith')} <strong className="text-gray-900 dark:text-gray-100">Laku POS</strong>
+          {t('about.footer.builtWith')} <Heart className="inline-block h-3.5 w-3.5 align-[-2px] text-red-500" aria-hidden="true" /> {t('about.footer.by')} <strong className="text-gray-900 dark:text-gray-100">Laku POS</strong>
         </p>
         <p className="text-xs text-gray-500 dark:text-gray-500">
           © {new Date().getFullYear()} Laku POS. {t('about.footer.copyright')}
