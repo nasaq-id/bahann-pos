@@ -247,7 +247,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
   const isPlatformView = isSuperAdmin && !isImpersonating
 
   const canManageProducts = hasAnyPermission(userRole, [PERMISSIONS.PRODUCT_MANAGE, PERMISSIONS.PRODUCT_VIEW])
-  const canManageOutlets = hasAnyPermission(userRole, [PERMISSIONS.PRODUCT_MANAGE, PERMISSIONS.SETTINGS_MANAGE])
+  const canManageOutlets = hasPermission(userRole, PERMISSIONS.SETTINGS_MANAGE)
   const canManagePromotions = hasAnyPermission(userRole, [PERMISSIONS.PRICE_MANAGE, PERMISSIONS.SETTINGS_MANAGE])
   const canManageSettings = hasAnyPermission(userRole, [PERMISSIONS.SETTINGS_MANAGE, PERMISSIONS.USER_MANAGE])
   const canViewReports = hasPermission(userRole, PERMISSIONS.REPORT_OUTLET_VIEW)
@@ -460,7 +460,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
                 {/* One fold, no folds inside it: the store's settings, then help. Profile is the name at the top.
                     Capped and scrolled on its own so the menu above keeps most of the height. */}
                 <div className="max-h-[30vh] space-y-0.5 overflow-y-auto px-2 pb-2 [scrollbar-width:thin]">
-                  {(canManageSettings || canManageOutlets) && !isPlatformView && (
+                  {(canManageSettings || canManageOutlets || canViewAudit) && !isPlatformView && (
                     <>
                       <p className="px-3 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8a9188]">{t('sidebar.settings')}</p>
                       {canManageOutlets && (

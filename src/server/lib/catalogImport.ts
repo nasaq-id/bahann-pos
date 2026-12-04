@@ -132,7 +132,7 @@ export async function importCatalog(
     const kind = r.kind ?? defaultKind ?? 'PRODUCT'
     return {
       tenant_id: tenantId,
-      owner_id: userId,
+      owner_id: tenantId, // the store, whoever imports (platform counts read it that way)
       sku: r.sku,
       name: r.name,
       category: r.category || null,

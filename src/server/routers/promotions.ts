@@ -4,7 +4,7 @@
  */
 
 import { z } from 'zod'
-import { router, protectedProcedure, adminProcedure } from '../trpc'
+import { router, protectedProcedure, staffProcedure } from '../trpc'
 import { container } from '@/infra/container'
 import { createAuditLog } from '@/lib/audit'
 import { TRPCError } from '@trpc/server'
@@ -82,7 +82,7 @@ export const promotionsRouter = router({
   /**
    * Create promotion (admin only)
    */
-  create: adminProcedure
+  create: staffProcedure('price.manage')
     .input(
       z.object({
         code: z.string().min(3).max(50),
@@ -123,7 +123,7 @@ export const promotionsRouter = router({
   /**
    * Update promotion (admin only)
    */
-  update: adminProcedure
+  update: staffProcedure('price.manage')
     .input(
       z.object({
         id: z.string().uuid(),
@@ -193,7 +193,7 @@ export const promotionsRouter = router({
   /**
    * Get promotion usage stats
    */
-  getUsageStats: adminProcedure
+  getUsageStats: staffProcedure('report.outlet.view')
     .input(z.object({ promotionId: z.string().uuid() }))
     .query(async ({ input, ctx }) => {
       const uc = container.promotionUseCase()

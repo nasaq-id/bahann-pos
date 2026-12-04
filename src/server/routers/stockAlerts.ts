@@ -4,7 +4,7 @@
  */
 
 import { z } from 'zod'
-import { router, protectedProcedure, adminProcedure } from '../trpc'
+import { router, protectedProcedure, staffProcedure } from '../trpc'
 import { container } from '@/infra/container'
 import { createAuditLog } from '@/lib/audit'
 import { getUserOutletIds } from '@/server/lib/tenant'
@@ -29,7 +29,7 @@ export const stockAlertsRouter = router({
   /**
    * Generate alerts (run periodically or on-demand)
    */
-  generate: adminProcedure.mutation(async ({ ctx }) => {
+  generate: staffProcedure('inventory.adjust').mutation(async ({ ctx }) => {
     const tenantOutlets = await getUserOutletIds(ctx.userId, ctx.session.tenantId!)
     const uc = container.stockAlertUseCase()
 
@@ -132,7 +132,7 @@ export const stockAlertsRouter = router({
   /**
    * Update product reorder settings
    */
-  updateReorderSettings: adminProcedure
+  updateReorderSettings: staffProcedure('inventory.adjust')
     .input(
       z.object({
         productId: z.string().uuid(),

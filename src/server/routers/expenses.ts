@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { TRPCError } from '@trpc/server'
 import { router, protectedProcedure } from '../trpc'
-import { getUserOutletIds } from '@/server/lib/tenant'
+import { getUserOutletIds, hasStaffPermission } from '@/server/lib/tenant'
 import { supabaseAdmin } from '@/infra/supabase/server'
 import { businessDate } from '@/lib/business/timezone'
 
@@ -195,9 +195,9 @@ export const expensesRouter = router({
       })
     )
     .mutation(async ({ input, ctx }) => {
-      // Only admin can void
-      if (ctx.session.role !== 'admin' && ctx.session.role !== 'super_admin') {
-        throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' })
+      // Voiding cash out is for whoever approves the drawer: owners, admins and store managers (shift.approve).
+      if (!(await hasStaffPermission(ctx.userId, ctx.session, 'shift.approve'))) {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Hanya pemilik atau kepala toko yang bisa membatalkan pengeluaran' })
       }
 
       const { data, error } = await supabaseAdmin

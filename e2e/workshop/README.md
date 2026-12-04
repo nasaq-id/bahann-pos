@@ -14,6 +14,7 @@ E2E_EMAIL=you@gmail.com WORKSHOP_TEST_PASSWORD=… pnpm test:e2e:workshop
 | `WORKSHOP_E2E_BASE_URL` | Deployment to test; default `http://localhost:3123`, which starts `next dev` if it is not running (database from `.env.local`) |
 | `PLAYWRIGHT_CHROMIUM_PATH` | Optional system Chromium, e.g. `/usr/bin/chromium`, when Playwright's own browser is not installed |
 | `WORKSHOP_CASHIER_PASSWORD` | Password of the tenant's test cashier `<local>+bengkel-kasir@<domain>`, which spec 15 creates through the owner on its first run; without it spec 15 is skipped |
+| `WORKSHOP_MANAGER_PASSWORD` | Password of the tenant's test store manager `<local>+bengkel-kepala@<domain>`, which spec 17 creates through the owner on its first run; without it spec 17 is skipped |
 
 The global setup logs in once (login is rate-limited), refuses any account that is not a
 `+bengkel-uji@` one, checks the workshop module is on, and opens a cashier shift if none is open.
@@ -36,6 +37,7 @@ The global setup logs in once (login is rate-limited), refuses any account that 
 | `14-sidebar-links` | Owner: every sidebar link and every tab of the pages it opens (Stok, Laporan Penjualan) answers HTTP 200 with no not-found page, script error or refused tRPC call; removed menus are gone; old addresses (`/payments`, `/pos/history`, `/pos/revenue`, `/warehouse/reports`) land on their new pages |
 | `15-cashier-access` | Cashier in their own browser: the sidebar and top bar offer only counter pages, each opens without a refused call; the dashboard, reports, promotions, outlets, settings and stock recording send them back to Kasir; the server refuses the store's figures (stats, overview, trend, export, summary), reorder settings and plan payments, hides cost prices, caps best sellers at 10, and returns only their own shifts and their outlets' stock |
 | `16-shift-modal` | Test cashier: `/eod` opens the Shift modal on Kasir; open with Rp50.000, blind count (no expected amount shown), close with Rp45.000 → difference -Rp5.000 shown after closing, shift ended; the owner sees it waiting to be checked, the cashier can open the next shift at once (076/077), and the owner marks it checked |
+| `17-manager-access` | Store manager in their own browser: sidebar has the dashboard, reports, products, promotions, transactions and audit log but no store settings or outlets (those send them back to the dashboard, no settings gear); the server lets them read reports and cost prices, request and approve voids and refunds, create, update and delete a product, and mark a cashier's short shift count checked; it refuses users, the setup guide, outlets and payment settings |
 
 The tests change real data on that tenant: each run adds paid notes, one or two new plates
 (`E2E…`), stamps and stock movements. Parts run down over time (about 5 spark plugs and 2 oil per

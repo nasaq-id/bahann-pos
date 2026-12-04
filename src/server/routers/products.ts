@@ -1,9 +1,9 @@
 import { z } from 'zod'
 import { TRPCError } from '@trpc/server'
-import { router, protectedProcedure, adminProcedure, isTenantAdmin } from '../trpc'
+import { router, protectedProcedure, staffProcedure } from '../trpc'
 import { container } from '@/infra/container'
 import { createAuditLog } from '@/lib/audit'
-import { assertProductBelongsToTenant, canViewReports } from '@/server/lib/tenant'
+import { assertProductBelongsToTenant, canViewReports, hasStaffPermission } from '@/server/lib/tenant'
 import { DomainException } from '@/domain/errors/DomainException'
 import { ITEM_TYPES } from '@/domain/catalog/value-objects/item-type'
 import { STOCK_BEHAVIORS } from '@/domain/catalog/value-objects/stock-behavior'
@@ -11,6 +11,9 @@ import { PRICING_MODELS } from '@/domain/catalog/value-objects/pricing-model'
 import { supabaseAdmin } from '@/infra/supabase/server'
 import { formatSku, internalBarcode, skuPrefix } from '@/domain/catalog/productCodes'
 import { catalogImportInput, importCatalog } from '@/server/lib/catalogImport'
+
+/** Changing the catalogue and its prices: owners, admins and store managers (product.manage, migration 078). */
+const catalogProcedure = staffProcedure('product.manage')
 
 /** A product row without its cost price (HPP), for staff who may not see the store's margins (cashiers). */
 function withoutCost<T extends object>(row: T): T {
@@ -62,12 +65,12 @@ export const productsRouter = router({
       return (await canViewReports(ctx.userId, ctx.session)) ? data : withoutCost(data)
     }),
 
-  /** Whether the user may change the catalogue (the adminProcedure check), so the UI hides what it would refuse. */
+  /** Whether the user may change the catalogue (the catalogProcedure check), so the UI hides what it would refuse. */
   myActions: protectedProcedure.query(async ({ ctx }) => ({
-    canManage: await isTenantAdmin(ctx.userId, ctx.session),
+    canManage: await hasStaffPermission(ctx.userId, ctx.session, 'product.manage'),
   })),
 
-  create: adminProcedure
+  create: catalogProcedure
     .input(
       z.object({
         sku: z.string().min(1),
@@ -94,7 +97,8 @@ export const productsRouter = router({
       try {
         const data = await useCase.execute({
           ...input,
-          ownerId: ctx.userId,
+          // owner_id is the store (its owner's id), whoever adds the product: platform counts read it that way.
+          ownerId: ctx.session.tenantId!,
           tenantId: ctx.session.tenantId!,
         })
 
@@ -122,7 +126,7 @@ export const productsRouter = router({
    * src/server/lib/catalogImport.ts for what happens to existing SKUs, missing
    * SKUs, taken barcodes and initial stock.
    */
-  importCatalog: adminProcedure
+  importCatalog: catalogProcedure
     .input(catalogImportInput)
     .mutation(async ({ input, ctx }) => {
       const tenantId = ctx.session!.tenantId!
@@ -147,7 +151,7 @@ export const productsRouter = router({
       return result
     }),
 
-  update: adminProcedure
+  update: catalogProcedure
     .input(
       z.object({
         id: z.string().uuid(),
@@ -201,7 +205,7 @@ export const productsRouter = router({
       }
     }),
 
-  delete: adminProcedure
+  delete: catalogProcedure
     .input(z.object({ id: z.string().uuid() }))
     .mutation(async ({ input, ctx }) => {
       await assertProductBelongsToTenant(input.id, ctx.userId)
@@ -238,7 +242,7 @@ export const productsRouter = router({
     return categories
   }),
 
-  batchUpdateCategory: adminProcedure
+  batchUpdateCategory: catalogProcedure
     .input(
       z.object({
         productIds: z.array(z.string().uuid()).min(1),
@@ -271,7 +275,7 @@ export const productsRouter = router({
       return { success: true, count: productIds.length }
     }),
 
-  batchDelete: adminProcedure
+  batchDelete: catalogProcedure
     .input(z.object({ productIds: z.array(z.string().uuid()).min(1) }))
     .mutation(async ({ input, ctx }) => {
       const { productIds } = input
@@ -329,7 +333,7 @@ export const productsRouter = router({
    * for the product form. Numbers come from a per-tenant counter, so two people
    * never get the same one; a number taken by a hand-typed code is skipped.
    */
-  generateCode: adminProcedure
+  generateCode: catalogProcedure
     .input(z.object({ kind: z.enum(['sku', 'barcode']), category: z.string().max(100).optional() }))
     .mutation(async ({ input, ctx }) => {
       const tenantId = ctx.session!.tenantId!
@@ -351,7 +355,7 @@ export const productsRouter = router({
    * transaction. Without a selection it covers every item except services, which
    * are never scanned; selected products get one whatever their type.
    */
-  assignMissingBarcodes: adminProcedure
+  assignMissingBarcodes: catalogProcedure
     .input(z.object({ productIds: z.array(z.string().uuid()).max(5000).optional() }).optional())
     .mutation(async ({ input, ctx }) => {
       const tenantId = ctx.session!.tenantId!

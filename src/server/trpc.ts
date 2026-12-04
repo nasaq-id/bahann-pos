@@ -4,7 +4,7 @@ import superjson from 'superjson'
 import { verifyJWT, JWTPayload } from '@/lib/jwt'
 import { parseAuthCookieFromHeader } from '@/lib/cookies'
 import { logger } from '@/lib/logger'
-import { getTenantId, userHasPermission } from '@/server/lib/tenant'
+import { getTenantId, hasStaffPermission, userHasPermission } from '@/server/lib/tenant'
 import { appErrorToTrpcCode } from '@/server/lib/errors'
 import { AppError } from '@/shared/exceptions/AppError'
 import { DomainException } from '@/domain/errors/DomainException'
@@ -287,6 +287,17 @@ export const adminProcedure = publicProcedure.use(async ({ ctx, next }) => {
       session: ctx.session,
     },
   })
+})
+
+/**
+ * A procedure for one store permission rather than the whole admin role: owners and admins always, and any role the
+ * database grants it to, such as a store manager's product.manage or shift.approve (migration 078).
+ */
+export const staffProcedure = (permissionKey: string) => protectedProcedure.use(async ({ ctx, next }) => {
+  if (!(await hasStaffPermission(ctx.userId, ctx.session, permissionKey))) {
+    throw new TRPCError({ code: 'FORBIDDEN', message: `Permission denied: ${permissionKey}` })
+  }
+  return next()
 })
 
 /**

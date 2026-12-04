@@ -4,7 +4,7 @@
  */
 
 import { z } from 'zod'
-import { router, protectedProcedure, adminProcedure } from '../trpc'
+import { router, protectedProcedure, staffProcedure } from '../trpc'
 import { supabaseAdmin } from '@/infra/supabase/server'
 import { assertOutletAccessible, canViewReports, getUserOutletIds } from '@/server/lib/tenant'
 import { TRPCError } from '@trpc/server'
@@ -239,7 +239,7 @@ export const shiftsRouter = router({
    * Approve or reject a submitted shift (admin/manager only)
    * Calls approve_shift() DB function
    */
-  approve: adminProcedure
+  approve: staffProcedure('shift.approve')
     .input(
       z.object({
         shiftId: z.string().uuid(),

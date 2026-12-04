@@ -23,8 +23,8 @@ interface PendingShift {
   cashier: { name: string | null } | null
 }
 
-/** Whether the role may mark cash differences as checked (shifts.approve is for owners and admins). */
-export const canReviewShifts = (role: string | null) => !!role && hasPermission(role, PERMISSIONS.SETTINGS_MANAGE)
+/** Whether the role may mark cash differences as checked (shifts.approve: owners, admins and store managers). */
+export const canReviewShifts = (role: string | null) => !!role && hasPermission(role, PERMISSIONS.SHIFT_APPROVE)
 
 /** Closed shifts whose count did not match, not yet looked at by the owner (migration 076). */
 export function usePendingShiftReviews(enabled: boolean) {

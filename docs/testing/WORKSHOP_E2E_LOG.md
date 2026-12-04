@@ -20,6 +20,36 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-04 · Store manager (Kepala Toko) RBAC (078)
+
+- The database gave STORE_MANAGER approvals, stock, reports and the audit log, but not the counter's own void and
+  refund requests nor the catalogue, while the app showed both; and every catalogue, promotion, shift-check, stock
+  alert and expense-void action was `adminProcedure` (settings.manage), so a manager was refused anyway. Production
+  has one manager account, on the real Mr. Bengkel store; their data was not touched, only the role's rules.
+- Rules (Square's default Manager role): everything a cashier does, request and approve voids and refunds, the
+  catalogue, prices, promotions and stock, the reports, checking shift differences, voiding expenses, the audit log;
+  not the store's settings, payment details, team, billing or outlets.
+- `078_store_manager_grants.sql` adds `pos.transaction.void.request`, `pos.refund.request`, `product.manage`,
+  `price.manage`, `inventory.transfer` (nothing removed), applied to production and recorded; checkout smoke (spec
+  01, transaction 9eac3990-944a-4602-b142-b436b9920c7a) passed straight after. `staffProcedure(permission)`
+  (`src/server/trpc.ts`) replaces `adminProcedure` on products (create/import/update/delete/batch/codes),
+  promotions (create/update; usage stats on report.outlet.view), `shifts.approve` (shift.approve),
+  `stockAlerts.generate/updateReorderSettings` (inventory.adjust); `expenses.void` checks shift.approve. The TS
+  permission map now matches the database for STORE_MANAGER. Pages: `MANAGER_BLOCKED` in `src/lib/rbac/routes.ts`;
+  the sidebar shows Outlet only to settings managers and the settings fold for the audit log; shift checks and
+  expense voids show for shift.approve.
+- Found on the way: products were saved with `owner_id` = the user who added them; the platform counts read
+  `owner_id` as the store, so products added by anyone but the owner went uncounted. Now `owner_id` = the store
+  (create and catalogue import).
+- New spec `17-manager-access` (test manager `<local>+bengkel-kepala@<domain>`, password `WORKSHOP_MANAGER_PASSWORD`).
+  First run **passed**: links /approvals, /dashboard, /expenses, /help, /members, /pos/notes, /pos/sales, /products,
+  /profile, /promotions, /reports/sales, /settings/audit-logs, /transactions, /warehouse/inventory; product
+  E2E-KEPALA-MX95H7JS created, updated, deleted; shift c8d8ce94-d1cd-4e60-ad8c-d0c2e7200352 checked by the manager.
+- Full suite **18/18 passed** (4.7 min, peak RAM 1.49G). Contrast QA **0** desk and phone. Screenshot as the test
+  manager on Produk (edit/delete, Promosi, Laporan, Audit Log in the fold, no settings gear) opened.
+- Still open: `users.create` stores AREA_MANAGER and AUDITOR with legacy role `manager`, so the UI treats them as
+  store managers (the server follows their real grants).
+
 ## 2026-12-04 · Pages that used part of the width
 
 - Pengeluaran and Persetujuan were capped at `max-w-3xl` and Profil at `max-w-2xl`, left-aligned, leaving the right of

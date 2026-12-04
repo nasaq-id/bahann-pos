@@ -23,12 +23,29 @@ const CASHIER_ROUTES = [
   '/about',
 ]
 
-const isCashier = (role: string | null | undefined) => role === 'cashier' || LEGACY_ROLE_MAP[role ?? ''] === 'CASHIER'
+/**
+ * Pages a store manager (Kepala Toko) may not open: the store's settings, payment details, team, billing and
+ * outlets, which stay with the owner (Square's Manager role works the same way). The audit log stays open to them.
+ */
+const MANAGER_BLOCKED = [
+  '/settings/business',
+  '/settings/payments',
+  '/settings/users',
+  '/settings/subscriptions',
+  '/settings/workshop',
+  '/settings/reset',
+  '/outlets',
+]
 
-/** Whether someone with this role may open the page. Only cashiers are limited; other roles see every page. */
+const isCashier = (role: string | null | undefined) => role === 'cashier' || LEGACY_ROLE_MAP[role ?? ''] === 'CASHIER'
+const isStoreManager = (role: string | null | undefined) => LEGACY_ROLE_MAP[role ?? ''] === 'STORE_MANAGER'
+const under = (routes: string[], pathname: string) => routes.some((route) => pathname === route || pathname.startsWith(`${route}/`))
+
+/** Whether someone with this role may open the page. Cashiers get the counter pages, store managers all but the store's settings. */
 export function canOpenRoute(role: string | null | undefined, pathname: string): boolean {
-  if (!isCashier(role)) return true
-  return CASHIER_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`))
+  if (isCashier(role)) return under(CASHIER_ROUTES, pathname)
+  if (isStoreManager(role)) return !under(MANAGER_BLOCKED, pathname)
+  return true
 }
 
 /** Where someone lands when a page is not theirs: the cashier at the counter, everyone else on the dashboard. */

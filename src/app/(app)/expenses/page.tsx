@@ -15,6 +15,7 @@ import {
   Zap, Droplets, Users, ShoppingCart, Wrench, Car, Home, FileText, Paperclip,
 } from 'lucide-react'
 import { FilterRow, FilterSelect } from '@/components/ui/FilterBar'
+import { hasPermission, PERMISSIONS } from '@/lib/rbac/permissions'
 import { friendlyError } from '@/lib/errors/friendlyError'
 import { useSoleOutlet } from '@/hooks/useSoleOutlet'
 
@@ -108,7 +109,8 @@ export default function ExpensesPage() {
   })
 
   const outlets = outletsData?.outlets ?? []
-  const isAdmin = userRole === 'admin' || userRole === 'super_admin'
+  // Voiding cash out is for whoever approves the drawer: owners, admins and store managers (expenses.void).
+  const canVoid = !!userRole && hasPermission(userRole, PERMISSIONS.SHIFT_APPROVE)
 
   const handleSubmit = async () => {
     if (!selectedOutlet) { flash('error', 'Pilih outlet terlebih dahulu'); return }
@@ -362,7 +364,7 @@ export default function ExpensesPage() {
                         </div>
 
                         {/* Void button (admin only) */}
-                        {isAdmin && !isVoided && (
+                        {canVoid && !isVoided && (
                           voidingId === exp.id ? (
                             <div className="flex items-center gap-1.5 flex-shrink-0">
                               <input
