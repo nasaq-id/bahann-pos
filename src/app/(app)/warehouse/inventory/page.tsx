@@ -65,7 +65,6 @@ export default function InventoryMonitorPage() {
   const { data: outletsResponse }   = trpc.outlets.getAll.useQuery()
   const outlets                     = outletsResponse?.outlets || []
   const { data: inventoryList, isLoading: inventoryLoading } = trpc.stock.getInventoryList.useQuery({ outletId: selectedOutletId || undefined })
-  const { data: stats }             = trpc.dashboard.getStats.useQuery({ outletId: selectedOutletId || undefined })
   const { data: lowStock }          = trpc.dashboard.getLowStock.useQuery({ outletId: selectedOutletId || undefined, threshold: stockThreshold })
 
   const products         = inventoryList || []
@@ -128,7 +127,7 @@ export default function InventoryMonitorPage() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <PageHeader title="Monitor Inventori" subtitle="Level stok real-time di semua lokasi" action={
+      <PageHeader title="Level Stok" subtitle="Stok terkini per outlet" action={
         <Button variant="primary" size="sm" onClick={handleExport} disabled={exporting || filteredProducts.length === 0}>
           <FileSpreadsheet className="mr-1.5 h-4 w-4" />
           {exporting ? t('transactions.export.exporting') : t('transactions.export.xlsx')}
@@ -168,8 +167,8 @@ export default function InventoryMonitorPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
-        <StatCard icon={<Package />} label="Total Produk"     value={stats?.totalProducts || products.length || 0} color="blue"   sub="Di sistem" />
-        <StatCard icon={<Store />} label="Total Outlet"     value={selectedOutletId ? 1 : stats?.totalOutlets || outlets.length || 0} color="gray"   sub="Lokasi" />
+        <StatCard icon={<Package />} label="Total Produk"     value={products.length} color="blue"   sub="Di sistem" />
+        <StatCard icon={<Store />} label="Total Outlet"     value={selectedOutletId ? 1 : outlets.length} color="gray"   sub="Lokasi" />
         <StatCard icon={<AlertTriangle />} label="Stok Rendah"      value={lowStock?.length || 0}  color="red"    sub={`Di bawah ${stockThreshold} unit`} />
         <StatCard icon={<CheckCircle />} label="Stok Normal"       value={healthyCount}           color="green"  sub="Produk cukup" />
       </div>

@@ -3,7 +3,7 @@ import { TRPCError } from '@trpc/server'
 import { router, protectedProcedure, adminProcedure, isTenantAdmin } from '../trpc'
 import { container } from '@/infra/container'
 import { createAuditLog } from '@/lib/audit'
-import { assertProductBelongsToTenant } from '@/server/lib/tenant'
+import { assertProductBelongsToTenant, canViewReports } from '@/server/lib/tenant'
 import { DomainException } from '@/domain/errors/DomainException'
 import { ITEM_TYPES } from '@/domain/catalog/value-objects/item-type'
 import { STOCK_BEHAVIORS } from '@/domain/catalog/value-objects/stock-behavior'
@@ -11,6 +11,12 @@ import { PRICING_MODELS } from '@/domain/catalog/value-objects/pricing-model'
 import { supabaseAdmin } from '@/infra/supabase/server'
 import { formatSku, internalBarcode, skuPrefix } from '@/domain/catalog/productCodes'
 import { catalogImportInput, importCatalog } from '@/server/lib/catalogImport'
+
+/** A product row without its cost price (HPP), for staff who may not see the store's margins (cashiers). */
+function withoutCost<T extends object>(row: T): T {
+  const { cost_price: _cost, ...rest } = row as T & { cost_price?: unknown }
+  return rest as T
+}
 
 export const productsRouter = router({
   getAll: protectedProcedure
@@ -37,8 +43,11 @@ export const productsRouter = router({
         stockBehavior: input?.stockBehavior,
         tenantId,
       }
-      if (input?.all) return useCase.executeAll(filters)
-      return useCase.execute({ filters, page: input?.page, limit: input?.limit })
+      const [result, showCost] = await Promise.all([
+        input?.all ? useCase.executeAll(filters) : useCase.execute({ filters, page: input?.page, limit: input?.limit }),
+        canViewReports(ctx.userId, ctx.session),
+      ])
+      return showCost ? result : { ...result, products: result.products.map(withoutCost) }
     }),
 
   getById: protectedProcedure
@@ -50,7 +59,7 @@ export const productsRouter = router({
       const data = await productRepo.getById(input.id, ownerId ?? undefined)
 
       if (!data) throw new TRPCError({ code: 'NOT_FOUND', message: 'Produk tidak ditemukan' })
-      return data
+      return (await canViewReports(ctx.userId, ctx.session)) ? data : withoutCost(data)
     }),
 
   /** Whether the user may change the catalogue (the adminProcedure check), so the UI hides what it would refuse. */

@@ -460,7 +460,7 @@ export default function DashboardPage() {
         {/* Latest sales, with the owner's notices beside them */}
         <div className="grid grid-cols-1 items-start gap-3 md:gap-4 xl:grid-cols-3">
           <Panel title={t('dashboard.recent.title')} className="xl:col-span-2"
-            action={<Link href="/pos/history" className="text-sm font-semibold text-[#0F5F56] underline-offset-2 hover:underline">{t('dashboard.viewAll')}</Link>}>
+            action={<Link href="/reports/history" className="text-sm font-semibold text-[#0F5F56] underline-offset-2 hover:underline">{t('dashboard.viewAll')}</Link>}>
             {loading || !o ? <Skeleton className="h-[240px]" /> : o.recent.length === 0 ? (
               <p className="text-sm text-[#5F675F]">{t('dashboard.empty')}</p>
             ) : (

@@ -1,5 +1,7 @@
 'use client'
 
+import { canOpenRoute } from '@/lib/rbac/routes'
+import { useSavedRole } from '@/lib/rbac/useSavedRole'
 import { ReactNode, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -42,9 +44,15 @@ const ROUTE_META = [
   },
   {
     match: (pathname: string) => pathname.startsWith('/warehouse'),
-    title: 'Gudang Operasional',
-    description: 'Stok masuk, penyesuaian, dan pemantauan inventori ditempatkan sebagai alur harian.',
-    badge: 'Core Warehouse',
+    title: 'Stok',
+    description: 'Level stok per outlet, barang masuk dan keluar, dan riwayat setiap perubahan.',
+    badge: 'Stok',
+  },
+  {
+    match: (pathname: string) => pathname.startsWith('/reports'),
+    title: 'Laporan Penjualan',
+    description: 'Ringkasan omzet, pendapatan per hari, dan rincian setiap penjualan.',
+    badge: 'Laporan',
   },
   {
     match: (pathname: string) => pathname.startsWith('/transactions'),
@@ -100,13 +108,16 @@ export function AppLayout({ children }: AppLayoutProps) {
   const inventoryAccess = useInventoryAccess()
   const { t } = useLanguage()
   const { alertCount, pendingApprovalsCount, canApprove, canUseInventory, canUseWorkshop, canSeeNotices, unreadNotices } = useOpsBadges()
+  const role = useSavedRole()
+  // Only the pages the role may open: a cashier gets no Dashboard or Gudang button and no settings gear.
   const quickLinks = [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     // A workshop's day runs on service notes; the quick cashier is for walk-in sales.
     ...(canUseWorkshop ? [{ href: '/pos/notes', label: t('sidebar.pos.notes'), icon: Wrench }] : []),
     { href: '/pos/sales', label: 'Kasir', icon: Receipt },
     { href: '/warehouse/stock', label: 'Gudang', icon: Warehouse },
-  ]
+  ].filter(({ href }) => role !== null && canOpenRoute(role, href))
+  const canOpenSettings = role !== null && canOpenRoute(role, '/settings/payments')
   // Always visible, phone included: an approval keeps a cashier waiting at the counter.
   const attention = [
     ...(canSeeNotices
@@ -208,13 +219,15 @@ export function AppLayout({ children }: AppLayoutProps) {
               </div>
               <SetupTopBarButton />
               {attentionLinks}
-              <Link
-                href="/settings/payments"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E4E6E7] bg-white text-[#5f675f] transition-colors hover:bg-[#F4F5F5] hover:text-[#17201d]"
-                aria-label="Buka pengaturan"
-              >
-                <Settings className="h-5 w-5" />
-              </Link>
+              {canOpenSettings && (
+                <Link
+                  href="/settings/payments"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E4E6E7] bg-white text-[#5f675f] transition-colors hover:bg-[#F4F5F5] hover:text-[#17201d]"
+                  aria-label="Buka pengaturan"
+                >
+                  <Settings className="h-5 w-5" />
+                </Link>
+              )}
             </div>
           </div>
         </header>

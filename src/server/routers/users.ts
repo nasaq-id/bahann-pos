@@ -4,6 +4,7 @@
  */
 
 import { z } from 'zod'
+import { assertPin } from '@/server/lib/pin'
 import { router, protectedProcedure, adminProcedure, superAdminProcedure } from '../trpc'
 import { container } from '@/infra/container'
 import { createAuditLog } from '@/lib/audit'
@@ -799,10 +800,7 @@ export const usersRouter = router({
         throw new TRPCError({ code: 'BAD_REQUEST', message: 'User belum mengatur PIN' })
       }
 
-      const pinValid = await bcrypt.compare(input.pin, targetUser.pin_code_hash)
-      if (!pinValid) {
-        throw new TRPCError({ code: 'UNAUTHORIZED', message: 'PIN salah' })
-      }
+      await assertPin(targetUser.id, input.pin, targetUser.pin_code_hash)
 
       return { valid: true, userName: targetUser.name }
     }),

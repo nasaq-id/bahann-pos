@@ -5,6 +5,7 @@
  */
 
 import { z } from 'zod'
+import { assertPin } from '@/server/lib/pin'
 import { TRPCError } from '@trpc/server'
 import { createApprovalRequest, decideApproval } from '@/server/lib/approvals'
 import { router, protectedProcedure } from '../trpc'
@@ -126,11 +127,7 @@ export const transactionApprovalsRouter = router({
         throw new TRPCError({ code: 'BAD_REQUEST', message: 'Anda belum mengatur PIN. Atur PIN di Pengaturan → Profil terlebih dahulu.' })
       }
 
-      const bcrypt = await import('bcryptjs')
-      const pinValid = await bcrypt.compare(input.pin, approver.pin_code_hash)
-      if (!pinValid) {
-        throw new TRPCError({ code: 'UNAUTHORIZED', message: 'PIN salah' })
-      }
+      await assertPin(ctx.userId, input.pin, approver.pin_code_hash)
 
       // The decision and the void or refund it runs are one database transaction; the request row is locked,
       // so it is decided once.

@@ -627,12 +627,13 @@ export default function ProductsPage() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <PageHeader title="Manajemen Produk" subtitle="Kelola katalog produk kamu" action={
+      {/* The export is the catalogue that imports back, cost prices included: for whoever manages it. */}
+      <PageHeader title="Manajemen Produk" subtitle="Kelola katalog produk kamu" action={canManage ? (
         <Button variant="primary" size="sm" onClick={handleExport} disabled={exporting || products.length === 0}>
           <FileSpreadsheet className="mr-1.5 h-4 w-4" />
           {exporting ? t('transactions.export.exporting') : t('transactions.export.xlsx')}
         </Button>
-      } />
+      ) : undefined} />
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4">

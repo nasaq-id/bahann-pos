@@ -132,7 +132,7 @@ export const stockAlertsRouter = router({
   /**
    * Update product reorder settings
    */
-  updateReorderSettings: protectedProcedure
+  updateReorderSettings: adminProcedure
     .input(
       z.object({
         productId: z.string().uuid(),

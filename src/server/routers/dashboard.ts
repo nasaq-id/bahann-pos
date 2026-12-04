@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { TRPCError } from '@trpc/server'
 import { router, protectedProcedure } from '../trpc'
-import { getUserOutletIds } from '@/server/lib/tenant'
+import { assertCanViewReports, canViewReports, getUserOutletIds } from '@/server/lib/tenant'
 import { getLimits } from '@/lib/plans'
 import { getRedisClient } from '@/lib/redis-upstash'
 import { container } from '@/infra/container'
@@ -64,6 +64,9 @@ function periodOf(input: { days?: number; from?: string; to?: string } | undefin
 }
 const periodKey = (p: Period) => (typeof p === 'object' ? `${p.from}..${p.to}` : `${p ?? 'all'}`)
 
+/** What a cashier's counter asks for (a few best sellers, the last few sales); reports may ask for more. */
+const COUNTER_LIMIT = 10
+
 export const dashboardRouter = router({
   /**
    * Everything the dashboard cards and charts show for the last `days` business days, with
@@ -72,6 +75,7 @@ export const dashboardRouter = router({
   getOverview: protectedProcedure
     .input(z.object({ outletId: z.string().uuid().optional(), days: z.number().int().min(1).max(90).default(7) }))
     .query(async ({ input, ctx }) => {
+      await assertCanViewReports(ctx.userId, ctx.session)
       const tenantId = ctx.session.tenantId!
       const outletIds = await resolveOutletIds(ctx.userId, tenantId, input.outletId)
       const cacheKey = dashKey('overview', tenantId, outletIds, `${input.days}:${businessDate()}`)
@@ -87,6 +91,7 @@ export const dashboardRouter = router({
       }).optional()
     )
     .query(async ({ input, ctx }) => {
+      await assertCanViewReports(ctx.userId, ctx.session)
       const tenantId = ctx.session.tenantId!
       const useCase = container.dashboardUseCase()
       const outletIds = await resolveOutletIds(ctx.userId, tenantId, input?.outletId)
@@ -106,6 +111,7 @@ export const dashboardRouter = router({
       }).optional()
     )
     .query(async ({ input, ctx }) => {
+      await assertCanViewReports(ctx.userId, ctx.session)
       const period = periodOf(input, 7)
       const tenantId = ctx.session.tenantId!
       const useCase = container.dashboardUseCase()
@@ -127,7 +133,8 @@ export const dashboardRouter = router({
     )
     .query(async ({ input, ctx }) => {
       const period = periodOf(input, 7)
-      const limit = input?.limit || 5
+      const asked = input?.limit || 5
+      const limit = asked > COUNTER_LIMIT && !(await canViewReports(ctx.userId, ctx.session)) ? COUNTER_LIMIT : asked
       const tenantId = ctx.session.tenantId!
       const useCase = container.dashboardUseCase()
       const outletIds = await resolveOutletIds(ctx.userId, tenantId, input?.outletId)
@@ -168,7 +175,8 @@ export const dashboardRouter = router({
       }).optional()
     )
     .query(async ({ input, ctx }) => {
-      const limit = input?.limit || 10
+      const asked = input?.limit || 10
+      const limit = asked > COUNTER_LIMIT && !(await canViewReports(ctx.userId, ctx.session)) ? COUNTER_LIMIT : asked
       const period = periodOf(input)
       const statuses = input?.statuses
       const tenantId = ctx.session.tenantId!
@@ -187,6 +195,7 @@ export const dashboardRouter = router({
       ...span,
     }))
     .query(async ({ input, ctx }) => {
+      await assertCanViewReports(ctx.userId, ctx.session)
       const tenantId = ctx.session.tenantId!
       const outletIds = await resolveOutletIds(ctx.userId, tenantId, input.outletId)
       const plan = await container.userRepository().getPlan(ctx.userId)

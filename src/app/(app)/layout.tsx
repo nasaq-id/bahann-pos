@@ -4,10 +4,11 @@ import { AppLayout } from '@/components/layout/AppLayout'
 import { EmailVerificationBanner } from '@/components/layout/EmailVerificationBanner'
 import { PlanExpiryBanner } from '@/components/layout/PlanExpiryBanner'
 import { ImpersonationBanner } from '@/components/layout/ImpersonationBanner'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { trpc } from '@/lib/trpc/client'
 import { isRouteEnabled } from '@/lib/business/modules'
+import { canOpenRoute, homeRoute } from '@/lib/rbac/routes'
 
 /**
  * Routes that only make sense inside a tenant. A platform superadmin reaches
@@ -18,6 +19,7 @@ const TENANT_ROUTE_PREFIXES = [
   '/dashboard',
   '/pos',
   '/warehouse',
+  '/reports',
   '/products',
   '/outlets',
   '/transactions',
@@ -37,6 +39,8 @@ export default function AppGroupLayout({
 }) {
   const router = useRouter()
   const pathname = usePathname()
+  // The signed-in role, read once from the saved login; null until the browser has it.
+  const [role, setRole] = useState<string | null>(null)
 
   // Skip profile check on the setup page itself to avoid redirect loop
   const isSetupPage = pathname === '/setup'
@@ -89,13 +93,26 @@ export default function AppGroupLayout({
     // A route owned by a module this business type does not enable (the warehouse
     // for a service business, say) is not reachable, so a bookmark cannot open a
     // surface the sidebar no longer offers. Only acts once the profile is known.
+    let savedRole = ''
+    try {
+      savedRole = JSON.parse(user).role ?? ''
+    } catch { /* treated as no role */ }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the saved login exists only in the browser
+    setRole(savedRole)
     if (!isSetupPage && profile && !isRouteEnabled(pathname, profile.enabledModules)) {
-      router.replace('/dashboard')
+      router.replace(homeRoute(savedRole))
+      return
+    }
+
+    // A page that is not the role's (a cashier on the dashboard or reports, say) goes to the role's own start page.
+    if (!canOpenRoute(savedRole, pathname)) {
+      router.replace(homeRoute(savedRole))
     }
   }, [router, profile, profileLoading, isSetupPage, impersonationState, pathname])
 
-  // Show loading while checking profile (except on setup page)
-  if (!isSetupPage && profileLoading) {
+  // Show loading while checking profile (except on setup page), and instead of a page the role may not open, so its
+  // data is never asked for while the redirect happens.
+  if ((!isSetupPage && profileLoading) || role === null || !canOpenRoute(role, pathname)) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500" />

@@ -212,3 +212,31 @@ export function discountPermissionChecker(
     return userHasPermission(userId, tenantId, permission, outletId)
   }
 }
+
+/**
+ * Whether the user may read the store's money figures: revenue, profit, cost prices, trends, exports and other
+ * staff's shifts. Owners and admins may, and any role granted report.outlet.view (store and area managers,
+ * auditors). Cashiers may not; they see what the counter needs (their own shift, today's few recent sales, best
+ * sellers), as in Square's and Moka's default cashier permissions.
+ */
+export async function canViewReports(
+  userId: string,
+  session: { role?: string | null; tenantId?: string | null },
+): Promise<boolean> {
+  if (session.role === 'admin' || session.role === 'super_admin') return true
+  const tenantId = session.tenantId
+  if (!tenantId) return false
+  const requestContext = getRequestContext()
+  if (requestContext?.impersonationId && requestContext.tenantId === tenantId) return true
+  return userHasPermission(userId, tenantId, 'report.outlet.view')
+}
+
+/** Throws FORBIDDEN unless canViewReports. */
+export async function assertCanViewReports(
+  userId: string,
+  session: { role?: string | null; tenantId?: string | null },
+): Promise<void> {
+  if (!(await canViewReports(userId, session))) {
+    throw new TRPCError({ code: 'FORBIDDEN', message: 'Laporan hanya untuk pemilik dan kepala toko' })
+  }
+}

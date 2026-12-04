@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { router, protectedProcedure } from '../trpc'
+import { router, protectedProcedure, adminProcedure } from '../trpc'
 import { RecordDailySaleUseCase } from '@/use-cases/sale/RecordDailySaleUseCase'
 import { SupabaseDailySaleRepository } from '@/infra/repositories/SupabaseDailySaleRepository'
 import { assertOutletAccessible, assertProductsInTenant } from '@/server/lib/tenant'
@@ -33,7 +33,7 @@ const offlineTransactionSchema = z.object({
 })
 
 export const salesRouter = router({
-  record: protectedProcedure
+  record: adminProcedure
     .input(
       z.object({
         productId: z.string().uuid(),
@@ -53,7 +53,7 @@ export const salesRouter = router({
       return { success: true }
     }),
 
-  recordOffline: protectedProcedure
+  recordOffline: adminProcedure
     .input(offlineTransactionSchema)
     .mutation(async ({ input, ctx }) => {
       if (input.userId !== ctx.userId) {

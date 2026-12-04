@@ -2,6 +2,8 @@
 
 import Link from 'next/link'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { homeRoute } from '@/lib/rbac/routes'
+import { useSavedRole } from '@/lib/rbac/useSavedRole'
 import { useSetupGuide } from './SetupGuideContext'
 import { GUIDE_ICON } from './setupSteps'
 
@@ -25,10 +27,12 @@ function useStatusLabel() {
 export function SetupBrand({ logo, name }: { logo: string; name: string }) {
   const ctx = useSetupGuide()
   const status = useStatusLabel()
+  // The store name leads to the role's start page: the dashboard, or the counter for a cashier.
+  const home = homeRoute(useSavedRole())
   const guide = ctx?.guide
   if (!ctx?.visible || !guide || !status) {
     return (
-      <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5 rounded-md">
+      <Link href={home} className="flex min-w-0 items-center gap-2.5 rounded-md">
         <img src={logo} alt="" className="h-7 w-7 flex-shrink-0 rounded-md object-contain" />
         <span className="truncate whitespace-nowrap text-[15px] font-semibold text-[#17201d]">{name}</span>
       </Link>
@@ -55,7 +59,7 @@ export function SetupBrand({ logo, name }: { logo: string; name: string }) {
         </span>
       </button>
       <div className="min-w-0 leading-tight">
-        <Link href="/dashboard" className="block truncate whitespace-nowrap text-[15px] font-semibold text-[#17201d]">{name}</Link>
+        <Link href={home} className="block truncate whitespace-nowrap text-[15px] font-semibold text-[#17201d]">{name}</Link>
         <button type="button" onClick={open} tabIndex={-1} aria-hidden="true"
           className="block max-w-full truncate whitespace-nowrap text-left text-[11px] font-semibold text-[#0b4e48] hover:underline">
           {status.phase}

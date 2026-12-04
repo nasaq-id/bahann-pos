@@ -31,9 +31,11 @@ export class ListStockUseCase {
   /**
    * Products whose stock is counted (TRACKED; services and other untracked items have no stock) with their current
    * level per outlet. Products are read 1000 at a time and every level in one read, so a catalogue of any size is
-   * complete and the page does not make one query per product.
+   * complete and the page does not make one query per product. Levels are those of `outletIds`, the outlets the
+   * caller may see.
    */
-  async getInventoryList(tenantId: string, outletId?: string): Promise<InventoryItem[]> {
+  async getInventoryList(tenantId: string, outletIds: string[]): Promise<InventoryItem[]> {
+    const visible = new Set(outletIds);
     const products: Awaited<ReturnType<ProductRepository['list']>>['data'] = [];
     for (let page = 1; page <= 20; page++) {
       const { data, total } = await this.productRepo.list({ tenantId, stockBehavior: 'TRACKED' }, page, 1000);
@@ -42,7 +44,7 @@ export class ListStockUseCase {
     }
 
     const levels = (await this.dailyStockRepo.currentLevels(tenantId))
-      .filter((l) => !outletId || l.outletId === outletId);
+      .filter((l) => visible.has(l.outletId));
     const byProduct = new Map<string, typeof levels>();
     for (const level of levels) {
       const list = byProduct.get(level.productId) ?? [];

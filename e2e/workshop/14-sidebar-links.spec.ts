@@ -29,6 +29,7 @@ function watchApi(page: Page, failures: Failure[], current: () => string) {
 }
 
 test('sidebar: every menu opens a live page and its API calls answer', async ({ page }) => {
+  test.setTimeout(300_000)
   const failures: Failure[] = []
   let current = '/dashboard'
   page.on('pageerror', (err) => failures.push({ page: current, what: `script error: ${err.message}` }))
@@ -46,9 +47,15 @@ test('sidebar: every menu opens a live page and its API calls answer', async ({ 
   await expect(aside.getByRole('button', { name: t('sidebar.group.customers'), exact: true })).toHaveCount(0)
   await expect(aside.getByRole('link', { name: t('sidebar.profile'), exact: true })).toHaveCount(0)
   expect(links).toContain('/members')
+  // One Stok menu and one Laporan Penjualan menu, their pages tabs (audit U2, U3).
+  for (const gone of ['/pos/history', '/pos/revenue', '/warehouse/reports', '/warehouse/stock', '/warehouse/movements']) expect(links).not.toContain(gone)
+  expect(links).toContain('/reports/sales')
 
   const visited: { href: string; status: number; landed: string }[] = []
-  for (const href of links) {
+  // The sidebar's pages, then every tab those pages offer (Stok, Laporan Penjualan).
+  const queue = [...links]
+  for (let i = 0; i < queue.length; i++) {
+    const href = queue[i]
     current = href
     const res = await page.goto(href, { waitUntil: 'domcontentloaded' })
     await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => { /* polling pages never go idle */ })
@@ -60,12 +67,17 @@ test('sidebar: every menu opens a live page and its API calls answer', async ({ 
       failures.push({ page: href, what: 'shows a not-found page' })
     }
     if (landed === '/login') failures.push({ page: href, what: 'sent back to login' })
+    const tabs = await page.getByTestId('page-tabs').locator('a[href^="/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')!))
+    for (const tab of tabs) if (!queue.includes(tab)) queue.push(tab)
   }
 
-  // Old bookmarks of the removed Payments page land on Transaksi.
-  current = '/payments'
-  await page.goto('/payments')
-  await expect(page).toHaveURL(/\/transactions$/)
+  // Old bookmarks land on the page that replaced them: the removed Payments page on Transaksi, the three sales
+  // reports (audit U2) on their tabs of Laporan Penjualan.
+  for (const [from, to] of [['/payments', '/transactions'], ['/pos/history', '/reports/history'], ['/pos/revenue', '/reports/daily'], ['/warehouse/reports', '/reports/sales']]) {
+    current = from
+    await page.goto(from)
+    await expect(page).toHaveURL(new RegExp(`${to}$`))
+  }
 
   evidence('sidebar links', { count: visited.length, visited })
   expect(failures, failures.map((f) => `${f.page} → ${f.what}`).join('\n')).toEqual([])

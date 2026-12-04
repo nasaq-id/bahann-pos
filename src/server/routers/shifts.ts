@@ -6,7 +6,7 @@
 import { z } from 'zod'
 import { router, protectedProcedure, adminProcedure } from '../trpc'
 import { supabaseAdmin } from '@/infra/supabase/server'
-import { assertOutletAccessible, getUserOutletIds } from '@/server/lib/tenant'
+import { assertOutletAccessible, canViewReports, getUserOutletIds } from '@/server/lib/tenant'
 import { TRPCError } from '@trpc/server'
 import { logger } from '@/lib/logger'
 
@@ -303,9 +303,11 @@ export const shiftsRouter = router({
       const tenantId = ctx.session.tenantId!
       const outletIds = await getUserOutletIds(ctx.userId, tenantId)
 
-      if (outletIds.length === 0) {
+      if (outletIds.length === 0 || (input.outletId && !outletIds.includes(input.outletId))) {
         return { shifts: [], total: 0 }
       }
+      // Other cashiers' drawers (expected and counted cash) are for owners and managers; a cashier sees their own.
+      const ownOnly = !(await canViewReports(ctx.userId, ctx.session))
 
       let query = supabaseAdmin
         .from('shifts')
@@ -327,6 +329,9 @@ export const shiftsRouter = router({
 
       if (input.status) {
         query = query.eq('status', input.status)
+      }
+      if (ownOnly) {
+        query = query.eq('cashier_user_id', ctx.userId)
       }
 
       const { data: shifts, error, count } = await query
@@ -369,6 +374,11 @@ export const shiftsRouter = router({
         .single()
 
       if (error || !shift) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Shift not found' })
+      }
+      const outletIds = await getUserOutletIds(ctx.userId, tenantId)
+      const ownShift = shift.cashier_user_id === ctx.userId
+      if (!outletIds.includes(shift.outlet_id) || (!ownShift && !(await canViewReports(ctx.userId, ctx.session)))) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Shift not found' })
       }
 

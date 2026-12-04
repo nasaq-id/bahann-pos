@@ -10,25 +10,28 @@ import { hasPermission, hasAnyPermission, PERMISSIONS, LEGACY_ROLE_MAP, getRoleD
 import { trpc } from '@/lib/trpc/client'
 import { useOpsBadges } from './useOpsBadges'
 import { Inbox,
-  LayoutDashboard, Package, ClipboardList, BarChart3,
-  ShoppingCart, History, DollarSign, ArrowLeftRight,
+  LayoutDashboard, Package, BarChart3,
+  ShoppingCart, DollarSign, ArrowLeftRight,
   CreditCard, Ticket, Briefcase, Bell,
   Tag, Store, MapPin, Users, Shield, Star,
   HelpCircle,
   LogOut, Download,
   Settings, ChevronDown, Crown,
-  Receipt, ArrowDownUp, CheckCircle, Wrench, IdCard,
+  Receipt, CheckCircle, Wrench, IdCard,
 } from 'lucide-react'
 import { SidebarToggleIcon } from './SidebarToggleIcon'
 import { SetupBrand, SetupRailButton } from '@/components/setup/SetupStatus'
 import { useSetupGuide } from '@/components/setup/SetupGuideContext'
 import { GUIDE_ICON } from '@/components/setup/setupSteps'
 
-function SidebarItem({ href, icon, label, badge, isCollapsed }: {
+function SidebarItem({ href, icon, label, badge, isCollapsed, activePrefix }: {
   href: string; icon: ReactNode; label: string; badge?: string; isCollapsed: boolean
+  /** Also active under this path, for an item whose page has tabs (Stok, Laporan Penjualan). */
+  activePrefix?: string
 }) {
   const pathname = usePathname()
   const isActive = pathname === href || pathname.startsWith(href + '/')
+    || (!!activePrefix && (pathname === activePrefix || pathname.startsWith(activePrefix + '/')))
 
   // On the icon rail the label lives in the tooltip and the accessible name; a count becomes a dot.
   const railLabel = badge ? `${label} (${badge})` : label
@@ -244,6 +247,8 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
   const isPlatformView = isSuperAdmin && !isImpersonating
 
   const canManageProducts = hasAnyPermission(userRole, [PERMISSIONS.PRODUCT_MANAGE, PERMISSIONS.PRODUCT_VIEW])
+  const canManageOutlets = hasAnyPermission(userRole, [PERMISSIONS.PRODUCT_MANAGE, PERMISSIONS.SETTINGS_MANAGE])
+  const canManagePromotions = hasAnyPermission(userRole, [PERMISSIONS.PRICE_MANAGE, PERMISSIONS.SETTINGS_MANAGE])
   const canManageSettings = hasAnyPermission(userRole, [PERMISSIONS.SETTINGS_MANAGE, PERMISSIONS.USER_MANAGE])
   const canViewReports = hasPermission(userRole, PERMISSIONS.REPORT_OUTLET_VIEW)
   const canViewAudit = hasPermission(userRole, PERMISSIONS.AUDIT_VIEW)
@@ -379,9 +384,12 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
                 panel; tenant features are reached by impersonating a tenant. ═══ */}
             {!isPlatformView && (<>
             {/* ═══ SHARED: Dashboard ═══ */}
-            <div className={`${showCollapsed ? 'mb-1' : 'mb-2'}`}>
-              <SidebarItem href="/dashboard" icon={<LayoutDashboard />} label={t('sidebar.dashboard')} isCollapsed={showCollapsed} />
-            </div>
+            {/* The dashboard is the store's money at a glance; a cashier starts at the counter instead. */}
+            {canViewReports && (
+              <div className={`${showCollapsed ? 'mb-1' : 'mb-2'}`}>
+                <SidebarItem href="/dashboard" icon={<LayoutDashboard />} label={t('sidebar.dashboard')} isCollapsed={showCollapsed} />
+              </div>
+            )}
 
             {/* Grouped by the job, as POS back offices are (Square, majoo, Moka). Stock alerts, approvals and the
                 cashier notices live in the top bar with their counts; the sidebar lists them only for someone the
@@ -400,10 +408,9 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
 
             {/* ═══ SALES — what was sold and paid, the day's close ═══ */}
             <SidebarSection sectionKey="sales" title={t('sidebar.group.sales')} isCollapsed={showCollapsed}
-              activePaths={['/transactions', '/pos/history', '/eod', '/approvals']}
+              activePaths={['/transactions', '/eod', '/approvals']}
               badge={canApprove ? 0 : pendingApprovalsCount}>
               <SidebarItem href="/transactions" icon={<ArrowLeftRight />} label={t('sidebar.operations.transactions')} isCollapsed={showCollapsed} />
-              <SidebarItem href="/pos/history"  icon={<History />}        label={t('sidebar.pos.history')}             isCollapsed={showCollapsed} />
               <SidebarItem href="/eod"          icon={<Briefcase />}      label={t('sidebar.operations.eod')}          isCollapsed={showCollapsed} />
               {!canApprove && (
                 <SidebarItem href="/approvals"  icon={<CheckCircle />}    label={t('sidebar.operations.approvals')}    isCollapsed={showCollapsed} badge={pendingApprovalsCount > 0 ? String(pendingApprovalsCount) : undefined} />
@@ -412,31 +419,28 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
 
             {/* ═══ ITEMS — the catalogue, its stock and promotions ═══ */}
             <SidebarSection sectionKey="goods" title={t('sidebar.group.goods')} isCollapsed={showCollapsed}
-              activePaths={['/products', '/warehouse/stock', '/warehouse/inventory', '/warehouse/movements', '/promotions', '/alerts']}
+              activePaths={['/products', '/warehouse', '/promotions', '/alerts']}
               badge={canUseInventory ? 0 : alertCount}>
               {canManageProducts && (
                 <SidebarItem href="/products" icon={<Tag />} label={t('sidebar.masterData.products')} isCollapsed={showCollapsed} />
               )}
               {canUseInventory && (
-                <>
-                  <SidebarItem href="/warehouse/stock"     icon={<Package />}       label={t('sidebar.warehouse.stock')}     isCollapsed={showCollapsed} />
-                  <SidebarItem href="/warehouse/inventory" icon={<ClipboardList />} label={t('sidebar.warehouse.inventory')} isCollapsed={showCollapsed} />
-                  <SidebarItem href="/warehouse/movements" icon={<ArrowDownUp />}   label={t('sidebar.warehouse.movements')} isCollapsed={showCollapsed} />
-                </>
+                // Levels, recording goods in and out, and the history are tabs of one page (audit U3).
+                <SidebarItem href="/warehouse/inventory" icon={<Package />} label={t('sidebar.goods.stock')} isCollapsed={showCollapsed} activePrefix="/warehouse" />
               )}
-              <SidebarItem href="/promotions" icon={<Ticket />} label={t('sidebar.operations.promotions')} isCollapsed={showCollapsed} />
+              {canManagePromotions && (
+                <SidebarItem href="/promotions" icon={<Ticket />} label={t('sidebar.operations.promotions')} isCollapsed={showCollapsed} />
+              )}
               {!canUseInventory && (
                 <SidebarItem href="/alerts" icon={<Bell />} label={t('sidebar.operations.alerts')} isCollapsed={showCollapsed} badge={alertCount > 0 ? String(alertCount) : undefined} />
               )}
             </SidebarSection>
 
             {/* ═══ REPORTS ═══ */}
-            <SidebarSection sectionKey="reports" title={t('sidebar.reports')} isCollapsed={showCollapsed} activePaths={['/warehouse/reports', '/pos/revenue', '/expenses']}>
-              {canUseInventory && (
-                <SidebarItem href="/warehouse/reports" icon={<BarChart3 />} label={t('sidebar.reports.sales')} isCollapsed={showCollapsed} />
-              )}
+            <SidebarSection sectionKey="reports" title={t('sidebar.reports')} isCollapsed={showCollapsed} activePaths={['/reports', '/expenses']}>
               {canViewReports && (
-                <SidebarItem href="/pos/revenue" icon={<DollarSign />} label={t('sidebar.pos.revenue')} isCollapsed={showCollapsed} />
+                // Summary, day by day and every sale are tabs of one page (audit U2).
+                <SidebarItem href="/reports/sales" icon={<BarChart3 />} label={t('sidebar.reports.sales')} isCollapsed={showCollapsed} activePrefix="/reports" />
               )}
               <SidebarItem href="/expenses" icon={<Receipt />} label={t('sidebar.operations.expenses')} isCollapsed={showCollapsed} />
             </SidebarSection>
@@ -456,10 +460,10 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
                 {/* One fold, no folds inside it: the store's settings, then help. Profile is the name at the top.
                     Capped and scrolled on its own so the menu above keeps most of the height. */}
                 <div className="max-h-[30vh] space-y-0.5 overflow-y-auto px-2 pb-2 [scrollbar-width:thin]">
-                  {(canManageSettings || canManageProducts) && !isPlatformView && (
+                  {(canManageSettings || canManageOutlets) && !isPlatformView && (
                     <>
                       <p className="px-3 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8a9188]">{t('sidebar.settings')}</p>
-                      {canManageProducts && (
+                      {canManageOutlets && (
                         <SidebarItem href="/outlets"                icon={<MapPin />}      label={t('sidebar.masterData.outlets')}    isCollapsed={false} />
                       )}
                       {canManageSettings && (
@@ -508,7 +512,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
           {showCollapsed && (
             <div className="border-t border-[#E4E6E7] p-2 flex-shrink-0 space-y-1">
               {!isPlatformView && (<>
-              {canManageProducts && (
+              {canManageOutlets && (
                 <SidebarItem href="/outlets"           icon={<MapPin />}        label={t('sidebar.masterData.outlets')}  isCollapsed={true} />
               )}
               {canManageSettings && (

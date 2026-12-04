@@ -73,8 +73,10 @@ export const stockRouter = router({
       }
       await requirePermission(ctx.userId, tenantId, 'inventory.view', input?.outletId)
 
+      // Without an outlet, the levels of every outlet the caller may see, not the whole tenant's.
+      const outletIds = input?.outletId ? [input.outletId] : await getUserOutletIds(ctx.userId, tenantId)
       const useCase = container.listStockUseCase()
-      return useCase.getInventoryList(tenantId, input?.outletId)
+      return useCase.getInventoryList(tenantId, outletIds)
     }),
 
   getMovements: protectedProcedure

@@ -39,6 +39,7 @@ export const RateLimitPresets = {
   API: { windowMs: 60 * 1000, maxRequests: 100 }, // 100 req per minute
   SENSITIVE: { windowMs: 60 * 1000, maxRequests: 10 }, // 10 req per minute
   CONTACT: { windowMs: 15 * 60 * 1000, maxRequests: 5 }, // 5 landing-page messages per 15 min per IP
+  PIN: { windowMs: 15 * 60 * 1000, maxRequests: 5 }, // 5 wrong approval PINs per account per 15 min
 }
 
 interface RateLimitRow {

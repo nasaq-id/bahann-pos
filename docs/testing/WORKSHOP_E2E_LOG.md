@@ -20,6 +20,52 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-04 · Cashier RBAC; reports and stock pages as tabs (audit U2, U3)
+
+- Map first (every tRPC procedure and page for role `user`): pages had no role guard, and a cashier could read the
+  dashboard's revenue, gross profit and operating profit, export cost prices (HPP) from Produk, read every outlet's
+  stock, other cashiers' shifts and counted cash, change reorder settings, write legacy daily sales and start a plan
+  payment; the approval PIN had no attempt limit. The TS permission map gave CASHIER `report.outlet.view` (the
+  database does not) and missed the void/refund requests the database grants.
+- Rules (as Square, Moka and majoo set up a cashier by default): the counter (Kasir, Nota Servis, Member), the sales
+  they rang up and their requests (Transaksi, Persetujuan), their own shift and cash out (Shift, Pengeluaran), the
+  product list and stock levels. Not the dashboard, reports, stock recording, promotions, outlets or settings.
+- Server: `canViewReports` / `assertCanViewReports` (`src/server/lib/tenant.ts`: admin role, impersonation, or
+  `report.outlet.view`) guard `dashboard.getOverview/getStats/getSalesTrend/exportReport` and
+  `transactions.getSummary`; best sellers and recent sales are capped at 10 rows for others (the counter asks for 8
+  and 5); `products.getAll/getById` drop `cost_price`; `stock.getInventoryList` without an outlet returns the
+  caller's outlets only; `shifts.list/getById` give a cashier their own shifts only (and `list` checks the outlet);
+  `stockAlerts.updateReorderSettings`, `sales.record/recordOffline` and the plan payment procedures are admin-only;
+  wrong approval PINs are limited to 5 per account per 15 minutes (`src/server/lib/pin.ts`), correct ones never count.
+- Pages: `src/lib/rbac/routes.ts` lists the cashier's pages; the app layout sends a cashier anywhere else to Kasir and
+  never renders that page (so its calls are never made). Sidebar, top bar (no Dashboard/Gudang buttons, no settings
+  gear) and the store name follow the same rules; Produk's export (cost prices) is for catalogue managers.
+- U2: `/reports/sales` (Ringkasan, was `/warehouse/reports`, no longer needs the inventory module), `/reports/daily`
+  (Harian, was `/pos/revenue`), `/reports/history` (Rincian, was `/pos/history`), one sidebar item with tabs; old
+  addresses redirect. U3: one Stok item, tabs Level Stok / Catat Masuk & Keluar / Riwayat over the `/warehouse/*`
+  pages; a cashier gets the levels only, without a tab bar. Owner's main menu: 15 → 11 items.
+- New spec `15-cashier-access` (cashier `<local>+bengkel-kasir@<domain>` on the workshop test tenant, created through
+  the owner on its first run; password `WORKSHOP_CASHIER_PASSWORD` in `e2e/.env.workshop`). Spec 14 now also follows
+  each page's tabs and checks the old report addresses.
+- Environment: local app → production DB, `next dev -p 3123` under `qa-dev`.
+- Results:
+  - Specs 14 + 15 (me): first run 2 failed (the store name still linked a cashier to `/dashboard`; spec 14 hit the
+    120 s timeout once it followed tabs), fixed (store name goes to the role's start page; 300 s) → **2/2 passed**.
+  - Full suite (Haiku sub-agent): **15/16 passed**, 5.7 min, peak RAM 1.36G. Spec 15 failed on its own selector:
+    `aside a[href="/pos/sales"]` now matched the store name too. Scoped to the menu → spec 15 **1/1 passed**.
+  - Cashier evidence: links /approvals, /eod, /expenses, /help, /members, /pos/notes, /pos/sales, /products, /profile,
+    /transactions, /warehouse/inventory; sent back from /dashboard, /reports/sales, /reports/daily, /reports/history,
+    /promotions, /outlets, /settings/payments, /settings/users, /warehouse/stock, /warehouse/movements; stats,
+    overview, trend, export, summary, reorder settings and plan payments refused; no `cost_price`; top products ≤ 10;
+    only own shifts; only own outlets' stock.
+  - Owner evidence: 25 pages (sidebar plus tabs) all HTTP 200 on their own path.
+  - Unit tests 298 passed. Contrast QA (Mr Bengkel try-out owner) **0** desk and phone, routes updated to `/reports/*`.
+    Screenshots opened: owner Laporan Penjualan tabs (desk) and Stok tabs (phone, the tab row scrolls sideways),
+    try-out cashier on Kasir (desk) and `/dashboard` landing back on Kasir.
+- Still open (not cashier-facing or low risk): `posDevices.list` and `outletGroups.list` are tenant-wide;
+  `promotions.recordUsage` takes the discount from the client; managers' TS and database grants differ (database
+  wins on the server); `users.create` maps AREA_MANAGER and AUDITOR to legacy `manager`.
+
 ## 2026-12-04 · Sidebar trimmed (audit U1, U4, U5) and every sidebar link opened
 
 - Audit: `docs/SIDEBAR_AUDIT_2026-12-04.md`. Done now: **Pembayaran** (`/payments`) removed, a page of hard-coded

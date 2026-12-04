@@ -1552,5 +1552,14 @@
   "sidebar.group.sales": "Sales",
   "sidebar.group.goods": "Items",
   "sidebar.group.customers": "Customers",
-  "sidebar.reports.sales": "Sales report"
+  "sidebar.reports.sales": "Sales report",
+  "sidebar.goods.stock": "Stock",
+  "reports.tabs.label": "Sales report sections",
+  "reports.tabs.summary": "Summary",
+  "reports.tabs.daily": "Daily",
+  "reports.tabs.history": "Details",
+  "stock.tabs.label": "Stock sections",
+  "stock.tabs.levels": "Stock levels",
+  "stock.tabs.record": "Record in & out",
+  "stock.tabs.history": "History"
 }

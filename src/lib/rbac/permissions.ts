@@ -166,9 +166,12 @@ export const ROLE_PERMISSIONS: Record<string, Set<string>> = {
     PERMISSIONS.CASH_IN_OUT,
   ]),
 
-  // CASHIER — 10 permissions
+  // CASHIER — 10 permissions, the same as the database grants (migration 035): sells, asks for voids and refunds,
+  // sees products and stock but not the store's money figures (no report.outlet.view).
   CASHIER: new Set([
     PERMISSIONS.POS_TRANSACTION_CREATE,
+    PERMISSIONS.POS_TRANSACTION_VOID_REQUEST,
+    PERMISSIONS.POS_REFUND_REQUEST,
     PERMISSIONS.POS_DISCOUNT_SMALL,
     PERMISSIONS.POS_RECEIPT_REPRINT,
     PERMISSIONS.SHIFT_OPEN,
@@ -176,8 +179,6 @@ export const ROLE_PERMISSIONS: Record<string, Set<string>> = {
     PERMISSIONS.INVENTORY_VIEW,
     PERMISSIONS.PRODUCT_VIEW,
     PERMISSIONS.CASH_DRAWER_OPEN,
-    PERMISSIONS.CASH_IN_OUT,
-    PERMISSIONS.REPORT_OUTLET_VIEW,
   ]),
 
   // AUDITOR — 7 permissions (read-only)

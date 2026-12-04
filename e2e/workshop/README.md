@@ -13,6 +13,7 @@ E2E_EMAIL=you@gmail.com WORKSHOP_TEST_PASSWORD=… pnpm test:e2e:workshop
 | `E2E_EMAIL`, `WORKSHOP_TEST_PASSWORD` | Base email and password of the test account (the password is not in the repo). Without the password the setup renews the session the last run saved in `e2e/.auth/workshop.json` (refresh token valid 30 days) |
 | `WORKSHOP_E2E_BASE_URL` | Deployment to test; default `http://localhost:3123`, which starts `next dev` if it is not running (database from `.env.local`) |
 | `PLAYWRIGHT_CHROMIUM_PATH` | Optional system Chromium, e.g. `/usr/bin/chromium`, when Playwright's own browser is not installed |
+| `WORKSHOP_CASHIER_PASSWORD` | Password of the tenant's test cashier `<local>+bengkel-kasir@<domain>`, which spec 15 creates through the owner on its first run; without it spec 15 is skipped |
 
 The global setup logs in once (login is rate-limited), refuses any account that is not a
 `+bengkel-uji@` one, checks the workshop module is on, and opens a cashier shift if none is open.
@@ -31,6 +32,9 @@ The global setup logs in once (login is rate-limited), refuses any account that 
 | `10-pos-offline` | Quick cashier: an offline sale is kept in IndexedDB and reaches the server when back online |
 | `11-catalog-import` | Shop-style Excel (title rows, own column names, 940 rows + 4 broken): preview, import with initial stock, re-import to skip and to update; products deleted afterwards |
 | `12-manual-discount` | Service note: a lowered part price and Rp5.000 off the note need reasons ("Other" needs a note), the receipt shows the normal price, the sale and the Laporan "Diskon Manual" section record both. Quick cashier: lowered price and 10% off with reasons, server refuses a missing note or a too-large discount, then void: the reason is required from the requester, the approval takes only the PIN (set to the tenant's documented PIN), stock comes back |
+| `13-quick-member` | Quick cashier: a member picked for a sale is kept on it, and a labour line earns the stamp |
+| `14-sidebar-links` | Owner: every sidebar link and every tab of the pages it opens (Stok, Laporan Penjualan) answers HTTP 200 with no not-found page, script error or refused tRPC call; removed menus are gone; old addresses (`/payments`, `/pos/history`, `/pos/revenue`, `/warehouse/reports`) land on their new pages |
+| `15-cashier-access` | Cashier in their own browser: the sidebar and top bar offer only counter pages, each opens without a refused call; the dashboard, reports, promotions, outlets, settings and stock recording send them back to Kasir; the server refuses the store's figures (stats, overview, trend, export, summary), reorder settings and plan payments, hides cost prices, caps best sellers at 10, and returns only their own shifts and their outlets' stock |
 
 The tests change real data on that tenant: each run adds paid notes, one or two new plates
 (`E2E…`), stamps and stock movements. Parts run down over time (about 5 spark plugs and 2 oil per

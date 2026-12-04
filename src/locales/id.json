@@ -1552,5 +1552,14 @@
   "sidebar.group.sales": "Penjualan",
   "sidebar.group.goods": "Barang",
   "sidebar.group.customers": "Pelanggan",
-  "sidebar.reports.sales": "Laporan Penjualan"
+  "sidebar.reports.sales": "Laporan Penjualan",
+  "sidebar.goods.stock": "Stok",
+  "reports.tabs.label": "Bagian laporan penjualan",
+  "reports.tabs.summary": "Ringkasan",
+  "reports.tabs.daily": "Harian",
+  "reports.tabs.history": "Rincian",
+  "stock.tabs.label": "Bagian stok",
+  "stock.tabs.levels": "Level Stok",
+  "stock.tabs.record": "Catat Masuk & Keluar",
+  "stock.tabs.history": "Riwayat"
 }

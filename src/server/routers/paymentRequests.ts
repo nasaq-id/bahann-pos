@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { router, protectedProcedure, superAdminProcedure } from '../trpc'
+import { router, protectedProcedure, adminProcedure, superAdminProcedure } from '../trpc'
 import { container } from '@/infra/container'
 import { createAuditLog } from '@/lib/audit'
 import { TRPCError } from '@trpc/server'
@@ -20,7 +20,7 @@ function toTRPCError(err: unknown): never {
 }
 
 export const paymentRequestsRouter = router({
-  previewBankAmount: protectedProcedure
+  previewBankAmount: adminProcedure
     .input(z.object({
       plan: z.enum(['warung', 'starter', 'professional', 'business', 'enterprise']),
     }))
@@ -32,7 +32,7 @@ export const paymentRequestsRouter = router({
       }
     }),
 
-  previewCryptoAmount: protectedProcedure
+  previewCryptoAmount: adminProcedure
     .input(z.object({
       plan: z.enum(['warung', 'starter', 'professional', 'business', 'enterprise']),
       token: z.enum(['usdc', 'usdt', 'sol']),
@@ -45,7 +45,7 @@ export const paymentRequestsRouter = router({
       }
     }),
 
-  create: protectedProcedure
+  create: adminProcedure
     .input(z.object({
       plan: z.enum(['warung', 'starter', 'professional', 'business', 'enterprise']),
       amount: z.number().int().min(0),
@@ -79,7 +79,7 @@ export const paymentRequestsRouter = router({
       }
     }),
 
-  uploadProof: protectedProcedure
+  uploadProof: adminProcedure
     .input(z.object({
       requestId: z.string().uuid(),
       proofBase64: z.string().min(32).max(MAX_PROOF_BASE64_LENGTH),
@@ -102,7 +102,7 @@ export const paymentRequestsRouter = router({
       }
     }),
 
-  myRequests: protectedProcedure.query(async ({ ctx }) => {
+  myRequests: adminProcedure.query(async ({ ctx }) => {
     try {
       return await managePayment().getMyRequests(ctx.userId)
     } catch (err) {
@@ -110,7 +110,7 @@ export const paymentRequestsRouter = router({
     }
   }),
 
-  checkMyPayment: protectedProcedure.mutation(async ({ ctx }) => {
+  checkMyPayment: adminProcedure.mutation(async ({ ctx }) => {
     try {
       const result = await managePayment().checkCryptoPayment(ctx.userId)
 

@@ -16,6 +16,7 @@ import {
   assertOutletAccessible,
   userHasPermission,
   discountCheckFor,
+  assertCanViewReports,
 } from '@/server/lib/tenant'
 import { offlinePlanCeiling } from '@/domain/sales/offlineSale'
 import { container } from '@/infra/container'
@@ -600,6 +601,7 @@ export const transactionsRouter = router({
       })
     )
     .query(async ({ input, ctx }) => {
+      await assertCanViewReports(ctx.userId, ctx.session)
       const tenantId = ctx.session.tenantId!
       const tenantOutlets = await getUserOutletIds(ctx.userId, tenantId)
 
