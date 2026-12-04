@@ -14,6 +14,7 @@ import {
   CheckCircle2, XCircle, Info, Camera, Trash2, ChevronDown,
   Zap, Droplets, Users, ShoppingCart, Wrench, Car, Home, FileText, Paperclip,
 } from 'lucide-react'
+import { FilterRow, FilterSelect } from '@/components/ui/FilterBar'
 import { friendlyError } from '@/lib/errors/friendlyError'
 import { useSoleOutlet } from '@/hooks/useSoleOutlet'
 
@@ -165,20 +166,13 @@ export default function ExpensesPage() {
         </div>
       )}
 
-      {/* Outlet selector */}
-      <SectionCard title="Pilih Outlet">
-        <div className="relative">
-          <select
-            value={selectedOutlet}
-            onChange={e => setSelectedOutlet(e.target.value)}
-            className="w-full appearance-none px-3 py-2.5 pr-9 text-sm border-2 border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-medium focus:outline-none focus:border-blue-400 dark:focus:border-blue-500 transition-colors"
-          >
-            <option value="">Pilih outlet…</option>
-            {outlets.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
-          </select>
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs">▾</span>
-        </div>
-      </SectionCard>
+      {/* Outlet: a 40px filter like every page's top, only when there is more than one (one is chosen by itself). */}
+      {outlets.length > 1 && (
+        <FilterRow>
+          <FilterSelect value={selectedOutlet} onChange={setSelectedOutlet} placeholder="Pilih outlet" ariaLabel="Outlet"
+            options={outlets.map(o => ({ value: o.id, label: o.name }))} className="md:w-64" />
+        </FilterRow>
+      )}
 
       {/* Input Form */}
       {selectedOutlet && showForm && (

@@ -1,12 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/Card'
+import { Card } from '@/components/ui/Card'
 import { DataTable, Pill } from '@/components/ui/DataTable'
 import { Button } from '@/components/ui/Button'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { X } from 'lucide-react'
-import { Input, Select } from '@/components/ui/Input'
+import { FilterDateRange, FilterRow, FilterSearch, FilterSelect } from '@/components/ui/FilterBar'
 import { trpc } from '@/lib/trpc/client'
 
 export default function AuditLogsPage() {
@@ -131,86 +131,22 @@ export default function AuditLogsPage() {
         </div>
       )}
 
-      {/* Filters */}
-      <Card variant="elevated" padding="sm">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle>Filters</CardTitle>
-            <Button variant="outline" size="sm" onClick={handleClearFilters}>
-              Clear All
-            </Button>
-          </div>
-        </CardHeader>
-        <CardBody>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-4">
-            <Select
-              label="Action"
-              value={selectedAction}
-              onChange={(e) => {
-                setSelectedAction(e.target.value)
-                setCurrentPage(0)
-              }}
-              options={[
-                { value: '', label: 'All Actions' },
-                ...(filterOptions?.actions.map((action) => ({
-                  value: action,
-                  label: action,
-                })) || []),
-              ]}
-              fullWidth
-            />
-            <Select
-              label="Entity Type"
-              value={selectedEntityType}
-              onChange={(e) => {
-                setSelectedEntityType(e.target.value)
-                setCurrentPage(0)
-              }}
-              options={[
-                { value: '', label: 'All Types' },
-                ...(filterOptions?.entityTypes.map((type) => ({
-                  value: type,
-                  label: type.charAt(0).toUpperCase() + type.slice(1),
-                })) || []),
-              ]}
-              fullWidth
-            />
-            <Input
-              type="text"
-              label="Search"
-              placeholder="Search by user email or entity ID..."
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value)
-                setCurrentPage(0)
-              }}
-              fullWidth
-            />
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4 mt-4">
-            <Input
-              type="date"
-              label="Date From"
-              value={dateFrom}
-              onChange={(e) => {
-                setDateFrom(e.target.value)
-                setCurrentPage(0)
-              }}
-              fullWidth
-            />
-            <Input
-              type="date"
-              label="Date To"
-              value={dateTo}
-              onChange={(e) => {
-                setDateTo(e.target.value)
-                setCurrentPage(0)
-              }}
-              fullWidth
-            />
-          </div>
-        </CardBody>
-      </Card>
+      {/* Filters: one row of 40px controls, as on every page's top. */}
+      <FilterRow>
+        <FilterSearch value={searchQuery} onChange={(v) => { setSearchQuery(v); setCurrentPage(0) }}
+          placeholder="Search by user email or entity ID" className="md:flex-1" />
+        <FilterSelect value={selectedAction} onChange={(v) => { setSelectedAction(v); setCurrentPage(0) }}
+          placeholder="All actions" ariaLabel="Action" className="md:w-44"
+          options={filterOptions?.actions.map((action) => ({ value: action, label: action })) || []} />
+        <FilterSelect value={selectedEntityType} onChange={(v) => { setSelectedEntityType(v); setCurrentPage(0) }}
+          placeholder="All types" ariaLabel="Entity type" className="md:w-44"
+          options={filterOptions?.entityTypes.map((type) => ({ value: type, label: type.charAt(0).toUpperCase() + type.slice(1) })) || []} />
+        <FilterDateRange from={dateFrom || undefined} to={dateTo || undefined}
+          onChange={({ from, to }) => { setDateFrom(from ?? ''); setDateTo(to ?? ''); setCurrentPage(0) }} />
+        {(selectedAction || selectedEntityType || dateFrom || dateTo || searchQuery) && (
+          <Button variant="outline" size="sm" onClick={handleClearFilters}>Clear all</Button>
+        )}
+      </FilterRow>
 
       {/* Audit Logs Table */}
       <DataTable

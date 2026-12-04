@@ -14,10 +14,11 @@ import { BulkImportModal } from '@/components/products/BulkImportModal'
 import { trpc } from '@/lib/trpc/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { BUSINESS_TYPE_DEFAULTS } from '@/domain/entities/BusinessProfile'
-import type { Product, SelectChangeEvent } from '@/types'
+import type { Product } from '@/types'
 import { Package, FolderOpen, CheckCircle, AlertTriangle, Tag, Trash2, Upload, Pencil, Plus, Barcode, Printer, X, ChefHat, ChevronDown, Wrench, Boxes, Image as ImageIcon, FileSpreadsheet } from 'lucide-react'
 import { LABEL_SELECTION_KEY } from '@/lib/labels/sheets'
 import { CATALOG_KIND_LABEL, CATALOG_TEMPLATE_HEADER, type ImportKind } from '@/lib/products/catalogImport'
+import { FilterRow, FilterSearch, FilterSelect } from '@/components/ui/FilterBar'
 import { friendlyError } from '@/lib/errors/friendlyError'
 import { businessDate } from '@/lib/business/timezone'
 
@@ -659,32 +660,19 @@ export default function ProductsPage() {
         </div>
       )}
 
-      {/* Filter + actions */}
-      <div className="flex flex-col md:flex-row gap-2 md:gap-3">
-        <input
-          type="text"
-          placeholder="Cari nama atau SKU..."
-          value={searchTerm}
-          onChange={e => setSearchTerm(e.target.value)}
-          className="flex-1 px-3 py-2.5 text-sm border-2 border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:border-blue-400 dark:focus:border-blue-500 transition-colors"
-        />
-        <div className="relative md:w-52">
-          <select value={categoryFilter} onChange={(e: SelectChangeEvent) => setCategoryFilter(e.target.value)}
-            className="w-full appearance-none px-3 py-2.5 pr-9 text-sm border-2 border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-medium focus:outline-none focus:border-blue-400 dark:focus:border-blue-500 transition-colors"
-          >
-            <option value="">Semua Kategori</option>
-            {categories?.map(cat => <option key={cat} value={cat}>{cat}</option>)}
-          </select>
-          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-        </div>
+      {/* Filter + actions: one row of 40px controls, as on every page's top. */}
+      <FilterRow>
+        <FilterSearch value={searchTerm} onChange={setSearchTerm} placeholder="Cari nama atau SKU" className="md:flex-1" />
+        <FilterSelect value={categoryFilter} onChange={setCategoryFilter} placeholder="Semua Kategori" ariaLabel="Kategori"
+          options={categories?.map(cat => ({ value: cat, label: cat })) ?? []} className="md:w-52" />
         {canManage && (
           <>
-            <Button variant="secondary" size="md" onClick={() => setIsBulkImportOpen(true)}><Upload className="w-4 h-4 mr-1" /> Import Excel</Button>
-            <Button variant="secondary" size="md" onClick={() => handleAssignBarcodes(false)} disabled={assignBarcodes.isPending} title={t('products.codes.assignAllHint')}><Barcode className="w-4 h-4 mr-1" /> {t('products.codes.assignAll')}</Button>
-            <Button variant="primary" size="md" onClick={handleAddNew}><Plus className="w-4 h-4 mr-1" /> Tambah</Button>
+            <Button variant="secondary" size="sm" onClick={() => setIsBulkImportOpen(true)}><Upload className="w-4 h-4 mr-1" /> Import Excel</Button>
+            <Button variant="secondary" size="sm" onClick={() => handleAssignBarcodes(false)} disabled={assignBarcodes.isPending} title={t('products.codes.assignAllHint')}><Barcode className="w-4 h-4 mr-1" /> {t('products.codes.assignAll')}</Button>
+            <Button variant="primary" size="sm" onClick={handleAddNew}><Plus className="w-4 h-4 mr-1" /> Tambah</Button>
           </>
         )}
-      </div>
+      </FilterRow>
       {myActions && !canManage && (
         <p className="text-sm text-gray-500 dark:text-gray-400">{t('products.readOnly')}</p>
       )}

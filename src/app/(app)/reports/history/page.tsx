@@ -3,9 +3,8 @@
 import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/Button'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { SectionCard } from '@/components/ui/SectionCard'
 import { StatCard } from '@/components/ui/StatCard'
-import { FilterSearch, FilterSelect, PeriodPills } from '@/components/ui/FilterBar'
+import { FilterRow, FilterSearch, FilterSelect, PeriodPills } from '@/components/ui/FilterBar'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { trpc } from '@/lib/trpc/client'
 import { getLimits } from '@/lib/plans'
@@ -202,18 +201,18 @@ export default function SalesHistoryPage() {
         </a>
       )} />
 
-      {/* Filters: search across the whole width, then outlet, product and period in one row */}
-      <SectionCard title="Filter">
-        <div className="space-y-2.5">
-          <FilterSearch value={searchQuery} onChange={setSearchQuery} placeholder="Cari transaksi, produk, atau kasir" />
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto]">
-            <FilterSelect value={selectedOutletId} onChange={setSelectedOutletId} options={outletOptions} placeholder="Semua Outlet" />
-            <FilterSelect value={selectedProductId} onChange={setSelectedProductId}
-              options={products.map((p) => ({ value: p.id, label: `${p.name} (${p.sku})` }))} placeholder="Semua Produk" />
-            <PeriodPills value={dateRange} onChange={(v) => setDateRange(v as 1 | 7 | 14 | 30 | 0)} span={span} onSpanChange={setSpan} className="sm:col-span-2 lg:col-span-1" />
-          </div>
-        </div>
-      </SectionCard>
+      {/* Filters: outlet and period where the other report tabs have them, then search and product. */}
+      <div className="space-y-2">
+        <FilterRow>
+          <FilterSelect value={selectedOutletId} onChange={setSelectedOutletId} options={outletOptions} placeholder="Semua Outlet" className="md:w-52" />
+          <PeriodPills value={dateRange} onChange={(v) => setDateRange(v as 1 | 7 | 14 | 30 | 0)} span={span} onSpanChange={setSpan} />
+        </FilterRow>
+        <FilterRow>
+          <FilterSearch value={searchQuery} onChange={setSearchQuery} placeholder="Cari transaksi, produk, atau kasir" className="md:flex-1" />
+          <FilterSelect value={selectedProductId} onChange={setSelectedProductId}
+            options={products.map((p) => ({ value: p.id, label: `${p.name} (${p.sku})` }))} placeholder="Semua Produk" className="md:w-72" />
+        </FilterRow>
+      </div>
 
       {/* Per product for the period */}
       <DataTable

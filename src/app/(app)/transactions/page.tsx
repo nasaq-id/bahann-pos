@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
+import { FilterDateRange, FilterRow, FilterSelect } from '@/components/ui/FilterBar'
 import { Receipt, FileSpreadsheet, FileText, Lock, X } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SectionCard } from '@/components/ui/SectionCard'
@@ -40,28 +40,6 @@ function StyledTextarea({ value, onChange, placeholder, rows = 4 }: {
       placeholder={placeholder}
       className="w-full px-3 py-2.5 text-sm border-2 border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:border-blue-400 dark:focus:border-blue-500 transition-colors resize-none"
     />
-  )
-}
-
-function StyledSelect({ label, value, onChange, options }: {
-  label: string; value: string
-  onChange: (v: string) => void
-  options: { value: string; label: string }[]
-}) {
-  return (
-    <div>
-      <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{label}</label>
-      <div className="relative">
-        <select
-          value={value}
-          onChange={e => onChange(e.target.value)}
-          className="w-full appearance-none px-3 py-2.5 pr-9 text-sm border-2 border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-medium focus:outline-none focus:border-blue-400 dark:focus:border-blue-500 transition-colors"
-        >
-          {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
-        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs">▾</span>
-      </div>
-    </div>
   )
 }
 
@@ -116,10 +94,7 @@ export default function TransactionsPage() {
     tx.status === 'completed' && tx.totalAmount - (tx.refundAmount ?? 0) > 0 &&
     !!actions?.canRequestRefund
 
-  const outletOptions = [
-    { value: '', label: 'Semua Outlet' },
-    ...(outletsData?.outlets?.map(o => ({ value: o.id, label: o.name })) || []),
-  ]
+  const outletOptions = outletsData?.outlets?.map(o => ({ value: o.id, label: o.name })) || []
 
   const handleExport = async (format: 'xlsx' | 'pdf') => {
     setExporting(format)
@@ -249,29 +224,23 @@ export default function TransactionsPage() {
         </div>
       } />
 
-      {/* Filter bar */}
-      <SectionCard title="Filter">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <StyledSelect label="Status" value={filters.status || ''}
-            onChange={v => changeFilters(f => ({ ...f, status: (v as TransactionStatus) || undefined }))}
-            options={[
-              { value: '', label: 'Semua' },
-              { value: 'completed', label: 'Completed' },
-              { value: 'pending',   label: 'Pending' },
-              { value: 'voided',    label: 'Voided' },
-              { value: 'refunded',  label: 'Refunded' },
-            ]}
-          />
-          <StyledSelect label="Outlet" value={filters.outletId || ''}
-            onChange={v => changeFilters(f => ({ ...f, outletId: v || undefined }))}
-            options={outletOptions}
-          />
-          <Input type="date" label="Dari" value={filters.dateFrom || ''}
-            onChange={e => changeFilters(f => ({ ...f, dateFrom: e.target.value || undefined }))} fullWidth />
-          <Input type="date" label="Sampai" value={filters.dateTo || ''}
-            onChange={e => changeFilters(f => ({ ...f, dateTo: e.target.value || undefined }))} fullWidth />
-        </div>
-      </SectionCard>
+      {/* Filters: one row of 40px controls, as on every page's top. */}
+      <FilterRow>
+        <FilterSelect value={filters.status || ''} placeholder="Semua status" ariaLabel="Status"
+          onChange={v => changeFilters(f => ({ ...f, status: (v as TransactionStatus) || undefined }))}
+          options={[
+            { value: 'completed', label: 'Selesai' },
+            { value: 'pending',   label: 'Menunggu bayar' },
+            { value: 'voided',    label: 'Void' },
+            { value: 'refunded',  label: 'Refund' },
+          ]}
+          className="md:flex-1" />
+        <FilterSelect value={filters.outletId || ''} placeholder="Semua Outlet" ariaLabel="Outlet"
+          onChange={v => changeFilters(f => ({ ...f, outletId: v || undefined }))}
+          options={outletOptions} className="md:flex-1" />
+        <FilterDateRange from={filters.dateFrom} to={filters.dateTo}
+          onChange={({ from, to }) => changeFilters(f => ({ ...f, dateFrom: from, dateTo: to }))} />
+      </FilterRow>
 
       {/* Table */}
       {!isLoading && !data?.transactions?.length ? (

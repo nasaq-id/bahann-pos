@@ -2,37 +2,17 @@
 
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
+import { FilterRow, FilterSearch, FilterSelect } from '@/components/ui/FilterBar'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { SectionCard } from '@/components/ui/SectionCard'
 import { StatCard } from '@/components/ui/StatCard'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { trpc } from '@/lib/trpc/client'
 import { formatCurrency } from '@/lib/utils'
-import { Package, Store, AlertTriangle, CheckCircle, Search, FileSpreadsheet } from 'lucide-react'
+import { Package, Store, AlertTriangle, CheckCircle, FileSpreadsheet } from 'lucide-react'
 import { DataTable, Pill } from '@/components/ui/DataTable'
 import { useToast } from '@/components/ui/Toast'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { businessDate } from '@/lib/business/timezone'
-
-function StyledSelect({ label, value, onChange, options }: {
-  label: string; value: string; onChange: (v: string) => void
-  options: { value: string; label: string }[]
-}) {
-  return (
-    <div>
-      <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{label}</label>
-      <div className="relative">
-        <select value={value} onChange={e => onChange(e.target.value)}
-          className="w-full appearance-none px-3 py-2.5 pr-9 text-sm border-2 border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-medium focus:outline-none focus:border-blue-400 dark:focus:border-blue-500 transition-colors"
-        >
-          {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
-        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs">▾</span>
-      </div>
-    </div>
-  )
-}
 
 const SEVERITY_BADGE: Record<string, string> = {
   critical: 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300',
@@ -134,36 +114,18 @@ export default function InventoryMonitorPage() {
         </Button>
       } />
 
-      {/* Filters */}
-      <SectionCard title="Filter">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <StyledSelect
-            label="Outlet"
-            value={selectedOutletId}
-            onChange={setSelectedOutletId}
-            options={[{ value: '', label: 'Semua Outlet' }, ...outlets.map(o => ({ value: o.id, label: o.name }))]}
-          />
-          <StyledSelect
-            label="Threshold Stok Rendah"
-            value={stockThreshold.toString()}
-            onChange={v => setStockThreshold(Number(v) as 10 | 20 | 50)}
-            options={[
-              { value: '10', label: '10 unit atau kurang' },
-              { value: '20', label: '20 unit atau kurang' },
-              { value: '50', label: '50 unit atau kurang' },
-            ]}
-          />
-        </div>
-        {selectedOutlet && (
-          <div className="mt-3 flex items-center gap-2 p-3 bg-purple-50 dark:bg-purple-900/30 border border-purple-200 dark:border-purple-800 rounded-xl">
-            <Store className="w-4 h-4 text-purple-500" />
-            <div>
-              <p className="text-xs font-semibold text-purple-900 dark:text-purple-200">{selectedOutlet.name}</p>
-              {selectedOutlet.address && <p className="text-xs text-purple-600 dark:text-purple-400">{selectedOutlet.address}</p>}
-            </div>
-          </div>
-        )}
-      </SectionCard>
+      {/* Filters: search, outlet and the low-stock line in one row, as on every page's top. */}
+      <FilterRow>
+        <FilterSearch value={searchQuery} onChange={setSearchQuery} placeholder="Cari produk berdasarkan nama atau SKU" className="md:flex-1" />
+        <FilterSelect value={selectedOutletId} onChange={setSelectedOutletId} placeholder="Semua Outlet" ariaLabel="Outlet"
+          options={outlets.map(o => ({ value: o.id, label: o.name }))} className="md:w-52" />
+        <FilterSelect value={stockThreshold.toString()} onChange={v => setStockThreshold((Number(v) || 10) as 10 | 20 | 50)}
+          placeholder="Stok rendah ≤ 10 unit" ariaLabel="Batas stok rendah" className="md:w-56"
+          options={[
+            { value: '20', label: 'Stok rendah ≤ 20 unit' },
+            { value: '50', label: 'Stok rendah ≤ 50 unit' },
+          ]} />
+      </FilterRow>
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
@@ -171,18 +133,6 @@ export default function InventoryMonitorPage() {
         <StatCard icon={<Store />} label="Total Outlet"     value={selectedOutletId ? 1 : outlets.length} color="gray"   sub="Lokasi" />
         <StatCard icon={<AlertTriangle />} label="Stok Rendah"      value={lowStock?.length || 0}  color="red"    sub={`Di bawah ${stockThreshold} unit`} />
         <StatCard icon={<CheckCircle />} label="Stok Normal"       value={healthyCount}           color="green"  sub="Produk cukup" />
-      </div>
-
-      {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-        <Input
-          placeholder="Cari produk berdasarkan nama atau SKU..."
-          value={searchQuery}
-          onChange={e => setSearchQuery(e.target.value)}
-          className="pl-10"
-          fullWidth
-        />
       </div>
 
       {/* Low Stock Alert */}

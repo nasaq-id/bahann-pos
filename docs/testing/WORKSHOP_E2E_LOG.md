@@ -20,6 +20,23 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-04 · Filters and search at the top of pages lined up
+
+- Owner: "filter-filter dan search posisinya dirapihkan, jangan ada yang gede sebelah". Screenshots of every page top
+  (desk and phone) showed mixed controls: Transaksi's selects lower than its date boxes, Audit Log's tall selects and a
+  half-width search, Rincian Penjualan's and Level Stok's filters inside a "Filter" card (Level Stok's search far
+  below it), Pengeluaran a whole card for one outlet select, Produk its own input and select styles.
+- Now one pattern, the one Riwayat Stok and Member already had: `FilterRow` (stacked on a phone, one line from md)
+  of 40px controls: `FilterSearch` (takes the room left), `FilterSelect`, and the new `FilterDateRange` (from – to).
+  Transaksi: status, outlet, dates filling the row; Rincian Penjualan: outlet and period where the other report tabs
+  have them, then search and product; Level Stok: search, outlet, low-stock line ("Stok rendah ≤ 10 unit") above
+  the stats; Audit Log: search, action, type, dates, "Clear all" only when something is set; Pengeluaran: an outlet
+  select only when there is more than one outlet; Produk: shared search and category, its buttons at 40px.
+- Screenshots of all six on desk and phone opened before and after; contrast QA **0** desk and phone.
+- Full suite: **15/17 passed**; spec 12's two tests stopped at their own guard: "Stock of BUSI-NGK-C7 on the test
+  tenant is 0; top it up". Recorded 50 spark plugs in on the test tenant (receive, "Isi ulang stok uji E2E"; oil
+  had 54) → spec 12 **2/2 passed**.
+
 ## 2026-12-04 · Shift from the top bar; a shift close never locks the cashier out (076, 077)
 
 - The owner asked for the shift page (`/eod`) to be a modal from the top bar. New `src/components/shift/`: a Shift

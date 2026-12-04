@@ -62,6 +62,34 @@ export function FilterSearch({ value, onChange, placeholder, className = '' }: {
 }
 
 /**
+ * A row of filters for the top of a page: stacked full width on a phone, one line from md up, every control 40px.
+ * Give the search `className="md:flex-1"` so it takes the room left and the rest keep their own width.
+ */
+export function FilterRow({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+  return <div className={`flex min-w-0 flex-col gap-2 md:flex-row md:flex-wrap md:items-center ${className}`}>{children}</div>
+}
+
+/** A from–to pair of dates, either end optional, at the same height as the other filters. */
+export function FilterDateRange({ from, to, onChange, className = '' }: {
+  from?: string
+  to?: string
+  onChange: (range: { from?: string; to?: string }) => void
+  className?: string
+}) {
+  const { t } = useLanguage()
+  const box = `${CONTROL} min-w-0 flex-1 px-3 md:w-[9.5rem] md:flex-none`
+  return (
+    <div className={`flex min-w-0 items-center gap-1.5 ${className}`}>
+      <input type="date" aria-label={t('period.from')} value={from ?? ''} max={to || undefined}
+        onChange={(e) => onChange({ from: e.target.value || undefined, to })} className={box} />
+      <span aria-hidden="true" className="text-xs text-[#5F675F]">–</span>
+      <input type="date" aria-label={t('period.to')} value={to ?? ''} min={from || undefined}
+        onChange={(e) => onChange({ from, to: e.target.value || undefined })} className={box} />
+    </div>
+  )
+}
+
+/**
  * The period as one strip of pills; on a narrow screen the strip scrolls sideways instead of overflowing. With
  * `onSpanChange`, a last pill "Pilih tanggal" opens a from–to pair of dates (WIB days, both ends included).
  */
