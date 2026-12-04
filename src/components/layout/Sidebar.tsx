@@ -14,7 +14,7 @@ import { Inbox,
   ShoppingCart, History, DollarSign, ArrowLeftRight,
   CreditCard, Ticket, Briefcase, Bell,
   Tag, Store, MapPin, Users, Shield, Star,
-  User, HelpCircle, Info,
+  HelpCircle,
   LogOut, Download,
   Settings, ChevronDown, Crown,
   Receipt, ArrowDownUp, CheckCircle, Wrench, IdCard,
@@ -158,8 +158,6 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
   const isCollapsed = !desktopOpen
   const [showLogoutModal, setShowLogoutModal] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [subPengaturan, setSubPengaturan] = useState(false)
-  const [subBantuan, setSubBantuan] = useState(false)
 
   const { data: planData } = trpc.auth.getPlan.useQuery(undefined, { retry: false, staleTime: 5 * 60 * 1000 })
   const { alertCount, pendingApprovalsCount, canApprove, canUseInventory, canUseWorkshop } = useOpsBadges()
@@ -390,20 +388,22 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
                 top bar does not show them to (a cashier follows a request on Persetujuan). */}
 
             {/* ═══ SELL ═══ */}
-            <SidebarSection sectionKey="sell" title={t('sidebar.group.sell')} isCollapsed={showCollapsed} activePaths={['/pos/sales', '/pos/notes']}>
+            <SidebarSection sectionKey="sell" title={t('sidebar.group.sell')} isCollapsed={showCollapsed} activePaths={['/pos/sales', '/pos/notes', '/members']}>
               <SidebarItem href="/pos/sales" icon={<ShoppingCart />} label={t('sidebar.pos.sales')} isCollapsed={showCollapsed} />
               {canUseWorkshop && (
-                <SidebarItem href="/pos/notes" icon={<Wrench />} label={t('sidebar.pos.notes')} isCollapsed={showCollapsed} />
+                <>
+                  <SidebarItem href="/pos/notes" icon={<Wrench />} label={t('sidebar.pos.notes')} isCollapsed={showCollapsed} />
+                  <SidebarItem href="/members" icon={<IdCard />} label={t('sidebar.pos.members')} isCollapsed={showCollapsed} />
+                </>
               )}
             </SidebarSection>
 
             {/* ═══ SALES — what was sold and paid, the day's close ═══ */}
             <SidebarSection sectionKey="sales" title={t('sidebar.group.sales')} isCollapsed={showCollapsed}
-              activePaths={['/transactions', '/pos/history', '/payments', '/eod', '/approvals']}
+              activePaths={['/transactions', '/pos/history', '/eod', '/approvals']}
               badge={canApprove ? 0 : pendingApprovalsCount}>
               <SidebarItem href="/transactions" icon={<ArrowLeftRight />} label={t('sidebar.operations.transactions')} isCollapsed={showCollapsed} />
               <SidebarItem href="/pos/history"  icon={<History />}        label={t('sidebar.pos.history')}             isCollapsed={showCollapsed} />
-              <SidebarItem href="/payments"     icon={<CreditCard />}     label={t('sidebar.operations.payments')}     isCollapsed={showCollapsed} />
               <SidebarItem href="/eod"          icon={<Briefcase />}      label={t('sidebar.operations.eod')}          isCollapsed={showCollapsed} />
               {!canApprove && (
                 <SidebarItem href="/approvals"  icon={<CheckCircle />}    label={t('sidebar.operations.approvals')}    isCollapsed={showCollapsed} badge={pendingApprovalsCount > 0 ? String(pendingApprovalsCount) : undefined} />
@@ -430,13 +430,6 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
               )}
             </SidebarSection>
 
-            {/* ═══ CUSTOMERS — members and their stamp cards (workshop) ═══ */}
-            {canUseWorkshop && (
-              <SidebarSection sectionKey="customers" title={t('sidebar.group.customers')} isCollapsed={showCollapsed} activePaths={['/members']}>
-                <SidebarItem href="/members" icon={<IdCard />} label={t('sidebar.pos.members')} isCollapsed={showCollapsed} />
-              </SidebarSection>
-            )}
-
             {/* ═══ REPORTS ═══ */}
             <SidebarSection sectionKey="reports" title={t('sidebar.reports')} isCollapsed={showCollapsed} activePaths={['/warehouse/reports', '/pos/revenue', '/expenses']}>
               {canUseInventory && (
@@ -460,71 +453,52 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
                 <ChevronDown className={`w-5 h-5 text-[#8a9188] transition-transform duration-200 ${settingsOpen ? 'rotate-180' : ''}`} />
               </button>
               <div className={`overflow-hidden transition-all duration-200 ${settingsOpen ? 'max-h-[800px] opacity-100' : 'max-h-0 opacity-0'}`}>
-                <div className="px-2 pb-2">
+                {/* One fold, no folds inside it: the store's settings, then help. Profile is the name at the top.
+                    Capped and scrolled on its own so the menu above keeps most of the height. */}
+                <div className="max-h-[30vh] space-y-0.5 overflow-y-auto px-2 pb-2 [scrollbar-width:thin]">
                   {(canManageSettings || canManageProducts) && !isPlatformView && (
                     <>
-                      {/* Pengaturan sub-group */}
-                      <button onClick={() => setSubPengaturan(!subPengaturan)}
-                        className="w-full flex items-center justify-between px-3 py-2 group hover:bg-white/50 rounded-lg transition-colors">
-                        <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8a9188] group-hover:text-[#5f675f] transition-colors">{t('sidebar.settings')}</span>
-                        <ChevronDown className={`w-3.5 h-3.5 text-[#a9afa6] transition-transform duration-200 ${subPengaturan ? 'rotate-180' : ''}`} />
-                      </button>
-                      <div className={`overflow-hidden transition-all duration-200 ${subPengaturan ? 'max-h-80 opacity-100' : 'max-h-0 opacity-0'}`}>
-                        <div className="space-y-0.5 pb-1">
-                          {canManageProducts && (
-                            <SidebarItem href="/outlets"                icon={<MapPin />}      label={t('sidebar.masterData.outlets')}    isCollapsed={false} />
+                      <p className="px-3 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8a9188]">{t('sidebar.settings')}</p>
+                      {canManageProducts && (
+                        <SidebarItem href="/outlets"                icon={<MapPin />}      label={t('sidebar.masterData.outlets')}    isCollapsed={false} />
+                      )}
+                      {canManageSettings && (
+                        <>
+                          <SidebarItem href="/settings/business"      icon={<Store />}      label={t('settings.business.title')}       isCollapsed={false} />
+                          <SidebarItem href="/settings/payments"      icon={<DollarSign />} label={t('sidebar.settings.payment')}      isCollapsed={false} />
+                          {canUseWorkshop && (
+                            <SidebarItem href="/settings/workshop"    icon={<Wrench />}     label={t('sidebar.settings.workshop')}     isCollapsed={false} />
                           )}
-                          {canManageSettings && (
-                            <>
-                              <SidebarItem href="/settings/business"      icon={<Store />}      label={t('settings.business.title')}       isCollapsed={false} />
-                              <SidebarItem href="/settings/payments"      icon={<DollarSign />} label={t('sidebar.settings.payment')}      isCollapsed={false} />
-                              {canUseWorkshop && (
-                                <SidebarItem href="/settings/workshop"    icon={<Wrench />}     label={t('sidebar.settings.workshop')}     isCollapsed={false} />
-                              )}
-                            </>
-                          )}
-                          {canManageUsers && (
-                            <SidebarItem href="/settings/users"         icon={<Users />}      label={t('sidebar.settings.users')}         isCollapsed={false} />
-                          )}
-                          {canViewAudit && (
-                            <SidebarItem href="/settings/audit-logs"    icon={<Shield />}     label={t('sidebar.settings.auditLogs')}    isCollapsed={false} />
-                          )}
-                          {canManageSettings && (
-                            <SidebarItem href="/settings/subscriptions" icon={<Star />}       label={t('sidebar.settings.subscriptions')} isCollapsed={false} />
-                          )}
-                        </div>
-                      </div>
+                        </>
+                      )}
+                      {canManageUsers && (
+                        <SidebarItem href="/settings/users"         icon={<Users />}      label={t('sidebar.settings.users')}         isCollapsed={false} />
+                      )}
+                      {canViewAudit && (
+                        <SidebarItem href="/settings/audit-logs"    icon={<Shield />}     label={t('sidebar.settings.auditLogs')}    isCollapsed={false} />
+                      )}
+                      {canManageSettings && (
+                        <SidebarItem href="/settings/subscriptions" icon={<Star />}       label={t('sidebar.settings.subscriptions')} isCollapsed={false} />
+                      )}
+                      <p className="px-3 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8a9188]">{t('sidebar.helpSection')}</p>
                     </>
                   )}
-
-                  {/* Bantuan sub-group */}
-                  <button onClick={() => setSubBantuan(!subBantuan)}
-                    className="w-full flex items-center justify-between px-3 py-2 group hover:bg-white/50 rounded-lg transition-colors">
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8a9188] group-hover:text-[#5f675f] transition-colors">{t('sidebar.helpSection')}</span>
-                    <ChevronDown className={`w-3.5 h-3.5 text-[#a9afa6] transition-transform duration-200 ${subBantuan ? 'rotate-180' : ''}`} />
-                  </button>
-                  <div className={`overflow-hidden transition-all duration-200 ${subBantuan ? 'max-h-60 opacity-100' : 'max-h-0 opacity-0'}`}>
-                    <div className="space-y-0.5 pb-1">
-                      <SidebarItem href="/profile" icon={<User />}       label={t('sidebar.profile')} isCollapsed={false} />
-                      <SidebarItem href="/help"    icon={<HelpCircle />} label={t('sidebar.help')}    isCollapsed={false} />
-                      {setupGuide?.guide && (
-                        // Reopens the setup guide, also after the owner hid it once the store was ready.
-                        <button type="button" onClick={() => setupGuide.setOpen(true)}
-                          className="w-full flex items-center gap-3 px-3 py-2.5 md:py-2 rounded-lg text-[14px] font-medium text-[#5f675f] transition-colors duration-150 hover:bg-[#17201d]/[0.05] hover:text-[#17201d]">
-                          <GUIDE_ICON className="h-[18px] w-[18px] flex-shrink-0 opacity-80" />
-                          <span>{t('setupGuide.menu')}</span>
-                        </button>
-                      )}
-                      <SidebarItem href="/about"   icon={<Info />}       label={t('sidebar.about')}   isCollapsed={false} />
-                      {canInstall && !isInstalled && (
-                        <button onClick={install}
-                          className="w-full flex items-center gap-3.5 px-3 py-2.5 rounded-lg text-[15px] font-medium text-[#0f5f56] dark:text-green-400 hover:bg-[#e5f3ef] dark:hover:bg-green-900/30 transition-colors">
-                          <Download className="w-5 h-5 opacity-80" />
-                          <span>{t('sidebar.installApp')}</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
+                  <SidebarItem href="/help" icon={<HelpCircle />} label={t('sidebar.help')} isCollapsed={false} />
+                  {setupGuide?.guide && (
+                    // Reopens the setup guide, also after the owner hid it once the store was ready.
+                    <button type="button" onClick={() => setupGuide.setOpen(true)}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 md:py-2 rounded-lg text-[14px] font-medium text-[#5f675f] transition-colors duration-150 hover:bg-[#17201d]/[0.05] hover:text-[#17201d]">
+                      <GUIDE_ICON className="h-[18px] w-[18px] flex-shrink-0 opacity-80" />
+                      <span>{t('setupGuide.menu')}</span>
+                    </button>
+                  )}
+                  {canInstall && !isInstalled && (
+                    <button onClick={install}
+                      className="w-full flex items-center gap-3.5 px-3 py-2.5 rounded-lg text-[15px] font-medium text-[#0f5f56] dark:text-green-400 hover:bg-[#e5f3ef] dark:hover:bg-green-900/30 transition-colors">
+                      <Download className="w-5 h-5 opacity-80" />
+                      <span>{t('sidebar.installApp')}</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -544,7 +518,6 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
                 </>
               )}
               </>)}
-              <SidebarItem href="/profile"           icon={<User />}         label={t('sidebar.profile')}             isCollapsed={true} />
               <SidebarItem href="/help"              icon={<HelpCircle />}   label={t('sidebar.help')}                isCollapsed={true} />
               {canInstall && !isInstalled && (
                 <button onClick={install} title={t('sidebar.installApp')} aria-label={t('sidebar.installApp')}

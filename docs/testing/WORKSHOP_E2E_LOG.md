@@ -20,6 +20,31 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-04 · Sidebar trimmed (audit U1, U4, U5) and every sidebar link opened
+
+- Audit: `docs/SIDEBAR_AUDIT_2026-12-04.md`. Done now: **Pembayaran** (`/payments`) removed, a page of hard-coded
+  zeros saying "Integrasi segera hadir" while QRIS and transfer confirmation already work; `/payments` redirects to
+  `/transactions`. **Member** moved into Jualan, the one-item Pelanggan group is gone. The settings and help footer is
+  one fold with no folds inside, capped at 30vh with its own scroll so the menu keeps its height; **Profil** (the name
+  at the top opens it) and **Tentang** (linked from Bantuan) left the sidebar. Owner's main menu: 17 → 15 items,
+  5 → 4 group headings. Merging the look-alike report and stock pages (U2, U3) waits for cashier RBAC.
+- New spec `e2e/workshop/14-sidebar-links.spec.ts`: opens every link the sidebar offers (folded sections included)
+  and fails on an HTTP error, a not-found page, a return to login, a script error, or any tRPC call that answers with
+  an error (batched replies read entry by entry); checks the removed menus are gone and `/payments` lands on
+  Transaksi.
+- Environment: local app → production DB, `next dev -p 3123` under `qa-dev`, workshop test tenant (owner).
+  Run by a Haiku sub-agent.
+- Result: spec 14 alone **1/1 passed** (1.7 min, 25 links, all HTTP 200, each landed on its own path: /approvals,
+  /dashboard, /eod, /expenses, /help, /members, /outlets, /pos/history, /pos/notes, /pos/revenue, /pos/sales,
+  /products, /profile, /promotions, /settings/audit-logs, /settings/business, /settings/payments,
+  /settings/subscriptions, /settings/users, /settings/workshop, /transactions, /warehouse/inventory,
+  /warehouse/movements, /warehouse/reports, /warehouse/stock). Full workshop suite **15/15 passed** (3.4 min, peak
+  RAM 1.56G).
+- Contrast QA on the Mr Bengkel try-out owner: **0** on desk (31 pages, 11 open states) and phone (31 pages,
+  10 open states). Screenshots of the sidebar on desk (fold open) and phone opened and checked; the first desk shot
+  showed the open fold squeezing the menu to six rows, fixed with the 30vh cap before commit.
+- Not covered: pages with no sidebar link (the spec only follows what the sidebar offers).
+
 ## 2026-12-02 · Sidebar grouped by job (stage 1 of 2)
 
 - About 20 menu items in five groups, some twice. Now grouped by the job, as POS back offices are (Square, majoo,
