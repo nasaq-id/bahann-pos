@@ -406,20 +406,24 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
               )}
             </SidebarSection>
 
-            {/* ═══ SALES — what was sold and paid, the day's close ═══ */}
+            {/* ═══ SALES — what was sold and paid, its promotions, the day's close ═══ */}
             <SidebarSection sectionKey="sales" title={t('sidebar.group.sales')} isCollapsed={showCollapsed}
-              activePaths={['/transactions', '/eod', '/approvals']}
+              activePaths={['/transactions', '/promotions', '/eod', '/approvals']}
               badge={canApprove ? 0 : pendingApprovalsCount}>
               <SidebarItem href="/transactions" icon={<ArrowLeftRight />} label={t('sidebar.operations.transactions')} isCollapsed={showCollapsed} />
+              {canManagePromotions && (
+                // Promotions are prices at the moment of sale (audit U6), next to the sales they apply to.
+                <SidebarItem href="/promotions" icon={<Ticket />} label={t('sidebar.operations.promotions')} isCollapsed={showCollapsed} />
+              )}
               <SidebarItem href="/eod"          icon={<Briefcase />}      label={t('sidebar.operations.eod')}          isCollapsed={showCollapsed} />
               {!canApprove && (
                 <SidebarItem href="/approvals"  icon={<CheckCircle />}    label={t('sidebar.operations.approvals')}    isCollapsed={showCollapsed} badge={pendingApprovalsCount > 0 ? String(pendingApprovalsCount) : undefined} />
               )}
             </SidebarSection>
 
-            {/* ═══ ITEMS — the catalogue, its stock and promotions ═══ */}
+            {/* ═══ ITEMS — the catalogue and its stock ═══ */}
             <SidebarSection sectionKey="goods" title={t('sidebar.group.goods')} isCollapsed={showCollapsed}
-              activePaths={['/products', '/warehouse', '/promotions', '/alerts']}
+              activePaths={['/products', '/warehouse', '/alerts']}
               badge={canUseInventory ? 0 : alertCount}>
               {canManageProducts && (
                 <SidebarItem href="/products" icon={<Tag />} label={t('sidebar.masterData.products')} isCollapsed={showCollapsed} />
@@ -427,9 +431,6 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
               {canUseInventory && (
                 // Levels, recording goods in and out, and the history are tabs of one page (audit U3).
                 <SidebarItem href="/warehouse/inventory" icon={<Package />} label={t('sidebar.goods.stock')} isCollapsed={showCollapsed} activePrefix="/warehouse" />
-              )}
-              {canManagePromotions && (
-                <SidebarItem href="/promotions" icon={<Ticket />} label={t('sidebar.operations.promotions')} isCollapsed={showCollapsed} />
               )}
               {!canUseInventory && (
                 <SidebarItem href="/alerts" icon={<Bell />} label={t('sidebar.operations.alerts')} isCollapsed={showCollapsed} badge={alertCount > 0 ? String(alertCount) : undefined} />

@@ -2,7 +2,7 @@
 
 Tujuan: sidebar tidak terlalu ramai.
 
-**Status 4 Des 2026:** U1, U4 dan U5 live (commit 9747955). U2 dan U3 dikerjakan bersama RBAC kasir: Laporan Penjualan jadi satu menu dengan tab Ringkasan / Harian / Rincian di `/reports/*` (alamat lama dialihkan), dan Stok jadi satu menu dengan tab Level Stok / Catat Masuk & Keluar / Riwayat. U6 belum diputuskan.
+**Status 4 Des 2026:** U1, U4 dan U5 live (commit 9747955). U2 dan U3 dikerjakan bersama RBAC kasir: Laporan Penjualan jadi satu menu dengan tab Ringkasan / Harian / Rincian di `/reports/*` (alamat lama dialihkan), dan Stok jadi satu menu dengan tab Level Stok / Catat Masuk & Keluar / Riwayat. U6 juga live: Promosi pindah ke grup Penjualan.
 
 Audit di bawah ini membaca kode sebelum perubahan (`src/components/layout/Sidebar.tsx` setelah tahap 1, commit 599d0a4) dan halaman-halaman yang ditautkannya.
 

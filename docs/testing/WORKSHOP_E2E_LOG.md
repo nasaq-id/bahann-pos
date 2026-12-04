@@ -20,6 +20,13 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-04 · Promosi under Penjualan (audit U6)
+
+- Promosi moved from Barang to Penjualan (promotions are prices at the moment of sale, next to Transaksi). Owner's
+  Penjualan: Transaksi, Promosi, Shift & Tutup Hari; Barang: Produk, Stok. A cashier still gets no Promosi.
+- Full workshop suite **16/16 passed** (4.3 min, peak RAM 1.31G; local app → production DB under `qa-dev`).
+  Contrast QA **0** desk and phone. Sidebar screenshot on `/promotions` opened: Promosi highlighted under Penjualan.
+
 ## 2026-12-04 · Emoji icons replaced with lucide-react
 
 - Pengeluaran's category picker showed emoji sent by `expenses.getCategories` (⚡ 💧 👤 🛒 🔧 🚗 🏠 📋) while the list
