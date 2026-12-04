@@ -1647,5 +1647,8 @@
   "reminders.member.turnOff": "Turn reminders off",
   "reminders.member.turnOn": "Turn back on",
   "reminders.member.turnedOff": "Service reminders turned off",
-  "reminders.member.turnedOn": "Service reminders back on"
+  "reminders.member.turnedOn": "Service reminders back on",
+  "transactions.sendReceipt.keepNumber": "Keep this number on {name}'s record, for the next receipt and service reminders",
+  "print.sendWa": "Send WhatsApp",
+  "print.sendWaLater": "Can be sent once synced, from Transactions"
 }

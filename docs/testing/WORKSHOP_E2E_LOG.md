@@ -20,6 +20,20 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-05 · Kirim WA on the receipt after payment
+
+- The owner asked where receipts are sent from (only Transaksi → Kirim WA) and agreed to send them at the counter,
+  as Square and Moka offer a digital receipt on the payment-done screen. The receipt preview (Kasir and Nota Servis)
+  now has **Kirim WA** next to Print, opening the same send dialog (number filled for a customer who has one); for a
+  sale taken offline it is disabled with "Bisa dikirim setelah tersinkron, dari menu Transaksi". When the sale's
+  customer has no number, "Simpan nomor ini ke data …" (checked) keeps the typed one on them through
+  `whatsapp.saveCustomerPhone` (never replaces a number), for the next receipt and the service reminders. WhatsApp
+  opens before the save so the browser does not block the tab; clicks inside the dialog no longer close the receipt.
+- New spec `19-receipt-whatsapp`: first run failed on the test's own check (the wa.me tab's address was read before
+  it loaded); the tab now gets a stand-in page and the test waits for its address → **passed** (member M0005, number
+  saved as 081234500019). Spec 13 passed alongside. Full suite **20/20 passed** (5.3 min, peak RAM 1.49G). Contrast QA
+  **0** desk and phone. Screenshots of the receipt and the send dialog on desk and phone opened.
+
 ## 2026-12-04 · Service reminders by the cashier's WhatsApp (080)
 
 - Bu Mayang's request: remind customers who had a service, without WhatsApp API cost. Design and research in

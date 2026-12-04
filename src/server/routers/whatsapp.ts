@@ -123,11 +123,31 @@ export const whatsappRouter = router({
       const receipt = await loadReceipt(tenantId, sale.id)
       if (!receipt) throw new TRPCError({ code: 'NOT_FOUND', message: 'Transaction not found' })
       let customerPhone: string | null = null
+      let customer: { id: string; name: string } | null = null
       if (sale.customer_id) {
-        const { data: c } = await supabaseAdmin.from('customers').select('phone').eq('id', sale.customer_id).eq('tenant_id', tenantId).maybeSingle()
+        const { data: c } = await supabaseAdmin.from('customers').select('id, name, phone').eq('id', sale.customer_id).eq('tenant_id', tenantId).maybeSingle()
         customerPhone = normalizeWaNumber(c?.phone)
+        if (c) customer = { id: c.id as string, name: c.name as string }
       }
-      return { configured: whatsappConfigured(), customerPhone, text: receiptPlainText(receipt) }
+      return { configured: whatsappConfigured(), customerPhone, customer, text: receiptPlainText(receipt) }
+    }),
+
+  /**
+   * Keeps the number a receipt was sent to on the sale's customer when they had none, so it serves the next receipt
+   * and the service reminders (migration 080). Never replaces a number already there.
+   */
+  saveCustomerPhone: protectedProcedure
+    .input(z.object({ transactionId: z.string().uuid(), phone: z.string().max(30) }))
+    .mutation(async ({ input, ctx }) => {
+      const tenantId = tenantOf(ctx.session)
+      const number = normalizeWaNumber(input.phone)
+      if (!number) throw new TRPCError({ code: 'BAD_REQUEST', message: 'WA_NUMBER' })
+      const sale = await paidSale(ctx.userId, tenantId, input.transactionId)
+      if (!sale.customer_id) return { saved: false }
+      const { data, error } = await supabaseAdmin.from('customers').update({ phone: `0${number.slice(2)}` })
+        .eq('id', sale.customer_id).eq('tenant_id', tenantId).is('phone', null).select('id')
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
+      return { saved: (data ?? []).length > 0 }
     }),
 
   /** Sends a paid sale's receipt to a number from the store's WhatsApp Business number. */

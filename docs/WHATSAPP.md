@@ -5,7 +5,10 @@ Laku POS sends two kinds of WhatsApp messages from one WhatsApp Business number 
 - **To the owner:** every void, refund and exchange a cashier does: sale number, amount, cashier, outlet, time, reason,
   and whether it ran without a PIN or who approved it. Up to 3 numbers per store.
 - **To the customer:** a paid sale's receipt as text (not an image), for sales recorded to a customer or member with a
-  phone number. A receipt can also be sent by hand from Transaksi → **Kirim WA** to any number.
+  phone number. A receipt can also be sent by hand to any number: from the receipt shown after payment (Kasir and
+  Nota Servis, **Kirim WA** next to Print; disabled for a sale taken offline until it syncs) or later from Transaksi →
+  **Kirim WA**. When the sale's customer has no number, the one typed is kept on them (`whatsapp.saveCustomerPhone`,
+  never replacing a number), for the next receipt and the service reminders.
 
 Each store switches these on in Pengaturan → Jenis Usaha → **Notifikasi WhatsApp** (owner or admin).
 

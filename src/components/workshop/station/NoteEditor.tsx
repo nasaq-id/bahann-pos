@@ -67,6 +67,8 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
   const [txRef, setTxRef] = useState('')
   const [voucherCode, setVoucherCode] = useState('')
   const [receipt, setReceipt] = useState<ReceiptData | null>(null)
+  // The paid sale's id on the server, for sending its receipt by WhatsApp; null when paid offline.
+  const [receiptSaleId, setReceiptSaleId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [term, setTerm] = useState('')
   const [scannerOpen, setScannerOpen] = useState(false)
@@ -87,7 +89,7 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
   // receipt is on screen. The receipt is the fragment's second child in both views
   // below, so React keeps the same dialog instead of remounting it.
   const receiptModal = receipt && (
-    <PrintPreviewModal isOpen onClose={() => { setReceipt(null); onBack() }} receiptData={receipt} />
+    <PrintPreviewModal isOpen onClose={() => { setReceipt(null); onBack() }} receiptData={receipt} saleId={receiptSaleId} />
   )
 
   if (!n) {
@@ -257,6 +259,7 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
 
   const onPaid = async (_paymentId: string, method: string, tx?: PaidTransaction, loyalty?: LoyaltyOutcome | null) => {
     setReceipt(makeReceipt({ number: tx?.number ?? txRef, method, amountPaid: tx?.amountPaid ?? total, change: tx?.change ?? 0, loyalty }))
+    setReceiptSaleId(tx?.id && /^[0-9a-f-]{36}$/i.test(tx.id) ? tx.id : null)
     setVoucherCode('')
     void sync()
     if (loyalty?.vouchers?.length) showToast(t('workshop.note.voucherEarned').replace('{code}', loyalty.vouchers.join(', ')), 'success')
@@ -277,6 +280,7 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
       total,
     })
     setOfflinePayOpen(false)
+    setReceiptSaleId(null)
     setReceipt(receiptData)
   }
 

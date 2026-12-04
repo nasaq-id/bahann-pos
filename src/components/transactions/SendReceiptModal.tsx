@@ -22,7 +22,11 @@ export function SendReceiptModal({ transactionId, onClose, onSent }: {
   const { t } = useLanguage()
   const { data, isLoading, error: loadError } = trpc.whatsapp.receipt.useQuery({ transactionId })
   const send = trpc.whatsapp.sendReceipt.useMutation()
+  const savePhone = trpc.whatsapp.saveCustomerPhone.useMutation()
   const [phoneDraft, setPhoneDraft] = useState<string | null>(null)
+  // A customer on the sale without a number keeps the one typed here, for the next receipt and service reminders.
+  const [keepNumber, setKeepNumber] = useState(true)
+  const offerKeep = !!data?.customer && !data.customerPhone
   const [error, setError] = useState('')
   const phone = phoneDraft ?? (data?.customerPhone ? formatWaNumber(data.customerPhone) : '')
   const number = normalizeWaNumber(phone)
@@ -30,8 +34,10 @@ export function SendReceiptModal({ transactionId, onClose, onSent }: {
   const submit = async () => {
     setError('')
     if (!number) { setError(t('settings.whatsapp.badNumber')); return }
+    // WhatsApp opens first, while the click still counts, or the browser blocks the new tab.
+    if (!data?.configured) window.open(waMeLink(number, data?.text ?? ''), '_blank', 'noopener,noreferrer')
+    if (offerKeep && keepNumber) await savePhone.mutateAsync({ transactionId, phone: number }).catch(() => undefined)
     if (!data?.configured) {
-      window.open(waMeLink(number, data?.text ?? ''), '_blank', 'noopener,noreferrer')
       onSent()
       return
     }
@@ -45,7 +51,7 @@ export function SendReceiptModal({ transactionId, onClose, onSent }: {
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={t('transactions.sendReceipt.title')} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+    <div role="dialog" aria-modal="true" aria-label={t('transactions.sendReceipt.title')} className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
       <div className="max-h-[90vh] w-full max-w-md overflow-y-auto">
         <SectionCard
           title={t('transactions.sendReceipt.title')}
@@ -65,6 +71,12 @@ export function SendReceiptModal({ transactionId, onClose, onSent }: {
                 onChange={(e) => setPhoneDraft(e.target.value)}
                 fullWidth
               />
+              {offerKeep && (
+                <label className="flex items-start gap-2 text-sm text-gray-800 dark:text-gray-200">
+                  <input type="checkbox" checked={keepNumber} onChange={(e) => setKeepNumber(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#0F5F56]" />
+                  <span>{t('transactions.sendReceipt.keepNumber').replace('{name}', data!.customer!.name)}</span>
+                </label>
+              )}
               <div>
                 <p className="mb-1.5 text-xs font-semibold text-gray-700 dark:text-gray-300">{t('transactions.sendReceipt.preview')}</p>
                 <pre className="max-h-56 overflow-y-auto whitespace-pre-wrap rounded-xl bg-[#E7F5EE] p-3 font-sans text-xs leading-relaxed text-gray-900">{data.text}</pre>

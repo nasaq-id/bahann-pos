@@ -1647,5 +1647,8 @@
   "reminders.member.turnOff": "Matikan pengingat",
   "reminders.member.turnOn": "Nyalakan lagi",
   "reminders.member.turnedOff": "Pengingat servis dimatikan",
-  "reminders.member.turnedOn": "Pengingat servis dinyalakan lagi"
+  "reminders.member.turnedOn": "Pengingat servis dinyalakan lagi",
+  "transactions.sendReceipt.keepNumber": "Simpan nomor ini ke data {name}, untuk struk berikutnya dan pengingat servis",
+  "print.sendWa": "Kirim WA",
+  "print.sendWaLater": "Bisa dikirim setelah tersinkron, dari menu Transaksi"
 }

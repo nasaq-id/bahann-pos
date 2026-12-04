@@ -1,30 +1,39 @@
 'use client'
 
-import { useRef, useEffect } from 'react'
-import { Printer, X } from 'lucide-react'
+import { useRef, useEffect, useState } from 'react'
+import { MessageCircle, Printer, X } from 'lucide-react'
 import { PrintReceipt, ReceiptData } from './PrintReceipt'
 import { Button } from '@/components/ui/Button'
 import { printHtmlDocument } from '@/lib/print/printHtmlDocument'
+import { SendReceiptModal } from '@/components/transactions/SendReceiptModal'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
 
 interface PrintPreviewModalProps {
   isOpen: boolean
   onClose: () => void
   receiptData: ReceiptData
+  /**
+   * The paid sale on the server, to send its receipt by WhatsApp right here, while the customer is still at the
+   * counter. Undefined hides the button (a reprint); null shows it disabled (a sale taken offline, not synced yet).
+   */
+  saleId?: string | null
 }
 
-export function PrintPreviewModal({ isOpen, onClose, receiptData }: PrintPreviewModalProps) {
+export function PrintPreviewModal({ isOpen, onClose, receiptData, saleId }: PrintPreviewModalProps) {
+  const { t } = useLanguage()
   const componentRef = useRef<HTMLDivElement>(null)
+  const [sending, setSending] = useState(false)
 
   useEffect(() => {
     // Handle ESC key to close modal
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape' && !sending) onClose()
     }
     if (isOpen) {
       window.addEventListener('keydown', handleEsc)
     }
     return () => window.removeEventListener('keydown', handleEsc)
-  }, [isOpen, onClose])
+  }, [isOpen, onClose, sending])
 
   const handlePrint = async () => {
     if (!componentRef.current) return
@@ -72,15 +81,28 @@ export function PrintPreviewModal({ isOpen, onClose, receiptData }: PrintPreview
           </div>
         </div>
 
-        <div className="flex justify-end gap-3 border-t-2 border-gray-200 px-6 pb-6 pt-4">
+        <div className="flex flex-wrap justify-end gap-3 border-t-2 border-gray-200 px-6 pb-6 pt-4">
           <Button variant="secondary" onClick={onClose}>
             Batal
           </Button>
+          {saleId !== undefined && (
+            <Button variant="secondary" className="gap-2" data-testid="receipt-send-wa" disabled={!saleId}
+              title={saleId ? undefined : t('print.sendWaLater')} onClick={() => setSending(true)}>
+              <MessageCircle className="w-4 h-4" /> {t('print.sendWa')}
+            </Button>
+          )}
           <Button variant="primary" onClick={handlePrint} className="gap-2">
             <Printer className="w-4 h-4" /> Print Struk
           </Button>
+          {saleId === null && <p className="w-full text-right text-xs text-gray-600">{t('print.sendWaLater')}</p>}
         </div>
       </div>
+      {sending && saleId && (
+        // Clicks inside stay inside: the backdrop behind closes the receipt.
+        <div onClick={(e) => e.stopPropagation()}>
+          <SendReceiptModal transactionId={saleId} onClose={() => setSending(false)} onSent={() => setSending(false)} />
+        </div>
+      )}
     </div>
   )
 }

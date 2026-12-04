@@ -140,6 +140,8 @@ export default function SalesTransactionPage() {
 
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false)
   const [receiptData, setReceiptData] = useState<ReceiptData | null>(null)
+  // The paid sale's id on the server, to send its receipt by WhatsApp from the receipt; null for a sale taken offline.
+  const [receiptSaleId, setReceiptSaleId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [showSuccess, setShowSuccess] = useState(false)
   // The line a scan or click just added, highlighted in the cart so the cashier sees what went in.
@@ -657,6 +659,7 @@ export default function SalesTransactionPage() {
         notes: appliedPromo ? `Promo: ${appliedPromo.promoName} • Terima kasih telah berbelanja di ${selectedOutlet?.name || 'Laku POS'}!` : `Terima kasih telah berbelanja di ${selectedOutlet?.name || 'Laku POS'}`,
       }
       setReceiptData(receipt)
+      setReceiptSaleId(!isOffline && transaction?.id && transaction.id !== stableTransactionId ? transaction.id : null)
       setIsPrintModalOpen(true)
       setShowSuccess(true)
       refetchTransactions()
@@ -1462,7 +1465,7 @@ export default function SalesTransactionPage() {
         <OpenShiftModal outletId={selectedOutletId} outletName={selectedOutlet?.name} onClose={() => setIsShiftModalOpen(false)} />
       )}
 
-      {receiptData && <PrintPreviewModal isOpen={isPrintModalOpen} onClose={() => setIsPrintModalOpen(false)} receiptData={receiptData} />}
+      {receiptData && <PrintPreviewModal isOpen={isPrintModalOpen} onClose={() => setIsPrintModalOpen(false)} receiptData={receiptData} saleId={receiptSaleId} />}
 
       {priceEditId && (() => {
         const item = cart.find(i => i.productId === priceEditId)
