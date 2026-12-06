@@ -1,12 +1,17 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, type ReactNode } from 'react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SectionCard } from '@/components/ui/SectionCard'
+import { Button } from '@/components/ui/Button'
+import { Modal } from '@/components/ui/Modal'
+import { ModalFooter } from '@/components/ui/ModalFooter'
+import { Banner } from '@/components/ui/Banner'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { trpc } from '@/lib/trpc/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { CONTRACT_PLAN } from '@/lib/plans'
-import { Gift, CreditCard, ClipboardList, CheckCircle, Check, Upload, Clock, XCircle, Image, ChevronDown, Copy, Wallet, ExternalLink, PartyPopper } from 'lucide-react'
+import { Gift, CreditCard, ClipboardList, CheckCircle, Check, Upload, Clock, XCircle, Image as ImageIcon, Copy, ExternalLink, PartyPopper } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { friendlyError } from '@/lib/errors/friendlyError'
 
@@ -15,16 +20,14 @@ const PLANS = [
     value: 'free',
     label: 'Gratis',
     price: 0,
-    color: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
-    border: 'border-gray-200 dark:border-gray-700',
+    color: 'bg-surface-soft text-muted',
     features: ['1 Outlet', '1 Kasir', 'POS Dasar', 'Maks. 100 transaksi/bulan', 'Laporan Harian', 'Tanpa kartu kredit'],
   },
   {
     value: 'warung',
     label: 'Warung',
     price: 99000,
-    color: 'bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300',
-    border: 'border-green-400',
+    color: 'bg-primary-soft text-primary-hover',
     popular: true,
     features: ['1 Outlet', '2 Kasir', 'Transaksi Tidak Terbatas', 'POS + Inventori', 'Laporan Harian & Mingguan', 'Mode Offline', 'Support WhatsApp'],
   },
@@ -32,16 +35,14 @@ const PLANS = [
     value: 'starter',
     label: 'Starter',
     price: 299000,
-    color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300',
-    border: 'border-blue-400',
+    color: 'bg-info-bg text-info',
     features: ['1 Outlet', '3 Pengguna', 'Fitur POS Lengkap', 'Inventori Lanjutan', 'Laporan + Ekspor', 'Mode Offline', 'Support Email & WA', 'Backup Cloud'],
   },
   {
     value: 'professional',
     label: 'Professional',
     price: 1200000,
-    color: 'bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300',
-    border: 'border-purple-400',
+    color: 'bg-primary text-white',
     features: ['3 Outlet', '10 Pengguna', 'Semua Fitur Starter', 'Multi-outlet Inventori', 'Audit Log', 'Akses API', 'Laporan Kustom', 'Support Prioritas', 'Integrasi QRIS'],
   },
   {
@@ -49,8 +50,7 @@ const PLANS = [
     label: 'Business',
     price: 0,
     priceLabel: 'Hubungi Kami',
-    color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300',
-    border: 'border-orange-400',
+    color: 'bg-warning-bg text-warning',
     features: ['Outlet Tidak Terbatas', 'Pengguna Tidak Terbatas', 'Semua Fitur Pro', 'API Access', 'Custom Integrasi', 'SLA 99.9%'],
   },
   {
@@ -58,13 +58,11 @@ const PLANS = [
     label: 'Enterprise',
     price: 0,
     priceLabel: 'Hubungi Kami',
-    color: 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300',
-    border: 'border-red-400',
+    color: 'bg-fg text-white',
     features: ['Semua Fitur Business', 'White-label', 'On-premise Option', 'Training Tim', 'Custom SLA', 'Account Manager'],
   },
 ] as const
 
-type Plan = typeof PLANS[number]['value']
 
 function PlanBadge({ plan }: { plan: string }) {
   const p = PLANS.find(p => p.value === plan) || PLANS[0]
@@ -75,54 +73,70 @@ function fmtRupiah(n: number) {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n)
 }
 
-const STATUS_STYLE: Record<string, { icon: React.ReactNode; label: string; color: string }> = {
-  pending: { icon: <Clock className="w-4 h-4" />, label: 'Menunggu Verifikasi', color: 'text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800' },
-  approved: { icon: <CheckCircle className="w-4 h-4" />, label: 'Disetujui', color: 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800' },
-  rejected: { icon: <XCircle className="w-4 h-4" />, label: 'Ditolak', color: 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800' },
+const STATUS_STYLE: Record<string, { icon: ReactNode; label: string; color: string }> = {
+  pending: { icon: <Clock className="h-4 w-4" aria-hidden />, label: 'subscriptions.status.pending', color: 'text-warning bg-warning-bg border-warning/30' },
+  approved: { icon: <CheckCircle className="h-4 w-4" aria-hidden />, label: 'subscriptions.status.approved', color: 'text-success bg-success-bg border-success/30' },
+  rejected: { icon: <XCircle className="h-4 w-4" aria-hidden />, label: 'subscriptions.status.rejected', color: 'text-danger bg-danger-bg border-danger/30' },
+}
+
+/** A link that looks like the kit's buttons (the kit Button is a <button>). */
+const linkButton = {
+  primary: 'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-primary-hover bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover',
+  outline: 'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-border bg-white px-4 py-2 text-sm font-medium text-muted transition-colors hover:text-primary',
+}
+
+/** A copy-to-clipboard icon button with a tick once copied. */
+function CopyButton({ copied, onCopy }: { copied: boolean; onCopy: () => void }) {
+  const { t } = useLanguage()
+  return (
+    <Button variant="ghost" size="icon" onClick={onCopy} aria-label={t('subscriptions.copy')}>
+      {copied ? <CheckCircle className="h-4 w-4 text-success" aria-hidden /> : <Copy className="h-4 w-4 text-muted" aria-hidden />}
+    </Button>
+  )
 }
 
 // ─── Billing History ───────────────────────────────────────────────────────────
 function BillingHistory() {
+  const { t } = useLanguage()
   const { data: history, isLoading } = trpc.users.getBillingHistory.useQuery()
   if (isLoading || !history || history.length === 0) return null
 
   return (
-    <SectionCard title="Riwayat Langganan">
-      <div className="space-y-3">
+    <SectionCard title={t('subscriptions.history.title')}>
+      <ul className="divide-y divide-border">
         {history.map(item => (
-          <div key={item.id} className="flex items-start gap-3 p-3 bg-gray-50 dark:bg-gray-700/40 rounded-xl border border-gray-100 dark:border-gray-700">
-            <div className="flex-shrink-0 mt-0.5">
-              {item.is_trial ? <Gift className="w-5 h-5 text-blue-500" /> : item.amount && item.amount > 0 ? <CreditCard className="w-5 h-5 text-green-500" /> : <ClipboardList className="w-5 h-5 text-gray-400" />}
+          <li key={item.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+            <div className="mt-0.5 shrink-0 text-muted">
+              {item.is_trial ? <Gift className="h-5 w-5" aria-hidden /> : item.amount && item.amount > 0 ? <CreditCard className="h-5 w-5" aria-hidden /> : <ClipboardList className="h-5 w-5" aria-hidden />}
             </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
                 <PlanBadge plan={item.plan} />
                 {item.previous_plan && item.previous_plan !== item.plan && (
-                  <span className="text-xs text-gray-400">dari {PLANS.find(p => p.value === item.previous_plan)?.label || item.previous_plan}</span>
+                  <span className="text-xs text-muted">{t('subscriptions.history.from').replace('{plan}', PLANS.find(p => p.value === item.previous_plan)?.label || item.previous_plan)}</span>
                 )}
-                {item.is_trial && (
-                  <span className="px-2 py-0.5 text-xs font-semibold bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 rounded-full">Trial</span>
-                )}
+                {item.is_trial && <span className="rounded-full bg-info-bg px-2 py-0.5 text-xs font-semibold text-info">Trial</span>}
               </div>
-              {item.note && <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{item.note}</p>}
+              {item.note && <p className="mt-1 text-xs text-muted">{item.note}</p>}
             </div>
-            <div className="text-right flex-shrink-0">
+            <div className="shrink-0 text-right">
               {item.amount && item.amount > 0
-                ? <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{fmtRupiah(item.amount)}</p>
-                : <p className="text-sm font-semibold text-green-600 dark:text-green-400">Gratis</p>}
-              <p className="text-xs text-gray-400 mt-0.5">
+                ? <p className="text-sm font-semibold text-fg tabular-nums">{fmtRupiah(item.amount)}</p>
+                : <p className="text-sm font-semibold text-success">{t('subscriptions.free')}</p>}
+              <p className="mt-0.5 text-xs text-muted">
                 {new Date(item.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
               </p>
             </div>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </SectionCard>
   )
 }
 
 // ─── User Self-Service View ────────────────────────────────────────────────────
 function UserUpgradeView() {
+  const { t } = useLanguage()
   const { data: planData, isLoading, refetch: refetchPlan } = trpc.auth.getPlan.useQuery()
   const { data: myRequests, refetch: refetchRequests } = trpc.paymentRequests.myRequests.useQuery()
   const { data: paymentConfig } = trpc.paymentRequests.paymentConfig.useQuery()
@@ -140,6 +154,7 @@ function UserUpgradeView() {
   const [paymentMethod, setPaymentMethod] = useState<'bank_transfer' | 'qris' | 'crypto'>('bank_transfer')
   const [cryptoToken, setCryptoToken] = useState<'usdc' | 'usdt' | 'sol'>('usdc')
   const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState('')
   const [copied, setCopied] = useState<string | null>(null)
   const [successModal, setSuccessModal] = useState<{ plan: string } | null>(null)
   const [previewAmount, setPreviewAmount] = useState<number | null>(null)
@@ -232,7 +247,8 @@ function UserUpgradeView() {
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, requestId: string) => {
     const file = e.target.files?.[0]
     if (!file) return
-    if (file.size > 5 * 1024 * 1024) { alert('Ukuran file maksimal 5MB'); return }
+    if (file.size > 5 * 1024 * 1024) { setUploadError(t('subscriptions.proof.tooBig')); return }
+    setUploadError('')
 
     setUploading(true)
     try {
@@ -252,346 +268,215 @@ function UserUpgradeView() {
     }
   }
 
-  if (isLoading) return <p className="text-center py-16 text-gray-400 text-sm">Memuat data plan...</p>
+  if (isLoading) return <p className="py-16 text-center text-sm text-muted">{t('common.loading')}</p>
+
+  const closeCheckout = () => { setCheckoutPlan(null); setPreviewAmount(null); setBankUniqueAmount(null) }
+  const tokenDigits = (token: string, sol: number) => (token === 'sol' ? sol : 4)
+  // The first plan above the current one is the suggested next step: its button is the page's one primary.
+  const nextPlan = PLANS.find((p, i) => i > currentIndex && p.value !== 'enterprise')?.value
+  const amountBox = (label: string, value: number | null, copyKey: string, note: string) => (
+    <div className="mt-3 rounded-lg border border-primary/20 bg-primary-soft p-3">
+      <p className="text-xs text-primary-hover">{label}</p>
+      {value ? (
+        <div className="flex items-center gap-1">
+          <span className="text-lg font-bold text-fg tabular-nums">{fmtRupiah(value)}</span>
+          <CopyButton copied={copied === copyKey} onCopy={() => copyToClipboard(value.toString(), copyKey)} />
+        </div>
+      ) : (
+        <p className="animate-pulse text-sm text-muted">{t('subscriptions.checkout.computing')}</p>
+      )}
+      <p className="mt-1 text-xs text-primary-hover">{note}</p>
+    </div>
+  )
 
   return (
     <div className="space-y-4 md:space-y-6">
-      {/* Success Modal */}
-      {successModal && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[70] flex items-center justify-center p-4 cursor-pointer" onClick={e => e.target === e.currentTarget && setSuccessModal(null)}>
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm cursor-default" />
-          <div className="relative bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm p-8 border border-gray-100 dark:border-gray-800 flex flex-col items-center text-center">
-            <div className="flex items-center justify-center mb-4">
-              <PartyPopper className="w-8 h-8 text-green-500" />
-            </div>
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Pembayaran Diterima!</h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">
-              Selamat! Plan Anda telah diupgrade ke
-            </p>
-            <PlanBadge plan={successModal.plan} />
-            <p className="text-xs text-gray-400 dark:text-gray-500 mt-4">
-              Fitur baru sudah aktif. Selamat menikmati!
-            </p>
-            <button onClick={() => setSuccessModal(null)}
-              className="mt-6 w-full py-2.5 rounded-lg bg-green-600 hover:bg-green-700 text-sm font-semibold text-white transition-colors">
-              Oke, Mantap!
-            </button>
-          </div>
+      <Modal
+        isOpen={!!successModal}
+        onClose={() => setSuccessModal(null)}
+        title={t('subscriptions.success.title')}
+        size="sm"
+        footer={<ModalFooter><Button variant="primary" onClick={() => setSuccessModal(null)}>{t('subscriptions.success.ok')}</Button></ModalFooter>}
+      >
+        <div className="flex flex-col items-center gap-2 text-center">
+          <PartyPopper className="h-8 w-8 text-primary" aria-hidden />
+          <p className="text-sm text-muted">{t('subscriptions.success.body')}</p>
+          {successModal && <PlanBadge plan={successModal.plan} />}
         </div>
-      )}
+      </Modal>
 
       <PageHeader
-        title="Langganan"
-        subtitle="Kelola dan upgrade paket berlangganan Anda."
+        title={t('subscriptions.title')}
+        subtitle={t('subscriptions.subtitle')}
         action={
-          <div className="glass-tint flex items-center gap-2 bg-white/55 dark:bg-gray-800 px-4 py-2.5 rounded-xl border border-white/70 dark:border-gray-700">
-            <span className="text-sm text-gray-500 dark:text-gray-400">Plan aktif:</span>
+          <div className="flex items-center gap-2 rounded-full border border-border bg-white px-4 py-2">
+            <span className="text-sm text-muted">{t('subscriptions.activePlan')}</span>
             <PlanBadge plan={currentPlan} />
           </div>
         }
       />
 
-      {/* Pending Request Banner */}
+      {uploadError && <Banner tone="danger" onDismiss={() => setUploadError('')}>{uploadError}</Banner>}
+
+      {/* A request waiting for payment or for the admin */}
       {pendingRequest && (
-        <div className={`p-4 rounded-xl border ${
-          pendingRequest.cryptoToken
-            ? 'bg-purple-50 dark:bg-purple-900/20 border-purple-200 dark:border-purple-800'
-            : 'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800'
-        }`}>
-          <div className="flex items-start gap-3">
-            {pendingRequest.cryptoToken
-              ? <Wallet className="w-5 h-5 text-purple-500 flex-shrink-0 mt-0.5" />
-              : <Clock className="w-5 h-5 text-yellow-500 flex-shrink-0 mt-0.5" />
-            }
-            <div className="flex-1">
-              <p className={`text-sm font-semibold ${pendingRequest.cryptoToken ? 'text-purple-800 dark:text-purple-200' : 'text-yellow-800 dark:text-yellow-200'}`}>
-                Permintaan upgrade ke <PlanBadge plan={pendingRequest.plan} /> {pendingRequest.cryptoToken ? 'menunggu pembayaran crypto' : 'sedang menunggu verifikasi'}
-              </p>
+        <Banner tone="warning" title={pendingRequest.cryptoToken ? t('subscriptions.pending.crypto') : t('subscriptions.pending.fiat')}>
+          <p className="mt-1 flex flex-wrap items-center gap-2">
+            <PlanBadge plan={pendingRequest.plan} />
+            {!pendingRequest.cryptoToken && (
+              <span>{fmtRupiah(pendingRequest.amount)} · {new Date(pendingRequest.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+            )}
+          </p>
 
-              {pendingRequest.cryptoToken && pendingRequest.cryptoAmount && paymentConfig?.crypto?.walletAddress ? (
-                <div className="mt-3 space-y-3">
-                  {/* QR Code */}
-                  <div className="flex justify-center">
-                    <div className="bg-white p-2.5 rounded-xl border border-purple-200 dark:border-purple-700">
-                      <QRCodeSVG
-                        value={paymentConfig!.crypto.walletAddress}
-                        size={120}
-                        level="M"
-                        bgColor="#ffffff"
-                        fgColor="#000000"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <p className="text-xs text-purple-600 dark:text-purple-400 mb-1">Kirim {pendingRequest.cryptoToken.toUpperCase()} ke wallet (Solana):</p>
-                    <div className="flex items-center gap-2">
-                      <code className="text-xs bg-white dark:bg-gray-900 px-2 py-1.5 rounded-lg border border-purple-200 dark:border-purple-700 text-gray-900 dark:text-gray-100 break-all font-mono flex-1">
-                        {paymentConfig!.crypto.walletAddress}
-                      </code>
-                      <button onClick={() => copyToClipboard(paymentConfig!.crypto.walletAddress, 'pw')}
-                        className="p-1.5 rounded-lg hover:bg-purple-100 dark:hover:bg-purple-900/40 transition-colors flex-shrink-0">
-                        {copied === 'pw' ? <CheckCircle className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5 text-purple-400" />}
-                      </button>
-                    </div>
-                  </div>
-                  <div className="p-2.5 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
-                    <p className="text-xs text-purple-600 dark:text-purple-400">Jumlah persis ({pendingRequest.cryptoToken.toUpperCase()}):</p>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-lg font-bold text-purple-800 dark:text-purple-200">{pendingRequest.cryptoAmount?.toFixed(pendingRequest.cryptoToken === 'sol' ? 6 : 4)}</span>
-                      <button onClick={() => copyToClipboard(pendingRequest.cryptoAmount!.toFixed(pendingRequest.cryptoToken === 'sol' ? 6 : 4), 'pa')}
-                        className="p-1 rounded hover:bg-purple-200 dark:hover:bg-purple-800 transition-colors">
-                        {copied === 'pa' ? <CheckCircle className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5 text-purple-400" />}
-                      </button>
-                    </div>
-                  </div>
-                  <p className="text-[11px] text-purple-500 dark:text-purple-400">
-                    Pembayaran diverifikasi otomatis dalam 2-5 menit setelah konfirmasi on-chain.
-                  </p>
+          {pendingRequest.cryptoToken && pendingRequest.cryptoAmount && paymentConfig?.crypto?.walletAddress ? (
+            <div className="mt-3 space-y-3">
+              <div className="flex justify-center">
+                <div className="rounded-xl border border-border bg-white p-2.5">
+                  <QRCodeSVG value={paymentConfig!.crypto.walletAddress} size={120} level="M" bgColor="#ffffff" fgColor="#000000" />
                 </div>
+              </div>
+              <div>
+                <p className="mb-1 text-xs">{t('subscriptions.crypto.sendTo').replace('{token}', pendingRequest.cryptoToken.toUpperCase())}</p>
+                <div className="flex items-center gap-1">
+                  <code className="flex-1 break-all rounded-lg border border-border bg-white px-2 py-1.5 font-mono text-xs text-fg">{paymentConfig!.crypto.walletAddress}</code>
+                  <CopyButton copied={copied === 'pw'} onCopy={() => copyToClipboard(paymentConfig!.crypto.walletAddress, 'pw')} />
+                </div>
+              </div>
+              <div>
+                <p className="text-xs">{t('subscriptions.crypto.exactAmount').replace('{token}', pendingRequest.cryptoToken.toUpperCase())}</p>
+                <div className="flex items-center gap-1">
+                  <span className="text-lg font-bold tabular-nums">{pendingRequest.cryptoAmount?.toFixed(tokenDigits(pendingRequest.cryptoToken, 6))}</span>
+                  <CopyButton copied={copied === 'pa'} onCopy={() => copyToClipboard(pendingRequest.cryptoAmount!.toFixed(tokenDigits(pendingRequest.cryptoToken!, 6)), 'pa')} />
+                </div>
+              </div>
+              <p className="text-xs">{t('subscriptions.crypto.autoVerify')}</p>
+            </div>
+          ) : !pendingRequest.cryptoToken && (
+            pendingRequest.proofUrl ? (
+              <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium"><ImageIcon className="h-4 w-4" aria-hidden />{t('subscriptions.proof.uploaded')}</p>
+            ) : (
+              <div className="mt-3">
+                <input type="file" ref={fileInputRef} accept="image/*" className="hidden" onChange={e => handleFileUpload(e, pendingRequest.id)} />
+                <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} loading={uploading} iconLeft={<Upload className="h-4 w-4" aria-hidden />}>
+                  {t('subscriptions.proof.upload')}
+                </Button>
+              </div>
+            )
+          )}
+        </Banner>
+      )}
+
+      {/* Checkout */}
+      <Modal
+        isOpen={!!(checkoutPlan && checkoutPlanData && !pendingRequest)}
+        onClose={closeCheckout}
+        title={checkoutPlanData ? t('subscriptions.checkout.title').replace('{plan}', checkoutPlanData.label) : ''}
+        description={checkoutPlanData && 'price' in checkoutPlanData && checkoutPlanData.price > 0
+          ? t('subscriptions.perMonth').replace('{price}', fmtRupiah(checkoutPlanData.price as number))
+          : t('subscriptions.contactForPrice')}
+        size="md"
+        footer={
+          <ModalFooter>
+            <Button variant="outline" onClick={closeCheckout}>{t('common.cancel')}</Button>
+            <Button variant="primary" onClick={handleSubmitRequest} loading={createMutation.isPending}
+              disabled={(isCrypto && !previewAmount) || (!isCrypto && !bankUniqueAmount)}>
+              {isCrypto ? t('subscriptions.checkout.sentCrypto') : t('subscriptions.checkout.sentTransfer')}
+            </Button>
+          </ModalFooter>
+        }
+      >
+        <div className="space-y-4">
+          {createMutation.error && <Banner tone="danger">{friendlyError(createMutation.error)}</Banner>}
+
+          <div>
+            <p className="mb-2 text-sm font-semibold text-muted">{t('subscriptions.checkout.method')}</p>
+            <div role="radiogroup" aria-label={t('subscriptions.checkout.method')} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {([
+                { key: 'bank_transfer' as const, label: t('subscriptions.method.bank') },
+                { key: 'qris' as const, label: 'QRIS' },
+                ...(paymentConfig?.crypto?.enabled && cryptoPriceUsd ? [{ key: 'crypto' as const, label: 'Crypto' }] : []),
+              ]).map(m => (
+                <button key={m.key} type="button" role="radio" aria-checked={paymentMethod === m.key} onClick={() => setPaymentMethod(m.key)}
+                  className={`min-h-11 rounded-xl border-2 px-3 py-2 text-sm font-semibold transition-colors ${
+                    paymentMethod === m.key ? 'border-primary bg-primary-soft text-primary-hover' : 'border-border text-muted hover:border-border-strong'
+                  }`}>
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {paymentMethod === 'bank_transfer' && bankAcct && (
+            <div className="rounded-xl border border-border bg-surface-soft p-4">
+              <p className="text-xs text-muted">{t('subscriptions.bank.transferTo')} · {bankName}</p>
+              <div className="flex items-center gap-1">
+                <p className="text-lg font-bold tracking-wider text-fg">{bankAcct}</p>
+                <CopyButton copied={copied === 'bank-acct'} onCopy={() => copyToClipboard(bankAcct, 'bank-acct')} />
+              </div>
+              <p className="text-xs text-muted">{t('subscriptions.bank.holder').replace('{name}', bankHolder)}</p>
+              {amountBox(t('subscriptions.bank.amount'), bankUniqueAmount, 'bank-amount', t('subscriptions.exactNote'))}
+            </div>
+          )}
+
+          {paymentMethod === 'qris' && (
+            <div className="rounded-xl border border-border bg-surface-soft p-4 text-center">
+              <p className="mb-2 text-sm text-muted">{t('subscriptions.qris.scan')}</p>
+              {qrisImageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={qrisImageUrl} alt="QRIS" className="mx-auto h-48 w-48 rounded-lg border border-border bg-white object-contain p-2" />
               ) : (
-                <>
-                  <p className="text-xs text-yellow-700 dark:text-yellow-300 mt-1">
-                    {fmtRupiah(pendingRequest.amount)} — {new Date(pendingRequest.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                  </p>
-                  {!pendingRequest.proofUrl && (
-                    <div className="mt-3">
-                      <input type="file" ref={fileInputRef} accept="image/*" className="hidden"
-                        onChange={e => handleFileUpload(e, pendingRequest.id)} />
-                      <button onClick={() => fileInputRef.current?.click()} disabled={uploading}
-                        className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg transition-colors disabled:opacity-50">
-                        <Upload className="w-4 h-4" />
-                        {uploading ? 'Mengupload...' : 'Upload Bukti Transfer'}
-                      </button>
-                    </div>
-                  )}
-                  {pendingRequest.proofUrl && (
-                    <div className="mt-2 flex items-center gap-2">
-                      <Image className="w-4 h-4 text-green-500" />
-                      <span className="text-xs text-green-700 dark:text-green-400 font-medium">Bukti transfer sudah diupload</span>
-                    </div>
-                  )}
-                </>
+                <div className="mx-auto flex h-48 w-48 items-center justify-center rounded-lg border border-border bg-white">
+                  <p className="text-xs text-muted">{t('subscriptions.qris.notSet')}</p>
+                </div>
               )}
+              {amountBox(t('subscriptions.qris.amount'), bankUniqueAmount, 'qris-amount', t('subscriptions.exactNote'))}
             </div>
-          </div>
-        </div>
-      )}
+          )}
 
-      {/* Checkout Modal */}
-      {checkoutPlan && checkoutPlanData && !pendingRequest && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[60] flex items-center justify-center p-4 cursor-pointer" onClick={e => e.target === e.currentTarget && setCheckoutPlan(null)}>
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm cursor-default" />
-          <div className="relative bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-md p-6 border border-gray-100 dark:border-gray-800 max-h-[90vh] overflow-y-auto">
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-1">Upgrade ke {checkoutPlanData.label}</h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mb-5">
-              {'price' in checkoutPlanData && checkoutPlanData.price > 0
-                ? `${fmtRupiah(checkoutPlanData.price as number)}/bulan`
-                : 'Hubungi kami untuk harga'}
-            </p>
-
-            {/* Payment method */}
-            <div className="space-y-2 mb-5">
-              <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">Metode Pembayaran</label>
-              <div className="grid grid-cols-3 gap-2">
-                {([
-                  { key: 'bank_transfer' as const, label: 'Transfer Bank' },
-                  { key: 'qris' as const, label: 'QRIS' },
-                  ...(paymentConfig?.crypto?.enabled && cryptoPriceUsd ? [
-                    { key: 'crypto' as const, label: 'Crypto' },
-                  ] : []),
-                ]).map(m => (
-                  <button key={m.key} onClick={() => setPaymentMethod(m.key)}
-                    className={`p-3 rounded-lg border-2 text-sm font-medium transition-colors ${
-                      paymentMethod === m.key
-                        ? 'border-green-500 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300'
-                        : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:border-gray-300'
-                    }`}>
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Payment details */}
-            {paymentMethod === 'bank_transfer' && bankAcct && (
-              <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 mb-5">
-                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Transfer ke:</p>
-                <p className="text-xs text-gray-400 dark:text-gray-500">{bankName}</p>
-                <div className="flex items-center gap-2">
-                  <p className="text-lg font-bold text-gray-900 dark:text-gray-100 tracking-wider">{bankAcct}</p>
-                  <button onClick={() => copyToClipboard(bankAcct, 'bank-acct')}
-                    className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
-                    {copied === 'bank-acct' ? <CheckCircle className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5 text-gray-400" />}
-                  </button>
+          {isCrypto && paymentConfig?.crypto?.walletAddress && cryptoPriceUsd && (
+            <div className="space-y-4 rounded-xl border border-border bg-surface-soft p-4">
+              <SegmentedControl label={t('subscriptions.crypto.token')} value={cryptoToken} onChange={setCryptoToken} className="w-full [&>button]:flex-1"
+                options={(['usdc', 'usdt', 'sol'] as const).map(token => ({ value: token, label: token.toUpperCase() }))} />
+              <div className="flex flex-col items-center gap-3">
+                <div className="rounded-xl border border-border bg-white p-3">
+                  <QRCodeSVG value={paymentConfig!.crypto.walletAddress} size={160} level="M" bgColor="#ffffff" fgColor="#000000" />
                 </div>
-                <p className="text-xs text-gray-400 dark:text-gray-500">a.n. {bankHolder}</p>
-                <div className="mt-3 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
-                  <p className="text-xs text-green-600 dark:text-green-400 mb-1">Nominal yang harus ditransfer:</p>
-                  {bankUniqueAmount ? (
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg font-bold text-green-800 dark:text-green-200">{fmtRupiah(bankUniqueAmount)}</span>
-                      <button onClick={() => copyToClipboard(bankUniqueAmount.toString(), 'bank-amount')}
-                        className="p-1 rounded hover:bg-green-200 dark:hover:bg-green-800 transition-colors">
-                        {copied === 'bank-amount' ? <CheckCircle className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5 text-green-400" />}
-                      </button>
+                <div className="w-full">
+                  <p className="mb-1 text-xs text-muted">{t('subscriptions.crypto.wallet')}</p>
+                  <div className="flex items-center gap-1">
+                    <code className="flex-1 break-all rounded-lg border border-border bg-white px-3 py-2 font-mono text-xs text-fg">{paymentConfig!.crypto.walletAddress}</code>
+                    <CopyButton copied={copied === 'wallet'} onCopy={() => copyToClipboard(paymentConfig!.crypto.walletAddress, 'wallet')} />
+                  </div>
+                </div>
+              </div>
+              <div className="rounded-lg border border-primary/20 bg-primary-soft p-3">
+                <p className="text-xs text-primary-hover">{t('subscriptions.crypto.exactAmount').replace('{token}', cryptoToken.toUpperCase())}</p>
+                {previewAmount ? (
+                  <>
+                    <div className="flex items-center gap-1">
+                      <span className="text-lg font-bold text-fg tabular-nums">{previewAmount.toFixed(tokenDigits(cryptoToken, 8))} {cryptoToken.toUpperCase()}</span>
+                      <CopyButton copied={copied === 'amount'} onCopy={() => copyToClipboard(previewAmount.toFixed(tokenDigits(cryptoToken, 8)), 'amount')} />
                     </div>
-                  ) : (
-                    <p className="text-sm text-green-400 animate-pulse">Menghitung nominal...</p>
-                  )}
-                  <p className="text-[11px] text-green-600 dark:text-green-400 mt-1">
-                    Transfer jumlah <strong>persis</strong> di atas agar mudah diverifikasi.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {paymentMethod === 'qris' && (
-              <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 mb-5 text-center">
-                <p className="text-sm text-gray-600 dark:text-gray-300 mb-2">Scan QRIS untuk pembayaran</p>
-                {qrisImageUrl ? (
-                  <img src={qrisImageUrl} alt="QRIS" className="w-48 h-48 mx-auto bg-white rounded-lg object-contain border p-2" />
+                    {cryptoToken === 'sol' && paymentConfig.crypto.solPriceUsd > 0 && (
+                      <p className="text-xs text-primary-hover">1 SOL ≈ ${paymentConfig.crypto.solPriceUsd.toFixed(2)} USD</p>
+                    )}
+                  </>
                 ) : (
-                  <div className="w-48 h-48 mx-auto bg-white rounded-lg flex items-center justify-center border">
-                    <p className="text-xs text-gray-400">QRIS belum dikonfigurasi</p>
-                  </div>
+                  <p className="animate-pulse text-sm text-muted">{t('subscriptions.checkout.computing')}</p>
                 )}
-                <div className="mt-3 p-2 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
-                  <p className="text-xs text-green-600 dark:text-green-400 mb-1">Nominal:</p>
-                  {bankUniqueAmount ? (
-                    <div className="flex items-center justify-center gap-2">
-                      <span className="text-lg font-bold text-green-800 dark:text-green-200">{fmtRupiah(bankUniqueAmount)}</span>
-                      <button onClick={() => copyToClipboard(bankUniqueAmount.toString(), 'qris-amount')}
-                        className="p-1 rounded hover:bg-green-200 dark:hover:bg-green-800 transition-colors">
-                        {copied === 'qris-amount' ? <CheckCircle className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5 text-green-400" />}
-                      </button>
-                    </div>
-                  ) : (
-                    <p className="text-sm text-green-400 animate-pulse">Menghitung nominal...</p>
-                  )}
-                  <p className="text-[11px] text-green-600 dark:text-green-400 mt-1">
-                    Bayar jumlah <strong>persis</strong> di atas.
-                  </p>
-                </div>
               </div>
-            )}
-
-            {isCrypto && paymentConfig?.crypto?.walletAddress && cryptoPriceUsd && (
-              <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 mb-5 space-y-4">
-                <div className="flex items-center gap-2">
-                  <Wallet className="w-4 h-4 text-purple-500" />
-                  <span className="text-sm font-semibold text-gray-700 dark:text-gray-200">Crypto Payment (Solana)</span>
-                </div>
-
-                {/* Token selector */}
-                <div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-1.5">Pilih token:</p>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {(['usdc', 'usdt', 'sol'] as const).map(t => (
-                      <button key={t} onClick={() => setCryptoToken(t)}
-                        className={`py-2 rounded-lg text-xs font-bold transition-colors ${
-                          cryptoToken === t
-                            ? 'bg-purple-600 text-white'
-                            : 'bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700 hover:border-purple-400'
-                        }`}>
-                        {t.toUpperCase()}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* QR Code + Wallet Address */}
-                <div className="flex flex-col items-center gap-3">
-                  <div className="bg-white p-3 rounded-xl border border-gray-200 dark:border-gray-600">
-                    <QRCodeSVG
-                      value={paymentConfig!.crypto.walletAddress}
-                      size={160}
-                      level="M"
-                      bgColor="#ffffff"
-                      fgColor="#000000"
-                    />
-                  </div>
-                  <div className="w-full">
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Wallet address:</p>
-                    <div className="flex items-center gap-2">
-                      <code className="flex-1 text-xs bg-white dark:bg-gray-900 px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-gray-100 break-all font-mono">
-                        {paymentConfig!.crypto.walletAddress}
-                      </code>
-                      <button onClick={() => copyToClipboard(paymentConfig!.crypto.walletAddress, 'wallet')}
-                        className="p-2 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors flex-shrink-0">
-                        {copied === 'wallet' ? <CheckCircle className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4 text-gray-400" />}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Amount info */}
-                <div className="p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg border border-purple-200 dark:border-purple-800">
-                  <p className="text-xs text-purple-600 dark:text-purple-400 mb-1">
-                    Jumlah yang harus dikirim ({cryptoToken.toUpperCase()}):
-                  </p>
-                  {previewAmount ? (
-                    <>
-                      <div className="flex items-center gap-2">
-                        <span className="text-lg font-bold text-purple-800 dark:text-purple-200">
-                          {previewAmount.toFixed(cryptoToken === 'sol' ? 8 : 4)} {cryptoToken.toUpperCase()}
-                        </span>
-                        <button onClick={() => copyToClipboard(previewAmount.toFixed(cryptoToken === 'sol' ? 8 : 4), 'amount')}
-                          className="p-1 rounded hover:bg-purple-200 dark:hover:bg-purple-800 transition-colors">
-                          {copied === 'amount' ? <CheckCircle className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5 text-purple-400" />}
-                        </button>
-                      </div>
-                      {cryptoToken === 'sol' && paymentConfig.crypto.solPriceUsd > 0 && (
-                        <p className="text-[11px] text-purple-400 mt-0.5">
-                          1 SOL ≈ ${paymentConfig.crypto.solPriceUsd.toFixed(2)} USD
-                        </p>
-                      )}
-                    </>
-                  ) : (
-                    <p className="text-sm text-purple-400 animate-pulse">Menghitung jumlah...</p>
-                  )}
-                  <p className="text-[11px] text-purple-500 dark:text-purple-400 mt-1">
-                    Kirim jumlah <strong>persis</strong> di atas agar terdeteksi otomatis.
-                  </p>
-                </div>
-
-                <div className="flex items-start gap-2 p-2 bg-yellow-50 dark:bg-yellow-900/10 rounded-lg border border-yellow-200 dark:border-yellow-800">
-                  <Clock className="w-3.5 h-3.5 text-yellow-600 flex-shrink-0 mt-0.5" />
-                  <p className="text-[11px] text-yellow-700 dark:text-yellow-300">
-                    Pembayaran diverifikasi otomatis dalam 2-5 menit setelah konfirmasi on-chain. Pastikan kirim di jaringan <strong>Solana</strong>.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-2 mb-4">
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                {isCrypto
-                  ? 'Kirim jumlah persis di atas, lalu klik konfirmasi. Plan diaktifkan otomatis setelah terdeteksi on-chain.'
-                  : 'Setelah transfer, upload bukti pembayaran. Plan akan diaktifkan setelah admin memverifikasi.'}
-              </p>
             </div>
+          )}
 
-            <div className="flex gap-3">
-              <button onClick={() => { setCheckoutPlan(null); setPreviewAmount(null); setBankUniqueAmount(null) }}
-                className="flex-1 py-2.5 rounded-lg border-2 border-gray-200 dark:border-gray-700 text-sm font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
-                Batal
-              </button>
-              <button onClick={handleSubmitRequest} disabled={createMutation.isPending || (isCrypto && !previewAmount) || (!isCrypto && !bankUniqueAmount)}
-                className="flex-1 py-2.5 rounded-lg bg-green-600 hover:bg-green-700 text-sm font-semibold text-white transition-colors disabled:opacity-50">
-                {createMutation.isPending ? 'Memproses...' : isCrypto ? 'Saya Sudah Kirim' : 'Saya Sudah Transfer'}
-              </button>
-            </div>
-
-            {createMutation.error && (
-              <p className="text-xs text-red-500 mt-3 text-center">{friendlyError(createMutation.error)}</p>
-            )}
-          </div>
+          {/* How the payment is checked: read once, so it is folded */}
+          <SectionCard title={t('subscriptions.checkout.howTitle')} collapsible className="shadow-none">
+            <p className="text-sm text-muted">{isCrypto ? t('subscriptions.checkout.howCrypto') : t('subscriptions.checkout.howFiat')}</p>
+          </SectionCard>
         </div>
-      )}
+      </Modal>
 
-      {/* Plan Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 md:gap-4">
+      {/* Plans */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3">
         {PLANS.map((plan, idx) => {
           const isCurrent = plan.value === currentPlan
           const isDowngrade = idx < currentIndex
@@ -600,118 +485,105 @@ function UserUpgradeView() {
 
           return (
             <div key={plan.value}
-              className={`glass-tint relative flex flex-col rounded-xl border-2 p-5 transition-all ${
-                isCurrent ? `${plan.border} bg-white/75 dark:bg-gray-900 shadow-md` :
-                isDowngrade ? 'border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/30 opacity-60' :
-                `border-white/70 dark:border-gray-700 bg-white/55 dark:bg-gray-900 hover:shadow-md`
+              className={`relative flex flex-col rounded-xl border-2 bg-white p-5 transition-shadow ${
+                isCurrent ? 'border-primary shadow-md' : isDowngrade ? 'border-border opacity-60' : 'border-border hover:shadow-md'
               }`}
             >
               {'popular' in plan && plan.popular && !isCurrent && (
-                <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 text-xs font-bold bg-green-700 text-white rounded-full shadow">Paling Populer</span>
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-0.5 text-xs font-semibold text-white shadow">{t('subscriptions.popular')}</span>
               )}
               {isCurrent && (
-                <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 text-xs font-bold bg-gray-700 text-white rounded-full shadow">Plan Anda</span>
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-fg px-3 py-0.5 text-xs font-semibold text-white shadow">{t('subscriptions.yourPlan')}</span>
               )}
 
               <div className="mb-3"><PlanBadge plan={plan.value} /></div>
 
               <div className="mb-4">
                 {'priceLabel' in plan ? (
-                  <span className="text-lg font-bold text-gray-700 dark:text-gray-200">{plan.priceLabel}</span>
+                  <span className="text-lg font-bold text-fg">{t('subscriptions.contactUs')}</span>
                 ) : plan.price === 0 ? (
-                  <span className="text-2xl font-bold text-gray-900 dark:text-gray-100">Gratis</span>
+                  <span className="text-2xl font-bold text-fg">{t('subscriptions.free')}</span>
                 ) : (
                   <div>
-                    <span className="text-2xl font-bold text-gray-900 dark:text-gray-100">{fmtRupiah(plan.price)}</span>
-                    <span className="text-sm text-gray-400 ml-1">/bulan</span>
+                    <span className="text-2xl font-bold text-fg tabular-nums">{fmtRupiah(plan.price)}</span>
+                    <span className="ml-1 text-sm text-muted">{t('subscriptions.month')}</span>
                   </div>
                 )}
               </div>
 
-              <ul className="space-y-1.5 mb-5 flex-1">
+              <ul className="mb-5 flex-1 space-y-1.5">
                 {plan.features.map(f => (
-                  <li key={f} className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
-                    <Check className="w-3.5 h-3.5 text-green-700 flex-shrink-0" />{f}
+                  <li key={f} className="flex items-center gap-2 text-sm text-muted">
+                    <Check className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />{f}
                   </li>
                 ))}
               </ul>
 
               {isCurrent ? (
-                <div className="py-2 text-center text-xs font-semibold text-gray-400 dark:text-gray-500 border border-gray-200 dark:border-gray-700 rounded-xl">Plan Aktif</div>
+                <p className="rounded-full border border-border py-2 text-center text-xs font-semibold text-muted">{t('subscriptions.activeBadge')}</p>
               ) : isDowngrade ? (
-                <div className="py-2 text-center text-xs text-gray-500 dark:text-gray-400 border border-gray-100 dark:border-gray-800 rounded-xl">Downgrade tidak tersedia</div>
+                <p className="rounded-full border border-border py-2 text-center text-xs text-muted">{t('subscriptions.noDowngrade')}</p>
               ) : isEnterprise ? (
-                <a href={waNumber ? `https://wa.me/${waNumber.replace(/\D/g, '')}` : '#'} target="_blank" rel="noopener noreferrer"
-                  className="py-2 text-center text-xs font-semibold bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors block">
-                  Hubungi via WhatsApp
+                <a href={waNumber ? `https://wa.me/${waNumber.replace(/\D/g, '')}` : '#'} target="_blank" rel="noopener noreferrer" className={linkButton.outline}>
+                  {t('subscriptions.contactWa')}
                 </a>
               ) : (
-                <button onClick={() => handleUpgradeClick(plan.value)} disabled={hasPending}
-                  className={`py-2 text-center text-xs font-semibold rounded-lg transition-colors w-full ${
-                    hasPending
-                      ? 'bg-gray-100 dark:bg-gray-800 text-gray-400 cursor-not-allowed'
-                      : 'bg-green-600 hover:bg-green-700 text-white'
-                  }`}>
-                  {hasPending ? 'Ada request pending' : `Upgrade ke ${plan.label}`}
-                </button>
+                <Button variant={plan.value === nextPlan && !hasPending ? 'primary' : 'outline'} size="sm" fullWidth
+                  onClick={() => handleUpgradeClick(plan.value)} disabled={hasPending}>
+                  {hasPending ? t('subscriptions.hasPending') : t('subscriptions.upgradeTo').replace('{plan}', plan.label)}
+                </Button>
               )}
             </div>
           )
         })}
       </div>
 
-      {/* My Payment Requests */}
       {myRequests && myRequests.length > 0 && (
-        <SectionCard title="Riwayat Permintaan Upgrade">
+        <SectionCard title={t('subscriptions.requests.title')}>
           <div className="space-y-3">
             {myRequests.map(req => {
-              const s = STATUS_STYLE[req.status] || STATUS_STYLE.pending
+              const st = STATUS_STYLE[req.status] || STATUS_STYLE.pending
               return (
-                <div key={req.id} className={`flex items-start gap-3 p-3 rounded-xl border ${s.color}`}>
-                  <div className="flex-shrink-0 mt-0.5">{s.icon}</div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
+                <div key={req.id} className={`flex items-start gap-3 rounded-xl border p-3 ${st.color}`}>
+                  <div className="mt-0.5 shrink-0">{st.icon}</div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
                       <PlanBadge plan={req.plan} />
-                      <span className="text-xs font-medium">{s.label}</span>
+                      <span className="text-xs font-medium">{t(st.label)}</span>
                     </div>
-                    <p className="text-xs mt-1 opacity-80">
+                    <p className="mt-1 text-xs">
                       {req.cryptoToken
-                        ? `${req.cryptoAmount!.toFixed(req.cryptoToken === 'sol' ? 6 : 4)} ${req.cryptoToken.toUpperCase()} (Solana)`
-                        : `${fmtRupiah(req.amount)} — ${req.paymentMethod === 'qris' ? 'QRIS' : 'Transfer Bank'}`}
+                        ? `${req.cryptoAmount!.toFixed(tokenDigits(req.cryptoToken, 6))} ${req.cryptoToken.toUpperCase()} (Solana)`
+                        : `${fmtRupiah(req.amount)} · ${req.paymentMethod === 'qris' ? 'QRIS' : t('subscriptions.method.bank')}`}
                     </p>
                     {req.cryptoTxHash && (
                       <a href={`https://solscan.io/tx/${req.cryptoTxHash}`} target="_blank" rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs mt-1 opacity-80 hover:opacity-100 underline">
-                        <ExternalLink className="w-3 h-3" /> TX: {req.cryptoTxHash.slice(0, 12)}...
+                        className="mt-1 inline-flex items-center gap-1 text-xs underline">
+                        <ExternalLink className="h-3 w-3" aria-hidden /> TX: {req.cryptoTxHash.slice(0, 12)}…
                       </a>
                     )}
-                    {req.adminNote && <p className="text-xs mt-1 opacity-70">Catatan: {req.adminNote}</p>}
+                    {req.adminNote && <p className="mt-1 text-xs">{t('subscriptions.requests.note').replace('{note}', req.adminNote)}</p>}
                     {req.status === 'pending' && !req.cryptoToken && !req.proofUrl && (
                       <div className="mt-2">
-                        <input type="file" id={`proof-${req.id}`} accept="image/*" className="hidden"
-                          onChange={e => handleFileUpload(e, req.id)} />
-                        <label htmlFor={`proof-${req.id}`}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white dark:bg-gray-800 border border-current rounded-lg cursor-pointer hover:opacity-80 transition-opacity">
-                          <Upload className="w-3.5 h-3.5" />
-                          {uploading ? 'Mengupload...' : 'Upload Bukti'}
+                        <input type="file" id={`proof-${req.id}`} accept="image/*" className="hidden" onChange={e => handleFileUpload(e, req.id)} />
+                        <label htmlFor={`proof-${req.id}`} className={`${linkButton.outline} cursor-pointer`}>
+                          <Upload className="h-4 w-4" aria-hidden />
+                          {uploading ? t('subscriptions.proof.uploading') : t('subscriptions.proof.uploadShort')}
                         </label>
                       </div>
                     )}
                     {req.status === 'pending' && req.cryptoToken && (
-                      <p className="text-xs mt-1.5 opacity-70 italic">Menunggu verifikasi otomatis on-chain...</p>
+                      <p className="mt-1.5 text-xs italic">{t('subscriptions.requests.waitingChain')}</p>
                     )}
                     {req.proofUrl && (
-                      <div className="mt-1 flex items-center gap-1.5">
-                        <Image className="w-3.5 h-3.5" />
-                        <a href={req.proofUrl} target="_blank" rel="noopener noreferrer" className="text-xs underline hover:opacity-80">Lihat bukti</a>
-                      </div>
+                      <a href={req.proofUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1.5 text-xs underline">
+                        <ImageIcon className="h-3.5 w-3.5" aria-hidden />{t('subscriptions.proof.view')}
+                      </a>
                     )}
                   </div>
-                  <div className="text-right flex-shrink-0">
-                    <p className="text-xs opacity-70">
-                      {new Date(req.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
-                    </p>
-                  </div>
+                  <p className="shrink-0 text-right text-xs">
+                    {new Date(req.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  </p>
                 </div>
               )
             })}
@@ -719,21 +591,14 @@ function UserUpgradeView() {
         </SectionCard>
       )}
 
-      {/* Payment Instructions */}
-      <SectionCard title="Cara Berlangganan">
-        <ol className="space-y-3 text-sm text-gray-600 dark:text-gray-300">
-          <li className="flex gap-3">
-            <span className="flex-shrink-0 w-6 h-6 bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 text-xs font-bold rounded-full flex items-center justify-center">1</span>
-            <span>Pilih plan yang sesuai kebutuhan, lalu klik <strong>Upgrade</strong>.</span>
-          </li>
-          <li className="flex gap-3">
-            <span className="flex-shrink-0 w-6 h-6 bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 text-xs font-bold rounded-full flex items-center justify-center">2</span>
-            <span>Transfer sesuai nominal ke rekening, scan QRIS, atau kirim crypto (USDC/USDT/SOL) ke wallet Solana.</span>
-          </li>
-          <li className="flex gap-3">
-            <span className="flex-shrink-0 w-6 h-6 bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 text-xs font-bold rounded-full flex items-center justify-center">3</span>
-            <span>Fiat: upload bukti transfer, plan aktif setelah diverifikasi admin. Crypto: plan aktif otomatis setelah terdeteksi on-chain (2-5 menit).</span>
-          </li>
+      <SectionCard title={t('subscriptions.how.title')} collapsible>
+        <ol className="space-y-3 text-sm text-muted">
+          {['subscriptions.how.step1', 'subscriptions.how.step2', 'subscriptions.how.step3'].map((key, i) => (
+            <li key={key} className="flex gap-3">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary-hover">{i + 1}</span>
+              <span>{t(key)}</span>
+            </li>
+          ))}
         </ol>
       </SectionCard>
 
@@ -744,15 +609,13 @@ function UserUpgradeView() {
 
 // ─── Super Admin View ──────────────────────────────────────────────────────────
 function SuperAdminView() {
+  const { t } = useLanguage()
   return (
     <div className="space-y-4 md:space-y-6">
-      <PageHeader
-        title="Manajemen Langganan"
-        subtitle="Kelola plan tenant. Untuk review pembayaran, buka Admin Panel → Pembayaran."
-      />
-      <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl text-sm text-blue-700 dark:text-blue-300">
-        Halaman ini dipindah ke <a href="/admin/payments" className="font-semibold underline">Admin Panel → Pembayaran</a> untuk pengalaman yang lebih lengkap.
-      </div>
+      <PageHeader title={t('subscriptions.admin.title')} subtitle={t('subscriptions.admin.subtitle')} />
+      <Banner tone="info" action={<a href="/admin/payments" className={linkButton.outline}>{t('subscriptions.admin.open')}</a>}>
+        {t('subscriptions.admin.moved')}
+      </Banner>
       <BillingHistory />
     </div>
   )
@@ -768,21 +631,22 @@ function ContractPlanView() {
   return (
     <div className="space-y-4 md:space-y-6">
       <PageHeader
-        title="Langganan"
+        title={t('subscriptions.title')}
         subtitle={t('subscriptions.contract.subtitle')}
         action={
-          <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-teal-100 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300">
+          <span className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary-hover">
             {t('subscriptions.contract.badge')}
           </span>
         }
       />
       <SectionCard title={t('subscriptions.contract.title')}>
-        <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">{t('subscriptions.contract.body')}</p>
+        <p className="text-sm leading-relaxed text-muted">{t('subscriptions.contract.body')}</p>
         {waNumber && (
-          <a href={`https://wa.me/${waNumber.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer"
-            className="inline-block mt-4 px-4 py-2 text-sm font-semibold bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors">
-            {t('subscriptions.contract.contact')}
-          </a>
+          <div className="mt-4 flex justify-end">
+            <a href={`https://wa.me/${waNumber.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className={linkButton.primary}>
+              {t('subscriptions.contract.contact')}
+            </a>
+          </div>
         )}
       </SectionCard>
       <BillingHistory />
@@ -792,10 +656,11 @@ function ContractPlanView() {
 
 // ─── Root Page ─────────────────────────────────────────────────────────────────
 export default function SubscriptionsPage() {
+  const { t } = useLanguage()
   const { data: profile, isLoading } = trpc.auth.getProfile.useQuery()
   const { data: planData, isLoading: planLoading } = trpc.auth.getPlan.useQuery()
 
-  if (isLoading || planLoading) return <p className="text-center py-16 text-gray-400 text-sm">Memuat...</p>
+  if (isLoading || planLoading) return <p className="py-16 text-center text-sm text-muted">{t('common.loading')}</p>
   if (profile?.role === 'super_admin') return <SuperAdminView />
   if (planData?.plan === CONTRACT_PLAN) return <ContractPlanView />
   return <UserUpgradeView />

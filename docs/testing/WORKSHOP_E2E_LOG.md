@@ -20,6 +20,28 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-06 · UX polish phases 2–5: cashier screens, owner pages, reports, settings
+
+- Phase 2 (cashier): Kasir Cepat hides the outlet bar for a one-outlet store and drops the Online/Shift pills (the
+  shell shows both), product rows 56px with 40px ± buttons, search 48px, payment panel without the eyebrow and the
+  duplicate totals box, "Bayar Rp 0" instead of "Keranjang kosong", one shortcut line, three recent sales with "Lihat
+  semua", member/held/limit dialogs and held-cart drop on the shared Modal/ConfirmModal (no `window.confirm`), phone
+  "Buka Shift" banner. Payment: shared Modal, method tiles with the total on top, cash step with quick amounts in
+  "rb", the change line only once an amount is typed, ModalFooter on cash/QRIS/transfer/e-wallet, transfer and
+  e-wallet how-tos folded. Receipt preview and Kirim WA on the shared Modal (names "Preview Struk",
+  `transactions.sendReceipt.title`, `receipt-send-wa` unchanged). Nota Servis: tokens, new-note footer, the note's
+  footer Batalkan nota · Diskon · Bayar (56px), ± 40px, cancel as ConfirmModal, offline cash on the shared Modal.
+  Discount dialogs and shift modals: ModalFooter and tokens.
+- Phases 3–5 (owner pages, by three helpers on separate files): PageHeader with one filled primary and outline
+  exports on every list; StatCards that repeated the table gone (counts in table titles); expenses and promotions
+  forms in modals; ConfirmModal for deletes and voids; approvals with a segmented filter and a history table;
+  notices/alerts with skeleton, empty and error states; dashboard KPIs as StatCards, "Aksi cepat" on phones only;
+  reports with one StatCard row, no hard-coded targets, Indonesian labels; settings one card per section with folds
+  for how-tos; audit log in Indonesian with a server pager; subscriptions and users dialogs on Modal + ModalFooter.
+- Gates: tsc clean, lint 0 errors (warnings 1,297 → 531), jest 312 passed. Contrast QA **0** desk (30 pages, 10
+  states) and phone (30 pages, 9 states). Full workshop suite **20/20 passed** (6.2 min). Screenshots of the cashier
+  screens (owner and cashier) and of every touched owner page, desk and phone, opened.
+
 ## 2026-12-06 · UX polish phase 0–1: kit and shell
 
 - Plan: docs/UX_POLISH_PLAN_2026-12-06.md. Phase 0: `Button` (`ghost`, `icon`, `xl`, `loading`), `Modal` (portal to

@@ -49,21 +49,21 @@ export default function WorkshopSettingsPage() {
       <ReminderSettings />
 
       <SectionCard title={t('workshop.settings.mechanics')}>
-        <form className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 items-end mb-4" onSubmit={(e) => { e.preventDefault(); add() }}>
+        <form className="mb-4 grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_1fr_auto]" onSubmit={(e) => { e.preventDefault(); add() }}>
           <Input label={t('workshop.name')} value={name} onChange={(e) => setName(e.target.value)} fullWidth />
           <Input label={t('workshop.phone')} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" fullWidth />
-          <Button type="submit" disabled={!name.trim() || save.isPending}>
-            <Plus className="w-4 h-4 mr-1" /> {t('common.add')}
+          <Button type="submit" variant="outline" disabled={!name.trim()} loading={save.isPending} iconLeft={<Plus className="h-4 w-4" aria-hidden />}>
+            {t('common.add')}
           </Button>
         </form>
 
-        {mechanics.data?.length === 0 && <p className="text-sm text-gray-400">{t('workshop.settings.noMechanics')}</p>}
-        <div className="divide-y divide-gray-100 dark:divide-gray-800">
+        {mechanics.data?.length === 0 && <p className="text-sm text-muted">{t('workshop.settings.noMechanics')}</p>}
+        <div className="divide-y divide-border">
           {mechanics.data?.map((m) => (
-            <div key={m.id} className="py-3 flex items-center justify-between gap-3">
-              <div className={m.isActive ? '' : 'opacity-50'}>
-                <p className="font-medium text-sm">{m.name}</p>
-                {m.phone && <p className="text-xs text-gray-400">{m.phone}</p>}
+            <div key={m.id} className="flex items-center justify-between gap-3 py-3">
+              <div className={m.isActive ? '' : 'opacity-60'}>
+                <p className="text-sm font-medium text-fg">{m.name}</p>
+                {m.phone && <p className="text-xs text-muted">{m.phone}</p>}
               </div>
               <Button
                 size="sm"

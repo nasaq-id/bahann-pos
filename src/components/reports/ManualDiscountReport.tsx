@@ -24,39 +24,38 @@ export function ManualDiscountReport({ outletId, period }: Props) {
   const reasonText = (r: string) => t(`discount.reason.${r}`)
 
   return (
-    <SectionCard title={t('reports.discounts.title')}>
-      <p className="mb-4 text-sm text-gray-500">{t('reports.discounts.subtitle')}</p>
+    <SectionCard title={t('reports.discounts.title')} description={t('reports.discounts.subtitle')}>
       {isLoading ? (
-        <p className="py-6 text-center text-sm text-gray-400">{t('common.loading')}</p>
+        <p className="py-6 text-center text-sm text-muted">{t('common.loading')}</p>
       ) : !data || data.rows.length === 0 ? (
-        <p className="py-6 text-center text-sm text-gray-400">{t('reports.discounts.empty')}</p>
+        <p className="py-6 text-center text-sm text-muted">{t('reports.discounts.empty')}</p>
       ) : (
         <div className="space-y-5">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-900/20">
-              <p className="text-xs font-semibold text-amber-700">{t('reports.discounts.total')}</p>
-              <p className="text-xl font-bold text-amber-900 dark:text-amber-200">{formatCurrency(data.total.amount)}</p>
-              <p className="text-xs text-amber-700">
+            <div className="rounded-xl border border-warning/30 bg-warning-bg p-3">
+              <p className="text-xs font-semibold text-warning">{t('reports.discounts.total')}</p>
+              <p className="text-xl font-bold text-fg tabular-nums">{formatCurrency(data.total.amount)}</p>
+              <p className="text-xs text-warning">
                 {t('reports.discounts.totalSub').replace('{count}', String(data.total.count)).replace('{sales}', String(data.total.sales))}
               </p>
             </div>
-            <div className="rounded-xl border border-gray-200 p-3 dark:border-gray-700">
-              <p className="mb-2 text-xs font-semibold text-gray-500">{t('reports.discounts.byCashier')}</p>
+            <div className="rounded-xl border border-border p-3">
+              <p className="mb-2 text-xs font-semibold text-muted">{t('reports.discounts.byCashier')}</p>
               <ul className="space-y-1 text-sm">
                 {data.byCashier.map((c) => (
                   <li key={c.cashier} className="flex justify-between gap-2">
-                    <span className="truncate">{c.cashier} <span className="text-gray-400">({c.count}×)</span></span>
+                    <span className="truncate">{c.cashier} <span className="text-muted-soft">({c.count}×)</span></span>
                     <span className="font-semibold">{formatCurrency(c.amount)}</span>
                   </li>
                 ))}
               </ul>
             </div>
-            <div className="rounded-xl border border-gray-200 p-3 dark:border-gray-700">
-              <p className="mb-2 text-xs font-semibold text-gray-500">{t('reports.discounts.byReason')}</p>
+            <div className="rounded-xl border border-border p-3">
+              <p className="mb-2 text-xs font-semibold text-muted">{t('reports.discounts.byReason')}</p>
               <ul className="space-y-1 text-sm">
                 {data.byReason.map((r) => (
                   <li key={r.reason} className="flex justify-between gap-2">
-                    <span className="truncate">{reasonText(r.reason)} <span className="text-gray-400">({r.count}×)</span></span>
+                    <span className="truncate">{reasonText(r.reason)} <span className="text-muted-soft">({r.count}×)</span></span>
                     <span className="font-semibold">{formatCurrency(r.amount)}</span>
                   </li>
                 ))}
@@ -68,13 +67,13 @@ export function ManualDiscountReport({ outletId, period }: Props) {
             rows={data.rows}
             pageSize={25}
             rowKey={(r) => `${r.transactionId}-${r.kind}-${r.item ?? ''}-${data.rows.indexOf(r)}`}
-            rowClassName={(r) => (r.status === 'completed' ? '' : 'text-gray-500 line-through')}
+            rowClassName={(r) => (r.status === 'completed' ? '' : 'text-muted line-through')}
             footer={t('reports.discounts.count').replace('{count}', String(data.rows.length))}
             columns={[
               { key: 'when', header: t('reports.discounts.col.when'), cell: (r) => (
                 <>
                   <span className="block whitespace-nowrap text-xs">{formatDateTime(r.at)}</span>
-                  <span className="block font-mono text-[11px] text-gray-600">{r.transactionNumber}</span>
+                  <span className="block font-mono text-xs text-muted">{r.transactionNumber}</span>
                 </>
               ) },
               { key: 'cashier', header: t('reports.discounts.col.cashier'), cell: (r) => r.cashier },
@@ -83,21 +82,21 @@ export function ManualDiscountReport({ outletId, period }: Props) {
               ) : (
                 <>
                   <span className="block font-medium">{r.item} × {r.quantity}</span>
-                  <span className="block text-xs text-gray-600">{formatCurrency(r.listPrice ?? 0)} → {formatCurrency(r.unitPrice ?? 0)}</span>
+                  <span className="block text-xs text-muted">{formatCurrency(r.listPrice ?? 0)} → {formatCurrency(r.unitPrice ?? 0)}</span>
                 </>
               ) },
               { key: 'amount', header: t('reports.discounts.col.amount'), align: 'right', cell: (r) => formatCurrency(r.amount), className: 'whitespace-nowrap font-semibold tabular-nums' },
               { key: 'reason', header: t('reports.discounts.col.reason'), cell: (r) => (
                 <>
                   <span className="block">{reasonText(r.reason)}</span>
-                  {r.note && <span className="block text-xs text-gray-600">{r.note}</span>}
+                  {r.note && <span className="block text-xs text-muted">{r.note}</span>}
                   {r.status !== 'completed' && <span className="block text-xs no-underline">{t(`export.status.${r.status}`)}</span>}
                 </>
               ) },
             ]}
             totals={{ when: t('export.total'), amount: formatCurrency(data.rows.filter((r) => r.status === 'completed').reduce((n, r) => n + r.amount, 0)) }}
           />
-          {data.truncated && <p className="text-xs text-gray-500">{t('reports.discounts.truncated')}</p>}
+          {data.truncated && <p className="text-xs text-muted">{t('reports.discounts.truncated')}</p>}
         </div>
       )}
     </SectionCard>

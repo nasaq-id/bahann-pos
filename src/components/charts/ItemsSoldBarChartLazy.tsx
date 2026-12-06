@@ -1,7 +1,8 @@
 'use client'
 
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell } from 'recharts'
-import { ChartContainer, ChartTooltipContent, GradientDef, CHART_COLORS } from '@/components/ui/chart'
+import { ChartContainer, ChartTooltipContent, GradientDef } from '@/components/ui/chart'
+import { CHART_PALETTE } from './palette'
 
 interface ItemsSoldBarChartProps {
   data: Array<{ date: string; itemsSold: number }>
@@ -27,17 +28,17 @@ export default function ItemsSoldBarChartLazy({
         margin={{ left: hideMobileYAxis ? -20 : 4, right: 16, top: 8, bottom: 0 }}
         barCategoryGap="35%"
       >
-        <GradientDef id="barItems" color={CHART_COLORS.blue} fromOpacity={1} toOpacity={0.75} />
+        <GradientDef id="barItems" color={CHART_PALETTE.amber} fromOpacity={1} toOpacity={0.75} />
         <CartesianGrid
           strokeDasharray="4 4"
-          stroke="var(--chart-grid)"
+          stroke={CHART_PALETTE.grid}
           vertical={false}
         />
         <XAxis
           dataKey="date"
           tickFormatter={formatDate}
           stroke="none"
-          tick={{ fill: 'var(--chart-axis)', fontSize: 11 }}
+          tick={{ fill: CHART_PALETTE.axis, fontSize: 11 }}
           tickLine={false}
           axisLine={false}
           interval="preserveStartEnd"
@@ -45,7 +46,7 @@ export default function ItemsSoldBarChartLazy({
         />
         <YAxis
           stroke="none"
-          tick={{ fill: 'var(--chart-axis)', fontSize: 11 }}
+          tick={{ fill: CHART_PALETTE.axis, fontSize: 11 }}
           tickLine={false}
           axisLine={false}
           width={hideMobileYAxis ? 28 : 40}
@@ -57,7 +58,7 @@ export default function ItemsSoldBarChartLazy({
               labelFormatter={formatDate}
             />
           }
-          cursor={{ fill: 'var(--chart-grid)', radius: 6 }}
+          cursor={{ fill: CHART_PALETTE.grid, radius: 6 }}
         />
         <Bar
           dataKey="itemsSold"
@@ -68,7 +69,7 @@ export default function ItemsSoldBarChartLazy({
           {data.map((entry, index) => (
             <Cell
               key={`cell-${index}`}
-              fill={entry.itemsSold === maxVal ? CHART_COLORS.blue : 'url(#barItems)'}
+              fill={entry.itemsSold === maxVal ? CHART_PALETTE.amber : 'url(#barItems)'}
               opacity={entry.itemsSold === maxVal ? 1 : 0.75}
             />
           ))}

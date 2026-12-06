@@ -9,7 +9,8 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { trpc } from '@/lib/trpc/client'
 import { formatCurrency } from '@/lib/utils'
 import { ChartSkeleton } from '@/components/ui/Skeletons'
-import { DollarSign, TrendingUp, BarChart3, Receipt, CreditCard, Package } from 'lucide-react'
+import { DollarSign, TrendingUp, BarChart3, Receipt } from 'lucide-react'
+import { DataTable } from '@/components/ui/DataTable'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { periodInput, periodLabel, type DateSpan, type ReportPeriod } from '@/lib/business/reportPeriod'
 
@@ -49,30 +50,34 @@ export default function RevenueTrackingPage() {
   })()
 
   const outletOptions = outlets.map(o => ({ value: o.id, label: o.name }))
+  const avgTicket = stats?.transactionCount ? stats.totalRevenue / stats.transactionCount : 0
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <PageHeader title="Pendapatan Harian" subtitle="Tren, pertumbuhan, dan perbandingan per hari" />
+      <PageHeader title={t('reports.daily.title')} subtitle={t('reports.daily.subtitle')} />
 
       <FilterBar
         outlets={outletOptions}
         outletValue={selectedOutletId}
         onOutletChange={setSelectedOutletId}
+        outletPlaceholder={t('dashboard.allOutlets')}
         periodValue={dateRange}
         onPeriodChange={v => setDateRange(v as 1 | 7 | 14 | 30 | 0)}
         span={span}
         onSpanChange={setSpan}
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-3">
-        <StatCard icon={<DollarSign />} label="Total Revenue"   value={formatCurrency(totalRevenue)} color="green" sub={periodLabel(period, t)} />
-        <StatCard icon={<TrendingUp />} label="Rata-rata/Hari"  value={formatCurrency(averageDaily)} color="blue"  sub="Per hari" />
-        <StatCard icon={<BarChart3 />} label="Pertumbuhan"     value={`${growthRate >= 0 ? '+' : ''}${growthRate.toFixed(1)}%`} color={growthRate >= 0 ? 'green' : 'red'} sub="vs. periode sebelumnya" />
-        <StatCard icon={<Receipt />} label="Transaksi"       value={stats?.transactionCount || 0} color="purple" sub="Selesai" />
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        <StatCard icon={<DollarSign />} label={t('reports.stat.revenue')} value={formatCurrency(totalRevenue)} color="blue" sub={periodLabel(period, t)} />
+        <StatCard icon={<TrendingUp />} label={t('reports.stat.avgDaily')} value={formatCurrency(averageDaily)} color="green"
+          sub={t('reports.stat.itemsSoldSub').replace('{n}', (stats?.totalItemsSold || 0).toLocaleString('id-ID'))} />
+        <StatCard icon={<BarChart3 />} label={t('reports.stat.growth')} value={`${growthRate >= 0 ? '+' : ''}${growthRate.toFixed(1)}%`} color={growthRate >= 0 ? 'green' : 'red'}
+          sub={t('reports.stat.growthSub')} />
+        <StatCard icon={<Receipt />} label={t('reports.stat.transactions')} value={(stats?.transactionCount || 0).toLocaleString('id-ID')} color="yellow"
+          sub={t('reports.stat.avgTicket').replace('{amount}', formatCurrency(avgTicket))} />
       </div>
 
-      {/* Revenue Trend */}
-      <SectionCard title="Revenue Trend">
+      <SectionCard title={t('reports.chart.revenueTrend')}>
         {salesTrend && salesTrend.length > 0 ? (
           <Suspense fallback={<ChartSkeleton height={220} />}>
             <RevenueAreaChart
@@ -84,12 +89,11 @@ export default function RevenueTrackingPage() {
             />
           </Suspense>
         ) : (
-          <EmptyState icon={<DollarSign />} title="Belum ada data revenue" description="Mulai proses penjualan untuk melihat tren pendapatan." />
+          <EmptyState icon={<DollarSign />} title={t('reports.chart.noRevenue')} description={t('reports.daily.emptyBody')} />
         )}
       </SectionCard>
 
-      {/* Daily Comparison */}
-      <SectionCard title="Perbandingan Harian">
+      <SectionCard title={t('reports.daily.compare')}>
         {salesTrend && salesTrend.length > 0 ? (
           <Suspense fallback={<ChartSkeleton height={180} />}>
             <DailyRevenueBarChart
@@ -101,93 +105,36 @@ export default function RevenueTrackingPage() {
             />
           </Suspense>
         ) : (
-          <EmptyState icon={<BarChart3 />} title="Belum ada data" description="Data perbandingan harian akan tampil setelah ada transaksi." />
+          <EmptyState icon={<BarChart3 />} title={t('reports.chart.noSales')} description={t('reports.daily.emptyBody')} />
         )}
       </SectionCard>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
-        {/* Performance Metrics */}
-        <SectionCard title="Metrik Performa">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-900/30 rounded-xl border border-green-200 dark:border-green-800">
-              <div>
-                <p className="text-xs text-green-700 dark:text-green-400 font-semibold">Total Revenue</p>
-                <p className="text-lg font-bold text-green-900 dark:text-green-200">{formatCurrency(totalRevenue)}</p>
-              </div>
-              <DollarSign className="w-6 h-6 text-green-600 dark:text-green-400" />
+      <DataTable
+        title={t('reports.daily.recent')}
+        rows={recentTransactions ?? []}
+        rowKey={tx => tx.id}
+        loading={!recentTransactions}
+        empty={<EmptyState icon={<Receipt />} title={t('reports.daily.noSales')} description={t('reports.daily.emptyBody')} />}
+        columns={[
+          { key: 'product', header: t('inventory.col.product'), cell: tx => <span className="font-semibold text-fg">{tx.productName}</span> },
+          { key: 'outlet', header: t('inventory.col.outlet'), cell: tx => tx.outletName },
+          { key: 'time', header: t('transactions.list.col.time'), cell: tx => fmtDateTime(tx.date), className: 'whitespace-nowrap tabular-nums' },
+          { key: 'qty', header: t('transactions.export.col.qty'), align: 'right', cell: tx => `${tx.quantity}×` },
+          { key: 'revenue', header: t('history.col.revenue'), align: 'right', cell: tx => formatCurrency(tx.revenue), className: 'whitespace-nowrap font-bold text-fg' },
+        ]}
+        mobile={tx => (
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-fg">{tx.productName}</p>
+              <p className="truncate text-xs text-muted">{tx.outletName} · {fmtDateTime(tx.date)}</p>
             </div>
-            <div className="flex items-center justify-between p-3 bg-blue-50 dark:bg-blue-900/30 rounded-xl border border-blue-200 dark:border-blue-800">
-              <div>
-                <p className="text-xs text-blue-700 dark:text-blue-400 font-semibold">Avg Nilai Transaksi</p>
-                <p className="text-lg font-bold text-blue-900 dark:text-blue-200">
-                  {formatCurrency(stats?.transactionCount ? stats.totalRevenue / stats.transactionCount : 0)}
-                </p>
-              </div>
-              <CreditCard className="w-6 h-6 text-blue-600 dark:text-blue-400" />
-            </div>
-            <div className="flex items-center justify-between p-3 bg-purple-50 dark:bg-purple-900/30 rounded-xl border border-purple-200 dark:border-purple-800">
-              <div>
-                <p className="text-xs text-purple-700 dark:text-purple-400 font-semibold">Item Terjual</p>
-                <p className="text-lg font-bold text-purple-900 dark:text-purple-200">
-                  {(stats?.totalItemsSold || 0).toLocaleString()}
-                </p>
-              </div>
-              <Package className="w-6 h-6 text-purple-600 dark:text-purple-400" />
+            <div className="shrink-0 text-right">
+              <p className="text-sm font-bold text-fg tabular-nums">{formatCurrency(tx.revenue)}</p>
+              <p className="text-xs text-muted">{tx.quantity}×</p>
             </div>
           </div>
-        </SectionCard>
-
-        {/* Revenue Goals */}
-        <SectionCard title="Target Revenue">
-          <div className="space-y-4">
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <p className="text-xs font-semibold text-gray-700 dark:text-gray-300">Target Harian</p>
-                <p className="text-xs font-semibold text-gray-900 dark:text-gray-100">{formatCurrency(5000000)}</p>
-              </div>
-              <div className="w-full h-3 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-green-400 to-green-600 rounded-full" style={{ width: `${Math.min((averageDaily / 5000000) * 100, 100)}%` }} />
-              </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{((averageDaily / 5000000) * 100).toFixed(1)}% tercapai</p>
-            </div>
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <p className="text-xs font-semibold text-gray-700 dark:text-gray-300">Target Bulanan</p>
-                <p className="text-xs font-semibold text-gray-900 dark:text-gray-100">{formatCurrency(150000000)}</p>
-              </div>
-              <div className="w-full h-3 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-blue-400 to-blue-600 rounded-full" style={{ width: `${Math.min((totalRevenue / 150000000) * 100, 100)}%` }} />
-              </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{((totalRevenue / 150000000) * 100).toFixed(1)}% tercapai</p>
-            </div>
-            <div className="p-3 bg-yellow-50 dark:bg-yellow-900/30 rounded-xl border border-yellow-200 dark:border-yellow-800">
-              <p className="text-xs text-yellow-800 dark:text-yellow-300">Pertahankan konsistensi harian untuk mencapai target bulanan</p>
-            </div>
-          </div>
-        </SectionCard>
-      </div>
-
-      {/* Recent Transactions */}
-      <SectionCard title="Transaksi Terbaru">
-        {recentTransactions && recentTransactions.length > 0 ? (
-          <div className="space-y-2">
-            {recentTransactions.map(tx => (
-              <div key={tx.id} className="flex items-center justify-between p-2.5 bg-gray-50 dark:bg-gray-700/40 rounded-xl border border-gray-200 dark:border-gray-700">
-                <div className="min-w-0 flex-1 mr-3">
-                  <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">{tx.productName}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{tx.outletName} · {fmtDateTime(tx.date)}</p>
-                </div>
-                <div className="text-right shrink-0">
-                  <p className="text-sm font-bold text-green-600 dark:text-green-400">{formatCurrency(tx.revenue)}</p>
-                  <p className="text-xs text-gray-400">{tx.quantity}×</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <EmptyState icon={<Receipt />} title="Belum ada transaksi" description="Mulai proses penjualan untuk melihat transaksi terbaru." />
         )}
-      </SectionCard>
+      />
     </div>
   )
 }

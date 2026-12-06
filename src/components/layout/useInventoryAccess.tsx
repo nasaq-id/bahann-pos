@@ -3,6 +3,7 @@
 import { useState, type MouseEvent } from 'react'
 import { PackageX } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
+import { ModalFooter } from '@/components/ui/ModalFooter'
 import { Button } from '@/components/ui/Button'
 import { trpc } from '@/lib/trpc/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
@@ -37,17 +38,19 @@ export function useInventoryAccess() {
       title={t('inventory.unavailable.title')}
       size="sm"
       footer={
-        <Button variant="primary" fullWidth onClick={() => setOpen(false)}>
-          {t('inventory.unavailable.ok')}
-        </Button>
+        <ModalFooter>
+          <Button variant="primary" onClick={() => setOpen(false)}>
+            {t('inventory.unavailable.ok')}
+          </Button>
+        </ModalFooter>
       }
     >
       <div className="flex flex-col items-center text-center gap-3 py-2">
-        <div className="flex items-center justify-center text-amber-600">
+        <div className="flex items-center justify-center text-warning">
           <PackageX className="h-6 w-6" />
         </div>
-        <p className="text-sm text-gray-600 dark:text-gray-300">{t('inventory.unavailable.message')}</p>
-        <p className="text-xs text-gray-400 dark:text-gray-500">{t('inventory.unavailable.hint')}</p>
+        <p className="text-sm text-muted">{t('inventory.unavailable.message')}</p>
+        <p className="text-xs text-muted-soft">{t('inventory.unavailable.hint')}</p>
       </div>
     </Modal>
   )

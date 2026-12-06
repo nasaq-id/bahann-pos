@@ -20,6 +20,7 @@ import { Inbox,
   Receipt, CheckCircle, Wrench, IdCard,
 } from 'lucide-react'
 import { SidebarToggleIcon } from './SidebarToggleIcon'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { SetupBrand, SetupRailButton } from '@/components/setup/SetupStatus'
 import { useSetupGuide } from '@/components/setup/SetupGuideContext'
 import { GUIDE_ICON } from '@/components/setup/setupSteps'
@@ -111,7 +112,7 @@ function SidebarSection({ sectionKey, title, children, isCollapsed, activePaths 
   return (
     <div className="mb-1">
       <button onClick={toggle} className="w-full flex items-center justify-between px-3 py-1.5 group hover:bg-[#17201d]/[0.04] rounded-md transition-colors">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8a9188] transition-colors group-hover:text-[#5f675f]">
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted-soft transition-colors group-hover:text-muted">
           {title}
         </span>
         <span className="flex items-center gap-2">
@@ -462,7 +463,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
                 <div className="max-h-[30vh] space-y-0.5 overflow-y-auto px-2 pb-2 [scrollbar-width:thin]">
                   {(canManageSettings || canManageOutlets || canViewAudit) && !isPlatformView && (
                     <>
-                      <p className="px-3 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8a9188]">{t('sidebar.settings')}</p>
+                      <p className="px-3 pb-1 pt-1 text-xs font-semibold uppercase tracking-wide text-muted-soft">{t('sidebar.settings')}</p>
                       {canManageOutlets && (
                         <SidebarItem href="/outlets"                icon={<MapPin />}      label={t('sidebar.masterData.outlets')}    isCollapsed={false} />
                       )}
@@ -484,7 +485,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
                       {canManageSettings && (
                         <SidebarItem href="/settings/subscriptions" icon={<Star />}       label={t('sidebar.settings.subscriptions')} isCollapsed={false} />
                       )}
-                      <p className="px-3 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8a9188]">{t('sidebar.helpSection')}</p>
+                      <p className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-muted-soft">{t('sidebar.helpSection')}</p>
                     </>
                   )}
                   <SidebarItem href="/help" icon={<HelpCircle />} label={t('sidebar.help')} isCollapsed={false} />
@@ -541,31 +542,17 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
       </aside>
 
       {/* ── Logout Modal ── */}
-      {showLogoutModal && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[60] flex items-center justify-center p-4"
-          onClick={e => e.target === e.currentTarget && setShowLogoutModal(false)}>
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
-          <div className="relative bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm p-6 flex flex-col items-center gap-5 border border-[#E4E6E7] dark:border-gray-800">
-            <div className="flex items-center justify-center text-red-500">
-              <LogOut className="w-7 h-7" />
-            </div>
-            <div className="text-center space-y-1">
-              <h3 className="text-base font-bold text-[#17201d] dark:text-gray-100">{t('sidebar.logoutModal.title')}</h3>
-              <p className="text-sm text-[#6f776f] dark:text-gray-400">{t('sidebar.logoutModal.description')}</p>
-            </div>
-            <div className="flex gap-3 w-full">
-              <button onClick={() => setShowLogoutModal(false)}
-                className="flex-1 py-2.5 rounded-lg border border-[#E4E6E7] dark:border-gray-700 text-sm font-semibold text-[#2f3a35] dark:text-gray-300 hover:bg-[#F4F5F5] dark:hover:bg-gray-800 transition-colors">
-                {t('sidebar.logoutModal.cancel')}
-              </button>
-              <button onClick={confirmLogout}
-                className="flex-1 py-2.5 rounded-lg bg-[#B42318] hover:bg-[#981B12] text-sm font-semibold text-white transition-colors shadow-sm">
-                {t('sidebar.logoutModal.confirm')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmModal
+        isOpen={showLogoutModal}
+        onClose={() => setShowLogoutModal(false)}
+        onConfirm={confirmLogout}
+        title={t('sidebar.logoutModal.title')}
+        message={t('sidebar.logoutModal.description')}
+        confirmLabel={t('sidebar.logoutModal.confirm')}
+        cancelLabel={t('sidebar.logoutModal.cancel')}
+        loading={logoutMutation.isPending}
+        danger
+      />
     </>
   )
 }

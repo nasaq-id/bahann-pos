@@ -11,7 +11,7 @@ import { useLanguage } from '@/lib/i18n/LanguageContext'
 export default function ResetDataPage() {
   const { t } = useLanguage()
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <PageHeader title={t('settings.reset.title')} />
       <SectionCard>
         <EmptyState icon={<ShieldCheck />} title={t('settings.reset.movedTitle')} description={t('settings.reset.movedBody')} />

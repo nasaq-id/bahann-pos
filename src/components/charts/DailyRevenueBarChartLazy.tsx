@@ -1,7 +1,8 @@
 'use client'
 
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell } from 'recharts'
-import { ChartContainer, ChartTooltipContent, GradientDef, CHART_COLORS } from '@/components/ui/chart'
+import { ChartContainer, ChartTooltipContent, GradientDef } from '@/components/ui/chart'
+import { CHART_PALETTE } from './palette'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { formatChartYAxis } from '@/lib/utils/formatters'
 
@@ -32,17 +33,17 @@ export default function DailyRevenueBarChartLazy({
         margin={{ left: hideMobileYAxis ? -20 : 4, right: 16, top: 8, bottom: 0 }}
         barCategoryGap="35%"
       >
-        <GradientDef id="barRevenue" color={CHART_COLORS.emerald} fromOpacity={1} toOpacity={0.75} />
+        <GradientDef id="barRevenue" color={CHART_PALETTE.primary} fromOpacity={1} toOpacity={0.75} />
         <CartesianGrid
           strokeDasharray="4 4"
-          stroke="var(--chart-grid)"
+          stroke={CHART_PALETTE.grid}
           vertical={false}
         />
         <XAxis
           dataKey="date"
           tickFormatter={formatDate}
           stroke="none"
-          tick={{ fill: 'var(--chart-axis)', fontSize: 11 }}
+          tick={{ fill: CHART_PALETTE.axis, fontSize: 11 }}
           tickLine={false}
           axisLine={false}
           interval="preserveStartEnd"
@@ -50,7 +51,7 @@ export default function DailyRevenueBarChartLazy({
         />
         <YAxis
           stroke="none"
-          tick={{ fill: 'var(--chart-axis)', fontSize: 11 }}
+          tick={{ fill: CHART_PALETTE.axis, fontSize: 11 }}
           tickLine={false}
           axisLine={false}
           tickFormatter={(v) => formatChartYAxis(v, language)}
@@ -64,7 +65,7 @@ export default function DailyRevenueBarChartLazy({
               formatter={formatCurrency}
             />
           }
-          cursor={{ fill: 'var(--chart-grid)', radius: 6 }}
+          cursor={{ fill: CHART_PALETTE.grid, radius: 6 }}
         />
         <Bar
           dataKey="revenue"
@@ -75,7 +76,7 @@ export default function DailyRevenueBarChartLazy({
           {data.map((entry, index) => (
             <Cell
               key={`cell-${index}`}
-              fill={entry.revenue === maxVal ? CHART_COLORS.emerald : 'url(#barRevenue)'}
+              fill={entry.revenue === maxVal ? CHART_PALETTE.primary : 'url(#barRevenue)'}
               opacity={entry.revenue === maxVal ? 1 : 0.75}
             />
           ))}

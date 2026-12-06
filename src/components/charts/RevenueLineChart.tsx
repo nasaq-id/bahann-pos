@@ -9,7 +9,8 @@ import {
   Tooltip,
   ReferenceLine,
 } from 'recharts'
-import { ChartContainer, ChartTooltipContent, CHART_COLORS } from '@/components/ui/chart'
+import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart'
+import { CHART_PALETTE } from './palette'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { formatChartYAxis } from '@/lib/utils/formatters'
 
@@ -32,7 +33,7 @@ export function RevenueLineChart({
 
   if (!data || data.length === 0) {
     return (
-      <div className="flex h-64 items-center justify-center text-sm text-gray-400">
+      <div className="flex h-64 items-center justify-center text-sm text-muted-soft">
         No sales data available
       </div>
     )
@@ -45,21 +46,21 @@ export function RevenueLineChart({
       <LineChart data={data} margin={{ left: 4, right: 16, top: 8, bottom: 0 }}>
         <CartesianGrid
           strokeDasharray="4 4"
-          stroke="var(--chart-grid)"
+          stroke={CHART_PALETTE.grid}
           vertical={false}
         />
         <XAxis
           dataKey="date"
           tickFormatter={formatDate}
           stroke="none"
-          tick={{ fill: 'var(--chart-axis)', fontSize: 11 }}
+          tick={{ fill: CHART_PALETTE.axis, fontSize: 11 }}
           tickLine={false}
           axisLine={false}
           interval="preserveStartEnd"
         />
         <YAxis
           stroke="none"
-          tick={{ fill: 'var(--chart-axis)', fontSize: 11 }}
+          tick={{ fill: CHART_PALETTE.axis, fontSize: 11 }}
           tickLine={false}
           axisLine={false}
           tickFormatter={(v) => formatChartYAxis(v, language)}
@@ -67,7 +68,7 @@ export function RevenueLineChart({
         />
         <ReferenceLine
           y={avg}
-          stroke={CHART_COLORS.emerald}
+          stroke={CHART_PALETTE.primary}
           strokeDasharray="4 4"
           strokeOpacity={0.4}
         />
@@ -78,18 +79,18 @@ export function RevenueLineChart({
               formatter={formatCurrency}
             />
           }
-          cursor={{ stroke: CHART_COLORS.emerald, strokeWidth: 1.5, strokeOpacity: 0.3 }}
+          cursor={{ stroke: CHART_PALETTE.primary, strokeWidth: 1.5, strokeOpacity: 0.3 }}
         />
         <Line
           type="monotone"
           dataKey="revenue"
           name="Revenue"
-          stroke={CHART_COLORS.emerald}
+          stroke={CHART_PALETTE.primary}
           strokeWidth={2.5}
           dot={false}
           activeDot={{
             r: 5,
-            fill: CHART_COLORS.emerald,
+            fill: CHART_PALETTE.primary,
             stroke: '#fff',
             strokeWidth: 2,
           }}

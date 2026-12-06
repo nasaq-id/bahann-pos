@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import { useMemo } from 'react'
-import { CHART_COLORS } from '@/components/ui/chart'
+import { CHART_PALETTE } from './palette'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { formatChartYAxis } from '@/lib/utils/formatters'
 
@@ -44,7 +44,7 @@ export default function DashboardRevenueChart({
   if (!data || data.length === 0) {
     return (
       <div
-        className="flex items-center justify-center text-sm text-gray-400 dark:text-gray-500"
+        className="flex items-center justify-center text-sm text-muted-soft"
         style={{ height }}
       >
         Belum ada data penjualan
@@ -65,7 +65,7 @@ export default function DashboardRevenueChart({
         enableArea
         areaBaselineValue={0}
         areaOpacity={0.12}
-        colors={[CHART_COLORS.emerald]}
+        colors={[CHART_PALETTE.primary]}
         lineWidth={2.5}
         enablePoints={false}
         enableGridX={false}
@@ -93,7 +93,7 @@ export default function DashboardRevenueChart({
           },
           crosshair: {
             line: {
-              stroke: CHART_COLORS.emerald,
+              stroke: CHART_PALETTE.primary,
               strokeOpacity: 0.4,
               strokeWidth: 1.5,
               strokeDasharray: '4 4',
@@ -121,7 +121,7 @@ export default function DashboardRevenueChart({
             axis: 'y',
             value: avg,
             lineStyle: {
-              stroke: CHART_COLORS.emerald,
+              stroke: CHART_PALETTE.primary,
               strokeOpacity: 0.35,
               strokeDasharray: '6 4',
               strokeWidth: 1.5,
@@ -130,7 +130,7 @@ export default function DashboardRevenueChart({
             legendPosition: 'top-right',
             textStyle: {
               fontSize: 10,
-              fill: CHART_COLORS.emerald,
+              fill: CHART_PALETTE.primary,
               fontWeight: 600,
             },
           },
@@ -149,15 +149,15 @@ export default function DashboardRevenueChart({
                 minWidth: 140,
               }}
             >
-              <p className="mb-1.5 font-semibold text-gray-500 dark:text-gray-400 text-[10px] uppercase tracking-wide">
+              <p className="mb-1.5 font-semibold text-xs text-muted">
                 {formatDate(raw.x)}
               </p>
               <div className="flex items-center gap-1.5">
                 <span
                   className="inline-block h-2 w-2 rounded-full"
-                  style={{ backgroundColor: CHART_COLORS.emerald }}
+                  style={{ backgroundColor: CHART_PALETTE.primary }}
                 />
-                <span className="font-bold text-gray-900 dark:text-gray-100">
+                <span className="font-bold text-fg">
                   {formatCurrency(raw.y)}
                 </span>
               </div>

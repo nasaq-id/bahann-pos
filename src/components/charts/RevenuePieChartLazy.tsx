@@ -2,6 +2,7 @@
 
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 import { ChartTooltipContent } from '@/components/ui/chart'
+import { CHART_PALETTE } from './palette'
 
 interface RevenuePieChartProps {
   data: Array<{ name: string; value: number; color: string }>
@@ -27,7 +28,7 @@ function DonutLabel({
       <tspan
         x={cx}
         dy="-0.6em"
-        fill="var(--foreground)"
+        fill={CHART_PALETTE.fg}
         fontSize="13"
         fontWeight="700"
       >
@@ -36,7 +37,7 @@ function DonutLabel({
       <tspan
         x={cx}
         dy="1.4em"
-        fill="var(--chart-axis)"
+        fill={CHART_PALETTE.axis}
         fontSize="10"
       >
         Total
@@ -130,7 +131,7 @@ export default function RevenuePieChartLazy({
       {/* legend */}
       <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1.5">
         {data.map((entry, i) => (
-          <div key={i} className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+          <div key={i} className="flex items-center gap-1.5 text-xs text-muted">
             <span
               className="inline-block h-2.5 w-2.5 rounded-full flex-shrink-0"
               style={{ backgroundColor: entry.color }}

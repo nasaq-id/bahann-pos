@@ -49,12 +49,12 @@ export default function ReportExporter({ outletId, outletName, period }: ReportE
 
   return (
     <div className="flex flex-wrap items-center gap-2" title={t('reports.export.contents')}>
-      <Button variant="primary" size="sm" onClick={() => handleExport('xlsx')} disabled={exporting !== null}>
-        <FileSpreadsheet className="mr-1.5 h-4 w-4" />
+      <Button variant="outline" size="sm" onClick={() => handleExport('xlsx')} disabled={exporting !== null} loading={exporting === 'xlsx'}
+        iconLeft={<FileSpreadsheet className="h-4 w-4" aria-hidden />}>
         {exporting === 'xlsx' ? t('transactions.export.exporting') : t('transactions.export.xlsx')}
       </Button>
-      <Button variant="outline" size="sm" onClick={() => handleExport('pdf')} disabled={exporting !== null}>
-        <FileText className="mr-1.5 h-4 w-4" />
+      <Button variant="outline" size="sm" onClick={() => handleExport('pdf')} disabled={exporting !== null} loading={exporting === 'pdf'}
+        iconLeft={<FileText className="h-4 w-4" aria-hidden />}>
         {exporting === 'pdf' ? t('transactions.export.exporting') : t('transactions.export.pdf')}
       </Button>
     </div>

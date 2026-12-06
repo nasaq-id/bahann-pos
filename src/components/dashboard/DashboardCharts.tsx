@@ -6,16 +6,15 @@ import {
 } from 'recharts'
 import { formatCurrency } from '@/lib/utils'
 import type { DashboardOverview } from '@/domain/dashboard/overview'
+import { CHART_PALETTE, CHART_SERIES } from '@/components/charts/palette'
 
 export const CHART = {
-  brand: '#0F5F56',
-  brandLight: '#5FB3A6',
-  amber: '#E9A23B',
-  grid: '#EEF0F0',
-  axis: '#8A9188',
-  series: ['#0F5F56', '#E9A23B', '#3FB3A3', '#E3734B', '#5B8DEF', '#8B5CF6', '#D9508A'],
-  /** One colour per day on the daily chart, so the bars read apart. */
-  days: ['#0F5F56', '#3FB3A3', '#5B8DEF', '#8B5CF6', '#D9508A', '#E3734B', '#E9A23B'],
+  brand: CHART_PALETTE.primary,
+  brandLight: CHART_PALETTE.primaryLight,
+  amber: CHART_PALETTE.amber,
+  grid: CHART_PALETTE.grid,
+  axis: CHART_PALETTE.axis,
+  series: CHART_SERIES,
 }
 
 /** "Rp 1,2 jt" / "Rp 250 rb" for axes, where full amounts do not fit. */
@@ -26,8 +25,8 @@ export function compactRupiah(n: number): string {
 }
 
 const tooltipStyle = {
-  contentStyle: { borderRadius: 10, border: '1px solid #E4E6E7', boxShadow: '0 4px 16px rgba(23,32,29,0.08)', fontSize: 12 },
-  labelStyle: { color: '#17201D', fontWeight: 600, marginBottom: 4 },
+  contentStyle: { borderRadius: 10, border: `1px solid ${CHART_PALETTE.border}`, boxShadow: '0 4px 16px rgba(23,32,29,0.08)', fontSize: 12 },
+  labelStyle: { color: CHART_PALETTE.fg, fontWeight: 600, marginBottom: 4 },
   cursor: { fill: 'rgba(15,95,86,0.06)' },
 }
 
@@ -56,19 +55,15 @@ export function DailySalesChart({ daily, labels }: { daily: DashboardOverview['d
         <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: CHART.axis }} interval="preserveStartEnd" minTickGap={12} />
         <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: CHART.axis }} tickFormatter={compactRupiah} width={56} />
         <Tooltip {...tooltipStyle} formatter={(v, name) => [formatCurrency(Number(v)), name === 'goods' ? labels.goods : labels.services]} />
-        {/* Each day its own colour: goods in full, services in a lighter shade of it */}
-        <Bar dataKey="goods" stackId="s" radius={[0, 0, 6, 6]} animationDuration={600}>
-          {data.map((_, i) => <Cell key={i} fill={CHART.days[i % CHART.days.length]} />)}
-        </Bar>
-        <Bar dataKey="services" stackId="s" radius={[6, 6, 0, 0]} animationDuration={600}>
-          {data.map((_, i) => <Cell key={i} fill={CHART.days[i % CHART.days.length]} fillOpacity={0.45} />)}
-        </Bar>
+        {/* Goods in teal, services in amber on top, as in the legend above the chart */}
+        <Bar dataKey="goods" stackId="s" fill={CHART.brand} radius={[0, 0, 6, 6]} animationDuration={600} />
+        <Bar dataKey="services" stackId="s" fill={CHART.amber} radius={[6, 6, 0, 0]} animationDuration={600} />
       </BarChart>
     </ResponsiveContainer>
   )
 }
 
-export function HourlyChart({ hours }: { hours: DashboardOverview['hourlyToday'] }) {
+export function HourlyChart({ hours, labels }: { hours: DashboardOverview['hourlyToday']; labels: { revenue: string; transactions: string } }) {
   // Opening hours with a margin: 07:00–21:00, widened to any hour that had a sale.
   const sold = hours.filter((h) => h.transactions > 0).map((h) => h.hour)
   const first = Math.min(7, ...sold), last = Math.max(21, ...sold)
@@ -86,7 +81,7 @@ export function HourlyChart({ hours }: { hours: DashboardOverview['hourlyToday']
         <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: CHART.axis }} interval="preserveStartEnd" minTickGap={16} />
         <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: CHART.axis }} tickFormatter={compactRupiah} width={56} />
         <Tooltip {...tooltipStyle} cursor={{ stroke: CHART.brandLight, strokeDasharray: '4 4' }}
-          formatter={(v, _n, item) => [`${formatCurrency(Number(v))} · ${(item.payload as { transactions: number }).transactions} transaksi`, 'Omzet']} />
+          formatter={(v, _n, item) => [`${formatCurrency(Number(v))} · ${(item.payload as { transactions: number }).transactions} ${labels.transactions}`, labels.revenue]} />
         <Area type="monotone" dataKey="revenue" stroke={CHART.brand} strokeWidth={2} fill="url(#hourFill)" animationDuration={700}
           dot={false} activeDot={{ r: 4, fill: CHART.brand, stroke: '#fff', strokeWidth: 2 }} />
       </AreaChart>
