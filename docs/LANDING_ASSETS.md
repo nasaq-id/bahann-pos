@@ -1,5 +1,9 @@
 # Landing page images
 
+Since the redesign of 6 Dec 2026 the landing page shows two pictures only: the service note drawn in HTML in the hero
+(`ServiceNote` in `src/app/page.tsx`) and `dashboard.jpg`. The stock photos below stay in `public/landing/` but are not
+on the page any more, except `login-motor.jpg` on a store's own login page.
+
 Photos in `public/landing/`, downloaded at 1920 px wide on 27 Nov 2026. Unsplash License and Pexels License: free for
 commercial use, no attribution required. Credits kept here anyway.
 

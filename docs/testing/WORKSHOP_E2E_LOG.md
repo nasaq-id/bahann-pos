@@ -20,6 +20,18 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-06 · Landing page redesign (frontend-design brief)
+
+- Not a workshop flow; browser check of the public landing page only. The page was rebuilt from 12 sections after a
+  reference site (a European café stock photo in the hero, upper-case labels, a fade-up on every section) into 7 about
+  the subject: hero with a service note printing from a thermal printer (plate number, mechanic, member stamps), a
+  workshop day from 08.10 to 21.00, the features as a list, the owner's dashboard, pricing, FAQ, contact. Barlow
+  Condensed and Barlow (Fontsource 5.3.0, OFL) replace DM Sans. Copy, prices, FAQ and the contact form's
+  `contact.submit` are unchanged; anchors `#fitur`, `#cara-kerja`, `#harga`, `#faq`, `#kontak` kept.
+- Checked in Chromium at 1440×900 and 390×844 on local dev: no console errors; page height 10 348 → 5 894 px (desk),
+  14 247 → 9 305 px (phone); the receipt starts at translateY −543 px and ends at 0 (one print on load, none with
+  reduced motion). tsc and lint 0 errors. Screenshots before and after opened (desk and phone).
+
 ## 2026-12-06 · Show-password button and a three-step sign-up
 
 - Owner's report (screenshot): on the desktop login the show-password eye was hard to see and hard to hit. Cause:

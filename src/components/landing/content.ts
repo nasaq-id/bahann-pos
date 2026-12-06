@@ -16,64 +16,70 @@ export interface Plan {
 }
 
 export const LANDING = {
-  nav: { features: 'Fitur', how: 'Cara kerja', pricing: 'Harga', faq: 'FAQ', contact: 'Kontak', login: 'Masuk' },
+  nav: { features: 'Fitur', how: 'Cara kerja', pricing: 'Harga', faq: 'Tanya jawab', contact: 'Kontak', login: 'Masuk', start: 'Coba gratis' },
   hero: {
-    title: 'Laku POS adalah kasir untuk bengkel dan toko.',
-    body: 'Nota servis, stok, member, dan laporan omzet dalam satu aplikasi di browser. Tetap jalan saat internet putus.',
+    title: 'Kasir untuk bengkel dan toko.',
+    body: 'Nota servis per plat nomor, stok sparepart, member, dan laporan omzet dalam satu aplikasi di browser. Tetap jalan saat internet putus.',
     primary: 'Coba gratis',
-    secondary: 'Lihat cara kerja',
+    secondary: 'Chat lewat WhatsApp',
+    fine: 'Gratis untuk 100 transaksi per bulan, tanpa kartu kredit.',
   },
-  problem: {
-    title: 'Usaha yang paling sering dilupakan software kasir.',
-    p1: 'Bengkel dan toko kecil menggerakkan ekonomi sehari-hari, tapi kebanyakan masih mencatat di buku nota. Antrean motor ditulis tangan, stok dihitung kira-kira, dan pemilik baru tahu untung-rugi saat tutup bulan.',
-    p2: 'Yang dibutuhkan bukan aplikasi kasir umum lagi, tapi kasir yang paham cara kerja bengkel: nota per plat, mekanik per servis, pelanggan yang bayar belakangan, dan sparepart yang keluar-masuk setiap jam.',
-    builtFor: 'Dibuat untuk',
-    builtForItems: ['Bengkel motor', 'Toko sparepart', 'Cuci motor', 'Warung', 'Laundry'],
-    worksWith: 'Siap dengan perangkat',
-    worksWithItems: ['Printer 58/80 mm', 'Scanner USB', 'Laci kasir', 'QRIS', 'Label A4'],
+  // The sample service note in the hero: a made-up workshop, printed as the thermal printer prints it.
+  receipt: {
+    caption: 'Contoh nota servis dari Laku POS',
+    shop: 'BENGKEL JAYA MOTOR',
+    address: 'Jl. Raya Bogor No. 12',
+    kind: 'NOTA SERVIS',
+    number: 'NS-0412',
+    date: '06/12/2026 13.15',
+    plate: 'B 4127 KZT',
+    vehicle: 'Matic 125 cc, 14.320 km',
+    mechanic: 'Mekanik: Ujang',
+    lines: [
+      ['Jasa servis ringan', '35.000'],
+      ['Oli mesin 0,8 L', '58.000'],
+      ['Kampas rem depan', '45.000'],
+      ['Busi', '22.000'],
+    ],
+    total: ['TOTAL', '160.000'],
+    paid: [['Tunai', '200.000'], ['Kembali', '40.000']],
+    stamps: 7,
+    stampsOf: 10,
+    stampLabel: 'Stempel member',
+    next: 'Servis berikutnya 05/02/2027 atau 16.300 km',
+    thanks: 'Terima kasih',
   },
-  why: {
-    title: 'Yang membuat Laku POS berbeda.',
+  day: {
+    title: 'Satu hari di bengkel, dari motor masuk sampai tutup toko.',
     items: [
-      { title: 'Dibuat untuk bengkel', body: 'Nota per plat nomor, antrean motor, mekanik per servis, dan riwayat servis tiap kendaraan. Pelanggan boleh bayar belakangan, antrean tetap rapi.' },
-      { title: 'Tidak berhenti saat offline', body: 'Internet putus, nota dan pembayaran tunai tetap jalan. Semua terkirim sendiri begitu koneksi kembali.' },
-      { title: 'Scan, cetak, selesai', body: 'Barcode dan label A4 dibuat otomatis. Scan barang, struk langsung keluar dari printer thermal tanpa dialog.' },
-      { title: 'Angka yang bisa dipakai', body: 'Omzet, laba kotor, jam ramai, barang paling laku, dan kerja mekanik hari ini, dibandingkan dengan periode sebelumnya.' },
+      { time: '08.10', title: 'Motor masuk', body: 'Kasir membuka nota per plat nomor. Motor yang pernah servis langsung muncul dengan riwayatnya.' },
+      { time: '10.40', title: 'Sparepart keluar', body: 'Scan barcode, pilih mekanik. Stok berkurang sendiri, nota tetap terbuka sampai motor selesai.' },
+      { time: '13.15', title: 'Pelanggan bayar', body: 'Tunai atau QRIS. Struk keluar dari printer thermal dan stempel member bertambah.' },
+      { time: '21.00', title: 'Tutup toko', body: 'Hitung laci dan tutup shift. Omzet, laba kotor, dan stok menipis sudah ada di HP pemilik.' },
     ],
   },
-  steps: [
-    { n: '01', title: 'Daftar dan atur toko.', body: 'Buat akun gratis, pilih jenis usaha, impor daftar barang dari Excel. Barcode dibuat otomatis.' },
-    { n: '02', title: 'Jualan dan servis.', body: 'Buka nota per motor, scan sparepart, pilih mekanik, terima tunai atau QRIS. Struk langsung tercetak.' },
-    { n: '03', title: 'Pantau dari mana saja.', body: 'Omzet, laba, stok menipis, dan antrean hari ini terlihat dari HP pemilik, kapan saja.' },
-  ],
-  statement: {
-    title: 'Kasir yang ikut kerja keras.',
-    body: 'Untuk bengkel dan toko yang buka dari pagi sampai malam: cepat di jam ramai, rapi saat tutup buku.',
-  },
-  dark: {
-    title: 'Lebih untung di setiap transaksi.',
-    body: 'Diskon tercatat dengan alasannya, stok berkurang sendiri, dan laba dihitung dari harga modal. Pemilik tahu ke mana uangnya pergi tanpa menunggu tutup buku.',
-    side: 'Setiap transaksi tercatat rapi, dari kasir sampai laporan pemilik.',
-    cta: 'Tanya lewat WhatsApp',
-  },
-  platform: {
-    title: 'Laku POS: satu aplikasi untuk seluruh usaha.',
-    body: 'Kasir, bengkel, dan gudang memakai data yang sama. Begitu barang terjual atau motor selesai diservis, stok, laporan, dan kartu member langsung ikut berubah:',
-    primary: 'Coba gratis',
-    secondary: 'Lihat harga',
-    cards: [
-      { title: 'Kasir dan pembayaran', body: 'Scan barang, keranjang terlihat di samping total, tunai atau QRIS, struk langsung tercetak.' },
-      { title: 'Nota servis dan member', body: 'Antrean per plat, mekanik per servis, kartu stempel dan voucher untuk pelanggan setia.' },
-      { title: 'Gudang dan laporan', body: 'Stok masuk, stok menipis, label barcode, dan laporan omzet serta laba setiap hari.' },
+  features: {
+    title: 'Yang sudah ada di dalamnya.',
+    items: [
+      { title: 'Tetap jalan saat offline', body: 'Internet putus, nota dan pembayaran tunai tetap jalan. Semua terkirim sendiri begitu koneksi kembali.' },
+      { title: 'Barcode dan label', body: 'Barang tanpa barcode dapat kode toko sendiri. Label A4 siap cetak, scanner USB langsung terbaca.' },
+      { title: 'Member dan pengingat servis', body: 'Kartu stempel dan voucher untuk pelanggan setia, pengingat servis lewat WhatsApp kasir.' },
+      { title: 'Shift dan laci kasir', body: 'Buka shift dengan modal awal, hitung laci saat tutup. Selisihnya langsung kelihatan.' },
+      { title: 'Kasir, kepala toko, pemilik', body: 'Kasir hanya melihat layar kasir. Setiap koreksi transaksi tercatat dan sampai ke pemilik.' },
+      { title: 'Laporan untuk pemilik', body: 'Omzet, laba kotor, jam ramai, dan barang paling laku. Ekspor ke Excel dan PDF.' },
     ],
+    devicesLabel: 'Bisa dipakai dengan',
+    devices: ['printer thermal 58 dan 80 mm', 'scanner barcode USB', 'laci kasir', 'QRIS', 'label A4'],
+    otherBusinesses: 'Juga untuk toko sparepart, cuci motor, warung, dan laundry.',
   },
-  ready: {
-    title: 'Siap dipakai hari ini, tumbuh bersama usaha Anda.',
-    body: 'Mulai dari satu kasir di satu outlet. Tambah kasir, outlet, dan fitur saat usaha berkembang, tanpa pindah aplikasi dan tanpa kehilangan data.',
-    cta: 'Lihat harga',
+  owner: {
+    title: 'Pemilik melihat angkanya tanpa harus datang ke toko.',
+    body: 'Dasbor yang sama dengan di toko: omzet hari ini, laba kotor, jumlah transaksi, dan penjualan per hari, dibandingkan dengan kemarin.',
+    cta: 'Coba gratis',
+    imageAlt: 'Dasbor Laku POS: omzet, laba kotor, transaksi, dan penjualan harian',
   },
   pricing: {
-    title: 'Harga yang jelas',
+    title: 'Harga yang jelas.',
     subscription: 'Berlangganan',
     oneTime: 'Sekali bayar',
     showOnce: 'Lihat paket sekali bayar',
@@ -94,7 +100,7 @@ export const LANDING = {
     ] as Plan[],
   },
   faq: {
-    title: 'Pertanyaan umum.',
+    title: 'Tanya jawab.',
     items: [
       { q: 'Apakah benar-benar gratis?', a: 'Ya. Paket Gratis tidak perlu kartu kredit dan bisa dipakai selamanya, dengan batas 100 transaksi per bulan — cukup untuk usaha yang baru mulai.' },
       { q: 'Bisa dipakai untuk usaha selain bengkel?', a: 'Bisa. Laku POS mendukung toko/retail, kuliner, jasa (bengkel, barbershop, laundry, cuci motor), dan campuran. Perilaku stok dan harga menyesuaikan jenis usaha.' },
