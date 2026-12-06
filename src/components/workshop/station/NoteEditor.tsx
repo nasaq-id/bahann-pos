@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { Input, Select, Textarea } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { SectionCard } from '@/components/ui/SectionCard'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { BarcodeScanner } from '@/components/barcode/BarcodeScanner'
 import { useToast } from '@/components/ui/Toast'
 import { StampProgress } from '@/components/workshop/StampProgress'
@@ -96,8 +97,8 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
     return (
       <>
         <div className="space-y-3">
-          <button onClick={onBack} className="inline-flex items-center gap-1 text-sm text-[#0F5F56]"><ArrowLeft className="w-4 h-4" /> {t('workshop.notes.title')}</button>
-          {!receipt && <p className="text-sm text-gray-500">{t('workshop.offline.noteGone')}</p>}
+          <button onClick={onBack} className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> {t('workshop.notes.title')}</button>
+          {!receipt && <p className="text-sm text-muted">{t('workshop.offline.noteGone')}</p>}
         </div>
         {receiptModal}
       </>
@@ -288,32 +289,32 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
     <>
     <div className="space-y-4 md:space-y-6">
       {!inModal && (
-        <button onClick={onBack} className="inline-flex items-center gap-1 text-sm text-[#0F5F56]">
+        <button onClick={onBack} className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-primary">
           <ArrowLeft className="w-4 h-4" /> {t('workshop.notes.title')}
         </button>
       )}
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-3xl font-extrabold tracking-wider text-gray-900 dark:text-white">{n.vehicle.plateNumber}</p>
-          <p className="text-sm text-gray-500">{[n.vehicle.brand, n.vehicle.model].filter(Boolean).join(' ')}</p>
+          <p className="text-3xl font-extrabold tracking-wider text-fg">{n.vehicle.plateNumber}</p>
+          <p className="text-sm text-muted">{[n.vehicle.brand, n.vehicle.model].filter(Boolean).join(' ')}</p>
           {!isOpen && (
-            <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-xs font-bold bg-gray-100 text-gray-600">
+            <span className="mt-1 inline-block rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-muted">
               {n.status === 'paid' ? t('workshop.note.statusPaid') : t('workshop.note.statusCancelled')}
             </span>
           )}
           {unsynced && (
-            <span className="inline-flex items-center gap-1 mt-1 ml-1 px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+            <span className="ml-1 mt-1 inline-flex items-center gap-1 rounded-full bg-warning-bg px-2 py-0.5 text-xs font-semibold text-[#7A3E06]">
               <CloudOff className="w-3 h-3" /> {t('workshop.offline.notSent')}
             </span>
           )}
         </div>
         <div className="text-right text-sm">
           <p className="font-semibold">{n.customer?.name ?? t('workshop.walkIn')}</p>
-          {n.customer?.isMember && <p className="text-xs font-bold text-teal-700">{t('workshop.member')} {n.customer.memberCode ?? t('workshop.offline.codePending')}</p>}
+          {n.customer?.isMember && <p className="text-xs font-semibold text-primary">{t('workshop.member')} {n.customer.memberCode ?? t('workshop.offline.codePending')}</p>}
           {stampCard && <div className="mt-1 inline-block text-left"><StampProgress card={stampCard} /></div>}
           {vouchers.length > 0 && (
-            <p className="mt-1 flex items-center justify-end gap-1 text-teal-700">
+            <p className="mt-1 flex items-center justify-end gap-1 text-primary">
               <Ticket className="w-4 h-4" /> {t('workshop.vouchersAvailable').replace('{n}', String(vouchers.length))}
             </p>
           )}
@@ -360,30 +361,30 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
           <div className="mb-4">
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void submitSearch() }}>
               <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={t('workshop.note.searchItem')}
-                  className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm"
+                  className="h-12 w-full border border-border bg-white pl-10 pr-4 text-base text-fg focus:border-primary focus:outline-none"
                 />
               </div>
-              <Button type="button" variant="secondary" onClick={() => setScannerOpen(true)} aria-label={t('workshop.note.scan')}>
-                <ScanLine className="w-4 h-4" />
+              <Button type="button" size="icon" variant="outline" className="!h-12 !w-12" onClick={() => setScannerOpen(true)} aria-label={t('workshop.note.scan')}>
+                <ScanLine className="h-5 w-5" aria-hidden />
               </Button>
             </form>
             {matches.length > 0 && (
-              <div className="mt-2 rounded-xl border border-gray-200 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-800">
+              <div className="mt-2 divide-y divide-border rounded-xl border border-border">
                 {matches.map((p) => (
-                  <button key={p.id} onClick={() => void addProduct(p.id)} className="w-full flex justify-between px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800">
+                  <button key={p.id} onClick={() => void addProduct(p.id)} className="flex min-h-12 w-full items-center justify-between gap-3 px-3 py-2 text-sm hover:bg-surface-soft">
                     <span className="text-left">
-                      {p.itemType === 'SERVICE' && <Wrench className="inline w-3.5 h-3.5 mr-1 text-teal-600" />}
-                      {p.name} <span className="text-gray-400">{p.sku}</span>
+                      {p.itemType === 'SERVICE' && <Wrench className="mr-1 inline h-3.5 w-3.5 text-primary" />}
+                      {p.name} <span className="text-muted">{p.sku}</span>
                       {p.stockBehavior === 'TRACKED' && catalog.stock.has(p.id) && (
-                        <span className="ml-2 text-xs text-gray-400">{t('workshop.offline.stock').replace('{n}', String(catalog.stock.get(p.id)))}</span>
+                        <span className="ml-2 text-xs text-muted">{t('workshop.offline.stock').replace('{n}', String(catalog.stock.get(p.id)))}</span>
                       )}
                     </span>
-                    <span className="font-semibold">{formatCurrency(p.price)}</span>
+                    <span className="shrink-0 font-semibold tabular-nums">{formatCurrency(p.price)}</span>
                   </button>
                 ))}
               </div>
@@ -392,19 +393,19 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
         )}
 
         {n.items.length === 0 ? (
-          <p className="text-sm text-gray-400">{t('workshop.note.noItems')}</p>
+          <p className="text-sm text-muted">{t('workshop.note.noItems')}</p>
         ) : (
-          <div className="divide-y divide-gray-100 dark:divide-gray-800">
+          <div className="divide-y divide-border">
             {n.items.map((i) => (
-              <div key={i.productId} className="py-3 flex flex-wrap items-center gap-3">
+              <div key={i.productId} className="flex min-h-14 flex-wrap items-center gap-3 py-2.5">
                 <div className="flex-1 min-w-[160px]">
                   <p className="font-medium text-sm">
-                    {i.itemType === 'SERVICE' && <Wrench className="inline w-3.5 h-3.5 mr-1 text-teal-600" />}
+                    {i.itemType === 'SERVICE' && <Wrench className="mr-1 inline h-3.5 w-3.5 text-primary" />}
                     {i.productName}
                   </p>
-                  <p className="text-xs text-gray-400">{i.productSku}</p>
+                  <p className="text-xs text-muted">{i.productSku}</p>
                   {i.priceReason && priceOf(i) < i.listPrice && (
-                    <p className="text-xs text-amber-700">
+                    <p className="text-xs text-[#92400E]">
                       {t('discount.line.from').replace('{price}', formatCurrency(i.listPrice))} · {t(`discount.reason.${i.priceReason}`)}
                       {i.priceNote ? ` — ${i.priceNote}` : ''}
                     </p>
@@ -424,15 +425,15 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
                       if (v < i.listPrice) setPriceEdit({ productId: i.productId, price: v })
                       else void setItem(i.productId, i.quantity, v === i.listPrice ? null : v)
                     }}
-                    className="w-28 px-2 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-right text-sm"
+                    className="h-10 w-28 border border-border px-3 text-right text-sm tabular-nums focus:border-primary focus:outline-none"
                   />
                 ) : (
-                  <span className="w-28 text-right text-sm">{formatCurrency(priceOf(i))}</span>
+                  <span className="w-28 text-right text-sm tabular-nums">{formatCurrency(priceOf(i))}</span>
                 )}
                 {isOpen && (
                   <button
                     onClick={() => setPriceEdit({ productId: i.productId, price: priceOf(i) })}
-                    className="p-1.5 rounded-lg text-gray-500 hover:text-teal-700"
+                    className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-surface-soft hover:text-primary"
                     aria-label={`${t('discount.line.button')} ${i.productName}`}
                     title={t('discount.line.button')}
                   >
@@ -441,20 +442,20 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
                 )}
                 <div className="flex items-center gap-1">
                   {isOpen && (
-                    <button onClick={() => void setItem(i.productId, i.quantity - 1, i.unitPrice, keptReason(i))} className="p-1.5 rounded-lg border" aria-label="-">
+                    <button onClick={() => void setItem(i.productId, i.quantity - 1, i.unitPrice, keptReason(i))} className="flex h-10 w-10 items-center justify-center rounded-full border border-border-strong text-fg hover:border-primary" aria-label="-">
                       <Minus className="w-3.5 h-3.5" />
                     </button>
                   )}
-                  <span className="w-8 text-center text-sm font-semibold">{i.quantity}</span>
+                  <span className="w-8 text-center text-sm font-semibold tabular-nums">{i.quantity}</span>
                   {isOpen && (
-                    <button onClick={() => void setItem(i.productId, i.quantity + 1, i.unitPrice, keptReason(i))} className="p-1.5 rounded-lg border" aria-label="+">
+                    <button onClick={() => void setItem(i.productId, i.quantity + 1, i.unitPrice, keptReason(i))} className="flex h-10 w-10 items-center justify-center rounded-full border border-border-strong text-fg hover:border-primary" aria-label="+">
                       <Plus className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
-                <span className="w-28 text-right text-sm font-semibold">{formatCurrency(priceOf(i) * i.quantity)}</span>
+                <span className="w-28 text-right text-sm font-semibold tabular-nums">{formatCurrency(priceOf(i) * i.quantity)}</span>
                 {isOpen && (
-                  <button onClick={() => void setItem(i.productId, 0, null)} className="p-1.5 text-red-500" aria-label={t('common.delete')}>
+                  <button onClick={() => void setItem(i.productId, 0, null)} className="flex h-10 w-10 items-center justify-center rounded-lg text-danger hover:bg-danger-bg" aria-label={t('common.delete')}>
                     <Trash2 className="w-4 h-4" />
                   </button>
                 )}
@@ -465,17 +466,17 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
       </SectionCard>
 
       {n.status === 'paid' && n.paid && (
-        <p className="text-sm text-amber-800">{t('workshop.offline.paidWaiting').replace('{number}', n.paid.transactionNumber)}</p>
+        <p className="text-sm text-[#7A3E06]">{t('workshop.offline.paidWaiting').replace('{number}', n.paid.transactionNumber)}</p>
       )}
 
       {isOpen && (
-        <div className="sticky bottom-0 z-30 -mx-4 md:mx-0 rounded-none md:rounded-xl border-t md:border border-gray-200 dark:border-gray-700 glass-bar bg-white/95 dark:bg-gray-900/95 backdrop-blur px-4 py-3">
-          <div className="flex items-center justify-between gap-3">
+        <div className="glass-bar sticky bottom-0 z-30 -mx-4 rounded-none border-t border-border bg-white/95 px-4 py-3 backdrop-blur md:mx-0 md:rounded-xl md:border">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-xs text-gray-500">{discount > 0 ? `${formatCurrency(subtotal)} − ${formatCurrency(discount)}` : t('workshop.note.subtotal')}</p>
-              <p className="text-xl font-extrabold">{formatCurrency(total)}</p>
+              <p className="text-xs text-muted">{discount > 0 ? `${formatCurrency(subtotal)} − ${formatCurrency(discount)}` : t('workshop.note.subtotal')}</p>
+              <p className="text-2xl font-extrabold tabular-nums text-fg">{formatCurrency(total)}</p>
               {manual && (
-                <p className={`text-xs ${discountProblem ? 'text-red-600' : 'text-teal-700'}`}>
+                <p className={`text-xs ${discountProblem ? 'text-danger' : 'text-primary'}`}>
                   {discountProblem
                     ? t('discount.total.tooLarge')
                     : t('discount.applied').replace('{amount}', formatCurrency(manual.amount)).replace('{reason}', t(`discount.reason.${manual.reason}`))}
@@ -488,21 +489,22 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
                   value={voucherCode}
                   onChange={(e) => setVoucherCode(e.target.value)}
                   aria-label={t('workshop.note.useVoucher')}
-                  className="w-full px-3 py-2 rounded-lg border border-teal-300 bg-teal-50 dark:bg-teal-900/20 text-sm"
+                  className="h-11 w-full border border-primary/40 bg-primary-soft px-3 text-sm text-fg"
                 >
                   <option value="">{t('workshop.note.noVoucher')}</option>
                   {vouchers.map((v) => <option key={v.id} value={v.code}>{v.code} · {describeReward(v.reward)}</option>)}
                 </select>
-                {voucherProblem && <p className="mt-1 text-xs text-red-600">{voucherProblem}</p>}
+                {voucherProblem && <p className="mt-1 text-xs text-danger">{voucherProblem}</p>}
               </div>
             )}
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={() => setDiscountOpen(true)} disabled={n.items.length === 0}>
-                <BadgePercent className="w-4 h-4 mr-1" /> {t('discount.total.button')}
+            <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+              <Button variant="outline" size="lg" onClick={() => setCancelOpen(true)}>{t('workshop.note.cancel')}</Button>
+              <Button variant="outline" size="lg" onClick={() => setDiscountOpen(true)} disabled={n.items.length === 0}
+                iconLeft={<BadgePercent className="h-4 w-4" aria-hidden />}>
+                {t('discount.total.button')}
               </Button>
-              <Button variant="outline" onClick={() => setCancelOpen(true)}>{t('workshop.note.cancel')}</Button>
-              <Button onClick={() => void startPay()} disabled={!canPay || preparing} title={!shift ? t('workshop.note.needShift') : undefined}>
-                {preparing ? t('common.loading') : t('workshop.note.pay')}
+              <Button size="xl" className="flex-1 sm:flex-none" onClick={() => void startPay()} disabled={!canPay} loading={preparing} title={!shift ? t('workshop.note.needShift') : undefined}>
+                {t('workshop.note.pay')}
               </Button>
             </div>
           </div>
@@ -510,8 +512,8 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
       )}
 
       {isOpen && !shift && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3">
-          <p className="flex-1 text-sm text-amber-800">{online ? t('workshop.note.needShift') : t('workshop.offline.needShift')}</p>
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#F4D7A1] bg-warning-bg px-4 py-3">
+          <p className="flex-1 text-sm text-[#7A3E06]">{online ? t('workshop.note.needShift') : t('workshop.offline.needShift')}</p>
           {online && outletId && <Button size="sm" onClick={() => setShiftOpen(true)}>{t('shift.open.button')}</Button>}
         </div>
       )}
@@ -571,16 +573,11 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
 
       {scannerOpen && <BarcodeScanner onScan={(c) => void onScan(c)} onClose={() => setScannerOpen(false)} />}
 
-      <Modal isOpen={cancelOpen} onClose={() => setCancelOpen(false)} title={t('workshop.note.cancelTitle')} size="sm">
-        <div className="space-y-3">
-          <p className="text-sm text-gray-600 dark:text-gray-300">{t('workshop.note.cancelBody')}</p>
-          <Textarea label={t('workshop.note.cancelReason')} value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} fullWidth />
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setCancelOpen(false)}>{t('common.back')}</Button>
-            <Button variant="danger" onClick={() => void confirmCancel()} disabled={!cancelReason.trim()}>{t('workshop.note.cancelConfirm')}</Button>
-          </div>
-        </div>
-      </Modal>
+      <ConfirmModal isOpen={cancelOpen} onClose={() => setCancelOpen(false)} onConfirm={() => void confirmCancel()} danger
+        title={t('workshop.note.cancelTitle')} message={t('workshop.note.cancelBody')}
+        cancelLabel={t('common.back')} confirmLabel={t('workshop.note.cancelConfirm')} confirmDisabled={!cancelReason.trim()}>
+        <Textarea label={t('workshop.note.cancelReason')} value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} fullWidth />
+      </ConfirmModal>
     </div>
     {receiptModal}
     </>

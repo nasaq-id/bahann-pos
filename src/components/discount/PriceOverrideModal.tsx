@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
+import { ModalFooter } from '@/components/ui/ModalFooter'
 import { formatCurrency } from '@/lib/utils'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import type { DiscountJustification, DiscountReason } from '@/domain/sales/manualDiscount'
@@ -46,11 +47,17 @@ export function PriceOverrideModal({ itemName, listPrice, currentPrice, current,
   }
 
   return (
-    <Modal isOpen onClose={onClose} title={t('discount.line.title')} size="md">
+    <Modal isOpen onClose={onClose} title={t('discount.line.title')} size="md"
+      footer={
+        <ModalFooter>
+          <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button onClick={save} disabled={touched && !canSave}>{t('common.save')}</Button>
+        </ModalFooter>
+      }>
       <div className="space-y-4">
         <div>
           <p className="font-semibold">{itemName}</p>
-          <p className="text-sm text-gray-500">{t('discount.line.normalPrice')}: {formatCurrency(listPrice)}</p>
+          <p className="text-sm text-muted">{t('discount.line.normalPrice')}: {formatCurrency(listPrice)}</p>
         </div>
         <Input
           label={t('discount.line.newPrice')}
@@ -63,17 +70,13 @@ export function PriceOverrideModal({ itemName, listPrice, currentPrice, current,
         />
         {below && (
           <>
-            <p className="text-sm font-semibold text-amber-700">
+            <p className="text-sm font-semibold text-[#92400E]">
               {t('discount.line.saving').replace('{amount}', formatCurrency(listPrice - value))}
             </p>
             <DiscountReasonPicker value={draft} onChange={setDraft} />
-            {touched && problem && <p className="text-sm text-red-600" role="alert">{t(`discount.${problem}`)}</p>}
+            {touched && problem && <p className="text-sm text-danger" role="alert">{t(`discount.${problem}`)}</p>}
           </>
         )}
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
-          <Button onClick={save} disabled={touched && !canSave}>{t('common.save')}</Button>
-        </div>
       </div>
     </Modal>
   )

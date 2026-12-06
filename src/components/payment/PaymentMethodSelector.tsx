@@ -8,6 +8,7 @@
 
 import { type ReactNode } from 'react'
 import { trpc } from '@/lib/trpc/client'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { Banknote, Smartphone, Building2, Wallet, CreditCard, DollarSign, Check } from 'lucide-react'
 
 export type PaymentMethod = 'cash' | 'qris' | 'bank_transfer' | 'ewallet' | 'debit' | 'credit'
@@ -34,6 +35,7 @@ export function PaymentMethodSelector({
   amount,
   disabled = false
 }: PaymentMethodSelectorProps) {
+  const { t } = useLanguage()
   const { data, isLoading } = trpc.payments.getActiveMethods.useQuery()
 
   function mapDatabaseCodeToType(code: string): PaymentMethod {
@@ -81,75 +83,52 @@ export function PaymentMethodSelector({
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {[1, 2, 3, 4, 5].map((i) => (
           <div
             key={i}
-            className="h-24 bg-gray-100 rounded-xl animate-pulse"
+            className="h-16 animate-pulse rounded-xl bg-surface-soft"
           />
         ))}
       </div>
     )
   }
 
+  const total = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount)
+
   return (
     <div className="space-y-4">
-      <h3 className="text-xs md:text-lg font-semibold text-gray-900">Pilih Metode Pembayaran</h3>
+      <div className="flex items-baseline justify-between gap-3 rounded-xl bg-surface-soft px-4 py-3">
+        <span className="text-sm font-medium text-muted">{t('payment.cash.total')}</span>
+        <span className="text-2xl font-bold tabular-nums text-fg md:text-3xl">{total}</span>
+      </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {methods.map((method) => (
           <button
             key={method.id}
             type="button"
             disabled={disabled || !method.isActive}
             onClick={() => onChange(method.type)}
-            className={`
-              relative p-4 rounded-lg border-2 transition-all
-              ${value === method.type
-                ? 'border-blue-500 bg-blue-50 shadow-md'
-                : 'border-gray-200 bg-white hover:border-gray-300'
-              }
-              ${disabled || !method.isActive
-                ? 'opacity-50 cursor-not-allowed'
-                : 'cursor-pointer hover:shadow-md'
-              }
-            `}
+            aria-pressed={value === method.type}
+            className={`relative min-h-16 rounded-xl border p-3 text-left transition-colors md:p-4 ${
+              value === method.type ? 'border-primary bg-primary-soft ring-1 ring-primary' : 'border-border bg-white hover:border-border-strong hover:bg-surface-soft'
+            } ${disabled || !method.isActive ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
           >
-            <div className="flex flex-col items-center gap-2">
-              <span className="text-gray-700">{method.icon}</span>
-              <span className="text-sm font-semibold text-gray-900 text-center">
-                {method.name}
+            <span className="flex items-center gap-3">
+              <span className={value === method.type ? 'text-primary' : 'text-muted'}>{method.icon}</span>
+              <span className="min-w-0">
+                <span className="block text-base font-semibold text-fg">{method.name}</span>
+                {method.description && <span className="line-clamp-2 block text-xs text-muted">{method.description}</span>}
               </span>
-              {method.description && (
-                <span className="text-xs text-gray-500 text-center">
-                  {method.description}
-                </span>
-              )}
-            </div>
-
+            </span>
             {value === method.type && (
-              <div className="absolute top-2 right-2">
-                <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center">
-                  <Check className="w-3.5 h-3.5 text-white" />
-                </div>
-              </div>
+              <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-primary">
+                <Check className="h-3 w-3 text-white" />
+              </span>
             )}
           </button>
         ))}
-      </div>
-
-      {/* Amount Display */}
-      <div className="mt-4 p-4 bg-gray-50 rounded-xl">
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-medium text-gray-600">Total Pembayaran:</span>
-          <span className="text-base md:text-2xl font-bold text-gray-900">
-            {new Intl.NumberFormat('id-ID', {
-              style: 'currency',
-              currency: 'IDR',
-              minimumFractionDigits: 0
-            }).format(amount)}
-          </span>
-        </div>
       </div>
     </div>
   )

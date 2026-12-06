@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Search, Bike, User, Ticket, AlertTriangle } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
+import { ModalFooter } from '@/components/ui/ModalFooter'
 import { Button } from '@/components/ui/Button'
 import { Input, Select, Textarea } from '@/components/ui/Input'
 import { trpc } from '@/lib/trpc/client'
@@ -114,7 +115,15 @@ export function NewServiceNoteModal({ isOpen, onClose, outletId, catalog, statio
   const ownerReady = !!knownOwner || owner.kind !== 'new' || owner.name.trim().length > 0
 
   return (
-    <Modal isOpen={isOpen} onClose={close} title={t('workshop.newNote.title')} size="lg">
+    <Modal isOpen={isOpen} onClose={close} title={t('workshop.newNote.title')} size="lg"
+      footer={
+        <ModalFooter>
+          <Button variant="outline" onClick={close}>{t('common.cancel')}</Button>
+          <Button onClick={() => void submit()} disabled={!plate || !!openNote || !ownerReady} loading={saving}>
+            {t('workshop.newNote.open')}
+          </Button>
+        </ModalFooter>
+      }>
       <div className="space-y-4">
         <form className="flex gap-2 items-end" onSubmit={(e) => { e.preventDefault(); check() }}>
           <div className="flex-1">
@@ -127,18 +136,18 @@ export function NewServiceNoteModal({ isOpen, onClose, outletId, catalog, statio
               fullWidth
             />
           </div>
-          <Button type="submit" variant="secondary" disabled={!plateInput.trim()}>
-            <Search className="w-4 h-4 mr-1" /> {t('workshop.newNote.check')}
+          <Button type="submit" variant="outline" disabled={!plateInput.trim()} iconLeft={<Search className="h-4 w-4" aria-hidden />}>
+            {t('workshop.newNote.check')}
           </Button>
         </form>
 
-        {plateError && <p className="text-sm text-red-600">{plateError}</p>}
+        {plateError && <p role="alert" className="text-sm text-danger">{plateError}</p>}
 
         {openNote && (
-          <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-900/20 p-3">
-            <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0" />
+          <div className="flex items-start gap-3 rounded-xl border border-[#F4D7A1] bg-warning-bg p-3">
+            <AlertTriangle className="h-5 w-5 shrink-0 text-[#B45309]" />
             <div className="flex-1 text-sm">
-              <p className="font-semibold text-amber-800 dark:text-amber-300">{t('workshop.newNote.hasOpen')}</p>
+              <p className="font-semibold text-[#7A3E06]">{t('workshop.newNote.hasOpen')}</p>
               <Button size="sm" className="mt-2" onClick={() => { const id = openNote.id; reset(); onOpened(id) }}>
                 {t('workshop.newNote.openExisting')}
               </Button>
@@ -148,15 +157,15 @@ export function NewServiceNoteModal({ isOpen, onClose, outletId, catalog, statio
 
         {plate && !openNote && (
           <>
-            <section className="rounded-xl border border-gray-200 dark:border-gray-700 p-3 space-y-2">
+            <section className="space-y-2 rounded-xl border border-border p-3">
               <p className="flex items-center gap-2 font-semibold"><Bike className="w-4 h-4" /> {plate}</p>
               {vehicle ? (
                 <>
-                  <p className="text-sm text-gray-600 dark:text-gray-300">
+                  <p className="text-sm text-muted">
                     {[vehicle.brand, vehicle.model].filter(Boolean).join(' ') || t('workshop.newNote.noVehicleDetail')}
                   </p>
                   {found && found.recentServices.length > 0 && (
-                    <div className="text-xs text-gray-500">
+                    <div className="text-xs text-muted">
                       <p className="font-semibold mb-1">{t('workshop.newNote.recent')}</p>
                       {found.recentServices.map((s) => (
                         <p key={s.id}>
@@ -170,7 +179,7 @@ export function NewServiceNoteModal({ isOpen, onClose, outletId, catalog, statio
                 </>
               ) : (
                 <>
-                  <p className="text-sm text-gray-500">{t('workshop.newNote.newVehicle')}</p>
+                  <p className="text-sm text-muted">{t('workshop.newNote.newVehicle')}</p>
                   <div className="grid grid-cols-2 gap-2">
                     <Input label={t('workshop.brand')} value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="Honda" fullWidth />
                     <Input label={t('workshop.model')} value={model} onChange={(e) => setModel(e.target.value)} placeholder="Beat" fullWidth />
@@ -179,17 +188,17 @@ export function NewServiceNoteModal({ isOpen, onClose, outletId, catalog, statio
               )}
             </section>
 
-            <section className="rounded-xl border border-gray-200 dark:border-gray-700 p-3 space-y-2">
+            <section className="space-y-2 rounded-xl border border-border p-3">
               <p className="flex items-center gap-2 font-semibold"><User className="w-4 h-4" /> {t('workshop.customer')}</p>
               {knownOwner ? (
                 <div className="space-y-2">
                   <p className="text-sm">
                     {knownOwner.name}
-                    {knownOwner.isMember && <span className="ml-2 text-xs font-bold text-teal-700">{knownOwner.memberCode}</span>}
+                    {knownOwner.isMember && <span className="ml-2 text-xs font-semibold text-primary">{knownOwner.memberCode}</span>}
                   </p>
                   {found?.stampCard && <StampProgress card={found.stampCard} />}
                   {found && found.vouchers.length > 0 && (
-                    <p className="flex items-center gap-1.5 text-sm text-teal-700">
+                    <p className="flex items-center gap-1.5 text-sm text-primary">
                       <Ticket className="w-4 h-4" /> {t('workshop.vouchersAvailable').replace('{n}', String(found.vouchers.length))}
                     </p>
                   )}
@@ -197,7 +206,7 @@ export function NewServiceNoteModal({ isOpen, onClose, outletId, catalog, statio
               ) : owner.kind === 'existing' ? (
                 <div className="flex items-center justify-between text-sm">
                   <span>{owner.name}</span>
-                  <button className="text-[#0F5F56] underline" onClick={() => setOwner({ kind: 'none' })}>{t('workshop.change')}</button>
+                  <Button size="sm" variant="ghost" onClick={() => setOwner({ kind: 'none' })}>{t('workshop.change')}</Button>
                 </div>
               ) : owner.kind === 'new' ? (
                 <div className="space-y-2">
@@ -209,7 +218,7 @@ export function NewServiceNoteModal({ isOpen, onClose, outletId, catalog, statio
                     <input type="checkbox" checked={owner.member} onChange={(e) => setOwner({ ...owner, member: e.target.checked })} />
                     {t('workshop.newNote.makeMember')}
                   </label>
-                  <button className="text-sm text-gray-500 underline" onClick={() => setOwner({ kind: 'none' })}>{t('common.cancel')}</button>
+                  <Button size="sm" variant="ghost" onClick={() => setOwner({ kind: 'none' })}>{t('workshop.change')}</Button>
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -223,16 +232,16 @@ export function NewServiceNoteModal({ isOpen, onClose, outletId, catalog, statio
                     <button
                       key={c.id}
                       onClick={() => setOwner({ kind: 'existing', id: c.id, name: c.name })}
-                      className="block w-full text-left text-sm px-3 py-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800"
+                      className="block min-h-11 w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-surface-soft"
                     >
                       {c.name}{c.phone ? ` · ${c.phone}` : ''}{c.isMember ? ` · ${c.memberCode}` : ''}
                     </button>
                   ))}
-                  <div className="flex gap-3 text-sm">
-                    <button className="text-[#0F5F56] underline" onClick={() => setOwner({ kind: 'new', name: customerQuery, phone: '', member: false })}>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                    <Button size="sm" variant="ghost" className="-ml-3" onClick={() => setOwner({ kind: 'new', name: customerQuery, phone: '', member: false })}>
                       {t('workshop.newNote.newCustomer')}
-                    </button>
-                    <span className="text-gray-400">{t('workshop.newNote.orWalkIn')}</span>
+                    </Button>
+                    <span className="text-muted">{t('workshop.newNote.orWalkIn')}</span>
                   </div>
                 </div>
               )}
@@ -258,13 +267,6 @@ export function NewServiceNoteModal({ isOpen, onClose, outletId, catalog, statio
             <Textarea label={t('workshop.complaint')} value={complaint} onChange={(e) => setComplaint(e.target.value)} rows={2} fullWidth />
           </>
         )}
-
-        <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={close}>{t('common.cancel')}</Button>
-          <Button onClick={() => void submit()} disabled={!plate || !!openNote || !ownerReady || saving}>
-            {saving ? t('common.loading') : t('workshop.newNote.open')}
-          </Button>
-        </div>
       </div>
     </Modal>
   )

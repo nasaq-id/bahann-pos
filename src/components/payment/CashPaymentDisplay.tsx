@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/Button'
+import { ModalFooter } from '@/components/ui/ModalFooter'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
 
 interface CashPaymentDisplayProps {
   amount: number
@@ -17,6 +19,7 @@ function formatRupiah(n: number) {
 }
 
 export function CashPaymentDisplay({ amount, onConfirm, onCancel, loading }: CashPaymentDisplayProps) {
+  const { t } = useLanguage()
   const [cashGiven, setCashGiven] = useState(0)
   const [inputValue, setInputValue] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -47,119 +50,71 @@ export function CashPaymentDisplay({ amount, onConfirm, onCancel, loading }: Cas
     inputRef.current?.focus()
   }, [])
 
+  const tile = (on: boolean) => `min-h-12 rounded-full border text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-soft disabled:text-muted-soft ${
+    on ? 'border-primary bg-primary text-white' : 'border-border bg-white text-fg hover:border-primary/50 hover:bg-primary-soft'}`
+
   return (
-    <div className="space-y-3 md:space-y-6">
-      {/* Header */}
-      <div className="text-center">
-        <h2 className="text-base md:text-2xl font-bold text-gray-900 mb-1">Pembayaran Tunai</h2>
-        <p className="text-gray-500 text-sm">Masukkan jumlah uang yang diterima</p>
-      </div>
-
+    <div className="space-y-4">
       {/* Total */}
-      <div className="bg-gray-50 rounded-xl p-5 text-center">
-        <p className="text-sm font-medium text-gray-500 mb-1">Total Belanja</p>
-        <p className="text-base md:text-4xl font-bold text-gray-900">{formatRupiah(amount)}</p>
+      <div className="flex items-baseline justify-between gap-3 rounded-xl bg-surface-soft px-4 py-3">
+        <p className="text-sm font-medium text-muted">{t('payment.cash.total')}</p>
+        <p className="text-2xl font-bold tabular-nums text-fg md:text-3xl">{formatRupiah(amount)}</p>
       </div>
 
-      {/* Quick denominations */}
+      {/* Quick denominations (Shopify's suggested amounts) */}
       <div>
-        <p className="text-sm font-medium text-gray-600 mb-2">Uang Diterima</p>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-          <button
-            onClick={() => selectQuick(amount)}
-            disabled={amount <= 0}
-            className={`py-3 rounded-lg text-sm font-semibold border-2 transition-all ${
-              cashGiven === amount
-                ? 'border-blue-500 bg-blue-500 text-white shadow-md scale-105'
-                : amount <= 0
-                ? 'border-gray-100 bg-gray-50 text-gray-300 cursor-not-allowed'
-                : 'border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:bg-blue-50'
-            }`}
-          >
+        <p className="mb-2 text-sm font-medium text-muted">{t('payment.cash.received')}</p>
+        <div className="grid grid-cols-3 gap-2 md:grid-cols-5">
+          <button type="button" onClick={() => selectQuick(amount)} disabled={amount <= 0} className={tile(cashGiven === amount)}>
             Uang Pas
           </button>
           {QUICK_AMOUNTS.map(val => (
-            <button
-              key={val}
-              onClick={() => selectQuick(val)}
-              disabled={val < amount}
-              className={`py-3 rounded-lg text-sm font-semibold border-2 transition-all ${
-                cashGiven === val
-                  ? 'border-blue-500 bg-blue-500 text-white shadow-md scale-105'
-                  : val < amount
-                  ? 'border-gray-100 bg-gray-50 text-gray-300 cursor-not-allowed'
-                  : 'border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:bg-blue-50'
-              }`}
-            >
-              {val >= 1000 ? `${val / 1000}K` : val}
+            <button type="button" key={val} onClick={() => selectQuick(val)} disabled={val < amount} className={tile(cashGiven === val)}>
+              {val >= 1000 ? `${val / 1000}rb` : val}
             </button>
           ))}
         </div>
       </div>
 
       {/* Manual input */}
-      <div>
-        <p className="text-sm font-medium text-gray-600 mb-2">Atau masukkan nominal lain</p>
-        <div className="relative">
-          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-medium">Rp</span>
-          <input
-            ref={inputRef}
-            type="text"
-            inputMode="numeric"
-            value={inputValue}
-            onChange={e => handleInput(e.target.value)}
-            placeholder="0"
-            className="w-full pl-12 pr-4 py-4 text-base md:text-2xl font-bold text-right border-2 border-gray-200 rounded-lg focus:border-blue-400 focus:outline-none transition-colors"
-          />
-        </div>
+      <div className="relative">
+        <span className="absolute left-5 top-1/2 -translate-y-1/2 font-medium text-muted">Rp</span>
+        <input
+          ref={inputRef}
+          type="text"
+          inputMode="numeric"
+          value={inputValue}
+          onChange={e => handleInput(e.target.value)}
+          placeholder="0"
+          aria-label={t('payment.cash.other')}
+          className="h-14 w-full border border-border-strong pl-14 pr-5 text-right text-2xl font-bold tabular-nums text-fg focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring/40"
+        />
       </div>
 
-      {/* Change display */}
-      <div className={`rounded-xl p-5 transition-all ${
-        cashGiven === 0
-          ? 'bg-gray-50'
-          : isEnough
-          ? 'bg-green-50 border-2 border-green-200'
-          : 'bg-red-50 border-2 border-red-200'
-      }`}>
-        {cashGiven === 0 ? (
-          <p className="text-center text-gray-400 text-sm">Kembalian akan tampil di sini</p>
-        ) : isEnough ? (
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-green-700">Kembalian</p>
-              <p className="text-xs md:text-lg md:text-3xl font-bold text-green-600">{formatRupiah(change)}</p>
-            </div>
-            <div className="text-right">
-              <p className="text-xs text-green-600">Diterima</p>
-              <p className="text-xs md:text-lg font-semibold text-green-700">{formatRupiah(cashGiven)}</p>
-            </div>
-          </div>
-        ) : (
-          <div className="text-center">
-            <p className="text-sm font-medium text-red-600">Uang kurang</p>
-            <p className="text-base md:text-2xl font-bold text-red-500">{formatRupiah(Math.abs(change))}</p>
-          </div>
-        )}
-      </div>
+      {/* Change, once an amount is in */}
+      {cashGiven > 0 && (
+        <div aria-live="polite" className={`flex items-center justify-between rounded-xl border px-4 py-3 ${isEnough ? 'border-[#BFE3D0] bg-success-bg' : 'border-[#F5C2C0] bg-danger-bg'}`}>
+          <p className={`text-sm font-semibold ${isEnough ? 'text-[#14532D]' : 'text-[#8A1C14]'}`}>{isEnough ? t('payment.cash.change') : t('payment.cash.short')}</p>
+          <p className={`text-2xl font-bold tabular-nums ${isEnough ? 'text-[#14532D]' : 'text-[#8A1C14]'}`}>{formatRupiah(Math.abs(change))}</p>
+        </div>
+      )}
 
       {/* Actions */}
-      <div className="flex gap-3">
+      <ModalFooter className="border-t border-border pt-4">
         {onCancel && (
-          <Button variant="secondary" size="lg" onClick={onCancel} className="flex-1" disabled={loading}>
-            Batal
+          <Button variant="outline" size="lg" onClick={onCancel} disabled={loading}>
+            {t('common.cancel')}
           </Button>
         )}
         <Button
           variant="primary"
-          size="lg"
+          size="xl"
           onClick={() => onConfirm(cashGiven)}
           disabled={!isEnough || loading}
-          className="flex-1"
         >
-          {loading ? 'Memproses...' : `Konfirmasi · Kembalian ${isEnough ? formatRupiah(change) : '—'}`}
+          {loading ? t('payment.processing') : `Konfirmasi · ${t('payment.cash.change')} ${isEnough ? formatRupiah(change) : '—'}`}
         </Button>
-      </div>
+      </ModalFooter>
     </div>
   )
 }

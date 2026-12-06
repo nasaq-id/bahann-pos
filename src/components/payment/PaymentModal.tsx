@@ -11,7 +11,11 @@
 'use client'
 
 import { useState } from 'react'
-import { Check, X, XCircle } from 'lucide-react'
+import { Check } from 'lucide-react'
+import { Modal } from '@/components/ui/Modal'
+import { Banner } from '@/components/ui/Banner'
+import { Button } from '@/components/ui/Button'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { PaymentMethodSelector, type PaymentMethod } from './PaymentMethodSelector'
 import { QRISDisplay } from './QRISDisplay'
 import { BankTransferDisplay } from './BankTransferDisplay'
@@ -124,6 +128,7 @@ export function PaymentModal({
   onSuccess,
   onError
 }: PaymentModalProps) {
+  const { t } = useLanguage()
   const [step, setStep] = useState<PaymentStep>('method')
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>('cash')
   const [paymentResult, setPaymentResult] = useState<PaymentResult | null>(null)
@@ -306,152 +311,105 @@ export function PaymentModal({
     onClose()
   }
 
+  const titles: Record<typeof step, string> = {
+    method: t('payment.title.method'),
+    processing: t('payment.title.method'),
+    qris: t('payment.title.qris'),
+    cash: t('payment.title.cash'),
+    bank_transfer: t('payment.title.transfer'),
+    ewallet: t('payment.title.ewallet'),
+    completed: t('payment.title.done'),
+  }
+  const next = {
+    qris: { run: processQRISPayment, label: t('payment.next.qris') },
+    bank_transfer: { run: processBankTransfer, label: t('payment.next.transfer') },
+    ewallet: { run: processEWalletPayment, label: t('payment.next.ewallet') },
+  } as const
+  const nextStep = selectedMethod && selectedMethod in next ? next[selectedMethod as keyof typeof next] : null
+
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-        <div className="p-3 md:p-6">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-3 md:mb-6">
-            <h2 className="text-base md:text-2xl font-bold text-gray-900">
-              {step === 'method' && 'Pembayaran'}
-              {step === 'qris' && 'Pembayaran QRIS'}
-              {step === 'cash' && 'Pembayaran Tunai'}
-              {step === 'bank_transfer' && 'Transfer Bank'}
-              {step === 'ewallet' && 'E-Wallet'}
-              {step === 'completed' && 'Pembayaran Berhasil'}
-            </h2>
-            <button
-              onClick={handleClose}
-              aria-label="Tutup"
-              className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-            >
-              <X className="w-5 h-5 md:w-6 md:h-6" />
-            </button>
-          </div>
+    <Modal isOpen onClose={handleClose} title={titles[step]} size="xl">
+      {error && <Banner tone="danger" className="mb-4">{error}</Banner>}
 
-          {/* Error Message */}
-          {error && (
-            <div className="mb-4 p-4 bg-red-50 border-2 border-red-200 rounded-xl">
-              <p className="flex items-start gap-2 text-red-700 font-medium"><XCircle className="w-5 h-5 shrink-0 mt-0.5" /> {error}</p>
-            </div>
-          )}
-
-          {/* Step: Method Selection */}
-          {step === 'method' && (
-            <div className="space-y-3 md:space-y-6">
-              <PaymentMethodSelector
-                value={selectedMethod}
-                onChange={handleMethodSelect}
-                amount={amount}
-                disabled={loading}
-              />
-
-
-              {selectedMethod === 'qris' && (
-                <button
-                  onClick={processQRISPayment}
-                  disabled={loading}
-                  className="w-full py-4 bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {loading ? 'Generating QRIS...' : 'Lanjut ke QRIS'}
-                </button>
-              )}
-
-              {selectedMethod === 'bank_transfer' && (
-                <button
-                  onClick={processBankTransfer}
-                  disabled={loading}
-                  className="w-full py-4 bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {loading ? 'Processing...' : 'Lanjut ke Transfer Bank'}
-                </button>
-              )}
-
-              {selectedMethod === 'ewallet' && (
-                <button
-                  onClick={processEWalletPayment}
-                  disabled={loading}
-                  className="w-full py-4 bg-green-500 hover:bg-green-600 text-white font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {loading ? 'Processing...' : 'Lanjut ke E-Wallet'}
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* Step: QRIS Display */}
-          {step === 'qris' && paymentResult && (
-            <QRISDisplay
-              qrisImage={paymentResult.qrisImage!}
-              qrisString={paymentResult.qrisString}
-              amount={paymentResult.qrisAmount ?? amount}
-              uniqueCode={paymentResult.uniqueCode ?? 0}
-              transactionId={paymentResult.transactionNumber || transactionId}
-              loading={loading}
-              onCancel={handleCancel}
-              onConfirm={(reference) => handleConfirmPayment(reference)}
-            />
-          )}
-
-          {/* Step: Cash */}
-          {step === 'cash' && (
-            <CashPaymentDisplay
-              amount={amount}
-              loading={loading}
-              onCancel={handleCancel}
-              onConfirm={(cashGiven) => processInstantPayment('cash', cashGiven)}
-            />
-          )}
-
-          {/* Step: E-Wallet Display */}
-          {step === 'ewallet' && paymentResult && (
-            <EWalletDisplay
-              amount={amount}
-              transactionId={transactionId}
-              expiresAt={paymentResult.expiresAt}
-              onCancel={handleCancel}
-              onConfirm={() => handleConfirmPayment()}
-            />
-          )}
-
-          {/* Step: Bank Transfer Display */}
-          {step === 'bank_transfer' && paymentResult && (
-            <BankTransferDisplay
-              bankAccount={paymentResult.displayDetails}
-              amount={amount}
-              transactionId={transactionId}
-              expiresAt={paymentResult.expiresAt}
-              onCancel={handleCancel}
-              onConfirm={() => handleConfirmPayment()}
-            />
-          )}
-
-          {/* Step: Completed */}
-          {step === 'completed' && (
-            <div className="text-center py-4 md:py-8">
-              <div className="flex items-center justify-center mx-auto mb-4">
-                <Check className="w-12 h-12 text-green-600" />
-              </div>
-              <h3 className="text-base md:text-2xl font-bold text-gray-900 mb-2">
-                Pembayaran Berhasil!
-              </h3>
-              <p className="text-gray-600">
-                Transaksi telah dikonfirmasi
-              </p>
-            </div>
-          )}
-
-          {/* Loading Overlay */}
-          {loading && step !== 'method' && (
-            <div className="absolute inset-0 bg-white/80 flex items-center justify-center rounded-xl">
-              <div className="text-center">
-                <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-                <p className="text-gray-600 font-medium">Processing...</p>
-              </div>
-            </div>
+      {/* Step: Method Selection */}
+      {step === 'method' && (
+        <div className="space-y-4 md:space-y-6">
+          <PaymentMethodSelector
+            value={selectedMethod}
+            onChange={handleMethodSelect}
+            amount={amount}
+            disabled={loading}
+          />
+          {nextStep && (
+            <Button size="xl" fullWidth onClick={nextStep.run} loading={loading}>{nextStep.label}</Button>
           )}
         </div>
-      </div>
-    </div>
+      )}
+
+      {/* Step: QRIS Display */}
+      {step === 'qris' && paymentResult && (
+        <QRISDisplay
+          qrisImage={paymentResult.qrisImage!}
+          qrisString={paymentResult.qrisString}
+          amount={paymentResult.qrisAmount ?? amount}
+          uniqueCode={paymentResult.uniqueCode ?? 0}
+          transactionId={paymentResult.transactionNumber || transactionId}
+          loading={loading}
+          onCancel={handleCancel}
+          onConfirm={(reference) => handleConfirmPayment(reference)}
+        />
+      )}
+
+      {/* Step: Cash */}
+      {step === 'cash' && (
+        <CashPaymentDisplay
+          amount={amount}
+          loading={loading}
+          onCancel={handleCancel}
+          onConfirm={(cashGiven) => processInstantPayment('cash', cashGiven)}
+        />
+      )}
+
+      {/* Step: E-Wallet Display */}
+      {step === 'ewallet' && paymentResult && (
+        <EWalletDisplay
+          amount={amount}
+          transactionId={transactionId}
+          expiresAt={paymentResult.expiresAt}
+          onCancel={handleCancel}
+          onConfirm={() => handleConfirmPayment()}
+        />
+      )}
+
+      {/* Step: Bank Transfer Display */}
+      {step === 'bank_transfer' && paymentResult && (
+        <BankTransferDisplay
+          bankAccount={paymentResult.displayDetails}
+          amount={amount}
+          transactionId={transactionId}
+          expiresAt={paymentResult.expiresAt}
+          onCancel={handleCancel}
+          onConfirm={() => handleConfirmPayment()}
+        />
+      )}
+
+      {/* Step: Completed (the title already says it) */}
+      {step === 'completed' && (
+        <div className="py-6 text-center md:py-8">
+          <Check className="mx-auto mb-3 h-12 w-12 text-success" aria-hidden />
+          <p className="text-muted">{t('payment.confirmed')}</p>
+        </div>
+      )}
+
+      {/* Loading Overlay */}
+      {loading && step !== 'method' && (
+        <div className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-white/80">
+          <div className="text-center">
+            <div className="mx-auto mb-4 h-14 w-14 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+            <p className="font-medium text-muted">{t('payment.processing')}</p>
+          </div>
+        </div>
+      )}
+    </Modal>
   )
 }

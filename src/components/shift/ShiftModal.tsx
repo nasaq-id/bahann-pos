@@ -128,14 +128,14 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
       <div className="space-y-4" data-testid="shift-modal">
         {closed ? (
           <>
-            <dl className="divide-y divide-gray-100 rounded-xl border border-gray-200 text-sm dark:divide-gray-700 dark:border-gray-700">
-              <div className="flex justify-between px-4 py-3"><dt className="text-gray-600 dark:text-gray-300">{t('shift.expected')}</dt><dd className="font-semibold text-gray-900 dark:text-white">{formatCurrency(closed.expected_cash ?? 0)}</dd></div>
-              <div className="flex justify-between px-4 py-3"><dt className="text-gray-600 dark:text-gray-300">{t('shift.countedShort')}</dt><dd className="font-semibold text-gray-900 dark:text-white">{formatCurrency(closed.actual_cash ?? 0)}</dd></div>
-              <div className={`flex justify-between px-4 py-3 font-bold ${difference === 0 ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}>
+            <dl className="divide-y divide-gray-100 rounded-xl border border-border text-sm">
+              <div className="flex justify-between px-4 py-3"><dt className="text-muted">{t('shift.expected')}</dt><dd className="font-semibold text-fg">{formatCurrency(closed.expected_cash ?? 0)}</dd></div>
+              <div className="flex justify-between px-4 py-3"><dt className="text-muted">{t('shift.countedShort')}</dt><dd className="font-semibold text-fg">{formatCurrency(closed.actual_cash ?? 0)}</dd></div>
+              <div className={`flex justify-between px-4 py-3 font-bold ${difference === 0 ? 'text-success' : 'text-danger'}`}>
                 <dt>{t('shift.difference')}</dt><dd data-testid="shift-difference">{difference > 0 ? '+' : ''}{formatCurrency(difference)}</dd>
               </div>
             </dl>
-            <p className="text-sm text-gray-700 dark:text-gray-300">
+            <p className="text-sm text-muted">
               {closed.status === 'closed' ? t('shift.closedExact') : t('shift.pendingApproval')}
             </p>
             <Button variant="primary" size="lg" fullWidth onClick={close}>{t('shift.done')}</Button>
@@ -144,9 +144,9 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
           <>
             {outlets.length > 1 && (
               <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold text-gray-700 dark:text-gray-300">{t('shift.outlet')}</span>
+                <span className="mb-1.5 block text-xs font-semibold text-muted">{t('shift.outlet')}</span>
                 <select value={outletId} onChange={(e) => setPickedOutlet(e.target.value)}
-                  className="w-full rounded-lg border-2 border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-900 focus:border-[#0F5F56] focus:outline-none dark:border-gray-600 dark:bg-gray-800 dark:text-white">
+                  className="w-full rounded-lg border-2 border-border bg-white px-3 py-2.5 text-sm font-medium text-fg focus:border-[#0F5F56] focus:outline-none">
                   <option value="">{t('shift.pickOutlet')}</option>
                   {outlets.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
                 </select>
@@ -155,9 +155,9 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
 
             {outletId && !isLoading && !active && (
               <>
-                <p className="text-sm text-gray-700 dark:text-gray-300">{t('shift.noShift')}</p>
+                <p className="text-sm text-muted">{t('shift.noShift')}</p>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">{t('shift.presets')}</span>
+                  <span className="text-xs font-semibold text-muted">{t('shift.presets')}</span>
                   {canReview && !presetDraft && (
                     <button type="button" onClick={() => setPresetDraft(presets.map(String))} data-testid="shift-presets-edit"
                       className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-[#0F5F56] hover:bg-[#0F5F56]/10">
@@ -166,7 +166,7 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
                   )}
                 </div>
                 {presetDraft ? (
-                  <div className="space-y-2 rounded-xl border border-gray-200 p-3 dark:border-gray-700" data-testid="shift-presets-editor">
+                  <div className="space-y-2 rounded-xl border border-border p-3" data-testid="shift-presets-editor">
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                       {presetDraft.map((digits, i) => (
                         <div key={i} className="relative">
@@ -175,7 +175,7 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
                             className="h-10 w-full rounded-full border border-[#E4E6E7] bg-white pl-4 pr-9 text-sm font-semibold text-[#17201D] focus:border-[#0F5F56] focus:outline-none" />
                           <button type="button" aria-label={t('shift.presetsRemove')} disabled={presetDraft.length <= 1}
                             onClick={() => setPresetDraft(presetDraft.filter((_, j) => j !== i))}
-                            className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-gray-600 hover:bg-gray-100 disabled:opacity-40">
+                            className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-gray-100 disabled:opacity-40">
                             <X className="h-4 w-4" />
                           </button>
                         </div>
@@ -187,9 +187,9 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
                         </button>
                       )}
                     </div>
-                    <p className="text-xs text-gray-600 dark:text-gray-400">{t('shift.presetsHint')}</p>
+                    <p className="text-xs text-muted">{t('shift.presetsHint')}</p>
                     <div className="flex justify-end gap-2">
-                      <Button variant="secondary" size="sm" onClick={() => setPresetDraft(null)}>{t('common.cancel')}</Button>
+                      <Button variant="outline" size="sm" onClick={() => setPresetDraft(null)}>{t('common.cancel')}</Button>
                       <Button variant="primary" size="sm" disabled={savePresets.isPending || draftValues.length === 0}
                         onClick={() => savePresets.mutate({ presets: draftValues })}>
                         {savePresets.isPending ? t('shift.presetsSaving') : t('shift.presetsSave')}
@@ -226,26 +226,26 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
             {active && (
               <>
                 <div className="grid grid-cols-3 gap-2 text-sm">
-                  <div className="rounded-xl bg-gray-50 p-3 dark:bg-gray-700/40">
-                    <p className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-300"><Clock className="h-3.5 w-3.5" />{t('shift.openedAt')}</p>
-                    <p className="mt-1 font-semibold text-gray-900 dark:text-white">{formatDateTime(active.opened_at)}</p>
+                  <div className="rounded-xl bg-surface-soft p-3">
+                    <p className="flex items-center gap-1 text-xs text-muted"><Clock className="h-3.5 w-3.5" />{t('shift.openedAt')}</p>
+                    <p className="mt-1 font-semibold text-fg">{formatDateTime(active.opened_at)}</p>
                   </div>
-                  <div className="rounded-xl bg-gray-50 p-3 dark:bg-gray-700/40">
-                    <p className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-300"><Banknote className="h-3.5 w-3.5" />{t('shift.openingCashShort')}</p>
-                    <p className="mt-1 font-semibold text-gray-900 dark:text-white">{formatCurrency(active.opening_cash)}</p>
+                  <div className="rounded-xl bg-surface-soft p-3">
+                    <p className="flex items-center gap-1 text-xs text-muted"><Banknote className="h-3.5 w-3.5" />{t('shift.openingCashShort')}</p>
+                    <p className="mt-1 font-semibold text-fg">{formatCurrency(active.opening_cash)}</p>
                   </div>
-                  <div className="rounded-xl bg-gray-50 p-3 dark:bg-gray-700/40">
-                    <p className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-300"><Receipt className="h-3.5 w-3.5" />{t('shift.sales')}</p>
-                    <p className="mt-1 font-semibold text-gray-900 dark:text-white">{active.transaction_count} <span className="text-xs font-medium text-gray-600 dark:text-gray-300">({active.cash_transaction_count} {t('shift.cashSales')})</span></p>
+                  <div className="rounded-xl bg-surface-soft p-3">
+                    <p className="flex items-center gap-1 text-xs text-muted"><Receipt className="h-3.5 w-3.5" />{t('shift.sales')}</p>
+                    <p className="mt-1 font-semibold text-fg">{active.transaction_count} <span className="text-xs font-medium text-muted">({active.cash_transaction_count} {t('shift.cashSales')})</span></p>
                   </div>
                 </div>
-                <p className="text-sm text-gray-700 dark:text-gray-300">{t('shift.closeHint')}</p>
+                <p className="text-sm text-muted">{t('shift.closeHint')}</p>
                 <Input label={t('shift.counted')} inputMode="numeric" value={shown(counted)}
                   onChange={(e) => setCounted(e.target.value.replace(/\D/g, ''))} placeholder="0" fullWidth />
                 <label className="block">
-                  <span className="mb-1.5 block text-xs font-semibold text-gray-700 dark:text-gray-300">{t('shift.note')}</span>
+                  <span className="mb-1.5 block text-xs font-semibold text-muted">{t('shift.note')}</span>
                   <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('shift.notePlaceholder')}
-                    className="w-full resize-none rounded-lg border-2 border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 placeholder-gray-500 focus:border-[#0F5F56] focus:outline-none dark:border-gray-600 dark:bg-gray-800 dark:text-white" />
+                    className="w-full resize-none rounded-lg border-2 border-border bg-white px-3 py-2.5 text-sm text-fg placeholder-gray-500 focus:border-[#0F5F56] focus:outline-none" />
                 </label>
                 <Button variant="primary" size="lg" fullWidth onClick={handleClose} disabled={submitShift.isPending || counted === ''}>
                   <Moon className="mr-1.5 inline h-4 w-4" />{submitShift.isPending ? t('shift.closing') : t('shift.close')}
@@ -254,23 +254,23 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
             )}
 
             {canReview && (pending?.shifts.length ?? 0) > 0 && (
-              <section className="space-y-2 border-t border-gray-200 pt-4 dark:border-gray-700" data-testid="shift-reviews">
-                <h3 className="text-sm font-bold text-gray-900 dark:text-white">{t('shift.review.title')}</h3>
+              <section className="space-y-2 border-t border-border pt-4" data-testid="shift-reviews">
+                <h3 className="text-sm font-bold text-fg">{t('shift.review.title')}</h3>
                 {(pending!.shifts as PendingShift[]).map((s) => {
                   const diff = (s.actual_cash ?? 0) - (s.expected_cash ?? 0)
                   return (
-                    <div key={s.id} className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-900/20">
+                    <div key={s.id} className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="font-semibold text-gray-900 dark:text-white">
+                          <p className="font-semibold text-fg">
                             {s.submitted_at ? formatDateTime(s.submitted_at) : '—'} · {t('shift.review.by')} {s.cashier?.name ?? '—'}
                           </p>
-                          <p className="mt-0.5 text-gray-700 dark:text-gray-300">
+                          <p className="mt-0.5 text-muted">
                             {t('shift.expected')} {formatCurrency(s.expected_cash ?? 0)} · {t('shift.countedShort')} {formatCurrency(s.actual_cash ?? 0)}
                           </p>
-                          {s.cashier_note && <p className="mt-0.5 italic text-gray-700 dark:text-gray-300">“{s.cashier_note}”</p>}
+                          {s.cashier_note && <p className="mt-0.5 italic text-muted">“{s.cashier_note}”</p>}
                         </div>
-                        <p className={`shrink-0 font-bold ${diff < 0 ? 'text-red-700 dark:text-red-400' : 'text-green-700 dark:text-green-400'}`}>
+                        <p className={`shrink-0 font-bold ${diff < 0 ? 'text-danger' : 'text-success'}`}>
                           {diff > 0 ? '+' : ''}{formatCurrency(diff)}
                         </p>
                       </div>
@@ -284,7 +284,7 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
               </section>
             )}
 
-            {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">{error}</p>}
+            {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-danger">{error}</p>}
           </>
         )}
       </div>

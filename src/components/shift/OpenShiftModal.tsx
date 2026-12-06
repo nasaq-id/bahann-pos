@@ -39,7 +39,7 @@ export function OpenShiftModal({ outletId, outletName, onClose, onOpened }: Prop
   return (
     <Modal isOpen onClose={onClose} title={t('shift.open.title')} size="sm">
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void submit() }}>
-        <p className="text-sm text-gray-600 dark:text-gray-300">
+        <p className="text-sm text-muted">
           {t('shift.open.hint')}{outletName ? ` (${outletName})` : ''}
         </p>
         <Input

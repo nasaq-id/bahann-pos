@@ -9,6 +9,7 @@
 import { useState, useEffect } from 'react'
 import { AlertTriangle, Check, Copy } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { ModalFooter } from '@/components/ui/ModalFooter'
 
 interface BankTransferDisplayProps {
   bankAccount?: Record<string, unknown> | null
@@ -69,34 +70,27 @@ export function BankTransferDisplay({
   const accountHolder = String(bankAccount.accountHolder || '-')
 
   return (
-    <div className="space-y-3 md:space-y-6">
-      {/* Header */}
-      <div className="text-center">
-        <h2 className="text-base md:text-2xl font-bold text-gray-900 mb-2">Transfer Bank</h2>
-        <p className="text-gray-600">
-          Transfer ke rekening di bawah ini
-        </p>
-      </div>
+    <div className="space-y-4">
 
       {/* Bank Account Info */}
-      <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-3 md:p-6 text-white shadow-lg">
+      <div className="rounded-xl bg-primary p-4 text-white md:p-5">
         <div className="space-y-4">
           {/* Bank Name */}
           <div>
-            <p className="text-sm opacity-80 mb-1">Nama Bank</p>
+            <p className="mb-1 text-sm text-white/85">Nama Bank</p>
             <p className="text-base md:text-2xl font-bold">{bankName}</p>
           </div>
 
           {/* Account Number */}
           <div>
-            <p className="text-sm opacity-80 mb-1">Nomor Rekening</p>
+            <p className="mb-1 text-sm text-white/85">Nomor Rekening</p>
             <div className="flex items-center justify-between bg-white/10 rounded-lg p-3">
               <p className="text-sm md:text-xl font-mono font-bold tracking-wider">
                 {accountNumber}
               </p>
               <button
                 onClick={() => copyToClipboard(accountNumber, 'account')}
-                className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/20 hover:bg-white/30 rounded-lg transition-colors"
+                className="inline-flex items-center gap-1.5 min-h-10 rounded-full bg-white/20 px-3 transition-colors hover:bg-white/30"
               >
                 {copied === 'account' ? <><Check className="w-4 h-4" /> Copied</> : <><Copy className="w-4 h-4" /> Copy</>}
               </button>
@@ -105,17 +99,17 @@ export function BankTransferDisplay({
 
           {/* Account Holder */}
           <div>
-            <p className="text-sm opacity-80 mb-1">Atas Nama</p>
+            <p className="mb-1 text-sm text-white/85">Atas Nama</p>
             <p className="text-xs md:text-lg font-semibold">{accountHolder}</p>
           </div>
         </div>
       </div>
 
       {/* Payment Amount */}
-      <div className="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-4">
-        <p className="text-sm font-medium text-gray-600 mb-2">Jumlah Transfer</p>
+      <div className="rounded-xl border border-border bg-surface-soft p-4">
+        <p className="text-sm font-medium text-muted mb-2">Jumlah Transfer</p>
         <div className="flex items-center justify-between">
-          <p className="text-xs md:text-lg md:text-3xl font-bold text-yellow-600">
+          <p className="text-2xl font-bold tabular-nums text-fg md:text-3xl">
             {new Intl.NumberFormat('id-ID', {
               style: 'currency',
               currency: 'IDR',
@@ -124,28 +118,28 @@ export function BankTransferDisplay({
           </p>
           <button
             onClick={() => copyToClipboard(amount.toString(), 'amount')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-yellow-100 hover:bg-yellow-200 text-yellow-900 rounded-lg transition-colors font-medium"
+            className="inline-flex items-center gap-1.5 min-h-10 rounded-full border border-border bg-white px-4 font-medium text-fg transition-colors hover:bg-surface-muted"
           >
             {copied === 'amount' ? <><Check className="w-4 h-4" /> Copied</> : <><Copy className="w-4 h-4" /> Copy</>}
           </button>
         </div>
-        <p className="text-xs text-gray-500 mt-2">
+        <p className="text-xs text-muted mt-2">
           Transfer dengan nominal EXACT (tidak lebih, tidak kurang)
         </p>
       </div>
 
       {/* Transaction Info */}
-      <div className="bg-gray-50 rounded-xl p-4 space-y-2">
+      <div className="space-y-2 rounded-xl bg-surface-soft p-4">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium text-gray-600">ID Transaksi</span>
-          <span className="text-sm font-mono text-gray-900">{transactionId}</span>
+          <span className="text-sm font-medium text-muted">ID Transaksi</span>
+          <span className="text-sm font-mono text-fg">{transactionId}</span>
         </div>
 
         {expiresAt && (
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-600">Berlaku hingga</span>
+            <span className="text-sm font-medium text-muted">Berlaku hingga</span>
             <span className={`text-sm font-semibold ${
-              timeRemaining === 'Expired' ? 'text-red-600' : 'text-green-600'
+              timeRemaining === 'Expired' ? 'text-danger' : 'text-success'
             }`}>
               {timeRemaining || 'Calculating...'}
             </span>
@@ -154,9 +148,9 @@ export function BankTransferDisplay({
       </div>
 
       {/* Instructions */}
-      <div className="bg-gray-50 rounded-xl p-4">
-        <h3 className="font-semibold text-gray-900 mb-3">Cara Pembayaran:</h3>
-        <ol className="space-y-2 text-sm text-gray-700">
+      <details className="rounded-xl border border-border p-4">
+        <summary className="cursor-pointer font-semibold text-fg">Cara pembayaran</summary>
+        <ol className="mt-3 space-y-2 text-sm text-muted">
           <li className="flex gap-2">
             <span className="font-bold">1.</span>
             <span>Buka aplikasi mobile banking atau internet banking Anda</span>
@@ -200,12 +194,12 @@ export function BankTransferDisplay({
             <span>Tunjukkan bukti transfer ke kasir untuk konfirmasi</span>
           </li>
         </ol>
-      </div>
+      </details>
 
       {/* Important Notice */}
-      <div className="bg-red-50 border-2 border-red-200 rounded-xl p-4">
-        <h4 className="flex items-center gap-1.5 font-semibold text-red-900 mb-2"><AlertTriangle className="w-4 h-4" /> Penting:</h4>
-        <ul className="space-y-1 text-sm text-red-700">
+      <div className="rounded-xl border border-[#F4D7A1] bg-warning-bg p-4">
+        <h4 className="mb-2 flex items-center gap-1.5 font-semibold text-[#7A3E06]"><AlertTriangle className="h-4 w-4" /> Penting:</h4>
+        <ul className="space-y-1 text-sm text-[#7A3E06]">
           <li>• Transfer harus EXACT sesuai nominal yang tertera</li>
           <li>• Sertakan ID transaksi di berita transfer</li>
           <li>• Simpan bukti transfer untuk konfirmasi</li>
@@ -214,13 +208,13 @@ export function BankTransferDisplay({
       </div>
 
       {/* Action Buttons */}
-      <div className="flex gap-3">
+      <ModalFooter className="border-t border-border pt-4">
         {onCancel && (
           <Button
-            variant="secondary"
+            variant="outline"
             size="lg"
             onClick={onCancel}
-            className="flex-1"
+            
           >
             Batal
           </Button>
@@ -230,12 +224,12 @@ export function BankTransferDisplay({
             variant="primary"
             size="lg"
             onClick={onConfirm}
-            className="flex-1"
+            
           >
             Sudah Transfer - Konfirmasi
           </Button>
         )}
-      </div>
+      </ModalFooter>
     </div>
   )
 }

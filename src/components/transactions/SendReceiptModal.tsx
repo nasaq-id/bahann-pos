@@ -1,10 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { MessageCircle, X } from 'lucide-react'
+import { MessageCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
-import { SectionCard } from '@/components/ui/SectionCard'
+import { Modal } from '@/components/ui/Modal'
+import { ModalFooter } from '@/components/ui/ModalFooter'
+import { Banner } from '@/components/ui/Banner'
 import { trpc } from '@/lib/trpc/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { friendlyError } from '@/lib/errors/friendlyError'
@@ -50,52 +52,50 @@ export function SendReceiptModal({ transactionId, onClose, onSent }: {
     }
   }
 
+  const ready = !isLoading && !loadError && !!data
   return (
-    <div role="dialog" aria-modal="true" aria-label={t('transactions.sendReceipt.title')} className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto">
-        <SectionCard
-          title={t('transactions.sendReceipt.title')}
-          action={<button onClick={onClose} aria-label={t('common.close')} className="text-gray-500 hover:text-gray-700"><X className="h-5 w-5" /></button>}
-        >
-          {isLoading ? (
-            <p className="text-sm text-gray-600">{t('common.loading')}</p>
-          ) : loadError || !data ? (
-            <p className="text-sm text-red-700">{loadError ? friendlyError(loadError) : t('common.error')}</p>
-          ) : (
-            <div className="space-y-4">
-              <Input
-                label={t('transactions.sendReceipt.phone')}
-                inputMode="tel"
-                placeholder="0812-3456-7890"
-                value={phone}
-                onChange={(e) => setPhoneDraft(e.target.value)}
-                fullWidth
-              />
-              {offerKeep && (
-                <label className="flex items-start gap-2 text-sm text-gray-800 dark:text-gray-200">
-                  <input type="checkbox" checked={keepNumber} onChange={(e) => setKeepNumber(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#0F5F56]" />
-                  <span>{t('transactions.sendReceipt.keepNumber').replace('{name}', data!.customer!.name)}</span>
-                </label>
-              )}
-              <div>
-                <p className="mb-1.5 text-xs font-semibold text-gray-700 dark:text-gray-300">{t('transactions.sendReceipt.preview')}</p>
-                <pre className="max-h-56 overflow-y-auto whitespace-pre-wrap rounded-xl bg-[#E7F5EE] p-3 font-sans text-xs leading-relaxed text-gray-900">{data.text}</pre>
-              </div>
-              <p className="text-xs text-gray-600 dark:text-gray-400">
-                {data.configured ? t('transactions.sendReceipt.fromStore') : t('transactions.sendReceipt.fromOwnWa')}
-              </p>
-              {error && <p role="alert" className="text-sm font-medium text-red-700">{error}</p>}
-              <div className="flex gap-2">
-                <Button variant="outline" fullWidth onClick={onClose}>{t('common.cancel')}</Button>
-                <Button variant="primary" fullWidth onClick={submit} disabled={send.isPending}>
-                  <MessageCircle className="mr-1.5 h-4 w-4" />
-                  {data.configured ? t('transactions.sendReceipt.send') : t('transactions.sendReceipt.openWa')}
-                </Button>
-              </div>
-            </div>
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={t('transactions.sendReceipt.title')}
+      description={ready ? (data.configured ? t('transactions.sendReceipt.fromStore') : t('transactions.sendReceipt.fromOwnWa')) : undefined}
+      size="md"
+      footer={ready ? (
+        <ModalFooter>
+          <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button variant="primary" onClick={submit} loading={send.isPending} iconLeft={<MessageCircle className="h-4 w-4" aria-hidden />}>
+            {data.configured ? t('transactions.sendReceipt.send') : t('transactions.sendReceipt.openWa')}
+          </Button>
+        </ModalFooter>
+      ) : undefined}
+    >
+      {isLoading ? (
+        <p className="text-sm text-muted">{t('common.loading')}</p>
+      ) : loadError || !data ? (
+        <Banner tone="danger">{loadError ? friendlyError(loadError) : t('common.error')}</Banner>
+      ) : (
+        <div className="space-y-4">
+          <Input
+            label={t('transactions.sendReceipt.phone')}
+            inputMode="tel"
+            placeholder="0812-3456-7890"
+            value={phone}
+            onChange={(e) => setPhoneDraft(e.target.value)}
+            fullWidth
+          />
+          {offerKeep && (
+            <label className="flex items-start gap-2 text-sm text-fg">
+              <input type="checkbox" checked={keepNumber} onChange={(e) => setKeepNumber(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#0F5F56]" />
+              <span>{t('transactions.sendReceipt.keepNumber').replace('{name}', data!.customer!.name)}</span>
+            </label>
           )}
-        </SectionCard>
-      </div>
-    </div>
+          <div>
+            <p className="mb-1.5 text-xs font-semibold text-muted">{t('transactions.sendReceipt.preview')}</p>
+            <pre className="max-h-56 overflow-y-auto whitespace-pre-wrap rounded-xl bg-primary-soft p-3 font-sans text-xs leading-relaxed text-fg">{data.text}</pre>
+          </div>
+          {error && <Banner tone="danger">{error}</Banner>}
+        </div>
+      )}
+    </Modal>
   )
 }

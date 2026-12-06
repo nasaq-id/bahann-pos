@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { Select } from '@/components/ui/Input'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { Banner } from '@/components/ui/Banner'
 import { NewServiceNoteModal } from '@/components/workshop/NewServiceNoteModal'
 import { NoteEditor } from '@/components/workshop/station/NoteEditor'
 import { SyncStatusBar } from '@/components/workshop/station/SyncStatusBar'
@@ -95,8 +96,8 @@ function ServiceNotesStation() {
         title={t('workshop.notes.title')}
         subtitle={t('workshop.notes.subtitle')}
         action={
-          <Button onClick={() => setIsNewOpen(true)} disabled={!outletId}>
-            <Plus className="w-4 h-4 mr-1" /> {t('workshop.notes.new')}
+          <Button size="lg" onClick={() => setIsNewOpen(true)} disabled={!outletId}>
+            <Plus className="h-4 w-4" aria-hidden /> {t('workshop.notes.new')}
           </Button>
         }
       />
@@ -104,7 +105,7 @@ function ServiceNotesStation() {
       <SyncStatusBar status={status} notes={station} snapshotAt={catalog.snapshotAt} />
 
       {neverSynced && (
-        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{t('workshop.offline.neverSynced')}</p>
+        <Banner tone="warning">{t('workshop.offline.neverSynced')}</Banner>
       )}
 
       {outlets.length > 1 && (
@@ -136,41 +137,41 @@ function ServiceNotesStation() {
               key={note.id}
               onClick={() => go(note.id)}
               data-testid="note-card"
-              className="btn-tile glass-panel group flex flex-col rounded-xl p-4 text-left transition-shadow hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5F56]/40"
+              className="btn-tile glass-panel group flex flex-col rounded-xl p-4 text-left transition-shadow hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="truncate text-2xl font-extrabold tracking-wider text-[#17201D]">{note.vehicle.plateNumber}</p>
-                  {label && <p className="truncate text-sm text-[#5F675F]">{label}</p>}
+                  <p className="truncate text-2xl font-extrabold tracking-wider text-fg">{note.vehicle.plateNumber}</p>
+                  {label && <p className="truncate text-sm text-muted">{label}</p>}
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   {note.customer?.isMember && (
-                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300">
+                    <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary">
                       {t('workshop.member')}
                     </span>
                   )}
                   {note.status !== 'open' && (
-                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-gray-100 text-gray-600">
+                    <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-muted">
                       {note.status === 'paid' ? t('workshop.note.statusPaid') : t('workshop.note.statusCancelled')}
                     </span>
                   )}
                   {unsynced && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-warning-bg px-2 py-0.5 text-xs font-semibold text-[#7A3E06]">
                       <CloudOff className="w-3 h-3" /> {t('workshop.offline.notSent')}
                     </span>
                   )}
                 </div>
               </div>
-              {note.complaint && <p className="mt-2 line-clamp-2 text-sm text-[#2F3A35]">{note.complaint}</p>}
-              <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-[#5F675F]">
+              {note.complaint && <p className="mt-2 line-clamp-2 text-sm text-muted">{note.complaint}</p>}
+              <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted">
                 <p className="flex min-w-0 items-center gap-1.5"><User className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{note.customer?.name ?? t('workshop.walkIn')}</span></p>
                 <p className="flex min-w-0 items-center gap-1.5"><Wrench className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{note.mechanic?.name ?? t('workshop.noMechanic')}</span></p>
                 <p className="flex items-center gap-1.5"><Package className="h-3.5 w-3.5 shrink-0" /> {note.items.length} {t('workshop.notes.items')}</p>
                 <p className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 shrink-0" /> {timeAgo(note.openedAt, language)}</p>
               </div>
-              <div className="mt-3 flex items-center justify-between border-t border-[#E4E6E7] pt-3">
-                <span className="text-lg font-bold tabular-nums text-[#17201D]">{formatCurrency(total)}</span>
-                <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#0F5F56] group-hover:underline">
+              <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
+                <span className="text-lg font-bold tabular-nums text-fg">{formatCurrency(total)}</span>
+                <span className="inline-flex min-h-10 items-center gap-0.5 text-sm font-semibold text-primary group-hover:underline">
                   {t('workshop.notes.open')} <ChevronRight className="h-3.5 w-3.5" />
                 </span>
               </div>
@@ -184,11 +185,11 @@ function ServiceNotesStation() {
         <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={(e) => { if (e.target === e.currentTarget) go(null) }}>
           <div role="dialog" aria-modal="true" aria-label={t('workshop.notes.noteTitle')} data-testid="note-modal"
-            className="flex h-full w-full flex-col overflow-hidden bg-[#F4F5F5] shadow-2xl sm:h-[92vh] sm:max-w-5xl sm:rounded-2xl">
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#E4E6E7] bg-white px-4 py-2.5 md:px-6">
-              <p className="text-sm font-semibold text-[#2F3A35]">{t('workshop.notes.noteTitle')}</p>
+            className="flex h-full w-full flex-col overflow-hidden bg-surface-soft shadow-2xl sm:h-[92vh] sm:max-w-5xl sm:rounded-2xl">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-white px-4 py-2.5 md:px-6">
+              <p className="text-sm font-semibold text-muted">{t('workshop.notes.noteTitle')}</p>
               <button type="button" onClick={() => go(null)} aria-label={t('common.close')}
-                className="-mr-2 flex h-10 w-10 items-center justify-center text-[#5F675F] transition-colors hover:bg-[#F4F5F5] hover:text-[#17201D]">
+                className="-mr-2 flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-muted hover:text-fg">
                 <X className="h-5 w-5" />
               </button>
             </div>
