@@ -20,6 +20,25 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-07 · Photos back on the landing page; the old landing page as a store home page, switched off (081)
+
+- Owner: the new landing page is good but lost its photos; the previous version should go to mrbengkel.com, locked
+  until Mr Bengkel agrees. Photos: one wide street-workshop band after the hero and one per hour of the workshop day
+  (motor on the lift, a mechanic's hands, a QRIS payment, the owner's phone). The old page lives on in
+  `src/app/beranda/` with the store's name and logo (header, hero and footer wordmarks shrink for names longer than
+  8 letters); the copy under the hero is still Laku POS's.
+- Migration `081_store_home.sql` applied to production (7 tenants, 0 switched on) and recorded in `_migrations`.
+  Smoke right after: spec 01 first stopped at its own guard ("Stock of BUSI-NGK-C7 on the test tenant is 1"); recorded
+  stock in on the test tenant (receive, "Isi ulang stok uji E2E": spark plugs 1 → 51, oil 38 → 58), then spec 01
+  **passed** (`E2EWC3SMXY`, `cf9f3c64-df7e-4226-9926-2d51cc97961f`). `businessProfile.storeBranding` for
+  mrbengkel.com on production still answered.
+- Local dev with a `Host` header: mrbengkel.com `/` → 307 `/login` (switch off), `/beranda` there → 307 `/login`;
+  `/beranda` on the Laku POS host → 404, with `?toko=mrbengkel.com` → 200 (the superadmin preview loads in the page;
+  not tried signed in as the superadmin, whose password I do not have). Switched on for the test tenant only, with a
+  made-up domain `bengkel-uji.test` (no Vercel change): `/` → 200 with the store's name, screenshots desk and phone, no
+  console errors or broken images; then put back (domain null, switch off).
+- Full workshop suite **21/21 passed** (5.3 min). tsc and lint 0 errors.
+
 ## 2026-12-06 · Landing page redesign (frontend-design brief)
 
 - Not a workshop flow; browser check of the public landing page only. The page was rebuilt from 12 sections after a

@@ -2630,6 +2630,7 @@ export type Database = {
           corrections_need_approval: boolean
           created_at: string
           custom_domain: string | null
+          store_home_enabled: boolean
           display_name: string | null
           wa_notify_corrections: boolean
           wa_owner_numbers: string[]
@@ -2648,6 +2649,7 @@ export type Database = {
           corrections_need_approval?: boolean
           created_at?: string
           custom_domain?: string | null
+          store_home_enabled?: boolean
           display_name?: string | null
           wa_notify_corrections?: boolean
           wa_owner_numbers?: string[]
@@ -2666,6 +2668,7 @@ export type Database = {
           corrections_need_approval?: boolean
           created_at?: string
           custom_domain?: string | null
+          store_home_enabled?: boolean
           display_name?: string | null
           wa_notify_corrections?: boolean
           wa_owner_numbers?: string[]

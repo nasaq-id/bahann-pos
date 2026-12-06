@@ -2233,5 +2233,10 @@
   "subscriptions.admin.open": "Buka Pembayaran",
   "products.form.barcodeHint": "Ketik manual, atau scan dengan alat scanner: nomornya langsung terisi di sini.",
   "products.form.barcodeScanned": "Terisi dari scanner. Cek lalu simpan.",
-  "products.form.barcodeCamera": "Scan dengan kamera"
+  "products.form.barcodeCamera": "Scan dengan kamera",
+  "admin.domain.homeTitle": "Beranda di domain",
+  "admin.domain.homeBody": "Mati: domain membuka halaman login. Hidup: pengunjung melihat beranda toko, staf tetap bisa masuk dari sana. Hidupkan hanya setelah toko setuju.",
+  "admin.domain.homeOn": "Hidup",
+  "admin.domain.homeOff": "Mati",
+  "admin.domain.homePreview": "Lihat pratinjau"
 }

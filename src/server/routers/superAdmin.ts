@@ -93,12 +93,13 @@ export const superAdminRouter = router({
     .input(z.object({ tenantId: z.string().uuid() }))
     .query(async ({ input }) => {
       const { supabaseAdmin } = await import('@/infra/supabase/server')
-      const { data, error } = await supabaseAdmin.from('tenants').select('custom_domain').eq('owner_user_id', input.tenantId).maybeSingle()
+      const { data, error } = await supabaseAdmin.from('tenants').select('custom_domain, store_home_enabled').eq('owner_user_id', input.tenantId).maybeSingle()
       if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
       const domain = (data?.custom_domain as string | null) ?? null
-      if (!domain) return { domain: null, automation: vercelAutomation(), records: [], status: null }
+      const homeEnabled = !!data?.store_home_enabled
+      if (!domain) return { domain: null, homeEnabled, automation: vercelAutomation(), records: [], status: null }
       const [records, status] = await Promise.all([recommendedRecords(domain), domainStatus(domain)])
-      return { domain, automation: vercelAutomation(), records, status }
+      return { domain, homeEnabled, automation: vercelAutomation(), records, status }
     }),
 
   /** Sets (attaching it to the Vercel project when the server has a token) or clears a store's own domain. */
@@ -138,6 +139,51 @@ export const superAdminRouter = router({
         metadata: { action: 'set_store_domain', attachedToVercel: attach.attached },
       })
       return { domain, attachedToVercel: attach.attached }
+    }),
+
+  /**
+   * Turns the store's home page (/beranda, migration 081) on or off at the root of its own domain. Off, the domain
+   * opens the login page. Only once the store has agreed to the page.
+   */
+  setStoreHome: superAdminProcedure
+    .input(z.object({ tenantId: z.string().uuid(), enabled: z.boolean() }))
+    .mutation(async ({ input, ctx }) => {
+      const { supabaseAdmin } = await import('@/infra/supabase/server')
+      const { data, error } = await supabaseAdmin
+        .from('tenants')
+        .update({ store_home_enabled: input.enabled })
+        .eq('owner_user_id', input.tenantId)
+        .select('id')
+        .maybeSingle()
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
+      if (!data) throw new TRPCError({ code: 'NOT_FOUND', message: 'Tenant not found' })
+      await createAuditLog({
+        userId: ctx.userId,
+        userEmail: ctx.session?.email || 'unknown',
+        action: 'UPDATE',
+        entityType: 'tenant',
+        entityId: input.tenantId,
+        changes: { after: { store_home_enabled: input.enabled } },
+        metadata: { action: 'set_store_home' },
+      })
+      return { enabled: input.enabled }
+    }),
+
+  /** The store behind a domain, for the superadmin's preview of its home page at /beranda?toko=<domain>. */
+  storeHomePreview: superAdminProcedure
+    .input(z.object({ domain: z.string().max(253) }))
+    .query(async ({ input }) => {
+      const { supabaseAdmin } = await import('@/infra/supabase/server')
+      const domain = normalizeDomain(input.domain)
+      const { data, error } = await supabaseAdmin.from('tenants').select('name, display_name, logo_url, store_home_enabled').eq('custom_domain', domain).maybeSingle()
+      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
+      if (!data) return null
+      return {
+        domain,
+        name: (data.display_name as string | null) || (data.name as string),
+        logoUrl: (data.logo_url as string | null) ?? null,
+        enabled: !!data.store_home_enabled,
+      }
     }),
 
   setTrialStore: superAdminProcedure

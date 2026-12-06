@@ -2233,5 +2233,10 @@
   "subscriptions.admin.open": "Open payments",
   "products.form.barcodeHint": "Type it, or scan it with the barcode scanner: the number fills in here.",
   "products.form.barcodeScanned": "Filled from the scanner. Check it, then save.",
-  "products.form.barcodeCamera": "Scan with the camera"
+  "products.form.barcodeCamera": "Scan with the camera",
+  "admin.domain.homeTitle": "Home page on the domain",
+  "admin.domain.homeBody": "Off: the domain opens the login page. On: visitors see the store's home page, staff still log in from it. Turn it on only once the store has agreed.",
+  "admin.domain.homeOn": "On",
+  "admin.domain.homeOff": "Off",
+  "admin.domain.homePreview": "Preview"
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { CheckCircle2, Globe, RefreshCw, XCircle } from 'lucide-react'
+import { CheckCircle2, ExternalLink, Globe, RefreshCw, XCircle } from 'lucide-react'
 import { trpc } from '@/lib/trpc/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { friendlyError } from '@/lib/errors/friendlyError'
@@ -24,7 +24,12 @@ export function StoreDomainCard({ tenantId }: { tenantId: string }) {
         : m === 'DOMAIN_TAKEN' ? t('admin.domain.errorTaken') : m.startsWith('VERCEL:') ? `${t('admin.domain.errorVercel')} ${m.slice(7)}` : friendlyError(err))
     },
   })
+  const setHome = trpc.superAdmin.setStoreHome.useMutation({
+    onSuccess: () => utils.superAdmin.storeDomain.invalidate({ tenantId }),
+    onError: (err) => setError(friendlyError(err)),
+  })
   const domain = info.data?.domain ?? null
+  const homeEnabled = info.data?.homeEnabled ?? false
   const value = draft ?? domain ?? ''
   const status = info.data?.status
   const ok = (good: boolean, yes: string, no: string) => (
@@ -89,6 +94,28 @@ export function StoreDomainCard({ tenantId }: { tenantId: string }) {
               className="inline-flex items-center gap-1.5 rounded-[32px] border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">
               <RefreshCw className={`h-3.5 w-3.5 ${info.isFetching ? 'animate-spin' : ''}`} /> {t('admin.domain.check')}
             </button>
+          </div>
+          {/* The store's home page at the domain's root (migration 081), off until the store has agreed */}
+          <div className="border-t border-gray-100 pt-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-sm font-semibold text-gray-900">{t('admin.domain.homeTitle')}</p>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={homeEnabled}
+                aria-label={t('admin.domain.homeTitle')}
+                disabled={setHome.isPending}
+                onClick={() => setHome.mutate({ tenantId, enabled: !homeEnabled })}
+                className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${homeEnabled ? 'bg-[#0F5F56]' : 'bg-gray-300'}`}>
+                <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left] ${homeEnabled ? 'left-[22px]' : 'left-0.5'}`} />
+              </button>
+              <span className={`text-sm font-semibold ${homeEnabled ? 'text-green-700' : 'text-gray-600'}`}>{homeEnabled ? t('admin.domain.homeOn') : t('admin.domain.homeOff')}</span>
+              <a href={`/beranda?toko=${encodeURIComponent(domain)}`} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-[32px] border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">
+                <ExternalLink className="h-3.5 w-3.5" /> {t('admin.domain.homePreview')}
+              </a>
+            </div>
+            <p className="mt-1 text-xs text-gray-600">{t('admin.domain.homeBody')}</p>
           </div>
           {status?.https && (
             <p className="text-sm text-gray-700">
