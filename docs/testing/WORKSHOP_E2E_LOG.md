@@ -20,6 +20,24 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-06 · Show-password button and a three-step sign-up
+
+- Owner's report (screenshot): on the desktop login the show-password eye was hard to see and hard to hit. Cause:
+  Chrome paints an autofilled field light blue, and the icon was white at 55% on the dark glass; its target was the
+  bare 20px icon. Fix: one `PasswordInput` in `AuthShell` (login and sign-up) with a 40px round button, 75% white on
+  desktop, a hover background, `aria-pressed`, and the cursor kept in the field when it is pressed; `.auth-field`
+  keeps an autofilled field dark from lg up (`globals.css`).
+- Sign-up in three steps instead of one long form: 1 Akun (name, email, password ×2), 2 Toko (shop name, WhatsApp,
+  optional extra outlets), 3 Jenis usaha. Each step checks only its own fields; Kembali keeps what was typed; an email
+  already registered (CONFLICT) takes the person back to step 1 with "Email ini sudah terdaftar".
+- Checked in Chromium at 1366×860 and 390×844 (local dev): eye 40×40, type password → text after a click, focus stays
+  on the field; mismatched passwords show the error on step 1; step 2 → 3 → Kembali → Kembali keeps the shop name and
+  password; no console errors on /login and /register (a hydration warning from a multi-line class string was fixed
+  before commit). Nothing was submitted, no account created. Autofill itself cannot be triggered in headless Chromium:
+  the dark autofill style is not verified in a browser yet.
+- Full workshop suite **21/21 passed** (5.9 min). tsc and lint 0 errors. Screenshots of login and the three steps
+  opened (desk and phone).
+
 ## 2026-12-06 · UX polish phase 6 and the product barcode field
 
 - Phase 6: the UI-contract lint rule is an **error** (superadmin, about, help, setup, auth screens and the camera

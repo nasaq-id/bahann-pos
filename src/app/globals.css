@@ -371,6 +371,19 @@ button:not(:disabled) { cursor: pointer; }
   -webkit-backdrop-filter: none;
 }
 
+/* Chrome and Safari paint an autofilled field light blue and keep the text dark. On the dark sign-in glass (lg up) that
+   turned the field pale and hid the white show-password icon, so an autofilled auth field stays dark there. */
+@media (min-width: 1024px) {
+  .auth-field:-webkit-autofill,
+  .auth-field:-webkit-autofill:hover,
+  .auth-field:-webkit-autofill:focus {
+    -webkit-text-fill-color: #FFFFFF;
+    caret-color: #FFFFFF;
+    box-shadow: 0 0 0 1000px #12332F inset;
+    transition: background-color 9999s ease-out 0s;
+  }
+}
+
 /* Fields and chips are fully rounded, like the Button component (rounded-[32px]): a control up to 64px tall becomes
    a pill. Multi-line text boxes (textarea), checkboxes, radios, PIN digit boxes and the large option cards
    (.radio-cards / .radio-card) keep their own shape. */

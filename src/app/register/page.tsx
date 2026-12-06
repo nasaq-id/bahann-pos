@@ -7,14 +7,16 @@ import { trpc } from '@/lib/trpc/client'
 import { BUSINESS_TYPE_OPTIONS } from '@/lib/business/business-type-options'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { friendlyError } from '@/lib/errors/friendlyError'
-import { Check, CheckCircle2, Eye, EyeOff, Plus, X, XCircle } from 'lucide-react'
-import { AuthHeading, AuthShell, AuthTabs, authFieldClass, authLabelClass, authLinkClass, authPrimaryButtonClass, authSecondaryButtonClass } from '@/components/auth/AuthShell'
+import { Check, CheckCircle2, Plus, X, XCircle } from 'lucide-react'
+import { AuthHeading, AuthShell, AuthTabs, authFieldClass, authLabelClass, authLinkClass, authPrimaryButtonClass, authSecondaryButtonClass, PasswordInput } from '@/components/auth/AuthShell'
+
+type Step = 1 | 2 | 3
 
 export default function RegisterPage() {
   const router = useRouter()
   const { t, language } = useLanguage()
   const isId = language === 'id'
-  const [step, setStep] = useState<1 | 2>(1)
+  const [step, setStep] = useState<Step>(1)
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -28,8 +30,6 @@ export default function RegisterPage() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
   const registerMutation = trpc.auth.register.useMutation()
 
@@ -51,26 +51,40 @@ export default function RegisterPage() {
     setAdditionalOutlets(current => current.filter((_, outletIndex) => outletIndex !== index))
   }
 
-  const handleNextStep = (e: React.FormEvent) => {
+  // Three short steps, as Shopify and majoo sign-ups do: the account, then the shop, then the business type.
+  // Each step checks only its own fields, so a mistake shows up next to where it was typed.
+  const goTo = (next: Step) => {
+    setError('')
+    setStep(next)
+  }
+
+  const handleAccountStep = (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-
-    if (formData.password !== formData.confirmPassword) {
-      setError(isId ? 'Password tidak cocok' : 'Passwords do not match')
-      return
-    }
 
     if (formData.password.length < 8) {
       setError(isId ? 'Password minimal 8 karakter' : 'Password must be at least 8 characters')
       return
     }
 
+    if (formData.password !== formData.confirmPassword) {
+      setError(isId ? 'Password tidak cocok' : 'Passwords do not match')
+      return
+    }
+
+    setStep(2)
+  }
+
+  const handleShopStep = (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+
     if (!formData.whatsappNumber || formData.whatsappNumber.length < 9) {
       setError(isId ? 'Nomor WhatsApp wajib diisi (minimal 9 digit)' : 'WhatsApp number is required (min 9 digits)')
       return
     }
 
-    setStep(2)
+    setStep(3)
   }
 
   const handleRegister = async () => {
@@ -97,6 +111,12 @@ export default function RegisterPage() {
       setSuccess(true)
       setTimeout(() => router.push('/login?registered=true'), 2000)
     } catch (err: unknown) {
+      // The email is only checked on sign-up: take the person back to the step where they typed it.
+      if ((err as { data?: { code?: string } } | null)?.data?.code === 'CONFLICT') {
+        setStep(1)
+        setError(isId ? 'Email ini sudah terdaftar. Pakai email lain atau masuk.' : 'This email is already registered. Use another one or log in.')
+        return
+      }
       setError(friendlyError(err, (isId ? 'Pendaftaran gagal. Coba lagi.' : 'Registration failed. Please try again.')))
     } finally {
       setIsLoading(false)
@@ -109,48 +129,38 @@ export default function RegisterPage() {
     </p>
   )
 
-  const passwordField = (name: 'password' | 'confirmPassword', label: string, placeholder: string, shown: boolean, toggle: () => void) => (
-    <div className="space-y-1.5">
-      <label htmlFor={`register-${name}`} className={authLabelClass}>{label}</label>
-      <div className="relative">
-        <input
-          id={`register-${name}`}
-          type={shown ? 'text' : 'password'}
-          name={name}
-          placeholder={placeholder}
-          value={formData[name]}
-          onChange={handleChange}
-          autoComplete="new-password"
-          className={`${authFieldClass} pr-12`}
-          required
-        />
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={shown ? (isId ? 'Sembunyikan password' : 'Hide password') : (isId ? 'Tampilkan password' : 'Show password')}
-          className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8A9188] hover:text-[#17201D] lg:text-white/55 lg:hover:text-white"
-        >
-          {shown ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-        </button>
-      </div>
-    </div>
-  )
+  const stepNames = isId ? ['Akun', 'Toko', 'Jenis usaha'] : ['Account', 'Shop', 'Business type']
+  const stepHints = isId
+    ? ['data login Anda', 'nama toko dan WhatsApp', 'pilih jenis usaha']
+    : ['your login', 'shop name and WhatsApp', 'choose a business type']
 
   return (
     <AuthShell>
       <AuthHeading
         title={isId ? 'Buat akun baru' : 'Create an account'}
-        subtitle={step === 1
-          ? (isId ? 'Langkah 1 dari 2 · data akun dan toko' : 'Step 1 of 2 · account and shop')
-          : (isId ? 'Langkah 2 dari 2 · jenis usaha' : 'Step 2 of 2 · business type')}
+        subtitle={isId
+          ? `Langkah ${step} dari 3 · ${stepHints[step - 1]}`
+          : `Step ${step} of 3 · ${stepHints[step - 1]}`}
       />
       <AuthTabs active="register" />
 
-      {/* Two-step progress */}
-      <div className="mb-6 grid grid-cols-2 gap-2 lg:max-w-md" aria-hidden>
-        <span className="h-1 rounded-full bg-[#0F5F56] lg:bg-[#F6C979]" />
-        <span className={`h-1 rounded-full ${step === 2 ? 'bg-[#0F5F56] lg:bg-[#F6C979]' : 'bg-[#E4E6E7] lg:bg-white/15'}`} />
-      </div>
+      {/* Three-step progress */}
+      {!success && (
+        <ol className="mb-6 grid grid-cols-3 gap-2 lg:max-w-md" aria-label={isId ? 'Langkah pendaftaran' : 'Sign-up steps'}>
+          {stepNames.map((name, i) => {
+            const n = i + 1
+            const reached = n <= step
+            return (
+              <li key={name} aria-current={n === step ? 'step' : undefined} className="space-y-1.5">
+                <span className={`block h-1 rounded-full ${reached ? 'bg-[#0F5F56] lg:bg-[#F6C979]' : 'bg-[#E4E6E7] lg:bg-white/15'}`} />
+                <span className={`block text-xs font-medium ${n === step ? 'text-[#0F5F56] lg:text-[#F6C979]' : reached ? 'text-[#2F3A35] lg:text-white/80' : 'text-[#8A9188] lg:text-white/50'}`}>
+                  {n}. {name}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+      )}
 
       {success ? (
         <div className="py-8 text-center lg:max-w-md">
@@ -159,20 +169,36 @@ export default function RegisterPage() {
           <p className="text-sm text-[#5F675F] lg:text-white/70">{isId ? 'Mengalihkan ke halaman login…' : 'Redirecting to login…'}</p>
         </div>
       ) : step === 1 ? (
-        <form onSubmit={handleNextStep} className="space-y-4 lg:max-w-md">
+        <form onSubmit={handleAccountStep} className="space-y-4 lg:max-w-md">
           {errorBox}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label htmlFor="register-name" className={authLabelClass}>{isId ? 'Nama lengkap' : 'Full name'}</label>
-              <input id="register-name" type="text" name="name" placeholder={isId ? 'Nama Anda' : 'Your name'} value={formData.name}
-                onChange={handleChange} autoComplete="name" className={authFieldClass} required />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="register-store" className={authLabelClass}>{isId ? 'Nama toko' : 'Shop name'}</label>
-              <input id="register-store" type="text" name="storeName" placeholder={isId ? 'cth: Bengkel Jaya' : 'e.g. My Shop'} value={formData.storeName}
-                onChange={handleChange} autoComplete="organization" className={authFieldClass} required />
-            </div>
+          <div className="space-y-1.5">
+            <label htmlFor="register-name" className={authLabelClass}>{isId ? 'Nama lengkap' : 'Full name'}</label>
+            <input id="register-name" type="text" name="name" placeholder={isId ? 'Nama Anda' : 'Your name'} value={formData.name}
+              onChange={handleChange} autoComplete="name" className={authFieldClass} required />
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="register-email" className={authLabelClass}>Email</label>
+            <input id="register-email" type="email" name="email" placeholder="nama@email.com" value={formData.email}
+              onChange={handleChange} autoComplete="email" autoCapitalize="none" className={authFieldClass} required />
+          </div>
+
+          <PasswordInput id="register-password" name="password" label="Password" placeholder={isId ? 'Minimal 8 karakter' : 'At least 8 characters'}
+            value={formData.password} onChange={handleChange} autoComplete="new-password" />
+          <PasswordInput id="register-confirmPassword" name="confirmPassword" label={isId ? 'Ulangi password' : 'Repeat password'}
+            placeholder={isId ? 'Ketik ulang password' : 'Type it again'} value={formData.confirmPassword} onChange={handleChange} autoComplete="new-password" />
+
+          <button type="submit" className={authPrimaryButtonClass}>{isId ? 'Lanjut' : 'Continue'}</button>
+        </form>
+      ) : step === 2 ? (
+        <form onSubmit={handleShopStep} className="space-y-4 lg:max-w-md">
+          {errorBox}
+
+          <div className="space-y-1.5">
+            <label htmlFor="register-store" className={authLabelClass}>{isId ? 'Nama toko' : 'Shop name'}</label>
+            <input id="register-store" type="text" name="storeName" placeholder={isId ? 'cth: Bengkel Jaya' : 'e.g. My Shop'} value={formData.storeName}
+              onChange={handleChange} autoComplete="organization" className={authFieldClass} required />
           </div>
 
           <div className="space-y-1.5">
@@ -183,15 +209,6 @@ export default function RegisterPage() {
                 onChange={handleChange} autoComplete="tel-national" className={`${authFieldClass} pl-14`} required />
             </div>
           </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="register-email" className={authLabelClass}>Email</label>
-            <input id="register-email" type="email" name="email" placeholder="nama@email.com" value={formData.email}
-              onChange={handleChange} autoComplete="email" autoCapitalize="none" className={authFieldClass} required />
-          </div>
-
-          {passwordField('password', 'Password', isId ? 'Minimal 8 karakter' : 'At least 8 characters', showPassword, () => setShowPassword(!showPassword))}
-          {passwordField('confirmPassword', isId ? 'Ulangi password' : 'Repeat password', isId ? 'Ketik ulang password' : 'Type it again', showConfirmPassword, () => setShowConfirmPassword(!showConfirmPassword))}
 
           {/* More outlets are optional and rare, so they stay behind a small link */}
           <div className="space-y-2">
@@ -208,7 +225,7 @@ export default function RegisterPage() {
                 <button
                   type="button"
                   onClick={() => removeAdditionalOutlet(index)}
-                  className="shrink-0 p-2 text-[#8A9188] hover:text-red-600 lg:text-white/55 lg:hover:text-red-300"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#8A9188] hover:text-red-600 lg:text-white/55 lg:hover:text-red-300"
                   aria-label={isId ? 'Hapus outlet tambahan' : 'Remove additional outlet'}
                 >
                   <X className="h-4 w-4" />
@@ -220,7 +237,10 @@ export default function RegisterPage() {
             </button>
           </div>
 
-          <button type="submit" className={authPrimaryButtonClass}>{isId ? 'Lanjut' : 'Continue'}</button>
+          <div className="grid grid-cols-2 gap-3 pt-1">
+            <button type="button" onClick={() => goTo(1)} className={authSecondaryButtonClass}>{isId ? 'Kembali' : 'Back'}</button>
+            <button type="submit" className={authPrimaryButtonClass}>{isId ? 'Lanjut' : 'Continue'}</button>
+          </div>
         </form>
       ) : (
         <div className="space-y-4 lg:max-w-md">
@@ -259,7 +279,7 @@ export default function RegisterPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-3 pt-1">
-            <button type="button" onClick={() => setStep(1)} className={authSecondaryButtonClass}>{isId ? 'Kembali' : 'Back'}</button>
+            <button type="button" onClick={() => goTo(2)} className={authSecondaryButtonClass}>{isId ? 'Kembali' : 'Back'}</button>
             <button type="button" onClick={handleRegister} disabled={!selectedType || isLoading} className={authPrimaryButtonClass}>
               {isLoading ? (isId ? 'Mendaftar…' : 'Signing up…') : (isId ? 'Daftar' : 'Sign up')}
             </button>

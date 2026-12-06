@@ -1,10 +1,10 @@
 'use client'
 
-import { useSyncExternalStore, type ReactNode } from 'react'
+import { useState, useSyncExternalStore, type ChangeEvent, type ReactNode } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { MotionConfig, motion } from 'framer-motion'
-import { BarChart3, MessageCircle, ScanBarcode, Wrench } from 'lucide-react'
+import { BarChart3, Eye, EyeOff, MessageCircle, ScanBarcode, Wrench } from 'lucide-react'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { supportWhatsAppLink } from '@/lib/contact'
 import { storeDomain } from '@/lib/business/storeHosts'
@@ -13,12 +13,57 @@ import { storeDomain } from '@/lib/business/storeHosts'
 // from lg up the form sits on a glass card over a Laku teal backdrop, next to a dark panel about
 // the product. /setup uses the same backdrop and card.
 
-/** Pill field: light on phones, dark translucent on the desktop glass. */
-export const authFieldClass = `w-full rounded-[32px] border px-5 py-3 text-sm outline-none transition
+/** Pill field: light on phones, dark translucent on the desktop glass (auth-field keeps it dark when the browser autofills it). */
+export const authFieldClass = `auth-field w-full rounded-[32px] border px-5 py-3 text-sm outline-none transition
   border-[#E4E6E7] bg-white text-[#17201D] placeholder:text-[#9AA19B]
   focus:border-[#0F5F56] focus:ring-4 focus:ring-[#0F5F56]/10
   lg:border-white/15 lg:bg-black/25 lg:text-white lg:placeholder:text-white/45
   lg:focus:border-[#F2B55A]/70 lg:focus:ring-[#F2B55A]/15`
+
+const passwordToggleClass = `absolute right-1.5 top-1/2 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full
+  text-[#5F675F] transition hover:bg-[#F3F4F4] hover:text-[#17201D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5F56]/40
+  lg:text-white/75 lg:hover:bg-white/10 lg:hover:text-white lg:focus-visible:ring-[#F6C979]/60`
+
+/**
+ * Password field with a show/hide button: a 40px round target inside the pill (the bare 20px icon was hard to hit),
+ * and pressing it keeps the cursor in the field.
+ */
+export function PasswordInput({ id, label, value, onChange, placeholder, autoComplete, name }: {
+  id: string; label: string; value: string; onChange: (e: ChangeEvent<HTMLInputElement>) => void
+  placeholder?: string; autoComplete: 'current-password' | 'new-password'; name?: string
+}) {
+  const { language } = useLanguage()
+  const isId = language === 'id'
+  const [shown, setShown] = useState(false)
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className={authLabelClass}>{label}</label>
+      <div className="relative">
+        <input
+          id={id}
+          name={name}
+          type={shown ? 'text' : 'password'}
+          placeholder={placeholder}
+          value={value}
+          onChange={onChange}
+          autoComplete={autoComplete}
+          className={`${authFieldClass} pr-14`}
+          required
+        />
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setShown((v) => !v)}
+          aria-label={shown ? (isId ? 'Sembunyikan password' : 'Hide password') : (isId ? 'Tampilkan password' : 'Show password')}
+          aria-pressed={shown}
+          className={passwordToggleClass}
+        >
+          {shown ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+        </button>
+      </div>
+    </div>
+  )
+}
 
 export const authLabelClass = 'block text-sm font-medium text-[#2F3A35] lg:text-white/80'
 

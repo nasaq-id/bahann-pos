@@ -3,11 +3,11 @@
 import { useState, useEffect, Suspense } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { CheckCircle2, Eye, EyeOff } from 'lucide-react'
+import { CheckCircle2 } from 'lucide-react'
 import { trpc } from '@/lib/trpc/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { friendlyError } from '@/lib/errors/friendlyError'
-import { AuthHeading, AuthShell, AuthTabs, authFieldClass, authLabelClass, authLinkClass, authPrimaryButtonClass, useStoreHost } from '@/components/auth/AuthShell'
+import { AuthHeading, AuthShell, AuthTabs, authFieldClass, authLabelClass, authLinkClass, authPrimaryButtonClass, PasswordInput, useStoreHost } from '@/components/auth/AuthShell'
 
 function LoginContent() {
   const searchParams = useSearchParams()
@@ -23,7 +23,6 @@ function LoginContent() {
   const [isLoading, setIsLoading] = useState(false)
   const [showRegisteredMessage, setShowRegisteredMessage] = useState(false)
   const [showVerifiedMessage, setShowVerifiedMessage] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
 
   useEffect(() => {
     if (searchParams.get('registered') === 'true') {
@@ -114,29 +113,14 @@ function LoginContent() {
           />
         </div>
 
-        <div className="space-y-1.5">
-          <label htmlFor="login-password" className={authLabelClass}>{t('login.password')}</label>
-          <div className="relative">
-            <input
-              id="login-password"
-              type={showPassword ? 'text' : 'password'}
-              placeholder={t('login.passwordPlaceholder')}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              className={`${authFieldClass} pr-12`}
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8A9188] hover:text-[#17201D] lg:text-white/55 lg:hover:text-white"
-            >
-              {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-            </button>
-          </div>
-        </div>
+        <PasswordInput
+          id="login-password"
+          label={t('login.password')}
+          placeholder={t('login.passwordPlaceholder')}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="current-password"
+        />
 
         <div className="flex justify-end">
           <Link href="/forgot-password" className="text-sm font-medium text-[#0F5F56] underline-offset-2 hover:underline lg:text-white/80 lg:hover:text-white">
