@@ -1,34 +1,35 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { FilterRow, FilterSearch, FilterSelect } from '@/components/ui/FilterBar'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { StatCard } from '@/components/ui/StatCard'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { ErrorState } from '@/components/ui/ErrorState'
 import { trpc } from '@/lib/trpc/client'
 import { formatCurrency } from '@/lib/utils'
-import { Package, Store, AlertTriangle, CheckCircle, FileSpreadsheet } from 'lucide-react'
+import { Package, AlertTriangle, FileSpreadsheet } from 'lucide-react'
 import { DataTable, Pill } from '@/components/ui/DataTable'
 import { useToast } from '@/components/ui/Toast'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { businessDate } from '@/lib/business/timezone'
 
 const SEVERITY_BADGE: Record<string, string> = {
-  critical: 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300',
-  warning:  'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
-  low:      'bg-orange-100 text-orange-800 dark:bg-orange-900/50 dark:text-orange-300',
+  critical: 'bg-danger-bg text-danger',
+  warning:  'bg-warning-bg text-warning',
+  low:      'bg-surface-muted text-fg',
 }
 const severity = (stock: number) => (stock <= 5 ? 'critical' : stock <= 10 ? 'warning' : 'low')
 
 function StockFigure({ stock }: { stock: number }) {
   const { t } = useLanguage()
   const status = stock <= 0 ? 'out' : stock <= 10 ? 'low' : 'ok'
-  const color = status === 'out' ? 'text-red-700' : status === 'low' ? 'text-amber-800' : 'text-green-700'
+  const color = status === 'out' ? 'text-danger' : status === 'low' ? 'text-warning' : 'text-success'
   return (
     <>
       <span className={`block text-base font-bold tabular-nums ${color}`}>{stock.toLocaleString('id-ID')}</span>
-      <span className="block text-[10px] text-gray-600">{t(`inventory.stock.${status}`)}</span>
+      <span className="block text-xs text-muted">{t(`inventory.stock.${status}`)}</span>
     </>
   )
 }
@@ -39,12 +40,13 @@ export default function InventoryMonitorPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [exporting, setExporting] = useState(false)
   const { t } = useLanguage()
+  const router = useRouter()
   const { showToast } = useToast()
   const { data: branding } = trpc.businessProfile.branding.useQuery(undefined, { retry: false, staleTime: 5 * 60 * 1000 })
 
   const { data: outletsResponse }   = trpc.outlets.getAll.useQuery()
   const outlets                     = outletsResponse?.outlets || []
-  const { data: inventoryList, isLoading: inventoryLoading } = trpc.stock.getInventoryList.useQuery({ outletId: selectedOutletId || undefined })
+  const { data: inventoryList, isLoading: inventoryLoading, error: inventoryError, refetch: refetchInventory } = trpc.stock.getInventoryList.useQuery({ outletId: selectedOutletId || undefined })
   const { data: lowStock }          = trpc.dashboard.getLowStock.useQuery({ outletId: selectedOutletId || undefined, threshold: stockThreshold })
 
   const products         = inventoryList || []
@@ -62,7 +64,6 @@ export default function InventoryMonitorPage() {
       )
     : lowStock
   const selectedOutlet   = outlets.find(o => o.id === selectedOutletId)
-  const healthyCount     = (products?.length || 0) - (filteredLowStock?.length || 0)
 
   // Stock list for a count (stock opname): one row per product, the stock per outlet when all outlets are shown.
   const handleExport = async () => {
@@ -107,33 +108,25 @@ export default function InventoryMonitorPage() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <PageHeader title="Level Stok" subtitle="Stok terkini per outlet" action={
-        <Button variant="primary" size="sm" onClick={handleExport} disabled={exporting || filteredProducts.length === 0}>
-          <FileSpreadsheet className="mr-1.5 h-4 w-4" />
+      <PageHeader title={t('stock.tabs.levels')} action={
+        <Button variant="outline" onClick={handleExport} disabled={filteredProducts.length === 0} loading={exporting}
+          iconLeft={<FileSpreadsheet className="h-4 w-4" aria-hidden />}>
           {exporting ? t('transactions.export.exporting') : t('transactions.export.xlsx')}
         </Button>
       } />
 
       {/* Filters: search, outlet and the low-stock line in one row, as on every page's top. */}
       <FilterRow>
-        <FilterSearch value={searchQuery} onChange={setSearchQuery} placeholder="Cari produk berdasarkan nama atau SKU" className="md:flex-1" />
-        <FilterSelect value={selectedOutletId} onChange={setSelectedOutletId} placeholder="Semua Outlet" ariaLabel="Outlet"
+        <FilterSearch value={searchQuery} onChange={setSearchQuery} placeholder={t('inventory.searchPlaceholder')} className="md:flex-1" />
+        <FilterSelect value={selectedOutletId} onChange={setSelectedOutletId} placeholder={t('transactions.export.allOutlets')} ariaLabel={t('inventory.col.outlet')}
           options={outlets.map(o => ({ value: o.id, label: o.name }))} className="md:w-52" />
         <FilterSelect value={stockThreshold.toString()} onChange={v => setStockThreshold((Number(v) || 10) as 10 | 20 | 50)}
-          placeholder="Stok rendah ≤ 10 unit" ariaLabel="Batas stok rendah" className="md:w-56"
+          placeholder={t('inventory.threshold').replace('{n}', '10')} ariaLabel={t('inventory.thresholdLabel')} className="md:w-56"
           options={[
-            { value: '20', label: 'Stok rendah ≤ 20 unit' },
-            { value: '50', label: 'Stok rendah ≤ 50 unit' },
+            { value: '20', label: t('inventory.threshold').replace('{n}', '20') },
+            { value: '50', label: t('inventory.threshold').replace('{n}', '50') },
           ]} />
       </FilterRow>
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
-        <StatCard icon={<Package />} label="Total Produk"     value={products.length} color="blue"   sub="Di sistem" />
-        <StatCard icon={<Store />} label="Total Outlet"     value={selectedOutletId ? 1 : outlets.length} color="gray"   sub="Lokasi" />
-        <StatCard icon={<AlertTriangle />} label="Stok Rendah"      value={lowStock?.length || 0}  color="red"    sub={`Di bawah ${stockThreshold} unit`} />
-        <StatCard icon={<CheckCircle />} label="Stok Normal"       value={healthyCount}           color="green"  sub="Produk cukup" />
-      </div>
 
       {/* Low Stock Alert */}
       {filteredLowStock && filteredLowStock.length > 0 && (
@@ -141,14 +134,13 @@ export default function InventoryMonitorPage() {
           rows={filteredLowStock}
           pageSize={25}
           rowKey={item => `${item.productId}-${item.outletId}`}
-          title={<span className="flex items-center gap-1.5"><AlertTriangle className="h-4 w-4 text-amber-700" /> {t('inventory.urgent')}</span>}
-          actions={<Pill className="bg-red-100 text-red-700">{t('inventory.itemCount').replace('{count}', String(filteredLowStock.length))}</Pill>}
+          title={<span className="flex items-center gap-1.5"><AlertTriangle className="h-4 w-4 text-warning" aria-hidden /> {t('inventory.lowTitle')} <span className="font-normal text-muted">({filteredLowStock.length.toLocaleString('id-ID')})</span></span>}
           columns={[
-            { key: 'name', header: t('inventory.col.product'), cell: item => <span className="font-semibold text-gray-900 dark:text-gray-100">{item.productName}</span> },
-            { key: 'sku', header: t('inventory.col.sku'), cell: item => item.productSku, className: 'font-mono text-xs text-gray-600', from: 'lg' },
-            { key: 'category', header: t('inventory.col.category'), cell: item => item.productCategory || '—', className: 'text-xs text-gray-600', from: 'lg' },
-            { key: 'outlet', header: t('inventory.col.outlet'), cell: item => item.outletName, className: 'text-xs text-gray-600' },
-            { key: 'stock', header: t('inventory.col.stock'), align: 'right', cell: item => <span className="text-base font-bold text-gray-900 dark:text-gray-100">{item.currentStock}</span> },
+            { key: 'name', header: t('inventory.col.product'), cell: item => <span className="font-semibold text-fg">{item.productName}</span> },
+            { key: 'sku', header: t('inventory.col.sku'), cell: item => item.productSku, className: 'font-mono text-xs text-muted', from: 'lg' },
+            { key: 'category', header: t('inventory.col.category'), cell: item => item.productCategory || '—', className: 'text-xs text-muted', from: 'lg' },
+            { key: 'outlet', header: t('inventory.col.outlet'), cell: item => item.outletName, className: 'text-xs text-muted' },
+            { key: 'stock', header: t('inventory.col.stock'), align: 'right', cell: item => <span className="text-base font-bold text-fg">{item.currentStock}</span> },
             { key: 'status', header: t('inventory.col.status'), align: 'center', cell: item => { const sev = severity(item.currentStock); return <Pill className={SEVERITY_BADGE[sev]}>{t(`inventory.severity.${sev}`)}</Pill> } },
           ]}
           mobile={item => {
@@ -156,11 +148,11 @@ export default function InventoryMonitorPage() {
             return (
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-gray-900">{item.productName}</p>
-                  <p className="text-xs text-gray-600">{item.outletName}</p>
+                  <p className="truncate text-sm font-semibold text-fg">{item.productName}</p>
+                  <p className="text-xs text-muted">{item.outletName}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <span className="text-base font-bold text-gray-900">{item.currentStock}</span>
+                  <span className="text-base font-bold tabular-nums text-fg">{item.currentStock}</span>
                   <Pill className={SEVERITY_BADGE[sev]}>{t(`inventory.severity.${sev}`)}</Pill>
                 </div>
               </div>
@@ -170,9 +162,15 @@ export default function InventoryMonitorPage() {
       )}
 
       {/* All Products */}
-      {!inventoryLoading && products.length === 0 ? (
-        <EmptyState icon={<Package />} title="Tidak ada produk" description="Tambahkan produk untuk mulai memantau inventori."
-          action={<Button variant="primary" onClick={() => window.location.href = '/products'}>Tambah Produk</Button>} />
+      {inventoryError ? (
+        <div className="rounded-xl border border-border bg-white">
+          <ErrorState onRetry={() => refetchInventory()} />
+        </div>
+      ) : !inventoryLoading && products.length === 0 ? (
+        <div className="rounded-xl border border-border bg-white">
+          <EmptyState icon={<Package />} title={t('inventory.emptyTitle')} description={t('inventory.emptyBody')}
+            action={<Button size="sm" onClick={() => router.push('/products')}>{t('inventory.emptyAction')}</Button>} />
+        </div>
       ) : (
         <DataTable
           rows={filteredProducts}
@@ -180,22 +178,22 @@ export default function InventoryMonitorPage() {
           rowKey={product => product.id}
           loading={inventoryLoading}
           empty={t('table.noMatch').replace('{query}', searchQuery)}
-          title={<>{t('inventory.all')} <span className="font-normal text-gray-600">({filteredProducts.length.toLocaleString('id-ID')})</span></>}
+          title={<>{t('inventory.all')} <span className="font-normal text-muted">({filteredProducts.length.toLocaleString('id-ID')})</span></>}
           footer={t('inventory.footer')
             .replace('{count}', filteredProducts.length.toLocaleString('id-ID'))
             .replace('{value}', formatCurrency(filteredProducts.reduce((sum, p) => sum + Math.max(p.currentStock, 0) * (p.price || 0), 0)))}
           columns={[
-            { key: 'name', header: t('inventory.col.product'), cell: product => <span className="font-semibold text-gray-900 dark:text-gray-100">{product.name}</span> },
-            { key: 'sku', header: t('inventory.col.sku'), cell: product => product.sku, className: 'font-mono text-xs text-gray-600' },
-            { key: 'category', header: t('inventory.col.category'), cell: product => <Pill className="bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">{product.category || t('inventory.general')}</Pill> },
+            { key: 'name', header: t('inventory.col.product'), cell: product => <span className="font-semibold text-fg">{product.name}</span> },
+            { key: 'sku', header: t('inventory.col.sku'), cell: product => product.sku, className: 'font-mono text-xs text-muted' },
+            { key: 'category', header: t('inventory.col.category'), cell: product => <Pill className="bg-surface-muted text-fg">{product.category || t('inventory.general')}</Pill> },
             { key: 'stock', header: t('inventory.col.stock'), align: 'right', cell: product => <StockFigure stock={product.currentStock} /> },
-            { key: 'price', header: t('inventory.col.price'), align: 'right', cell: product => formatCurrency(product.price || 0), className: 'whitespace-nowrap font-semibold tabular-nums text-gray-900 dark:text-gray-100' },
+            { key: 'price', header: t('inventory.col.price'), align: 'right', cell: product => formatCurrency(product.price || 0), className: 'whitespace-nowrap font-semibold tabular-nums text-fg' },
           ]}
           mobile={product => (
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-gray-900">{product.name}</p>
-                <p className="text-xs text-gray-600">{product.category || t('inventory.general')} · {formatCurrency(product.price || 0)}</p>
+                <p className="truncate text-sm font-semibold text-fg">{product.name}</p>
+                <p className="text-xs text-muted">{product.category || t('inventory.general')} · {formatCurrency(product.price || 0)}</p>
               </div>
               <div className="shrink-0 text-right"><StockFigure stock={product.currentStock} /></div>
             </div>

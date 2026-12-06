@@ -1,9 +1,10 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
-import { X } from 'lucide-react'
-import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
+import { Modal } from '@/components/ui/Modal'
+import { ModalFooter } from '@/components/ui/ModalFooter'
+import { Banner } from '@/components/ui/Banner'
 import { Select } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
 import { trpc } from '@/lib/trpc/client'
@@ -163,228 +164,222 @@ export function BulkImportModal({ onClose, onSuccess }: BulkImportModalProps) {
 
   const count = (status: Outcome['status']) => outcomes.filter((o) => o.status === status).length
 
+  const restart = () => { setStep('upload'); setSheets([]); setOutcomes([]) }
+  const reportButton = <Button variant="outline" onClick={() => void downloadReport()}>{t('products.import.downloadReport')}</Button>
+  const footer = step === 'upload' ? (
+    <ModalFooter>
+      <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+    </ModalFooter>
+  ) : step === 'preview' ? (
+    <ModalFooter left={invalid.length > 0 ? reportButton : undefined}>
+      <Button variant="outline" onClick={restart}>{t('products.import.changeFile')}</Button>
+      <Button variant="primary" onClick={() => void runImport()} disabled={valid.length === 0 || (withStock > 0 && !outletId)}>
+        {t('products.import.run').replace('{n}', String(valid.length))}
+      </Button>
+    </ModalFooter>
+  ) : step === 'done' ? (
+    <ModalFooter left={(invalid.length > 0 || outcomes.some((o) => o.status !== 'created' && o.status !== 'updated')) ? reportButton : undefined}>
+      <Button variant="outline" onClick={restart}>{t('products.import.again')}</Button>
+      <Button variant="primary" onClick={onSuccess}>{t('products.import.finish')}</Button>
+    </ModalFooter>
+  ) : undefined
+
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-      <Card variant="elevated" padding="lg" className="w-full max-w-5xl max-h-[90vh] flex flex-col">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle>{t('products.import.title')}</CardTitle>
-            <button onClick={onClose} aria-label={t('common.close')} className="text-base md:text-2xl text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"><X className="w-5 h-5 md:w-6 md:h-6" /></button>
+    // A stray click outside must not throw away a checked file or a running import.
+    <Modal isOpen onClose={onClose} title={t('products.import.title')} size="xl" closeOnBackdropClick={false} footer={footer}>
+      {step === 'upload' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-soft p-4">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-fg">{t('products.import.templateTitle')}</p>
+              <p className="mt-0.5 text-xs text-muted">{t('products.import.templateBody')}</p>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => void downloadTemplate()}>{t('products.import.downloadTemplate')}</Button>
           </div>
-        </CardHeader>
 
-        <CardBody className="overflow-y-auto flex-1">
-          {step === 'upload' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl">
-                <div>
-                  <p className="text-sm font-semibold text-blue-900 dark:text-blue-200">{t('products.import.templateTitle')}</p>
-                  <p className="text-xs text-blue-700 dark:text-blue-400 mt-0.5">{t('products.import.templateBody')}</p>
-                </div>
-                <Button variant="secondary" size="sm" onClick={() => void downloadTemplate()}>{t('products.import.downloadTemplate')}</Button>
-              </div>
+          <div
+            onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(e) => { e.preventDefault(); setIsDragging(false); const f = e.dataTransfer.files[0]; if (f) void processFile(f) }}
+            onClick={() => fileRef.current?.click()}
+            className={`cursor-pointer rounded-xl border-2 border-dashed p-10 text-center transition-colors ${
+              isDragging ? 'border-primary bg-primary-soft' : 'border-border-strong hover:border-primary hover:bg-surface-soft'
+            }`}
+          >
+            <p className="text-base font-semibold text-fg">{t('products.import.drop')}</p>
+            <p className="mt-2 text-xs text-muted">{t('products.import.formats')}</p>
+          </div>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            aria-label={t('products.import.chooseFile')}
+            className="hidden"
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) void processFile(f); e.target.value = '' }}
+          />
 
-              <div
-                onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
-                onDragLeave={() => setIsDragging(false)}
-                onDrop={(e) => { e.preventDefault(); setIsDragging(false); const f = e.dataTransfer.files[0]; if (f) void processFile(f) }}
-                onClick={() => fileRef.current?.click()}
-                className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors ${
-                  isDragging ? 'border-green-400 bg-green-50 dark:bg-green-900/20' : 'border-gray-300 dark:border-gray-600 hover:border-green-400 hover:bg-gray-50 dark:hover:bg-gray-700/30'
-                }`}
+          <div className="space-y-1 text-xs text-muted">
+            <p className="font-semibold text-fg">{t('products.import.columnsTitle')}</p>
+            <p>{t('products.import.columnsBody')}</p>
+          </div>
+        </div>
+      )}
+
+      {step === 'preview' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted">{fileName}</span>
+            {sheets.length > 1 && (
+              <select
+                value={sheetIndex}
+                onChange={(e) => setSheetIndex(Number(e.target.value))}
+                aria-label={t('products.import.sheet')}
+                className="h-10 rounded-lg border border-border bg-white px-3 text-sm text-fg focus:border-primary focus:outline-none"
               >
-                <p className="text-base font-semibold text-gray-700 dark:text-gray-200">{t('products.import.drop')}</p>
-                <p className="text-xs text-gray-400 mt-2">{t('products.import.formats')}</p>
-              </div>
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".xlsx,.xls,.csv"
-                aria-label={t('products.import.chooseFile')}
-                className="hidden"
-                onChange={(e) => { const f = e.target.files?.[0]; if (f) void processFile(f); e.target.value = '' }}
-              />
+                {sheets.map((s, i) => <option key={s.name} value={i}>{s.name}</option>)}
+              </select>
+            )}
+          </div>
 
-              <div className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
-                <p className="font-semibold text-gray-700 dark:text-gray-300">{t('products.import.columnsTitle')}</p>
-                <p>{t('products.import.columnsBody')}</p>
-              </div>
-            </div>
-          )}
-
-          {step === 'preview' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="text-gray-500">{fileName}</span>
-                {sheets.length > 1 && (
-                  <select
-                    value={sheetIndex}
-                    onChange={(e) => setSheetIndex(Number(e.target.value))}
-                    aria-label={t('products.import.sheet')}
-                    className="px-2 py-1 rounded-lg border border-gray-300 text-sm"
-                  >
-                    {sheets.map((s, i) => <option key={s.name} value={i}>{s.name}</option>)}
-                  </select>
-                )}
+          {!parsed ? (
+            <Banner tone="danger">{t('products.import.noHeader')}</Banner>
+          ) : (
+            <>
+              <div role="status" className="flex flex-wrap gap-2 text-xs font-semibold">
+                <span className="rounded-full bg-surface-soft px-2 py-1 text-muted">{t('products.import.headerAt').replace('{row}', String(parsed.headerRow))}</span>
+                <span className="rounded-full bg-success-bg px-2 py-1 text-success">{t('products.import.ready').replace('{n}', String(valid.length))}</span>
+                {invalid.length > 0 && <span className="rounded-full bg-danger-bg px-2 py-1 text-danger">{t('products.import.invalid').replace('{n}', String(invalid.length))}</span>}
+                {withWarnings.length > 0 && <span className="rounded-full bg-warning-bg px-2 py-1 text-warning">{t('products.import.warnings').replace('{n}', String(withWarnings.length))}</span>}
+                {autoSku > 0 && <span className="rounded-full bg-info-bg px-2 py-1 text-info">{t('products.import.autoSku').replace('{n}', String(autoSku))}</span>}
+                {withStock > 0 && <span className="rounded-full bg-primary-soft px-2 py-1 text-primary">{t('products.import.withStock').replace('{n}', String(withStock))}</span>}
               </div>
 
-              {!parsed ? (
-                <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{t('products.import.noHeader')}</p>
-              ) : (
-                <>
-                  <div role="status" className="flex flex-wrap gap-2 text-xs font-semibold">
-                    <span className="px-2 py-1 rounded-full bg-gray-100 text-gray-700">{t('products.import.headerAt').replace('{row}', String(parsed.headerRow))}</span>
-                    <span className="px-2 py-1 rounded-full bg-green-100 text-green-800">{t('products.import.ready').replace('{n}', String(valid.length))}</span>
-                    {invalid.length > 0 && <span className="px-2 py-1 rounded-full bg-red-100 text-red-800">{t('products.import.invalid').replace('{n}', String(invalid.length))}</span>}
-                    {withWarnings.length > 0 && <span className="px-2 py-1 rounded-full bg-amber-100 text-amber-800">{t('products.import.warnings').replace('{n}', String(withWarnings.length))}</span>}
-                    {autoSku > 0 && <span className="px-2 py-1 rounded-full bg-blue-100 text-blue-800">{t('products.import.autoSku').replace('{n}', String(autoSku))}</span>}
-                    {withStock > 0 && <span className="px-2 py-1 rounded-full bg-teal-100 text-teal-800">{t('products.import.withStock').replace('{n}', String(withStock))}</span>}
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <fieldset className="rounded-xl border border-gray-200 dark:border-gray-700 p-3 text-sm space-y-1">
-                      <legend className="px-1 text-xs font-semibold text-gray-600">{t('products.import.existingTitle')}</legend>
-                      <label className="flex items-start gap-2">
-                        <input type="radio" name="existing" checked={existing === 'skip'} onChange={() => setExisting('skip')} />
-                        <span>{t('products.import.existingSkip')}</span>
-                      </label>
-                      <label className="flex items-start gap-2">
-                        <input type="radio" name="existing" checked={existing === 'update'} onChange={() => setExisting('update')} />
-                        <span>{t('products.import.existingUpdate')}</span>
-                      </label>
-                    </fieldset>
-                    {withStock > 0 && (
-                      <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-3 text-sm space-y-2">
-                        {outlets.length > 1 ? (
-                          <Select
-                            label={t('products.import.stockOutlet')}
-                            value={outletId}
-                            onChange={(e) => setChosenOutlet(e.target.value)}
-                            options={outlets.map((o) => ({ value: o.id, label: o.name }))}
-                            fullWidth
-                          />
-                        ) : (
-                          <p>{t('products.import.stockOutletOne').replace('{outlet}', outlets[0]?.name ?? '')}</p>
-                        )}
-                        <p className="text-xs text-gray-500">{t('products.import.stockNote')}</p>
-                      </div>
-                    )}
-                  </div>
-
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={onlyProblems} onChange={(e) => setOnlyProblems(e.target.checked)} />
-                    {t('products.import.onlyProblems')}
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <fieldset className="space-y-1 rounded-xl border border-border p-3 text-sm text-fg">
+                  <legend className="px-1 text-xs font-semibold text-muted">{t('products.import.existingTitle')}</legend>
+                  <label className="flex min-h-9 items-start gap-2">
+                    <input type="radio" name="existing" checked={existing === 'skip'} onChange={() => setExisting('skip')} className="mt-1" />
+                    <span>{t('products.import.existingSkip')}</span>
                   </label>
-
-                  <div className="overflow-x-auto rounded-xl border-2 border-gray-200 dark:border-gray-700">
-                    <table className="w-full text-sm">
-                      <thead className="border-b-2 border-gray-200 bg-gray-100 text-xs font-bold uppercase tracking-wider text-gray-600 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300">
-                        <tr>
-                          <th className="text-left px-3 py-2.5">{t('products.import.report.row')}</th>
-                          <th className="text-left px-3 py-2.5">SKU</th>
-                          <th className="text-left px-3 py-2.5">{t('products.import.report.name')}</th>
-                          <th className="text-left px-3 py-2.5">{t('products.import.col.kind')}</th>
-                          <th className="text-left px-3 py-2.5">{t('products.import.col.category')}</th>
-                          <th className="text-right px-3 py-2.5">{t('products.import.col.price')}</th>
-                          <th className="text-right px-3 py-2.5">{t('products.import.col.cost')}</th>
-                          <th className="text-left px-3 py-2.5">Barcode</th>
-                          <th className="text-right px-3 py-2.5">{t('products.import.col.stock')}</th>
-                          <th className="text-left px-3 py-2.5">{t('products.import.col.status')}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {shown.map((r: CatalogRow) => (
-                          <tr key={r.row} className={`border-t border-gray-100 dark:border-gray-700 ${r.errors.length ? 'bg-red-50 dark:bg-red-900/10' : ''}`}>
-                            <td className="px-2 py-1.5 text-xs text-gray-600">{r.row}</td>
-                            <td className="px-2 py-1.5 font-mono text-xs">{r.sku ?? <span className="text-blue-600">{t('products.import.auto')}</span>}</td>
-                            <td className="px-2 py-1.5">{r.name}</td>
-                            <td className="px-2 py-1.5 text-xs">{r.kind ? t(`products.import.kind.${r.kind}`) : '–'}</td>
-                            <td className="px-2 py-1.5 text-xs text-gray-500">{r.category ?? '–'}</td>
-                            <td className="px-2 py-1.5 text-right">{r.price != null ? formatCurrency(r.price) : '–'}</td>
-                            <td className="px-2 py-1.5 text-right text-gray-500">{r.costPrice != null ? formatCurrency(r.costPrice) : '–'}</td>
-                            <td className="px-2 py-1.5 font-mono text-xs">{r.barcode ?? '–'}</td>
-                            <td className="px-2 py-1.5 text-right">{r.initialStock ?? '–'}</td>
-                            <td className="px-2 py-1.5 text-xs">
-                              {r.errors.length > 0
-                                ? <span className="text-red-700">{r.errors.map(issueText).join('; ')}</span>
-                                : r.warnings.length > 0
-                                  ? <span className="text-amber-700">{r.warnings.map(issueText).join('; ')}</span>
-                                  : <span className="text-green-700">OK</span>}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <label className="flex min-h-9 items-start gap-2">
+                    <input type="radio" name="existing" checked={existing === 'update'} onChange={() => setExisting('update')} className="mt-1" />
+                    <span>{t('products.import.existingUpdate')}</span>
+                  </label>
+                </fieldset>
+                {withStock > 0 && (
+                  <div className="space-y-2 rounded-xl border border-border p-3 text-sm text-fg">
+                    {outlets.length > 1 ? (
+                      <Select
+                        label={t('products.import.stockOutlet')}
+                        value={outletId}
+                        onChange={(e) => setChosenOutlet(e.target.value)}
+                        options={outlets.map((o) => ({ value: o.id, label: o.name }))}
+                        fullWidth
+                      />
+                    ) : (
+                      <p>{t('products.import.stockOutletOne').replace('{outlet}', outlets[0]?.name ?? '')}</p>
+                    )}
+                    <p className="text-xs text-muted">{t('products.import.stockNote')}</p>
                   </div>
-                  {rows.length > shown.length && !onlyProblems && (
-                    <p className="text-xs text-gray-500">{t('products.import.previewLimit').replace('{shown}', String(shown.length)).replace('{n}', String(rows.length))}</p>
-                  )}
-                </>
-              )}
-
-              <div className="flex flex-wrap gap-3 pt-2">
-                <Button variant="secondary" onClick={() => { setStep('upload'); setSheets([]) }}>{t('products.import.changeFile')}</Button>
-                {invalid.length > 0 && <Button variant="outline" onClick={() => void downloadReport()}>{t('products.import.downloadReport')}</Button>}
-                <Button variant="primary" onClick={() => void runImport()} disabled={valid.length === 0 || (withStock > 0 && !outletId)} className="ml-auto">
-                  {t('products.import.run').replace('{n}', String(valid.length))}
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {step === 'importing' && (
-            <div className="py-10 space-y-3 text-center">
-              <p className="text-sm font-semibold">{t('products.import.progress').replace('{done}', String(progress)).replace('{n}', String(valid.length))}</p>
-              <div className="h-3 w-full rounded-full bg-gray-100 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={valid.length} aria-valuenow={progress}>
-                <div className="h-full bg-green-500 transition-all" style={{ width: `${valid.length ? (progress / valid.length) * 100 : 0}%` }} />
-              </div>
-              <p className="text-xs text-gray-500">{t('products.import.dontClose')}</p>
-            </div>
-          )}
-
-          {step === 'done' && (
-            <div className="space-y-4">
-              <div role="status" className="grid grid-cols-2 md:grid-cols-5 gap-2 text-center">
-                {([
-                  ['created', 'bg-green-50 text-green-800'],
-                  ['updated', 'bg-blue-50 text-blue-800'],
-                  ['skipped', 'bg-gray-50 text-gray-700'],
-                  ['failed', 'bg-red-50 text-red-800'],
-                ] as const).map(([status, cls]) => (
-                  <div key={status} className={`rounded-xl p-3 ${cls}`}>
-                    <p className="text-2xl font-bold">{count(status)}</p>
-                    <p className="text-xs">{t(`products.import.result.${status}`)}</p>
-                  </div>
-                ))}
-                <div className="rounded-xl p-3 bg-teal-50 text-teal-800">
-                  <p className="text-2xl font-bold">{stocked}</p>
-                  <p className="text-xs">{t('products.import.result.stocked')}</p>
-                </div>
-              </div>
-              {invalid.length > 0 && <p className="text-sm text-red-700">{t('products.import.notImported').replace('{n}', String(invalid.length))}</p>}
-
-              {outcomes.some((o) => o.status === 'failed' || o.status === 'skipped') && (
-                <div className="max-h-60 overflow-y-auto rounded-xl border border-gray-200 text-sm">
-                  {outcomes.filter((o) => o.status === 'failed' || o.status === 'skipped').map((o) => (
-                    <p key={`${o.row}-${o.status}`} className="px-3 py-1.5 border-b border-gray-100">
-                      {t('products.import.report.row')} {o.row} · <span className="font-mono">{o.sku ?? '–'}</span> · {t(`products.import.reason.${o.reason}`)}
-                      {o.reason === 'BARCODE_TAKEN' && o.detail ? ` (${o.detail})` : ''}
-                    </p>
-                  ))}
-                </div>
-              )}
-
-              <div className="flex flex-wrap gap-3 pt-2">
-                {(invalid.length > 0 || outcomes.some((o) => o.status !== 'created' && o.status !== 'updated')) && (
-                  <Button variant="outline" onClick={() => void downloadReport()}>{t('products.import.downloadReport')}</Button>
                 )}
-                <Button variant="secondary" onClick={() => { setStep('upload'); setSheets([]); setOutcomes([]) }}>{t('products.import.again')}</Button>
-                <Button variant="primary" onClick={onSuccess} className="ml-auto">{t('products.import.finish')}</Button>
               </div>
+
+              <label className="flex items-center gap-2 text-sm text-fg">
+                <input type="checkbox" checked={onlyProblems} onChange={(e) => setOnlyProblems(e.target.checked)} />
+                {t('products.import.onlyProblems')}
+              </label>
+
+              <div className="overflow-x-auto rounded-xl border border-border">
+                <table className="w-full text-sm">
+                  <thead className="border-b border-border bg-surface-soft text-xs font-bold uppercase tracking-wider text-muted">
+                    <tr>
+                      <th className="px-3 py-2.5 text-left">{t('products.import.report.row')}</th>
+                      <th className="px-3 py-2.5 text-left">SKU</th>
+                      <th className="px-3 py-2.5 text-left">{t('products.import.report.name')}</th>
+                      <th className="px-3 py-2.5 text-left">{t('products.import.col.kind')}</th>
+                      <th className="px-3 py-2.5 text-left">{t('products.import.col.category')}</th>
+                      <th className="px-3 py-2.5 text-right">{t('products.import.col.price')}</th>
+                      <th className="px-3 py-2.5 text-right">{t('products.import.col.cost')}</th>
+                      <th className="px-3 py-2.5 text-left">Barcode</th>
+                      <th className="px-3 py-2.5 text-right">{t('products.import.col.stock')}</th>
+                      <th className="px-3 py-2.5 text-left">{t('products.import.col.status')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shown.map((r: CatalogRow) => (
+                      <tr key={r.row} className={`border-t border-border text-fg ${r.errors.length ? 'bg-danger-bg' : ''}`}>
+                        <td className="px-2 py-1.5 text-xs text-muted">{r.row}</td>
+                        <td className="px-2 py-1.5 font-mono text-xs">{r.sku ?? <span className="text-info">{t('products.import.auto')}</span>}</td>
+                        <td className="px-2 py-1.5">{r.name}</td>
+                        <td className="px-2 py-1.5 text-xs">{r.kind ? t(`products.import.kind.${r.kind}`) : '–'}</td>
+                        <td className="px-2 py-1.5 text-xs text-muted">{r.category ?? '–'}</td>
+                        <td className="px-2 py-1.5 text-right tabular-nums">{r.price != null ? formatCurrency(r.price) : '–'}</td>
+                        <td className="px-2 py-1.5 text-right tabular-nums text-muted">{r.costPrice != null ? formatCurrency(r.costPrice) : '–'}</td>
+                        <td className="px-2 py-1.5 font-mono text-xs">{r.barcode ?? '–'}</td>
+                        <td className="px-2 py-1.5 text-right tabular-nums">{r.initialStock ?? '–'}</td>
+                        <td className="px-2 py-1.5 text-xs">
+                          {r.errors.length > 0
+                            ? <span className="text-danger">{r.errors.map(issueText).join('; ')}</span>
+                            : r.warnings.length > 0
+                              ? <span className="text-warning">{r.warnings.map(issueText).join('; ')}</span>
+                              : <span className="text-success">OK</span>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {rows.length > shown.length && !onlyProblems && (
+                <p className="text-xs text-muted">{t('products.import.previewLimit').replace('{shown}', String(shown.length)).replace('{n}', String(rows.length))}</p>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {step === 'importing' && (
+        <div className="space-y-3 py-10 text-center">
+          <p className="text-sm font-semibold text-fg">{t('products.import.progress').replace('{done}', String(progress)).replace('{n}', String(valid.length))}</p>
+          <div className="h-3 w-full overflow-hidden rounded-full bg-surface-soft" role="progressbar" aria-valuemin={0} aria-valuemax={valid.length} aria-valuenow={progress}>
+            <div className="h-full bg-primary transition-all" style={{ width: `${valid.length ? (progress / valid.length) * 100 : 0}%` }} />
+          </div>
+          <p className="text-xs text-muted">{t('products.import.dontClose')}</p>
+        </div>
+      )}
+
+      {step === 'done' && (
+        <div className="space-y-4">
+          <div role="status" className="grid grid-cols-2 gap-2 text-center md:grid-cols-5">
+            {([
+              ['created', 'bg-success-bg text-success'],
+              ['updated', 'bg-info-bg text-info'],
+              ['skipped', 'bg-surface-soft text-muted'],
+              ['failed', 'bg-danger-bg text-danger'],
+            ] as const).map(([status, cls]) => (
+              <div key={status} className={`rounded-xl p-3 ${cls}`}>
+                <p className="text-2xl font-bold tabular-nums">{count(status)}</p>
+                <p className="text-xs">{t(`products.import.result.${status}`)}</p>
+              </div>
+            ))}
+            <div className="rounded-xl bg-primary-soft p-3 text-primary">
+              <p className="text-2xl font-bold tabular-nums">{stocked}</p>
+              <p className="text-xs">{t('products.import.result.stocked')}</p>
+            </div>
+          </div>
+          {invalid.length > 0 && <p className="text-sm text-danger">{t('products.import.notImported').replace('{n}', String(invalid.length))}</p>}
+
+          {outcomes.some((o) => o.status === 'failed' || o.status === 'skipped') && (
+            <div className="max-h-60 overflow-y-auto rounded-xl border border-border text-sm text-fg">
+              {outcomes.filter((o) => o.status === 'failed' || o.status === 'skipped').map((o) => (
+                <p key={`${o.row}-${o.status}`} className="border-b border-border px-3 py-1.5">
+                  {t('products.import.report.row')} {o.row} · <span className="font-mono">{o.sku ?? '–'}</span> · {t(`products.import.reason.${o.reason}`)}
+                  {o.reason === 'BARCODE_TAKEN' && o.detail ? ` (${o.detail})` : ''}
+                </p>
+              ))}
             </div>
           )}
-        </CardBody>
-      </Card>
-    </div>
+        </div>
+      )}
+    </Modal>
   )
 }

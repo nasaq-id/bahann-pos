@@ -1,9 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { SectionCard } from '@/components/ui/SectionCard'
+import { Modal } from '@/components/ui/Modal'
+import { ModalFooter } from '@/components/ui/ModalFooter'
+import { Banner } from '@/components/ui/Banner'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { trpc } from '@/lib/trpc/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { formatCurrency } from '@/lib/utils'
@@ -56,119 +58,104 @@ export function RefundModal({ transactionId, onClose, onRequested }: {
     }
   }
 
+  const field = 'w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm text-fg placeholder:text-muted-soft focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring/35'
+
   return (
-    <div role="dialog" aria-modal="true" aria-label={t('transactions.refund.title')} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto">
-        <SectionCard
-          title={t('transactions.refund.title')}
-          action={<button onClick={onClose} aria-label={t('common.close')} className="text-gray-500 hover:text-gray-700"><X className="h-5 w-5" /></button>}
-        >
-          {isLoading || !sale ? (
-            <p className="text-sm text-gray-500">{t('common.loading')}</p>
-          ) : (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
-                <span className="font-mono text-xs text-gray-600">{sale.number}</span>
-                <span className="text-gray-700">
-                  {t('transactions.refund.left')} <strong className="text-gray-900">{formatCurrency(sale.left)}</strong>
-                  {sale.refunded > 0 && <span className="text-gray-500"> · {t('transactions.refund.already')} {formatCurrency(sale.refunded)}</span>}
-                </span>
-              </div>
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={t('transactions.refund.title')}
+      size="lg"
+      footer={sale ? (
+        <ModalFooter left={<>{t('transactions.refund.total')} <strong className="tabular-nums text-fg">{formatCurrency(mode === 'items' ? estimate : amountValue)}</strong></>}>
+          <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button variant="primary" onClick={send} disabled={!canSend} loading={refund.isPending}>
+            {refund.isPending ? t('transactions.refund.sending') : t(direct ? 'transactions.refund.sendDirect' : 'transactions.refund.send')}
+          </Button>
+        </ModalFooter>
+      ) : undefined}
+    >
+      {isLoading || !sale ? (
+        <p className="text-sm text-muted">{t('common.loading')}</p>
+      ) : (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
+            <span className="font-mono text-xs text-muted">{sale.number}</span>
+            <span className="text-muted">
+              {t('transactions.refund.left')} <strong className="tabular-nums text-fg">{formatCurrency(sale.left)}</strong>
+              {sale.refunded > 0 && <span> · {t('transactions.refund.already')} {formatCurrency(sale.refunded)}</span>}
+            </span>
+          </div>
 
-              <div role="radiogroup" aria-label={t('transactions.refund.mode')} className="grid grid-cols-2 gap-1 rounded-lg border border-gray-200 bg-gray-50 p-1">
-                {(['items', 'amount'] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    role="radio"
-                    aria-checked={mode === m}
-                    onClick={() => setMode(m)}
-                    className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${mode === m ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
-                  >
-                    {t(`transactions.refund.mode.${m}`)}
-                  </button>
-                ))}
-              </div>
+          <SegmentedControl<Mode> label={t('transactions.refund.mode')} value={mode} onChange={setMode} className="w-full [&>button]:flex-1 [&>button]:justify-center"
+            options={(['items', 'amount'] as const).map((m) => ({ value: m, label: t(`transactions.refund.mode.${m}`) }))} />
 
-              {mode === 'items' ? (
-                <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200">
-                  {sale.items.map((item) => (
-                    <li key={item.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-gray-900">{item.name}</p>
-                        <p className="text-xs text-gray-600">
-                          {formatCurrency(item.unitAmount)} · {t('transactions.refund.itemLeft').replace('{left}', String(item.left)).replace('{sold}', String(item.sold))}
-                        </p>
-                      </div>
-                      {item.tracked && (
-                        <label className="flex items-center gap-1.5 text-xs text-gray-700">
-                          <input
-                            type="checkbox"
-                            checked={restock[item.id] ?? true}
-                            onChange={(e) => setRestock((r) => ({ ...r, [item.id]: e.target.checked }))}
-                            disabled={item.left === 0}
-                          />
-                          {t('transactions.refund.restock')}
-                        </label>
-                      )}
+          {mode === 'items' ? (
+            <ul className="divide-y divide-border rounded-lg border border-border">
+              {sale.items.map((item) => (
+                <li key={item.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-fg">{item.name}</p>
+                    <p className="text-xs text-muted">
+                      {formatCurrency(item.unitAmount)} · {t('transactions.refund.itemLeft').replace('{left}', String(item.left)).replace('{sold}', String(item.sold))}
+                    </p>
+                  </div>
+                  {item.tracked && (
+                    <label className="flex min-h-10 items-center gap-1.5 text-xs text-muted">
                       <input
-                        type="number"
-                        inputMode="numeric"
-                        min={0}
-                        max={item.left}
-                        value={quantities[item.id] ?? 0}
+                        type="checkbox"
+                        checked={restock[item.id] ?? true}
+                        onChange={(e) => setRestock((r) => ({ ...r, [item.id]: e.target.checked }))}
                         disabled={item.left === 0}
-                        aria-label={t('transactions.refund.quantityOf').replace('{name}', item.name)}
-                        onChange={(e) => setQuantities((q) => ({ ...q, [item.id]: Math.max(0, Math.min(item.left, Math.floor(Number(e.target.value) || 0))) }))}
-                        className="w-16 rounded-lg border border-gray-300 px-2 py-1.5 text-right text-sm text-gray-900 disabled:bg-gray-50 disabled:text-gray-500"
                       />
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <label className="block">
-                  <span className="mb-1.5 block text-xs font-semibold text-gray-700">{t('transactions.refund.amountLabel')}</span>
+                      {t('transactions.refund.restock')}
+                    </label>
+                  )}
                   <input
-                    type="text"
+                    type="number"
                     inputMode="numeric"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
-                    placeholder={String(Math.round(sale.left))}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-900"
+                    min={0}
+                    max={item.left}
+                    value={quantities[item.id] ?? 0}
+                    disabled={item.left === 0}
+                    aria-label={t('transactions.refund.quantityOf').replace('{name}', item.name)}
+                    onChange={(e) => setQuantities((q) => ({ ...q, [item.id]: Math.max(0, Math.min(item.left, Math.floor(Number(e.target.value) || 0))) }))}
+                    className="h-10 w-16 rounded-lg border border-border px-2 text-right text-sm text-fg focus:border-primary focus:outline-none disabled:bg-surface-soft disabled:text-muted"
                   />
-                  <span className="mt-1 block text-xs text-gray-600">{t('transactions.refund.amountHint')}</span>
-                </label>
-              )}
-
-              <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold text-gray-700">{t('transactions.refund.reason')}</span>
-                <textarea
-                  rows={3}
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  placeholder={t('transactions.refund.reasonPlaceholder')}
-                  className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-500"
-                />
-              </label>
-
-              {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-
-              <div className="flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
-                <p className="text-sm text-gray-700">
-                  {t('transactions.refund.total')} <strong className="text-gray-900">{formatCurrency(mode === 'items' ? estimate : amountValue)}</strong>
-                </p>
-                <div className="flex gap-2">
-                  <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
-                  <Button variant="primary" onClick={send} disabled={!canSend || refund.isPending}>
-                    {refund.isPending ? t('transactions.refund.sending') : t(direct ? 'transactions.refund.sendDirect' : 'transactions.refund.send')}
-                  </Button>
-                </div>
-              </div>
-              <p className="text-xs text-gray-600">{t(direct ? 'transactions.refund.directNote' : 'transactions.refund.approvalNote')}</p>
-            </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-semibold text-muted">{t('transactions.refund.amountLabel')}</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
+                placeholder={String(Math.round(sale.left))}
+                className={field}
+              />
+              <span className="mt-1 block text-xs text-muted">{t('transactions.refund.amountHint')}</span>
+            </label>
           )}
-        </SectionCard>
-      </div>
-    </div>
+
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-semibold text-muted">{t('transactions.refund.reason')}</span>
+            <textarea
+              rows={3}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder={t('transactions.refund.reasonPlaceholder')}
+              className={`${field} resize-none`}
+            />
+          </label>
+
+          {error && <Banner tone="danger">{error}</Banner>}
+
+          <p className="text-xs text-muted">{t(direct ? 'transactions.refund.directNote' : 'transactions.refund.approvalNote')}</p>
+        </div>
+      )}
+    </Modal>
   )
 }

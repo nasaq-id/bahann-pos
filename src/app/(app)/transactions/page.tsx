@@ -1,18 +1,25 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
-import { FilterDateRange, FilterRow, FilterSelect } from '@/components/ui/FilterBar'
-import { Receipt, FileSpreadsheet, FileText, Lock, X } from 'lucide-react'
+import { FilterRow, FilterSelect, PeriodPills } from '@/components/ui/FilterBar'
+import { Receipt, FileSpreadsheet, FileText, Lock } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { SectionCard } from '@/components/ui/SectionCard'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { ErrorState } from '@/components/ui/ErrorState'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
+import { Banner } from '@/components/ui/Banner'
+import { Textarea } from '@/components/ui/Input'
 import { DataTable, Pill } from '@/components/ui/DataTable'
 import { useToast } from '@/components/ui/Toast'
 import { trpc } from '@/lib/trpc/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { getLimits } from '@/lib/plans'
 import { formatCurrency, formatDateTime } from '@/lib/utils'
+import { addDays, businessDate } from '@/lib/business/timezone'
+import type { DateSpan } from '@/lib/business/reportPeriod'
 import type { TransactionStatus } from '@/types'
 import { friendlyError } from '@/lib/errors/friendlyError'
 import { RefundModal } from '@/components/transactions/RefundModal'
@@ -23,36 +30,27 @@ import { SendReceiptModal } from '@/components/transactions/SendReceiptModal'
 const PAGE_SIZE = 25
 
 const STATUS_BADGE: Record<TransactionStatus, string> = {
-  completed: 'bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-300',
-  pending:   'bg-yellow-100 dark:bg-yellow-900/50 text-yellow-700 dark:text-yellow-300',
-  voided:    'bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300',
-  refunded:  'bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300',
+  completed: 'bg-success-bg text-success',
+  pending:   'bg-warning-bg text-warning',
+  voided:    'bg-danger-bg text-danger',
+  refunded:  'bg-info-bg text-info',
 }
-
-function StyledTextarea({ value, onChange, placeholder, rows = 4 }: {
-  value: string; onChange: (v: string) => void; placeholder?: string; rows?: number
-}) {
-  return (
-    <textarea
-      rows={rows}
-      value={value}
-      onChange={e => onChange(e.target.value)}
-      placeholder={placeholder}
-      className="w-full px-3 py-2.5 text-sm border-2 border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:border-blue-400 dark:focus:border-blue-500 transition-colors resize-none"
-    />
-  )
-}
+const STATUSES: TransactionStatus[] = ['completed', 'pending', 'voided', 'refunded']
 
 export default function TransactionsPage() {
   const { showToast } = useToast()
   const { t } = useLanguage()
   const utils = trpc.useUtils()
+  const router = useRouter()
   const [exporting, setExporting] = useState<'xlsx' | 'pdf' | null>(null)
-  const [filters, setFilters] = useState<{
-    status?: TransactionStatus; dateFrom?: string; dateTo?: string; outletId?: string
-  }>({})
+  const [filters, setFilters] = useState<{ status?: TransactionStatus; outletId?: string }>({})
+  // The last N business days (0: every day), or a chosen span of dates.
+  const [period, setPeriod] = useState(0)
+  const [span, setSpan] = useState<DateSpan | null>(null)
   const [selectedTx,   setSelectedTx]   = useState<string | null>(null)
   const [voidReason,   setVoidReason]   = useState('')
+  const [reasonError,  setReasonError]  = useState('')
+  const [voidError,    setVoidError]    = useState('')
   const [showVoid,     setShowVoid]     = useState(false)
   const [showRefund,   setShowRefund]   = useState(false)
   const [showExchange, setShowExchange] = useState(false)
@@ -61,8 +59,12 @@ export default function TransactionsPage() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(PAGE_SIZE)
   const changeFilters = (update: (f: typeof filters) => typeof filters) => { setFilters(update); setPage(1) }
-  const { data, isLoading, refetch } = trpc.transactions.list.useQuery(
-    { ...filters, limit: pageSize, offset: (page - 1) * pageSize },
+  const dateFrom = span ? span.from : period > 0 ? addDays(businessDate(), -(period - 1)) : undefined
+  const dateTo = span ? span.to : undefined
+  const query = { ...filters, dateFrom, dateTo }
+  const filtered = !!(filters.status || filters.outletId || dateFrom)
+  const { data, isLoading, isError, refetch } = trpc.transactions.list.useQuery(
+    { ...query, limit: pageSize, offset: (page - 1) * pageSize },
     { placeholderData: (prev) => prev },
   )
   const { data: outletsData }        = trpc.outlets.getAll.useQuery()
@@ -72,15 +74,18 @@ export default function TransactionsPage() {
   const canExport = planData ? getLimits(planData.plan).canExport : null
 
   const voidMutation = trpc.transactions.void.useMutation({
-    onSuccess: () => { refetch(); setShowVoid(false); setVoidReason(''); setSelectedTx(null) },
+    onSuccess: () => { refetch(); closeVoid() },
   })
 
   const handleVoid = async () => {
-    if (!selectedTx || voidReason.length < 10) { showToast('Alasan minimal 10 karakter', 'error'); return }
+    if (!selectedTx) return
+    setVoidError('')
+    if (voidReason.length < 10) { setReasonError(t('transactions.void.reasonShort')); return }
+    setReasonError('')
     try {
       const out = await voidMutation.mutateAsync({ transactionId: selectedTx, reason: voidReason })
       showToast(t(out.applied ? 'transactions.voidDone' : 'transactions.voidRequested'), 'success')
-    } catch (err) { showToast(friendlyError(err, 'Gagal void transaksi. Periksa koneksi dan coba lagi.'), 'error') }
+    } catch (err) { setVoidError(friendlyError(err, t('transactions.void.failed'))) }
   }
 
   // A sale from an exchange is refunded, never voided (pos_request_approval refuses it).
@@ -102,7 +107,7 @@ export default function TransactionsPage() {
       const { fetchAllPages, wibDate } = await import('@/lib/exporters/sheet')
       // Every sale in the filter, 500 per request (the database hands out at most 1000 rows at a time).
       const { rows, capped } = await fetchAllPages(
-        async (offset, limit) => (await utils.transactions.list.fetch({ ...filters, limit, offset })).transactions,
+        async (offset, limit) => (await utils.transactions.list.fetch({ ...query, limit, offset })).transactions,
         (tx) => tx.id,
       )
       if (!rows.length) { showToast(t('transactions.export.empty'), 'error'); return }
@@ -110,8 +115,8 @@ export default function TransactionsPage() {
       const outletName = outletsData?.outlets?.find(o => o.id === filters.outletId)?.name
       const lines = [
         [
-          filters.dateFrom && `${t('transactions.export.filter.from')} ${wibDate(filters.dateFrom)}`,
-          filters.dateTo && `${t('transactions.export.filter.to')} ${wibDate(filters.dateTo)}`,
+          dateFrom && `${t('transactions.export.filter.from')} ${wibDate(dateFrom)}`,
+          dateTo && `${t('transactions.export.filter.to')} ${wibDate(dateTo)}`,
         ].filter(Boolean).join(' ') || t('transactions.export.allDates'),
         [
           filters.status && `${t('transactions.export.filter.status')}: ${t(`export.status.${filters.status}`)}`,
@@ -133,10 +138,11 @@ export default function TransactionsPage() {
     }
   }
 
-  const closeVoid = () => { setShowVoid(false); setVoidReason(''); setSelectedTx(null) }
+  const closeVoid = () => { setShowVoid(false); setVoidReason(''); setReasonError(''); setVoidError(''); setSelectedTx(null) }
   const closeRefund = () => { setShowRefund(false); setSelectedTx(null) }
   const closeExchange = () => { setShowExchange(false); setSelectedTx(null) }
   const closeReceipt = () => { setShowReceipt(false); setSelectedTx(null) }
+  const clearFilters = () => { changeFilters(() => ({})); setPeriod(0); setSpan(null) }
   const exchangeDone = (outcome: ExchangeOutcome) => {
     refetch()
     closeExchange()
@@ -158,10 +164,10 @@ export default function TransactionsPage() {
       <>
         {formatCurrency(tx.totalAmount)}
         {tx.discountAmount > 0 && (
-          <span className="block text-[10px] font-normal text-green-700 dark:text-green-400">-{formatCurrency(tx.discountAmount)}</span>
+          <span className="block text-xs font-normal text-success">-{formatCurrency(tx.discountAmount)}</span>
         )}
         {reasons.length > 0 && (
-          <span className="block text-[10px] font-normal text-amber-800" title={notes.join(' · ') || undefined}>
+          <span className="block text-xs font-normal text-warning" title={notes.join(' · ') || undefined}>
             {t('transactions.manualDiscount')}: {[...new Set(reasons)].map(r => t(`discount.reason.${r}`)).join(', ')}
           </span>
         )}
@@ -173,23 +179,24 @@ export default function TransactionsPage() {
     <div>
       <Pill className={STATUS_BADGE[tx.status as TransactionStatus]}>{t(`export.status.${tx.status}`)}</Pill>
       {(tx.exchangeCredit ?? 0) > 0 && (
-        <span className="mt-1 block text-[10px] font-medium text-teal-700">{t('transactions.exchange.badge')}</span>
+        <span className="mt-1 block text-xs font-medium text-primary">{t('transactions.exchange.badge')}</span>
       )}
       {tx.status === 'completed' && (tx.refundAmount ?? 0) > 0 && (
-        <span className="mt-1 block text-[10px] font-medium text-blue-700">
+        <span className="mt-1 block text-xs font-medium text-info">
           {t('transactions.partialRefund')} {formatCurrency(tx.refundAmount ?? 0)}
         </span>
       )}
     </div>
   )
 
+  // Kept one tap away on every row (Kirim WA was asked for by the customer); Void only on the sale's day.
   const rowActions = (tx: Row) => (
     <div className="flex flex-wrap gap-1.5 md:flex-nowrap">
       {canVoid(tx) && (
-        <Button variant="outline" size="sm" onClick={() => { setSelectedTx(tx.id); setShowVoid(true) }}>Void</Button>
+        <Button variant="outline" size="sm" onClick={() => { setSelectedTx(tx.id); setShowVoid(true) }}>{t('transactions.void.button')}</Button>
       )}
       {canRefund(tx) && (
-        <Button variant="outline" size="sm" onClick={() => { setSelectedTx(tx.id); setShowRefund(true) }}>Refund</Button>
+        <Button variant="outline" size="sm" onClick={() => { setSelectedTx(tx.id); setShowRefund(true) }}>{t('transactions.refund.button')}</Button>
       )}
       {canRefund(tx) && (
         <Button variant="outline" size="sm" onClick={() => { setSelectedTx(tx.id); setShowExchange(true) }}>{t('transactions.exchange.button')}</Button>
@@ -200,73 +207,75 @@ export default function TransactionsPage() {
     </div>
   )
 
+  // The page has no create action, so both exports are outline buttons.
+  const exportBusy = exporting !== null || !data?.total
+  const headerActions = canExport === false ? (
+    <Link href="/settings/subscriptions" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-warning hover:underline">
+      <Lock className="h-4 w-4" aria-hidden /> {t('transactions.export.locked')}
+    </Link>
+  ) : canExport ? (
+    <>
+      <Button variant="outline" size="sm" onClick={() => handleExport('xlsx')} disabled={exportBusy} loading={exporting === 'xlsx'}
+        iconLeft={<FileSpreadsheet className="h-4 w-4" aria-hidden />}>
+        {t('transactions.export.xlsx')}
+      </Button>
+      <Button variant="outline" size="sm" onClick={() => handleExport('pdf')} disabled={exportBusy} loading={exporting === 'pdf'}
+        iconLeft={<FileText className="h-4 w-4" aria-hidden />}>
+        {t('transactions.export.pdf')}
+      </Button>
+    </>
+  ) : undefined
+
   return (
     <div className="space-y-4 md:space-y-6">
-      <PageHeader title="Manajemen Transaksi" subtitle="Lihat, void, dan refund transaksi" action={
-        <div className="flex flex-wrap items-center gap-2">
-          {canExport === false ? (
-            <a href="/settings/subscriptions"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800 dark:text-amber-300 hover:underline">
-              <Lock className="w-3.5 h-3.5" /> {t('transactions.export.locked')}
-            </a>
-          ) : canExport && (
-            <>
-              <Button variant="primary" size="sm" onClick={() => handleExport('xlsx')} disabled={exporting !== null || !data?.total}>
-                <FileSpreadsheet className="w-4 h-4 mr-1.5" />
-                {exporting === 'xlsx' ? t('transactions.export.exporting') : t('transactions.export.xlsx')}
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => handleExport('pdf')} disabled={exporting !== null || !data?.total}>
-                <FileText className="w-4 h-4 mr-1.5" />
-                {exporting === 'pdf' ? t('transactions.export.exporting') : t('transactions.export.pdf')}
-              </Button>
-            </>
-          )}
-        </div>
-      } />
+      <PageHeader title={t('sidebar.operations.transactions')} subtitle={t('transactions.subtitle')} action={headerActions} />
 
-      {/* Filters: one row of 40px controls, as on every page's top. */}
+      {/* Filters: one row of 40px controls; the period pills spare most days any date typing. */}
       <FilterRow>
-        <FilterSelect value={filters.status || ''} placeholder="Semua status" ariaLabel="Status"
+        <FilterSelect value={filters.status || ''} placeholder={t('transactions.filter.allStatus')} ariaLabel={t('transactions.export.filter.status')}
           onChange={v => changeFilters(f => ({ ...f, status: (v as TransactionStatus) || undefined }))}
-          options={[
-            { value: 'completed', label: 'Selesai' },
-            { value: 'pending',   label: 'Menunggu bayar' },
-            { value: 'voided',    label: 'Void' },
-            { value: 'refunded',  label: 'Refund' },
-          ]}
-          className="md:flex-1" />
-        <FilterSelect value={filters.outletId || ''} placeholder="Semua Outlet" ariaLabel="Outlet"
+          options={STATUSES.map(s => ({ value: s, label: t(`export.status.${s}`) }))}
+          className="md:w-48" />
+        <FilterSelect value={filters.outletId || ''} placeholder={t('transactions.export.allOutlets')} ariaLabel={t('transactions.export.filter.outlet')}
           onChange={v => changeFilters(f => ({ ...f, outletId: v || undefined }))}
-          options={outletOptions} className="md:flex-1" />
-        <FilterDateRange from={filters.dateFrom} to={filters.dateTo}
-          onChange={({ from, to }) => changeFilters(f => ({ ...f, dateFrom: from, dateTo: to }))} />
+          options={outletOptions} className="md:w-52" />
+        <PeriodPills value={period} onChange={(v) => { setPeriod(v); setPage(1) }}
+          span={span} onSpanChange={(s) => { setSpan(s); setPage(1) }}
+          options={[
+            { value: 1, label: t('common.today') },
+            { value: 7, label: t('period.days').replace('{n}', '7') },
+            { value: 30, label: t('period.days').replace('{n}', '30') },
+            { value: 0, label: t('common.all') },
+          ]} />
       </FilterRow>
 
       {/* Table */}
-      {!isLoading && !data?.transactions?.length ? (
-        <EmptyState icon={<Receipt />} title="Tidak ada transaksi"
-          description={Object.values(filters).some(v => v) ? 'Tidak ada transaksi cocok dengan filter saat ini.' : 'Belum ada transaksi tercatat.'}
-          action={
-            Object.values(filters).some(v => v)
-              ? <Button variant="secondary" onClick={() => changeFilters(() => ({}))}>Reset Filter</Button>
-              : <Button variant="primary" onClick={() => window.location.href = '/pos/sales'}>Buka POS</Button>
-          } />
+      {isError && !data ? (
+        <ErrorState onRetry={() => refetch()} />
+      ) : !isLoading && !data?.transactions?.length ? (
+        filtered ? (
+          <EmptyState variant="filtered" title={t('common.noMatch')} description={t('transactions.emptyFiltered')}
+            action={<Button variant="outline" onClick={clearFilters}>{t('common.clearFilter')}</Button>} />
+        ) : (
+          <EmptyState icon={<Receipt />} title={t('transactions.empty.title')} description={t('transactions.empty.body')}
+            action={<Button variant="primary" onClick={() => router.push('/pos/sales')}>{t('transactions.empty.openPos')}</Button>} />
+        )
       ) : (
         <DataTable
           rows={data?.transactions ?? []}
           rowKey={tx => tx.id}
           loading={isLoading}
-          title={<>{t('transactions.list.title')} <span className="font-normal text-gray-600 dark:text-gray-400">({(data?.total || 0).toLocaleString('id-ID')})</span></>}
+          title={<>{t('transactions.list.title')} <span className="font-normal text-muted">({(data?.total || 0).toLocaleString('id-ID')})</span></>}
           serverPage={{
             page, pageSize, total: data?.total ?? 0,
             onPageChange: setPage,
             onPageSizeChange: (n) => { setPageSize(n); setPage(1) },
           }}
           columns={[
-            { key: 'id', header: t('transactions.export.col.id'), cell: tx => tx.transactionId, className: 'font-mono text-xs text-gray-700 dark:text-gray-300' },
-            { key: 'date', header: t('transactions.list.col.time'), cell: tx => formatDateTime(tx.createdAt), className: 'whitespace-nowrap text-xs text-gray-600 dark:text-gray-400' },
-            { key: 'total', header: t('transactions.export.col.total'), align: 'right', cell: tx => totalCell(tx), className: 'font-semibold text-gray-900 dark:text-white' },
-            { key: 'payment', header: t('transactions.export.col.payment'), cell: tx => methodLabel(tx.paymentMethod), className: 'text-xs text-gray-600 dark:text-gray-400' },
+            { key: 'id', header: t('transactions.export.col.id'), cell: tx => tx.transactionId, className: 'font-mono text-xs text-muted' },
+            { key: 'date', header: t('transactions.list.col.time'), cell: tx => formatDateTime(tx.createdAt), className: 'whitespace-nowrap text-xs text-muted' },
+            { key: 'total', header: t('transactions.export.col.total'), align: 'right', cell: tx => totalCell(tx), className: 'font-semibold text-fg' },
+            { key: 'payment', header: t('transactions.export.col.payment'), cell: tx => methodLabel(tx.paymentMethod), className: 'text-xs text-muted' },
             { key: 'status', header: t('transactions.export.col.status'), cell: tx => statusCell(tx) },
             { key: 'actions', header: t('transactions.list.col.actions'), hideOnMobile: true, cell: tx => rowActions(tx) },
           ]}
@@ -274,10 +283,10 @@ export default function TransactionsPage() {
             <div className="space-y-2">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="truncate font-mono text-xs text-gray-700">{tx.transactionId}</p>
-                  <p className="text-xs text-gray-600">{formatDateTime(tx.createdAt)} · {methodLabel(tx.paymentMethod)}</p>
+                  <p className="truncate font-mono text-xs text-muted">{tx.transactionId}</p>
+                  <p className="text-xs text-muted">{formatDateTime(tx.createdAt)} · {methodLabel(tx.paymentMethod)}</p>
                 </div>
-                <div className="shrink-0 text-right text-sm font-semibold text-gray-900">{totalCell(tx)}</div>
+                <div className="shrink-0 text-right text-sm font-semibold tabular-nums text-fg">{totalCell(tx)}</div>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 {statusCell(tx)}
@@ -288,29 +297,23 @@ export default function TransactionsPage() {
         />
       )}
 
-      {/* Void Modal */}
-      {showVoid && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="w-full max-w-md">
-            <SectionCard title="Void Transaksi"
-              action={<button onClick={closeVoid} aria-label={t('common.close')} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-xl leading-none"><X className="w-5 h-5" /></button>}
-            >
-              <div className="space-y-3">
-                <p className="text-sm text-gray-500 dark:text-gray-400">Berikan alasan void (minimal 10 karakter):</p>
-                {actions?.approvalRequired === false && <p className="text-xs text-gray-600 dark:text-gray-400">{t('transactions.voidDirectNote')}</p>}
-                <StyledTextarea value={voidReason} onChange={setVoidReason}
-                  placeholder="Contoh: Pelanggan membatalkan, salah input…" />
-                <div className="flex gap-2 pt-1">
-                  <Button variant="outline" fullWidth onClick={closeVoid}>Batal</Button>
-                  <Button variant="primary" fullWidth onClick={handleVoid} disabled={voidMutation.isPending}>
-                    {voidMutation.isPending ? 'Memproses…' : 'Konfirmasi Void'}
-                  </Button>
-                </div>
-              </div>
-            </SectionCard>
-          </div>
+      <ConfirmModal
+        isOpen={showVoid}
+        onClose={closeVoid}
+        onConfirm={handleVoid}
+        title={t('transactions.void.title')}
+        confirmLabel={t('transactions.void.confirm')}
+        danger
+        loading={voidMutation.isPending}
+        message={actions?.approvalRequired === false ? t('transactions.voidDirectNote') : undefined}
+      >
+        <div className="space-y-3">
+          <Textarea label={t('transactions.void.reasonLabel')} value={voidReason} rows={4} fullWidth
+            onChange={e => { setVoidReason(e.target.value); if (reasonError) setReasonError('') }}
+            placeholder={t('transactions.void.reasonPlaceholder')} error={reasonError || undefined} />
+          {voidError && <Banner tone="danger">{voidError}</Banner>}
         </div>
-      )}
+      </ConfirmModal>
 
       {showExchange && selectedTx && (
         <ExchangeModal transactionId={selectedTx} onClose={closeExchange} onDone={exchangeDone} />
@@ -323,7 +326,6 @@ export default function TransactionsPage() {
         />
       )}
 
-      {/* Refund Modal */}
       {showRefund && selectedTx && (
         <RefundModal
           transactionId={selectedTx}

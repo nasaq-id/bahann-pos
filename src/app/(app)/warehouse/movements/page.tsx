@@ -7,18 +7,22 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/Toast'
 import { DataTable, Pill, type DataColumn } from '@/components/ui/DataTable'
-import { FilterSearch, FilterSelect } from '@/components/ui/FilterBar'
+import { FilterRow, FilterSearch, FilterSelect } from '@/components/ui/FilterBar'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
+import { ErrorState } from '@/components/ui/ErrorState'
 import { formatDateTime } from '@/lib/utils'
 import { ArrowDownToLine, ArrowUpFromLine, Settings, RotateCcw, AlertTriangle, FileSpreadsheet } from 'lucide-react'
 import { businessDate } from '@/lib/business/timezone'
 
 const MOVEMENT_TYPE_CONFIG = {
-  IN: { color: 'bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300', icon: ArrowDownToLine },
-  OUT: { color: 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300', icon: ArrowUpFromLine },
-  ADJUSTMENT: { color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300', icon: Settings },
-  RETURN: { color: 'bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300', icon: RotateCcw },
-  DAMAGED: { color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300', icon: AlertTriangle },
+  IN: { color: 'bg-success-bg text-success', icon: ArrowDownToLine },
+  OUT: { color: 'bg-danger-bg text-danger', icon: ArrowUpFromLine },
+  ADJUSTMENT: { color: 'bg-surface-muted text-fg', icon: Settings },
+  RETURN: { color: 'bg-primary-soft text-primary', icon: RotateCcw },
+  DAMAGED: { color: 'bg-warning-bg text-warning', icon: AlertTriangle },
 } as const
+
+type Source = '' | 'sales' | 'warehouse'
 
 type MovementType = keyof typeof MOVEMENT_TYPE_CONFIG
 
@@ -44,7 +48,7 @@ export default function StockMovementsPage() {
   const utils = trpc.useUtils()
   const [search, setSearch] = useState('')
   const [outletFilter, setOutletFilter] = useState('')
-  const [source, setSource] = useState<'' | 'sales' | 'warehouse'>('')
+  const [source, setSource] = useState<Source>('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(PAGE_SIZE)
   // The search runs on the server over every page, a moment after typing stops.
@@ -60,7 +64,7 @@ export default function StockMovementsPage() {
   const { data: branding } = trpc.businessProfile.branding.useQuery(undefined, { retry: false, staleTime: 5 * 60 * 1000 })
 
   const filters = { outletId: outletFilter || undefined, source: source || undefined, search: query || undefined }
-  const { data, isLoading } = trpc.stock.getMovements.useQuery(
+  const { data, isLoading, error, refetch } = trpc.stock.getMovements.useQuery(
     { ...filters, limit: pageSize, offset: (page - 1) * pageSize },
     { placeholderData: (prev) => prev },
   )
@@ -124,80 +128,78 @@ export default function StockMovementsPage() {
   }
 
   const columns: DataColumn<Movement>[] = [
-    { key: 'time', header: t('movements.col.time'), cell: (m) => formatDateTime(m.created_at), className: 'whitespace-nowrap text-xs text-gray-600' },
+    { key: 'time', header: t('movements.col.time'), cell: (m) => formatDateTime(m.created_at), className: 'whitespace-nowrap text-xs text-muted' },
     {
       key: 'product', header: t('movements.col.product'), className: 'max-w-[16rem]',
       cell: (m) => (
         <>
-          <span className="block truncate font-medium text-gray-900 dark:text-gray-100">{m.product?.name || '-'}</span>
-          {detail(m) && <span className="block truncate text-[11px] text-gray-600">{detail(m)}</span>}
+          <span className="block truncate font-medium text-fg">{m.product?.name || '-'}</span>
+          {detail(m) && <span className="block truncate text-xs text-muted">{detail(m)}</span>}
         </>
       ),
     },
-    { key: 'sku', header: t('movements.col.sku'), cell: (m) => m.product?.sku || '-', className: 'font-mono text-xs text-gray-600', from: 'lg' },
-    { key: 'outlet', header: t('movements.col.outlet'), cell: (m) => m.outlet?.name || '-', className: 'text-xs text-gray-600' },
+    { key: 'sku', header: t('movements.col.sku'), cell: (m) => m.product?.sku || '-', className: 'font-mono text-xs text-muted', from: 'lg' },
+    { key: 'outlet', header: t('movements.col.outlet'), cell: (m) => m.outlet?.name || '-', className: 'text-xs text-muted' },
     { key: 'type', header: t('movements.col.type'), cell: (m) => typePill(m.movement_type), align: 'center' },
-    { key: 'qty', header: t('movements.col.qty'), cell: (m) => m.quantity, align: 'center', className: 'font-bold text-gray-900 dark:text-gray-100' },
-    { key: 'before', header: t('movements.col.before'), cell: (m) => m.previous_stock, align: 'center', className: 'text-xs text-gray-600' },
-    { key: 'after', header: t('movements.col.after'), cell: (m) => m.new_stock, align: 'center', className: 'text-xs font-medium' },
-    { key: 'user', header: t('movements.col.user'), cell: (m) => m.user?.name || '-', className: 'text-xs text-gray-600' },
+    { key: 'qty', header: t('movements.col.qty'), cell: (m) => m.quantity, align: 'center', className: 'font-bold tabular-nums text-fg' },
+    { key: 'before', header: t('movements.col.before'), cell: (m) => m.previous_stock, align: 'center', className: 'text-xs tabular-nums text-muted' },
+    { key: 'after', header: t('movements.col.after'), cell: (m) => m.new_stock, align: 'center', className: 'text-xs font-medium tabular-nums' },
+    { key: 'user', header: t('movements.col.user'), cell: (m) => m.user?.name || '-', className: 'text-xs text-muted' },
   ]
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="space-y-4 md:space-y-6">
       <PageHeader title={t('movements.title')} subtitle={t('movements.subtitle')} action={
-        <Button variant="primary" size="sm" onClick={handleExport} disabled={exporting || !total}>
-          <FileSpreadsheet className="mr-1.5 h-4 w-4" />
+        <Button variant="outline" onClick={handleExport} disabled={!total} loading={exporting}
+          iconLeft={<FileSpreadsheet className="h-4 w-4" aria-hidden />}>
           {exporting ? t('transactions.export.exporting') : t('transactions.export.xlsx')}
         </Button>
       } />
 
-      <div className="flex-1 space-y-4 overflow-y-auto p-4 md:p-6">
-        <div className="flex flex-col gap-3 md:flex-row">
-          <FilterSearch value={search} onChange={setSearch} placeholder={t('movements.searchPlaceholder')} className="md:flex-1" />
-          <div role="radiogroup" aria-label={t('movements.source')} className="flex h-10 rounded-full border-2 border-gray-200 bg-white p-0.5">
-            {(['', 'sales', 'warehouse'] as const).map((s) => (
-              <button key={s || 'all'} type="button" role="radio" aria-checked={source === s} onClick={() => resetPaging(setSource)(s)}
-                className={`flex-1 px-3 text-sm font-medium transition-colors ${source === s ? 'bg-[#0F5F56] text-white' : 'text-gray-700 hover:bg-gray-100'}`}>
-                {t(`movements.source.${s || 'all'}`)}
-              </button>
-            ))}
-          </div>
-          <FilterSelect value={outletFilter} onChange={resetPaging(setOutletFilter)} placeholder={t('transactions.export.allOutlets')}
-            options={outlets.map((o) => ({ value: o.id, label: o.name }))} className="md:w-48" />
-        </div>
+      <FilterRow>
+        <FilterSearch value={search} onChange={setSearch} placeholder={t('movements.searchPlaceholder')} className="md:flex-1" />
+        <SegmentedControl<Source> label={t('movements.source')} value={source} onChange={resetPaging(setSource)}
+          options={(['', 'sales', 'warehouse'] as const).map((s) => ({ value: s, label: t(`movements.source.${s || 'all'}`) }))} />
+        <FilterSelect value={outletFilter} onChange={resetPaging(setOutletFilter)} placeholder={t('transactions.export.allOutlets')}
+          ariaLabel={t('movements.col.outlet')} options={outlets.map((o) => ({ value: o.id, label: o.name }))} className="md:w-48" />
+      </FilterRow>
 
+      {error ? (
+        <div className="rounded-xl border border-border bg-white">
+          <ErrorState onRetry={() => refetch()} />
+        </div>
+      ) : (
         <DataTable
           rows={movements}
           columns={columns}
           rowKey={(m) => m.id}
           loading={isLoading && movements.length === 0}
           empty={query ? t('table.noMatch').replace('{query}', query) : t('movements.empty')}
-          title={<>{t('movements.title')} <span className="font-normal text-gray-600">({total.toLocaleString('id-ID')})</span></>}
+          title={<>{t('movements.listTitle')} <span className="font-normal text-muted">({total.toLocaleString('id-ID')})</span></>}
           serverPage={{ page, pageSize, total, onPageChange: setPage, onPageSizeChange: (n) => { setPageSize(n); setPage(1) } }}
           mobile={(m) => (
             <>
               <div className="mb-1 flex items-center justify-between gap-2">
-                <span className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">{m.product?.name || '-'}</span>
+                <span className="truncate text-sm font-medium text-fg">{m.product?.name || '-'}</span>
                 {typePill(m.movement_type)}
               </div>
-              <div className="flex items-center justify-between text-xs text-gray-600">
+              <div className="flex items-center justify-between text-xs text-muted">
                 <span>{m.outlet?.name || '-'}</span>
                 <span>{formatDateTime(m.created_at)}</span>
               </div>
               <div className="mt-1 flex items-center justify-between gap-2">
-                <span className="min-w-0 truncate text-xs text-gray-600">
+                <span className="min-w-0 truncate text-xs text-muted">
                   {detail(m) ? `${detail(m)} · ` : ''}{t('movements.by')} {m.user?.name || '-'}
                 </span>
-                <span className="shrink-0 text-sm font-bold text-gray-900 dark:text-gray-100">
+                <span className="shrink-0 text-sm font-bold tabular-nums text-fg">
                   {m.previous_stock} → {m.new_stock}
-                  <span className={`ml-1.5 text-xs font-normal ${m.new_stock >= m.previous_stock ? 'text-green-700' : 'text-red-700'}`}>({signed(m)})</span>
+                  <span className={`ml-1.5 text-xs font-normal ${m.new_stock >= m.previous_stock ? 'text-success' : 'text-danger'}`}>({signed(m)})</span>
                 </span>
               </div>
             </>
           )}
         />
-      </div>
+      )}
     </div>
   )
 }

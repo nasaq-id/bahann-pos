@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import JsBarcode from 'jsbarcode'
-import { ArrowLeft, Download, Eye, Printer, Search, Trash2 } from 'lucide-react'
+import { ArrowLeft, Download, Eye, Printer, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SectionCard } from '@/components/ui/SectionCard'
 import { Button } from '@/components/ui/Button'
 import { Input, Select } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
+import { FilterSearch } from '@/components/ui/FilterBar'
 import { useToast } from '@/components/ui/Toast'
 import { trpc } from '@/lib/trpc/client'
 import { formatCurrency } from '@/lib/utils'
@@ -171,50 +172,50 @@ export default function ProductLabelsPage() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <Link href="/products" className="inline-flex items-center gap-1 text-sm text-[#0F5F56]"><ArrowLeft className="w-4 h-4" /> {t('products.labels.back')}</Link>
+      <Link href="/products" className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-primary hover:underline"><ArrowLeft className="h-4 w-4" aria-hidden /> {t('products.labels.back')}</Link>
       <PageHeader
         title={t('products.labels.title')}
         subtitle={t('products.labels.subtitle')}
         action={
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setPreviewOpen(true)} disabled={!total || !fits}>
-              <Eye className="w-4 h-4 mr-1" /> {t('products.labels.preview')}
+          <>
+            <Button variant="outline" size="sm" onClick={() => setPreviewOpen(true)} disabled={!total || !fits} iconLeft={<Eye className="h-4 w-4" aria-hidden />}>
+              {t('products.labels.preview')}
             </Button>
-            <Button variant="secondary" onClick={downloadPdf} disabled={!total || !fits || pdfBusy}>
-              <Download className="w-4 h-4 mr-1" /> {pdfBusy ? t('common.loading') : t('products.labels.pdf')}
+            <Button variant="outline" size="sm" onClick={downloadPdf} disabled={!total || !fits} loading={pdfBusy} iconLeft={<Download className="h-4 w-4" aria-hidden />}>
+              {t('products.labels.pdf')}
             </Button>
-            <Button onClick={print} disabled={!total || !fits}><Printer className="w-4 h-4 mr-1" /> {t('products.labels.print')}</Button>
-          </div>
+            <Button variant="primary" size="sm" onClick={print} disabled={!total || !fits} className="order-first sm:order-none" iconLeft={<Printer className="h-4 w-4" aria-hidden />}>
+              {t('products.labels.print')}
+            </Button>
+          </>
         }
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <SectionCard title={t('products.labels.items')}>
-          <div className="relative mb-3">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('products.labels.search')}
-              className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm" />
-          </div>
+          <FilterSearch value={search} onChange={setSearch} placeholder={t('products.labels.search')} className="mb-3" />
           {term.length >= 2 && results.data?.products.map((p) => (
-            <button key={p.id} onClick={() => add(p.id)} className="block w-full text-left text-sm px-3 py-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800">
-              {p.name} <span className="text-gray-400">{p.sku}</span>
+            <button key={p.id} type="button" onClick={() => add(p.id)} className="block min-h-10 w-full rounded-lg px-3 py-2 text-left text-sm text-fg hover:bg-surface-soft">
+              {p.name} <span className="text-muted">{p.sku}</span>
             </button>
           ))}
-          {products.length === 0 && <p className="text-sm text-gray-400">{t('products.labels.empty')}</p>}
+          {products.length === 0 && <p className="text-sm text-muted">{t('products.labels.empty')}</p>}
           {withoutBarcode > 0 && (
-            <p className="mb-2 text-xs text-amber-700">{t('products.labels.noBarcode').replace('{n}', String(withoutBarcode))}</p>
+            <p className="mb-2 text-xs text-warning">{t('products.labels.noBarcode').replace('{n}', String(withoutBarcode))}</p>
           )}
-          <div className="divide-y divide-gray-100 dark:divide-gray-800">
+          <div className="divide-y divide-border">
             {products.map((p) => (
-              <div key={p.id} className="py-2 flex items-center gap-2">
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{p.name}</p>
-                  <p className={`text-xs font-mono ${p.barcode ? 'text-gray-400' : 'text-amber-600'}`}>{labelCode(p)}</p>
+              <div key={p.id} className="flex items-center gap-2 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-fg">{p.name}</p>
+                  <p className={`font-mono text-xs ${p.barcode ? 'text-muted' : 'text-warning'}`}>{labelCode(p)}</p>
                 </div>
                 <input type="number" min={0} max={500} value={counts[p.id] ?? 1} aria-label={t('products.labels.copies')}
                   onChange={(e) => setCounts({ ...counts, [p.id]: Math.max(0, Math.min(500, Number(e.target.value) || 0)) })}
-                  className="w-16 px-2 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-right text-sm" />
-                <button onClick={() => setIds(ids.filter((x) => x !== p.id))} className="p-1.5 text-red-500" aria-label={t('common.delete')}><Trash2 className="w-4 h-4" /></button>
+                  className="h-10 w-16 rounded-lg border border-border px-2 text-right text-sm text-fg focus:border-primary focus:outline-none" />
+                <Button variant="ghost" size="icon" onClick={() => setIds(ids.filter((x) => x !== p.id))} aria-label={t('common.delete')}>
+                  <Trash2 className="h-4 w-4 text-danger" aria-hidden />
+                </Button>
               </div>
             ))}
           </div>
@@ -241,25 +242,29 @@ export default function ProductLabelsPage() {
                 {customField('gapY', t('products.labels.gapY'))}
               </div>
             )}
-            {!fits && <p className="text-xs text-red-600">{t('products.labels.doesNotFit')}</p>}
+            {!fits && <p role="alert" className="text-xs text-danger">{t('products.labels.doesNotFit')}</p>}
             <Input label={t('products.labels.skip')} value={String(skip)} inputMode="numeric"
               onChange={(e) => setSkip(Math.max(0, Math.min(perSheet - 1, Number(e.target.value.replace(/\D/g, '')) || 0)))} fullWidth />
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showPrice} onChange={(e) => setShowPrice(e.target.checked)} /> {t('products.labels.showPrice')}</label>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={outline} onChange={(e) => setOutline(e.target.checked)} /> {t('products.labels.outline')}</label>
-            <p className="text-sm font-semibold">{t('products.labels.summary').replace('{labels}', String(total)).replace('{sheets}', String(sheets))}</p>
-            <p className="text-xs text-gray-500">{t('products.labels.printerHint')}</p>
+            <label className="flex min-h-10 items-center gap-2 text-sm text-fg"><input type="checkbox" checked={showPrice} onChange={(e) => setShowPrice(e.target.checked)} /> {t('products.labels.showPrice')}</label>
+            <label className="flex min-h-10 items-center gap-2 text-sm text-fg"><input type="checkbox" checked={outline} onChange={(e) => setOutline(e.target.checked)} /> {t('products.labels.outline')}</label>
+            <p className="text-sm font-semibold text-fg">{t('products.labels.summary').replace('{labels}', String(total)).replace('{sheets}', String(sheets))}</p>
           </div>
         </SectionCard>
       </div>
 
+      {/* The long printer how-to, folded: needed once, not every print. */}
+      <SectionCard title={t('products.labels.tipsTitle')} collapsible>
+        <p className="text-sm text-muted">{t('products.labels.printerHint')}</p>
+      </SectionCard>
+
       <Modal isOpen={previewOpen} onClose={() => setPreviewOpen(false)} title={t('products.labels.preview')} size="xl">
-        <p className="mb-3 text-sm text-gray-500">
+        <p className="mb-3 text-sm text-muted">
           {t('products.labels.summary').replace('{labels}', String(total)).replace('{sheets}', String(sheets))}
         </p>
-        <div className="space-y-4 rounded-lg bg-gray-100 dark:bg-gray-800 p-3">
+        <div className="space-y-4 rounded-lg bg-surface-muted p-3">
           {previewPages.map((html, i) => (
             <div key={i}>
-              <p className="mb-1 text-xs font-semibold text-gray-500">{t('products.labels.sheetNo').replace('{n}', String(i + 1))}</p>
+              <p className="mb-1 text-xs font-semibold text-muted">{t('products.labels.sheetNo').replace('{n}', String(i + 1))}</p>
               {/* A4 at 70 %: 147 × 208 mm fits the dialog. */}
               <div style={{ width: `${A4.width * 0.7}mm`, height: `${A4.height * 0.7}mm` }} className="mx-auto bg-white shadow">
                 <div style={{ transform: 'scale(0.7)', transformOrigin: 'top left' }} dangerouslySetInnerHTML={{ __html: html }} />

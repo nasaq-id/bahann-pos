@@ -2,29 +2,27 @@
 
 import { Button } from '@/components/ui/Button'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { SectionCard } from '@/components/ui/SectionCard'
-import { StatCard } from '@/components/ui/StatCard'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { ErrorState } from '@/components/ui/ErrorState'
+import { StatusBadge } from '@/components/ui/StatusBadge'
+import { DataTable, type DataColumn } from '@/components/ui/DataTable'
 import { useToast } from '@/components/ui/Toast'
 import { trpc } from '@/lib/trpc/client'
-import { XCircle, AlertCircle, ClipboardList, CheckCircle, RefreshCw, Check } from 'lucide-react'
+import { CheckCircle, RefreshCw, Check } from 'lucide-react'
 import { friendlyError } from '@/lib/errors/friendlyError'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
 
-const ALERT_STYLES: Record<string, string> = {
-  out_of_stock: 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-900 dark:text-red-100',
-  low_stock:    'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800 text-yellow-900 dark:text-yellow-100',
-  default:      'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-100',
-}
-
-const ALERT_BADGE: Record<string, string> = {
-  out_of_stock: 'bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300',
-  low_stock:    'bg-yellow-100 dark:bg-yellow-900/50 text-yellow-700 dark:text-yellow-300',
-  default:      'bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300',
+/** Alert types from migration 010, as badge colours; each has its label under alerts.type.* */
+const TYPE_STATUS: Record<string, 'rejected' | 'pending' | 'neutral'> = {
+  out_of_stock: 'rejected',
+  low_stock: 'pending',
+  reorder_suggested: 'neutral',
 }
 
 export default function AlertsPage() {
+  const { t } = useLanguage()
   const { showToast } = useToast()
-  const { data: alerts, refetch } = trpc.stockAlerts.getActive.useQuery({})
+  const { data: alerts, isLoading, error, refetch } = trpc.stockAlerts.getActive.useQuery({})
   const { data: summary } = trpc.stockAlerts.getSummary.useQuery({})
   const acknowledgeMutation = trpc.stockAlerts.acknowledge.useMutation({ onSuccess: () => refetch() })
   const generateMutation    = trpc.stockAlerts.generate.useMutation({ onSuccess: () => refetch() })
@@ -33,79 +31,90 @@ export default function AlertsPage() {
     try {
       await acknowledgeMutation.mutateAsync({ alertId })
     } catch (err) {
-      showToast(friendlyError(err, 'Gagal acknowledge alert'), 'error')
+      showToast(friendlyError(err, t('alerts.acknowledgeFailed')), 'error')
     }
   }
 
   const handleGenerate = async () => {
     try {
       const result = await generateMutation.mutateAsync()
-      showToast(`${result.alertsGenerated} alert baru dibuat`, 'success')
+      showToast(t('alerts.generated').replace('{n}', String(result.alertsGenerated)), 'success')
     } catch (err) {
-      showToast(friendlyError(err, 'Gagal generate alerts'), 'error')
+      showToast(friendlyError(err, t('alerts.generateFailed')), 'error')
     }
   }
+
+  const list = alerts ?? []
+  type Alert = (typeof list)[number]
+  const typeBadge = (a: Alert) => (
+    <StatusBadge status={TYPE_STATUS[a.alert_type] ?? 'neutral'}
+      label={a.alert_type in TYPE_STATUS ? t(`alerts.type.${a.alert_type}`) : a.alert_type} />
+  )
+  const acknowledge = (a: Alert) => (
+    <Button size="sm" variant="outline" onClick={() => handleAcknowledge(a.id)} disabled={acknowledgeMutation.isPending}
+      iconLeft={<Check className="h-4 w-4" aria-hidden />}>
+      {t('alerts.acknowledge')}
+    </Button>
+  )
+
+  const columns: DataColumn<Alert>[] = [
+    { key: 'product', header: t('alerts.col.product'), cell: (a) => <span className="font-semibold text-fg">{a.product?.name ?? '-'}</span> },
+    { key: 'outlet', header: t('alerts.col.outlet'), cell: (a) => a.outlet?.name ?? '-', className: 'text-muted' },
+    { key: 'stock', header: t('alerts.col.stock'), align: 'right', cell: (a) => a.current_stock, className: 'font-bold text-fg' },
+    { key: 'reorder', header: t('alerts.col.reorder'), align: 'right', cell: (a) => a.reorder_point, className: 'text-muted' },
+    { key: 'type', header: t('alerts.col.type'), cell: typeBadge },
+    { key: 'action', header: '', align: 'right', cell: acknowledge, hideOnMobile: true },
+  ]
 
   return (
     <div className="space-y-4 md:space-y-6">
       <PageHeader
-        title="Stock Alerts"
-        subtitle="Monitor stok menipis dan habis"
+        title={t('alerts.title')}
+        subtitle={t('alerts.subtitle')}
         action={
-          <Button variant="primary" onClick={handleGenerate} disabled={generateMutation.isPending}>
-            {generateMutation.isPending ? 'Generating…' : <><RefreshCw className="w-4 h-4 mr-1 inline" /> Generate Alerts</>}
+          <Button onClick={handleGenerate} loading={generateMutation.isPending} iconLeft={<RefreshCw className="h-4 w-4" aria-hidden />}>
+            {t('alerts.check')}
           </Button>
         }
       />
 
-      {summary && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 md:gap-4">
-          <StatCard icon={<XCircle />} label="Habis"         value={summary.outOfStock} color="red" />
-          <StatCard icon={<AlertCircle />} label="Hampir Habis"  value={summary.lowStock}   color="yellow" />
-          <StatCard icon={<ClipboardList />} label="Total Alerts"  value={summary.total}      color="blue" />
+      {error ? (
+        <div className="rounded-xl border border-border bg-white">
+          <ErrorState onRetry={() => refetch()} />
         </div>
-      )}
-
-      <SectionCard title="Alert Aktif">
-        {!alerts || alerts.length === 0 ? (
-          <EmptyState icon={<CheckCircle />} title="Tidak ada alert aktif" description="Semua stok dalam kondisi aman."
-            action={<Button variant="secondary" size="sm" onClick={handleGenerate} disabled={generateMutation.isPending}>
-              {generateMutation.isPending ? 'Generating…' : <><RefreshCw className="w-4 h-4 mr-1 inline" /> Periksa Stok</>}
-            </Button>} />
-        ) : (
-          <div className="space-y-2 md:space-y-3">
-            {alerts.map(alert => {
-              const style = ALERT_STYLES[alert.alert_type] ?? ALERT_STYLES.default
-              const badge = ALERT_BADGE[alert.alert_type] ?? ALERT_BADGE.default
-              return (
-                <div key={alert.id} className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border ${style}`}>
-                  <div className="min-w-0">
-                    <p className="font-bold text-sm truncate">{alert.product?.name}</p>
-                    <p className="text-xs opacity-75">{alert.outlet?.name}</p>
-                    <p className="text-xs mt-1 opacity-75">
-                      Stok: <strong>{alert.current_stock}</strong> · Reorder: {alert.reorder_point}
-                    </p>
-                  </div>
-                  <div className="flex flex-col items-end gap-2 shrink-0">
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${badge}`}>
-                      {alert.alert_type.replace('_', ' ')}
-                    </span>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => handleAcknowledge(alert.id)}
-                      disabled={acknowledgeMutation.isPending}
-                      className="gap-1.5"
-                    >
-                      <Check className="w-4 h-4" /> Acknowledge
-                    </Button>
-                  </div>
+      ) : (
+        <DataTable
+          rows={list}
+          columns={columns}
+          rowKey={(a) => a.id}
+          pageSize={25}
+          loading={isLoading}
+          title={<>{t('alerts.listTitle')} <span className="font-normal text-muted">({list.length})</span></>}
+          actions={summary && summary.total > 0 ? (
+            <span className="text-xs text-muted">
+              {t('alerts.summary').replace('{out}', String(summary.outOfStock)).replace('{low}', String(summary.lowStock))}
+            </span>
+          ) : undefined}
+          empty={<EmptyState icon={<CheckCircle />} title={t('alerts.emptyTitle')} description={t('alerts.emptyBody')} />}
+          mobile={(a) => (
+            <div className="space-y-2">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-fg">{a.product?.name ?? '-'}</p>
+                  <p className="text-xs text-muted">{a.outlet?.name ?? '-'}</p>
                 </div>
-              )
-            })}
-          </div>
-        )}
-      </SectionCard>
+                {typeBadge(a)}
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs text-muted">
+                  {t('alerts.col.stock')} <strong className="text-fg">{a.current_stock}</strong> · {t('alerts.col.reorder')} {a.reorder_point}
+                </p>
+                {acknowledge(a)}
+              </div>
+            </div>
+          )}
+        />
+      )}
     </div>
   )
 }
