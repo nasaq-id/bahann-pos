@@ -49,13 +49,14 @@ export const LANDING = {
     next: 'Servis berikutnya 05/02/2027 atau 16.300 km',
     thanks: 'Terima kasih',
   },
+  wideImage: { src: '/landing/workshop-wide.jpg', alt: 'Mekanik bekerja di samping motor di bengkel pinggir jalan' },
   day: {
     title: 'Satu hari di bengkel, dari motor masuk sampai tutup toko.',
     items: [
-      { time: '08.10', title: 'Motor masuk', body: 'Kasir membuka nota per plat nomor. Motor yang pernah servis langsung muncul dengan riwayatnya.' },
-      { time: '10.40', title: 'Sparepart keluar', body: 'Scan barcode, pilih mekanik. Stok berkurang sendiri, nota tetap terbuka sampai motor selesai.' },
-      { time: '13.15', title: 'Pelanggan bayar', body: 'Tunai atau QRIS. Struk keluar dari printer thermal dan stempel member bertambah.' },
-      { time: '21.00', title: 'Tutup toko', body: 'Hitung laci dan tutup shift. Omzet, laba kotor, dan stok menipis sudah ada di HP pemilik.' },
+      { time: '08.10', title: 'Motor masuk', body: 'Kasir membuka nota per plat nomor. Motor yang pernah servis langsung muncul dengan riwayatnya.', image: '/landing/card-nota.jpg', alt: 'Motor matic di atas lift servis bengkel' },
+      { time: '10.40', title: 'Sparepart keluar', body: 'Scan barcode, pilih mekanik. Stok berkurang sendiri, nota tetap terbuka sampai motor selesai.', image: '/landing/step-02.jpg', alt: 'Tangan mekanik membongkar mesin motor' },
+      { time: '13.15', title: 'Pelanggan bayar', body: 'Tunai atau QRIS. Struk keluar dari printer thermal dan stempel member bertambah.', image: '/landing/card-kasir.jpg', alt: 'Pelanggan membayar dengan QRIS di meja kasir' },
+      { time: '21.00', title: 'Tutup toko', body: 'Hitung laci dan tutup shift. Omzet, laba kotor, dan stok menipis sudah ada di HP pemilik.', image: '/landing/step-03.jpg', alt: 'Pemilik toko melihat laporan di HP' },
     ],
   },
   features: {

@@ -13,7 +13,8 @@ import { friendlyError } from '@/lib/errors/friendlyError'
 // Design notes (6 Dec 2026, after the frontend-design brief). Subject: a cashier for Indonesian motorbike workshops
 // and small shops; reader: the owner, often on a phone from a WhatsApp link. The one loud element is the hero's
 // service note coming out of a thermal printer, with a plate number, a mechanic and member stamps: the thing every
-// workshop hands over the counter. Everything else stays quiet: sentence case, no card kit, no entrance animation
+// workshop hands over the counter. Photos (7 Dec, the owner missed them) sit in the workshop day, one per hour, and in
+// one wide street-workshop band. Everything else stays quiet: sentence case, no card kit, no entrance animation
 // per section. Palette: ink #0E1A17, floor #EEF1EF (workshop concrete), Laku teal #0F5F56, deep teal #0B3B36 for
 // the dark bands, oil amber #E9A23B as the only accent, muted #55605C. Type: Barlow Condensed headings, Barlow text,
 // the app's mono on the receipt only. Scale 15 / 17 / 19 / 21 / 28 / 44 / 60 / 80.
@@ -187,6 +188,15 @@ function Hero() {
   )
 }
 
+// ─── A street workshop, full width ─────────────────────────────────────────────
+function WidePhoto() {
+  return (
+    <div className="h-[56vw] max-h-[640px] min-h-[240px] overflow-hidden">
+      <img src={L.wideImage.src} alt={L.wideImage.alt} loading="lazy" decoding="async" className="h-full w-full object-cover object-[center_60%]" />
+    </div>
+  )
+}
+
 // ─── A day at the workshop ─────────────────────────────────────────────────────
 function Day() {
   return (
@@ -200,6 +210,9 @@ function Day() {
             <li key={s.time} className="relative pl-8 md:pl-0 md:pt-9">
               <span aria-hidden className="absolute left-0 top-2 h-[11px] w-[11px] rounded-full border-2 border-white bg-[#0F5F56] ring-1 ring-[#0F5F56] md:top-0" />
               <p className={`${DISPLAY} text-[40px] leading-none text-[#0F5F56] tabular-nums`}>{s.time}</p>
+              <div className="mt-5 aspect-[4/3] overflow-hidden rounded-[14px] bg-[#EEF1EF]">
+                <img src={s.image} alt={s.alt} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+              </div>
               <h3 className="mt-3 text-[21px] font-semibold text-[#0E1A17]">{s.title}</h3>
               <p className="mt-2 text-[17px] leading-[1.6] text-[#55605C]">{s.body}</p>
             </li>
@@ -488,6 +501,7 @@ export default function LandingPage() {
         <Header />
         <main>
           <Hero />
+          <WidePhoto />
           <Day />
           <Features />
           <Owner />

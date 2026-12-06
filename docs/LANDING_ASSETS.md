@@ -1,8 +1,9 @@
 # Landing page images
 
-Since the redesign of 6 Dec 2026 the landing page shows two pictures only: the service note drawn in HTML in the hero
-(`ServiceNote` in `src/app/page.tsx`) and `dashboard.jpg`. The stock photos below stay in `public/landing/` but are not
-on the page any more, except `login-motor.jpg` on a store's own login page.
+Since the redesign of 6–7 Dec 2026 the landing page (`src/app/page.tsx`) uses the service note drawn in HTML in the
+hero, `workshop-wide.jpg` as one wide band, `card-nota.jpg`, `step-02.jpg`, `card-kasir.jpg` and `step-03.jpg` for the
+four hours of the workshop day, and `dashboard.jpg`. The store home page (`src/app/beranda/`, the landing page as it was
+before, migration 081) still uses all of the photos below; `login-motor.jpg` is on a store's own login page.
 
 Photos in `public/landing/`, downloaded at 1920 px wide on 27 Nov 2026. Unsplash License and Pexels License: free for
 commercial use, no attribution required. Credits kept here anyway.
