@@ -25,17 +25,17 @@ export function EmailVerificationBanner() {
   if (data?.plan && data.plan !== 'free') return null
 
   return (
-    <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 border-b border-blue-200 dark:border-blue-800/50 px-4 py-3 mb-4">
+    <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-blue-200 px-4 py-3 mb-4">
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex-shrink-0 flex items-center justify-center">
-            <Mail className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            <Mail className="w-4 h-4 text-blue-600" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+            <p className="text-sm font-semibold text-gray-900">
               Verifikasi email untuk aktivasi trial Starter
             </p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 hidden sm:block">
+            <p className="text-xs text-gray-500 hidden sm:block">
               Cek inbox kamu dan klik link verifikasi — trial 14 hari langsung aktif.
             </p>
           </div>
@@ -65,7 +65,7 @@ export function EmailVerificationBanner() {
           </button>
           <button
             onClick={() => setDismissed(true)}
-            className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-200/50 dark:hover:bg-gray-700/50 rounded-full transition-colors"
+            className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-200/50 rounded-full transition-colors"
             aria-label="Tutup"
           >
             <X className="w-3.5 h-3.5" />

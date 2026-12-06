@@ -17,7 +17,7 @@ export function ErrorState({ icon, title, description, onRetry }: ErrorStateProp
   const { t } = useLanguage()
   return (
     <div role="alert" className="flex flex-col items-center justify-center px-4 py-12 text-center md:py-16">
-      <div className="mb-3 text-[#D97A72] [&>svg]:h-10 [&>svg]:w-10 md:[&>svg]:h-12 md:[&>svg]:w-12">
+      <div className="mb-3 text-danger-border [&>svg]:h-10 [&>svg]:w-10 md:[&>svg]:h-12 md:[&>svg]:w-12">
         {icon ?? <AlertTriangle />}
       </div>
       <p className="mb-1 text-sm font-semibold text-fg md:text-base">{title ?? t('common.loadFailed')}</p>

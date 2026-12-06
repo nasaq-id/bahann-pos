@@ -142,7 +142,7 @@ function DeltaChip({ now, before }: { now: number; before: number }) {
 }
 
 const initials = (name: string) => (name.match(/\p{L}[\p{L}\p{N}]*/gu) ?? []).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?'
-const AVATAR = ['bg-primary', 'bg-[#9A5B05]', 'bg-[#0E6B60]', 'bg-[#A3401C]', 'bg-[#3B5FB0]']
+const AVATAR = ['bg-primary', 'bg-cat-gold-fg', 'bg-cat-teal-fg', 'bg-cat-coral-fg', 'bg-cat-slate']
 
 export default function DashboardPage() {
   const router = useRouter()
@@ -291,7 +291,7 @@ export default function DashboardPage() {
                   ))}
                 </div>
                 <div className="mt-4 rounded-2xl bg-black/25 px-4 py-3 text-center backdrop-blur-sm">
-                  <p className="inline-flex items-center gap-1.5 text-sm font-semibold"><Crown className="h-4 w-4 text-[#F6C979]" />{champion.name}</p>
+                  <p className="inline-flex items-center gap-1.5 text-sm font-semibold"><Crown className="h-4 w-4 text-glow-gold" />{champion.name}</p>
                   <p className="mt-0.5 text-2xl font-bold tabular-nums">{formatCurrency(champion.spent)}</p>
                   <p className="text-xs text-white">{champion.memberCode ? `${champion.memberCode} · ` : ''}{t('dashboard.topMember.visits').replace('{n}', String(champion.visits))}</p>
                 </div>

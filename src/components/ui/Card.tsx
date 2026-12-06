@@ -8,19 +8,19 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
 export const Card = forwardRef<HTMLDivElement, CardProps>(
   ({ children, variant = 'default', padding = 'md', className = '', ...props }, ref) => {
     const baseStyles = `
-      glass-surface card-mobile bg-white dark:bg-gray-800 rounded-xl
+      glass-surface bg-white rounded-xl p-4 lg:p-6
       transition-all duration-200
     `
 
     const variantStyles = {
       default: `
-        border border-[#E4E6E7] dark:border-gray-700
+        border border-border
       `,
       elevated: `
-        border border-[#CDD1D3] dark:border-gray-600 shadow-[0_1px_2px_rgba(23,32,29,0.05)]
+        border border-border-strong shadow-[0_1px_2px_rgba(23,32,29,0.05)]
       `,
       flat: `
-        border border-[#E4E6E7] dark:border-gray-600
+        border border-border
       `,
     }
 
@@ -60,7 +60,7 @@ CardHeader.displayName = 'CardHeader'
 export const CardTitle = forwardRef<HTMLHeadingElement, HTMLAttributes<HTMLHeadingElement>>(
   ({ children, className = '', ...props }, ref) => {
     return (
-      <h3 ref={ref} className={`text-mobile-base md:text-mobile-xl font-bold text-[#17201D] dark:text-gray-100 ${className}`} {...props}>
+      <h3 ref={ref} className={`text-base md:text-xl font-bold text-fg ${className}`} {...props}>
         {children}
       </h3>
     )

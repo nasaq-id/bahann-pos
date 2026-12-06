@@ -16,7 +16,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className={`${fullWidth ? 'w-full' : ''}`}>
         {label && (
-          <label htmlFor={inputId} className="block text-mobile-sm font-semibold text-[#2F3A35] dark:text-gray-300 mb-2">
+          <label htmlFor={inputId} className="block text-sm font-semibold text-muted mb-2">
             {label}
           </label>
         )}
@@ -27,20 +27,20 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           aria-describedby={errorId}
           className={`
             input-mobile w-full
-            bg-white dark:bg-gray-800 text-[#17201D] dark:text-gray-100
-            border border-[#E4E6E7] dark:border-gray-600
+            bg-white text-fg
+            border border-border
             ${pill ? 'rounded-[40px]' : 'rounded-lg'}
-            focus:outline-none focus:border-[#0F5F56] focus:ring-2 focus:ring-[#8ECFC2]/35 dark:focus:border-gray-400
+            focus:outline-none focus:border-primary focus:ring-2 focus:ring-focus-ring/35
             transition-all duration-200
             disabled:opacity-50 disabled:cursor-not-allowed
-            placeholder:text-[#8A9188] dark:placeholder:text-gray-500
-            ${error ? 'border-[#D92D20] focus:border-[#B42318]' : ''}
+            placeholder:text-muted-soft
+            ${error ? 'border-danger focus:border-danger' : ''}
             ${className}
           `}
           {...props}
         />
         {error && (
-          <p id={errorId} className="mt-1 text-mobile-sm text-red-600 dark:text-red-400">{error}</p>
+          <p id={errorId} className="mt-1 text-sm text-red-600">{error}</p>
         )}
       </div>
     )
@@ -64,7 +64,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <div className={`${fullWidth ? 'w-full' : ''}`}>
         {label && (
-          <label htmlFor={inputId} className="block text-mobile-sm font-semibold text-[#2F3A35] dark:text-gray-300 mb-2">
+          <label htmlFor={inputId} className="block text-sm font-semibold text-muted mb-2">
             {label}
           </label>
         )}
@@ -76,21 +76,21 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           aria-describedby={errorId}
           className={`
             input-mobile w-full
-            bg-white dark:bg-gray-800 text-[#17201D] dark:text-gray-100
-            border border-[#E4E6E7] dark:border-gray-600
+            bg-white text-fg
+            border border-border
             rounded-lg
-            focus:outline-none focus:border-[#0F5F56] focus:ring-2 focus:ring-[#8ECFC2]/35 dark:focus:border-gray-400
+            focus:outline-none focus:border-primary focus:ring-2 focus:ring-focus-ring/35
             transition-all duration-200
             disabled:opacity-50 disabled:cursor-not-allowed
-            placeholder:text-[#8A9188] dark:placeholder:text-gray-500
+            placeholder:text-muted-soft
             resize-none
-            ${error ? 'border-[#D92D20] focus:border-[#B42318]' : ''}
+            ${error ? 'border-danger focus:border-danger' : ''}
             ${className}
           `}
           {...props}
         />
         {error && (
-          <p id={errorId} className="mt-1 text-mobile-sm text-red-600 dark:text-red-400">{error}</p>
+          <p id={errorId} className="mt-1 text-sm text-red-600">{error}</p>
         )}
       </div>
     )
@@ -114,7 +114,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <div className={`${fullWidth ? 'w-full' : ''}`}>
         {label && (
-          <label htmlFor={inputId} className="block text-mobile-sm font-semibold text-[#2F3A35] dark:text-gray-300 mb-2">
+          <label htmlFor={inputId} className="block text-sm font-semibold text-muted mb-2">
             {label}
           </label>
         )}
@@ -125,13 +125,13 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           aria-describedby={errorId}
           className={`
             input-mobile w-full
-            bg-white dark:bg-gray-800 text-[#17201D] dark:text-gray-100
-            border border-[#E4E6E7] dark:border-gray-600
+            bg-white text-fg
+            border border-border
             rounded-lg
-            focus:outline-none focus:border-[#0F5F56] focus:ring-2 focus:ring-[#8ECFC2]/35 dark:focus:border-gray-400
+            focus:outline-none focus:border-primary focus:ring-2 focus:ring-focus-ring/35
             transition-all duration-200
             disabled:opacity-50 disabled:cursor-not-allowed
-            ${error ? 'border-[#D92D20] focus:border-[#B42318]' : ''}
+            ${error ? 'border-danger focus:border-danger' : ''}
             ${className}
           `}
           {...props}
@@ -143,7 +143,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           ))}
         </select>
         {error && (
-          <p id={errorId} className="mt-1 text-mobile-sm text-red-600 dark:text-red-400">{error}</p>
+          <p id={errorId} className="mt-1 text-sm text-red-600">{error}</p>
         )}
       </div>
     )

@@ -33,7 +33,7 @@ describe('Button', () => {
   it('applies danger variant styles', () => {
     render(<Button variant="danger">Delete</Button>)
     const button = screen.getByText('Delete')
-    expect(button).toHaveClass('bg-[#B42318]', 'text-white')
+    expect(button).toHaveClass('bg-danger', 'text-white')
   })
 
   it('disables button when disabled prop is true', () => {
@@ -53,7 +53,7 @@ describe('Button', () => {
     expect(screen.getByText('Small')).toHaveClass('min-h-[40px]')
 
     rerender(<Button size="md">Medium</Button>)
-    expect(screen.getByText('Medium')).toHaveClass('btn-mobile')
+    expect(screen.getByText('Medium')).toHaveClass('min-h-11')
 
     rerender(<Button size="lg">Large</Button>)
     expect(screen.getByText('Large')).toHaveClass('min-h-[48px]')

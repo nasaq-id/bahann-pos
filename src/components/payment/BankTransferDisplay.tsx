@@ -197,9 +197,9 @@ export function BankTransferDisplay({
       </details>
 
       {/* Important Notice */}
-      <div className="rounded-xl border border-[#F4D7A1] bg-warning-bg p-4">
-        <h4 className="mb-2 flex items-center gap-1.5 font-semibold text-[#7A3E06]"><AlertTriangle className="h-4 w-4" /> Penting:</h4>
-        <ul className="space-y-1 text-sm text-[#7A3E06]">
+      <div className="rounded-xl border border-warning-border bg-warning-bg p-4">
+        <h4 className="mb-2 flex items-center gap-1.5 font-semibold text-warning-fg"><AlertTriangle className="h-4 w-4" /> Penting:</h4>
+        <ul className="space-y-1 text-sm text-warning-fg">
           <li>• Transfer harus EXACT sesuai nominal yang tertera</li>
           <li>• Sertakan ID transaksi di berita transfer</li>
           <li>• Simpan bukti transfer untuk konfirmasi</li>

@@ -48,24 +48,24 @@ function SidebarItem({ href, icon, label, badge, isCollapsed, activePrefix }: {
         transition-colors duration-150
         ${isCollapsed ? 'mx-auto h-10 w-10 justify-center' : 'gap-3 px-3 py-2.5 md:py-2'}
         ${isActive
-          ? 'bg-[#0f5f56]/[0.09] text-[#0b4e48]'
-          : 'text-[#5f675f] hover:bg-[#17201d]/[0.05] hover:text-[#17201d]'
+          ? 'bg-primary/[0.09] text-primary-hover'
+          : 'text-muted hover:bg-fg/[0.05] hover:text-fg'
         }
       `}
     >
-      <span className={`flex-shrink-0 [&>svg]:h-[18px] [&>svg]:w-[18px] ${isActive ? 'text-[#0f5f56]' : 'opacity-80 group-hover:opacity-100'}`}>{icon}</span>
+      <span className={`flex-shrink-0 [&>svg]:h-[18px] [&>svg]:w-[18px] ${isActive ? 'text-primary' : 'opacity-80 group-hover:opacity-100'}`}>{icon}</span>
       {!isCollapsed && (
         <>
           <span className="min-w-0 flex-1 truncate whitespace-nowrap">{label}</span>
           {badge && (
-            <span className="flex-shrink-0 rounded-full bg-[#17201d] px-2 py-0.5 text-[10px] font-bold text-white">
+            <span className="flex-shrink-0 rounded-full bg-fg px-2 py-0.5 text-xs font-bold text-white">
               {badge}
             </span>
           )}
         </>
       )}
       {isCollapsed && badge && (
-        <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-600 ring-2 ring-[#FFFFFF]" />
+        <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-600 ring-2 ring-white" />
       )}
     </Link>
   )
@@ -103,7 +103,7 @@ function SidebarSection({ sectionKey, title, children, isCollapsed, activePaths 
   if (isCollapsed) {
     return (
       <div className="mb-1">
-        <div className="mx-auto my-1.5 h-px w-6 bg-[#E4E6E7]" />
+        <div className="mx-auto my-1.5 h-px w-6 bg-border" />
         <div className="space-y-0.5">{children}</div>
       </div>
     )
@@ -111,15 +111,15 @@ function SidebarSection({ sectionKey, title, children, isCollapsed, activePaths 
 
   return (
     <div className="mb-1">
-      <button onClick={toggle} className="w-full flex items-center justify-between px-3 py-1.5 group hover:bg-[#17201d]/[0.04] rounded-md transition-colors">
+      <button onClick={toggle} className="w-full flex items-center justify-between px-3 py-1.5 group hover:bg-fg/[0.04] rounded-md transition-colors">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted-soft transition-colors group-hover:text-muted">
           {title}
         </span>
         <span className="flex items-center gap-2">
           {!isOpen && badge > 0 && (
-            <span className="rounded-full bg-[#17201d] px-2 py-0.5 text-[10px] font-bold text-white">{badge}</span>
+            <span className="rounded-full bg-fg px-2 py-0.5 text-xs font-bold text-white">{badge}</span>
           )}
-          <ChevronDown className={`h-3.5 w-3.5 text-[#a9afa6] transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+          <ChevronDown className={`h-3.5 w-3.5 text-border-strong transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
         </span>
       </button>
       <div className={`overflow-hidden transition-all duration-200 ${isOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'}`}>
@@ -130,12 +130,12 @@ function SidebarSection({ sectionKey, title, children, isCollapsed, activePaths 
 }
 
 const PLAN_BADGE: Record<string, string> = {
-  free:         'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400',
-  warung:       'bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-300',
-  starter:      'bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300',
-  professional: 'bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300',
-  business:     'bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300',
-  enterprise:   'bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300',
+  free:         'bg-gray-100 text-gray-600',
+  warung:       'bg-green-100 text-green-700',
+  starter:      'bg-blue-100 text-blue-700',
+  professional: 'bg-purple-100 text-purple-700',
+  business:     'bg-orange-100 text-orange-700',
+  enterprise:   'bg-red-100 text-red-700',
 }
 const PLAN_LABEL: Record<string, string> = {
   free: 'Gratis', warung: 'Warung', starter: 'Starter',
@@ -204,13 +204,13 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
   const getRoleBadge = (roleKey: string) => {
     const displayName = getRoleDisplayName(roleKey)
     switch (roleKey) {
-      case 'OWNER': return { label: displayName, color: 'bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300' }
-      case 'ADMIN_TENANT': return { label: displayName, color: 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300' }
-      case 'AREA_MANAGER': return { label: displayName, color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300' }
-      case 'STORE_MANAGER': return { label: displayName, color: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/50 dark:text-yellow-300' }
-      case 'CASHIER': return { label: displayName, color: 'bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300' }
-      case 'AUDITOR': return { label: displayName, color: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400' }
-      default: return { label: displayName, color: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400' }
+      case 'OWNER': return { label: displayName, color: 'bg-purple-100 text-purple-700' }
+      case 'ADMIN_TENANT': return { label: displayName, color: 'bg-red-100 text-red-700' }
+      case 'AREA_MANAGER': return { label: displayName, color: 'bg-blue-100 text-blue-700' }
+      case 'STORE_MANAGER': return { label: displayName, color: 'bg-yellow-100 text-yellow-700' }
+      case 'CASHIER': return { label: displayName, color: 'bg-green-100 text-green-700' }
+      case 'AUDITOR': return { label: displayName, color: 'bg-gray-100 text-gray-600' }
+      default: return { label: displayName, color: 'bg-gray-100 text-gray-600' }
     }
   }
 
@@ -267,7 +267,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
 
       <aside className={`
         w-72 ${isCollapsed ? 'md:w-[60px]' : 'md:w-64'}
-        h-screen overflow-hidden bg-[#FFFFFF] border-r border-[#E4E6E7]
+        h-screen overflow-hidden bg-white border-r border-border
         flex-shrink-0 fixed md:relative z-50
         transition-[width,transform] duration-200 ease-out motion-reduce:transition-none
         ${mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
@@ -286,7 +286,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
                   aria-label={t('sidebar.expand')}
                   title={`${t('sidebar.expand')} (${shortcut})`}
                   aria-keyshortcuts="Control+B Meta+B"
-                  className="absolute inset-0 flex items-center justify-center rounded-md text-[#5f675f] opacity-0 transition-[opacity,background-color,color] duration-150 hover:bg-[#17201d]/[0.06] hover:text-[#17201d] focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5f56]/40 group-hover/header:opacity-100">
+                  className="absolute inset-0 flex items-center justify-center rounded-md text-muted opacity-0 transition-[opacity,background-color,color] duration-150 hover:bg-fg/[0.06] hover:text-fg focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 group-hover/header:opacity-100">
                   <SidebarToggleIcon className="h-[18px] w-[18px]" />
                 </button>
               </div>
@@ -297,11 +297,11 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
                   aria-label={t('sidebar.collapse')}
                   title={`${t('sidebar.collapse')} (${shortcut})`}
                   aria-keyshortcuts="Control+B Meta+B"
-                  className="hidden h-8 w-8 flex-shrink-0 items-center justify-center rounded-md text-[#6f776f] transition-colors duration-150 hover:bg-[#17201d]/[0.06] hover:text-[#17201d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5f56]/40 md:inline-flex">
+                  className="hidden h-8 w-8 flex-shrink-0 items-center justify-center rounded-md text-muted-soft transition-colors duration-150 hover:bg-fg/[0.06] hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 md:inline-flex">
                   <SidebarToggleIcon className="h-[18px] w-[18px]" />
                 </button>
                 <button type="button" onClick={() => setMobileOpen(false)}
-                  className="md:hidden rounded-md p-2 text-[#6f776f] transition-colors hover:bg-[#17201d]/[0.06] hover:text-[#17201d]"
+                  className="md:hidden rounded-md p-2 text-muted-soft transition-colors hover:bg-fg/[0.06] hover:text-fg"
                   aria-label={t('sidebar.closeMenu')}>
                   <SidebarToggleIcon className="h-5 w-5" />
                 </button>
@@ -310,27 +310,27 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
           </div>
 
           {!showCollapsed && (
-            <div className="mx-3 mt-1 rounded-lg border border-[#E4E6E7]/80 bg-white/80 p-3">
+            <div className="mx-3 mt-1 rounded-lg border border-border/80 bg-white/80 p-3">
               <div className="mb-3 flex items-start justify-between gap-3">
-                <Link href="/profile" className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg bg-[#0f5f56] text-lg font-bold text-white transition-opacity hover:opacity-90">
+                <Link href="/profile" className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg bg-primary text-lg font-bold text-white transition-opacity hover:opacity-90">
                   {userInitial}
                 </Link>
                 <div className="min-w-0 flex-1">
                   <Link href="/profile" className="block group">
-                    <p className="truncate text-[15px] font-semibold leading-tight text-[#17201d] group-hover:underline">{userName}</p>
-                    <p className="truncate text-[13px] text-[#6f776f]">{userEmail}</p>
+                    <p className="truncate text-[15px] font-semibold leading-tight text-fg group-hover:underline">{userName}</p>
+                    <p className="truncate text-[13px] text-muted-soft">{userEmail}</p>
                   </Link>
                 </div>
                 <button onClick={() => setShowLogoutModal(true)} title={t('sidebar.logout')}
-                  className="rounded-lg p-2 text-[#8a9188] transition-colors hover:bg-red-50 hover:text-red-600">
+                  className="rounded-lg p-2 text-muted-soft transition-colors hover:bg-red-50 hover:text-red-600">
                   <LogOut className="w-4 h-4" />
                 </button>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${roleBadge.color}`}>
+                <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${roleBadge.color}`}>
                   {isPlatformView ? t('sidebar.superAdmin') : roleBadge.label}
                 </span>
-                <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${PLAN_BADGE[plan] || PLAN_BADGE.free}`}>
+                <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${PLAN_BADGE[plan] || PLAN_BADGE.free}`}>
                   {PLAN_LABEL[plan] || 'Gratis'}
                 </span>
               </div>
@@ -339,7 +339,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
 
           {showCollapsed && (
             <div className="flex flex-col items-center py-2">
-              <Link href="/profile" className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0f5f56] text-sm font-bold text-white transition-opacity hover:opacity-90" title={userName} aria-label={userName}>
+              <Link href="/profile" className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-sm font-bold text-white transition-opacity hover:opacity-90" title={userName} aria-label={userName}>
                 {userInitial}
               </Link>
               <SetupRailButton />
@@ -352,10 +352,10 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
             {isSuperAdmin && (
               <>
                 {!showCollapsed ? (
-                  <div className="mb-2 mx-1 p-3 rounded-xl bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800">
+                  <div className="mb-2 mx-1 p-3 rounded-xl bg-purple-50 border border-purple-200">
                     <div className="flex items-center gap-2 mb-2">
-                      <Crown className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                      <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 uppercase tracking-widest">Platform</span>
+                      <Crown className="w-4 h-4 text-purple-600" />
+                      <span className="text-xs font-bold text-purple-600 uppercase tracking-widest">Platform</span>
                     </div>
                     <div className="space-y-0.5">
                       <SidebarItem href="/admin" icon={<Crown />} label={t('sidebar.adminPanel')} isCollapsed={false} />
@@ -368,14 +368,14 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
                   </div>
                 ) : (
                   <div className="mb-1">
-                    <div className="h-px bg-purple-300 dark:bg-purple-700 mx-3 mb-1" />
+                    <div className="h-px bg-purple-300 mx-3 mb-1" />
                     <SidebarItem href="/admin" icon={<Crown />} label={t('sidebar.adminPanel')} isCollapsed={true} />
                     <SidebarItem href="/admin/tenants" icon={<Users />} label={t('sidebar.adminTenants')} isCollapsed={true} />
                     <SidebarItem href="/admin/roles" icon={<Shield />} label="Kelola Role" isCollapsed={true} />
                     <SidebarItem href="/admin/payments" icon={<CreditCard />} label={t('sidebar.adminPayments')} isCollapsed={true} />
                     <SidebarItem href="/admin/leads" icon={<Inbox />} label="Pesan Masuk" isCollapsed={true} />
                     <SidebarItem href="/admin/settings" icon={<Settings />} label={t('sidebar.adminSettings')} isCollapsed={true} />
-                    <div className="h-px bg-purple-300 dark:bg-purple-700 mx-3 mt-1" />
+                    <div className="h-px bg-purple-300 mx-3 mt-1" />
                   </div>
                 )}
               </>
@@ -451,11 +451,11 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
 
           {/* ── Settings & Support (X-style collapsible) ── */}
           {!showCollapsed && (
-            <div className="border-t border-[#E4E6E7] flex-shrink-0">
+            <div className="border-t border-border flex-shrink-0">
               <button onClick={() => setSettingsOpen(!settingsOpen)}
-                className="w-full flex items-center justify-between whitespace-nowrap px-4 py-3 text-[14px] font-medium text-[#2f3a35] hover:bg-[#17201d]/[0.04] transition-colors">
+                className="w-full flex items-center justify-between whitespace-nowrap px-4 py-3 text-[14px] font-medium text-muted hover:bg-fg/[0.04] transition-colors">
                 <span>{t('sidebar.settingsHelp')}</span>
-                <ChevronDown className={`w-5 h-5 text-[#8a9188] transition-transform duration-200 ${settingsOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown className={`w-5 h-5 text-muted-soft transition-transform duration-200 ${settingsOpen ? 'rotate-180' : ''}`} />
               </button>
               <div className={`overflow-hidden transition-all duration-200 ${settingsOpen ? 'max-h-[800px] opacity-100' : 'max-h-0 opacity-0'}`}>
                 {/* One fold, no folds inside it: the store's settings, then help. Profile is the name at the top.
@@ -492,14 +492,14 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
                   {setupGuide?.guide && (
                     // Reopens the setup guide, also after the owner hid it once the store was ready.
                     <button type="button" onClick={() => setupGuide.setOpen(true)}
-                      className="w-full flex items-center gap-3 px-3 py-2.5 md:py-2 rounded-lg text-[14px] font-medium text-[#5f675f] transition-colors duration-150 hover:bg-[#17201d]/[0.05] hover:text-[#17201d]">
+                      className="w-full flex items-center gap-3 px-3 py-2.5 md:py-2 rounded-lg text-[14px] font-medium text-muted transition-colors duration-150 hover:bg-fg/[0.05] hover:text-fg">
                       <GUIDE_ICON className="h-[18px] w-[18px] flex-shrink-0 opacity-80" />
                       <span>{t('setupGuide.menu')}</span>
                     </button>
                   )}
                   {canInstall && !isInstalled && (
                     <button onClick={install}
-                      className="w-full flex items-center gap-3.5 px-3 py-2.5 rounded-lg text-[15px] font-medium text-[#0f5f56] dark:text-green-400 hover:bg-[#e5f3ef] dark:hover:bg-green-900/30 transition-colors">
+                      className="w-full flex items-center gap-3.5 px-3 py-2.5 rounded-lg text-[15px] font-medium text-primary hover:bg-primary-soft transition-colors">
                       <Download className="w-5 h-5 opacity-80" />
                       <span>{t('sidebar.installApp')}</span>
                     </button>
@@ -511,7 +511,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
 
           {/* Collapsed: settings + support icons */}
           {showCollapsed && (
-            <div className="border-t border-[#E4E6E7] p-2 flex-shrink-0 space-y-1">
+            <div className="border-t border-border p-2 flex-shrink-0 space-y-1">
               {!isPlatformView && (<>
               {canManageOutlets && (
                 <SidebarItem href="/outlets"           icon={<MapPin />}        label={t('sidebar.masterData.outlets')}  isCollapsed={true} />
@@ -526,12 +526,12 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
               <SidebarItem href="/help"              icon={<HelpCircle />}   label={t('sidebar.help')}                isCollapsed={true} />
               {canInstall && !isInstalled && (
                 <button onClick={install} title={t('sidebar.installApp')} aria-label={t('sidebar.installApp')}
-                  className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg text-[#0f5f56] hover:bg-[#0f5f56]/[0.09] transition-colors">
+                  className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg text-primary hover:bg-primary/[0.09] transition-colors">
                   <Download className="w-[18px] h-[18px]" />
                 </button>
               )}
               <button onClick={() => setShowLogoutModal(true)} title={t('sidebar.logout')} aria-label={t('sidebar.logout')}
-                className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg text-[#6f776f] hover:bg-red-50 hover:text-red-600 transition-colors">
+                className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg text-muted-soft hover:bg-red-50 hover:text-red-600 transition-colors">
                 <LogOut className="w-[18px] h-[18px]" />
               </button>
             </div>

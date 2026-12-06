@@ -34,7 +34,7 @@ export function SetupBrand({ logo, name }: { logo: string; name: string }) {
     return (
       <Link href={home} className="flex min-w-0 items-center gap-2.5 rounded-md">
         <img src={logo} alt="" className="h-7 w-7 flex-shrink-0 rounded-md object-contain" />
-        <span className="truncate whitespace-nowrap text-[15px] font-semibold text-[#17201d]">{name}</span>
+        <span className="truncate whitespace-nowrap text-[15px] font-semibold text-fg">{name}</span>
       </Link>
     )
   }
@@ -47,21 +47,21 @@ export function SetupBrand({ logo, name }: { logo: string; name: string }) {
   return (
     <div className="flex min-w-0 items-center gap-2.5">
       <button type="button" onClick={open} title={status.label} aria-label={status.label} data-testid="setup-status"
-        className="relative h-9 w-9 flex-shrink-0 rounded-full transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5f56]/40">
+        className="relative h-9 w-9 flex-shrink-0 rounded-full transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
         <svg viewBox="0 0 36 36" className="absolute inset-0 h-9 w-9 -rotate-90" aria-hidden="true">
           <circle cx="18" cy="18" r="16" fill="none" stroke="#0f5f56" strokeOpacity="0.15" strokeWidth="2.5" />
           <circle cx="18" cy="18" r="16" fill="none" stroke="#0f5f56" strokeWidth="2.5" strokeLinecap="round"
             strokeDasharray={`${filled} ${circumference}`} className="transition-[stroke-dasharray] duration-500" />
         </svg>
         <img src={logo} alt="" className="absolute inset-[7px] h-[22px] w-[22px] rounded object-contain" />
-        <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#b45309] px-1 text-[10px] font-bold text-white ring-2 ring-white">
+        <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-warning px-1 text-xs font-bold text-white ring-2 ring-white">
           {left}
         </span>
       </button>
       <div className="min-w-0 leading-tight">
-        <Link href={home} className="block truncate whitespace-nowrap text-[15px] font-semibold text-[#17201d]">{name}</Link>
+        <Link href={home} className="block truncate whitespace-nowrap text-[15px] font-semibold text-fg">{name}</Link>
         <button type="button" onClick={open} tabIndex={-1} aria-hidden="true"
-          className="block max-w-full truncate whitespace-nowrap text-left text-[11px] font-semibold text-[#0b4e48] hover:underline">
+          className="block max-w-full truncate whitespace-nowrap text-left text-xs font-semibold text-primary-hover hover:underline">
           {status.phase}
         </button>
       </div>
@@ -77,9 +77,9 @@ export function SetupRailButton() {
   const { guide, setOpen } = ctx
   return (
     <button type="button" onClick={() => setOpen(true)} title={status.label} aria-label={status.label} data-testid="setup-status-rail"
-      className="relative mx-auto mt-1 flex h-10 w-10 items-center justify-center rounded-lg text-[#0f5f56] transition-colors hover:bg-[#0f5f56]/[0.09]">
+      className="relative mx-auto mt-1 flex h-10 w-10 items-center justify-center rounded-lg text-primary transition-colors hover:bg-primary/[0.09]">
       <GUIDE_ICON className="h-[18px] w-[18px]" />
-      <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#b45309] px-1 text-[10px] font-bold text-white">
+      <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-warning px-1 text-xs font-bold text-white">
         {guide.requiredTotal - guide.requiredDone}
       </span>
     </button>
@@ -95,9 +95,9 @@ export function SetupTopBarButton() {
   const label = t('setupGuide.statusAria').replace('{done}', String(guide.requiredDone)).replace('{total}', String(guide.requiredTotal))
   return (
     <button type="button" onClick={() => setOpen(true)} title={label} aria-label={label} data-testid="setup-topbar"
-      className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#0f5f56]/30 bg-[#E8F3F0] text-[#0b4e48] transition-colors hover:bg-[#dcede8] md:hidden">
+      className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-primary/30 bg-primary-soft text-primary-hover transition-colors hover:bg-primary-soft md:hidden">
       <GUIDE_ICON className="h-5 w-5" />
-      <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#b45309] px-1 text-[10px] font-bold text-white">
+      <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-warning px-1 text-xs font-bold text-white">
         {guide.requiredTotal - guide.requiredDone}
       </span>
     </button>

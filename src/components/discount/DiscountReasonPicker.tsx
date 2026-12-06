@@ -22,7 +22,7 @@ export function DiscountReasonPicker({ value, onChange }: { value: ReasonDraft; 
   return (
     <div className="space-y-3">
       <div>
-        <p className="mb-2 text-sm font-semibold text-[#2F3A35] dark:text-gray-300">{t('discount.reasonLabel')}</p>
+        <p className="mb-2 text-sm font-semibold text-muted">{t('discount.reasonLabel')}</p>
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('discount.reasonLabel')}>
           {DISCOUNT_REASONS.map((r) => {
             const active = value.reason === r
@@ -35,7 +35,7 @@ export function DiscountReasonPicker({ value, onChange }: { value: ReasonDraft; 
                 onClick={() => onChange({ ...value, reason: r })}
                 className={`px-3 py-1.5 rounded-full border text-sm transition-colors ${active
                   ? 'border-teal-600 bg-teal-600 text-white'
-                  : 'border-gray-200 dark:border-gray-700 hover:border-teal-400'}`}
+                  : 'border-gray-200 hover:border-teal-400'}`}
               >
                 {t(`discount.reason.${r}`)}
               </button>

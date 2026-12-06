@@ -146,7 +146,7 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
               <label className="block">
                 <span className="mb-1.5 block text-xs font-semibold text-muted">{t('shift.outlet')}</span>
                 <select value={outletId} onChange={(e) => setPickedOutlet(e.target.value)}
-                  className="w-full rounded-lg border-2 border-border bg-white px-3 py-2.5 text-sm font-medium text-fg focus:border-[#0F5F56] focus:outline-none">
+                  className="w-full rounded-lg border-2 border-border bg-white px-3 py-2.5 text-sm font-medium text-fg focus:border-primary focus:outline-none">
                   <option value="">{t('shift.pickOutlet')}</option>
                   {outlets.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
                 </select>
@@ -160,7 +160,7 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
                   <span className="text-xs font-semibold text-muted">{t('shift.presets')}</span>
                   {canReview && !presetDraft && (
                     <button type="button" onClick={() => setPresetDraft(presets.map(String))} data-testid="shift-presets-edit"
-                      className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-[#0F5F56] hover:bg-[#0F5F56]/10">
+                      className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-primary hover:bg-primary/10">
                       <Pencil className="h-3.5 w-3.5" />{t('shift.presetsEdit')}
                     </button>
                   )}
@@ -172,7 +172,7 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
                         <div key={i} className="relative">
                           <input inputMode="numeric" aria-label={`${t('shift.presets')} ${i + 1}`} value={shown(digits)}
                             onChange={(e) => setPresetDraft(presetDraft.map((d, j) => (j === i ? e.target.value.replace(/\D/g, '') : d)))}
-                            className="h-10 w-full rounded-full border border-[#E4E6E7] bg-white pl-4 pr-9 text-sm font-semibold text-[#17201D] focus:border-[#0F5F56] focus:outline-none" />
+                            className="h-10 w-full rounded-full border border-border bg-white pl-4 pr-9 text-sm font-semibold text-fg focus:border-primary focus:outline-none" />
                           <button type="button" aria-label={t('shift.presetsRemove')} disabled={presetDraft.length <= 1}
                             onClick={() => setPresetDraft(presetDraft.filter((_, j) => j !== i))}
                             className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-gray-100 disabled:opacity-40">
@@ -182,7 +182,7 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
                       ))}
                       {presetDraft.length < 8 && (
                         <button type="button" onClick={() => setPresetDraft([...presetDraft, ''])}
-                          className="inline-flex h-10 items-center justify-center gap-1 rounded-full border border-dashed border-[#B9BFB8] text-sm font-semibold text-[#2F3A35] hover:bg-[#F3F4F4]">
+                          className="inline-flex h-10 items-center justify-center gap-1 rounded-full border border-dashed border-border-strong text-sm font-semibold text-muted hover:bg-surface-soft">
                           <Plus className="h-4 w-4" />{t('shift.presetsAdd')}
                         </button>
                       )}
@@ -203,14 +203,14 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
                     return (
                       <button key={n} type="button" aria-pressed={on} onClick={() => setOpeningCash(String(n))}
                         className={`h-10 rounded-full border text-sm font-semibold transition-colors ${on
-                          ? 'border-[#0F5F56] bg-[#0F5F56] text-white'
-                          : 'border-[#E4E6E7] bg-white text-[#2F3A35] hover:bg-[#F3F4F4]'}`}>
+                          ? 'border-primary bg-primary text-white'
+                          : 'border-border bg-white text-muted hover:bg-surface-soft'}`}>
                         {presetLabel(n)}
                       </button>
                     )
                   })}
                   <button type="button" onClick={() => { setOpeningCash(''); openingInput.current?.focus() }}
-                    className="h-10 rounded-full border border-dashed border-[#B9BFB8] bg-white text-sm font-semibold text-[#2F3A35] hover:bg-[#F3F4F4]">
+                    className="h-10 rounded-full border border-dashed border-border-strong bg-white text-sm font-semibold text-muted hover:bg-surface-soft">
                     {t('shift.custom')}
                   </button>
                 </div>
@@ -245,7 +245,7 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
                 <label className="block">
                   <span className="mb-1.5 block text-xs font-semibold text-muted">{t('shift.note')}</span>
                   <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('shift.notePlaceholder')}
-                    className="w-full resize-none rounded-lg border-2 border-border bg-white px-3 py-2.5 text-sm text-fg placeholder-gray-500 focus:border-[#0F5F56] focus:outline-none" />
+                    className="w-full resize-none rounded-lg border-2 border-border bg-white px-3 py-2.5 text-sm text-fg placeholder-gray-500 focus:border-primary focus:outline-none" />
                 </label>
                 <Button variant="primary" size="lg" fullWidth onClick={handleClose} disabled={submitShift.isPending || counted === ''}>
                   <Moon className="mr-1.5 inline h-4 w-4" />{submitShift.isPending ? t('shift.closing') : t('shift.close')}

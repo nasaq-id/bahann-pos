@@ -87,7 +87,7 @@ export function PinInput({
   return (
     <div className={className}>
       {label && (
-        <label className="block text-mobile-sm font-semibold text-gray-700 dark:text-gray-300 mb-3 text-center">
+        <label className="block text-sm font-semibold text-gray-700 mb-3 text-center">
           {label}
         </label>
       )}
@@ -106,20 +106,20 @@ export function PinInput({
             disabled={disabled}
             className={`
               pin-digit w-12 h-14 text-center text-xl font-bold
-              bg-white dark:bg-gray-800 text-gray-900 dark:text-white
+              bg-white text-gray-900
               border-2 rounded-lg
-              focus:outline-none focus:border-gray-400 dark:focus:border-gray-400
+              focus:outline-none focus:border-gray-400
               transition-all duration-150
               disabled:opacity-50 disabled:cursor-not-allowed
-              ${error ? 'border-red-400 focus:border-red-500' : 'border-gray-200 dark:border-gray-600'}
-              ${value[i] ? 'border-gray-400 dark:border-gray-500' : ''}
+              ${error ? 'border-red-400 focus:border-red-500' : 'border-gray-200'}
+              ${value[i] ? 'border-gray-400' : ''}
             `}
             aria-label={`Digit ${i + 1}`}
           />
         ))}
       </div>
       {error && (
-        <p className="mt-2 text-sm text-red-600 dark:text-red-400 text-center">{error}</p>
+        <p className="mt-2 text-sm text-red-600 text-center">{error}</p>
       )}
     </div>
   )

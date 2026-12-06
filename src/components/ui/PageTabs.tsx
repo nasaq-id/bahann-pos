@@ -30,7 +30,7 @@ export function PageTabs({ tabs, label }: { tabs: PageTab[]; label: string }) {
           return (
             <Link key={href} href={href} aria-current={active ? 'page' : undefined}
               className={`flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors ${
-                active ? 'bg-[#0F5F56] text-white shadow-sm' : 'text-neutral-700 hover:text-neutral-950'
+                active ? 'bg-primary text-white shadow-sm' : 'text-neutral-700 hover:text-neutral-950'
               }`}>
               {Icon && <Icon className="h-4 w-4" />}
               {text}

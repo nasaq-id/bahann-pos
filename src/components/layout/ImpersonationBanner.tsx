@@ -46,11 +46,11 @@ export function ImpersonationBanner() {
   return (
     <div
       role="status"
-      className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-amber-300 bg-gradient-to-r from-amber-100 to-orange-100 px-4 py-3 dark:border-amber-700/50 dark:from-amber-950/40 dark:to-orange-950/40"
+      className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-amber-300 bg-gradient-to-r from-amber-100 to-orange-100 px-4 py-3"
     >
       <div className="flex min-w-0 items-center gap-2">
-        <ShieldAlert className="h-4 w-4 shrink-0 animate-pulse text-amber-600 dark:text-amber-400" />
-        <span className="truncate text-xs font-bold uppercase tracking-wider text-amber-900 dark:text-amber-200">
+        <ShieldAlert className="h-4 w-4 shrink-0 animate-pulse text-amber-600" />
+        <span className="truncate text-xs font-bold uppercase tracking-wider text-amber-900">
           {t('impersonation.banner.label')}
           {': '}
           <span className="font-extrabold">{data.tenantName}</span>
@@ -62,7 +62,7 @@ export function ImpersonationBanner() {
       </div>
 
       <div className="flex items-center gap-3">
-        <span className="hidden text-[11px] font-medium text-amber-800 dark:text-amber-300 sm:inline">
+        <span className="hidden text-xs font-medium text-amber-800 sm:inline">
           {t('impersonation.banner.note')}
           {minutesLeft !== null && ` · ${minutesLeft} ${t('impersonation.banner.minutesShort')}`}
         </span>

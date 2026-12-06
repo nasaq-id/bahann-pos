@@ -61,7 +61,7 @@ export function SyncStatusBar({ status, notes, snapshotAt }: Props) {
       <div
         role="status"
         className={`flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border px-4 py-2 text-sm ${
-          offline ? 'border-[#F4D7A1] bg-warning-bg text-[#7A3E06]' : 'border-border bg-surface-soft text-fg'
+          offline ? 'border-warning-border bg-warning-bg text-warning-fg' : 'border-border bg-surface-soft text-fg'
         }`}
       >
         <span className="flex items-center gap-1.5 font-semibold">
@@ -82,10 +82,10 @@ export function SyncStatusBar({ status, notes, snapshotAt }: Props) {
         {notes.foreign > 0 && <span className="text-xs text-danger">{t('workshop.offline.foreign').replace('{n}', String(notes.foreign))}</span>}
         <span className="ml-auto">{syncButton}</span>
       </div>
-      {offline && <p className="text-xs text-[#7A3E06]">{t('workshop.offline.offlineHelp')}</p>}
+      {offline && <p className="text-xs text-warning-fg">{t('workshop.offline.offlineHelp')}</p>}
 
       {showFailed && notes.failed.length > 0 && (
-        <div className="space-y-2 rounded-xl border border-[#F5C2C0] bg-danger-bg p-3">
+        <div className="space-y-2 rounded-xl border border-danger-border bg-danger-bg p-3">
           <p className="text-sm font-semibold text-danger">{t('workshop.offline.failedTitle')}</p>
           {notes.failed.map((item: WsOutboxItem) => (
             <div key={item.seq} className="flex flex-wrap items-center gap-2 text-sm">

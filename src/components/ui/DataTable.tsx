@@ -79,16 +79,16 @@ export function Pager({ page, pageSize, total, onPageChange, onPageSizeChange }:
   const btn = 'flex h-8 min-w-8 items-center justify-center px-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40'
   // On phones the scan button floats bottom right: keep the page buttons clear of it.
   return (
-    <div data-testid="pager" className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 bg-gray-50 py-2 pl-3 pr-16 dark:border-gray-700 dark:bg-gray-700/50 sm:px-4">
+    <div data-testid="pager" className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 bg-gray-50 py-2 pl-3 pr-16 sm:px-4">
       <div className="flex items-center gap-3">
-        <p className="text-xs text-gray-600 dark:text-gray-400 tabular-nums">
+        <p className="text-xs text-gray-600 tabular-nums">
           {t('table.range').replace('{from}', from.toLocaleString('id-ID')).replace('{to}', to.toLocaleString('id-ID')).replace('{total}', total.toLocaleString('id-ID'))}
         </p>
         {onPageSizeChange && (
-          <label className="hidden items-center gap-1.5 text-xs text-gray-600 dark:text-gray-400 sm:flex">
+          <label className="hidden items-center gap-1.5 text-xs text-gray-600 sm:flex">
             {t('table.perPage')}
             <select value={pageSize} onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="h-8 border border-[#E4E6E7] bg-white px-2 text-xs font-semibold text-[#17201D] focus:border-[#0F5F56] focus:outline-none">
+              className="h-8 border border-border bg-white px-2 text-xs font-semibold text-fg focus:border-primary focus:outline-none">
               {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
@@ -97,13 +97,13 @@ export function Pager({ page, pageSize, total, onPageChange, onPageSizeChange }:
       {pages > 1 && (
         <nav aria-label={t('table.pages')} className="flex items-center gap-1">
           <button type="button" onClick={() => onPageChange(page - 1)} disabled={page <= 1} aria-label={t('table.previous')}
-            className={`${btn} border border-[#E4E6E7] bg-white text-[#2F3A35] hover:bg-[#F4F5F5]`}><ChevronLeft className="h-4 w-4" /></button>
+            className={`${btn} border border-border bg-white text-muted hover:bg-surface-soft`}><ChevronLeft className="h-4 w-4" /></button>
           {pageList(page, pages).map((p, i) => p === null
             ? <span key={`gap-${i}`} className="px-1 text-xs text-gray-500">…</span>
             : <button key={p} type="button" onClick={() => onPageChange(p)} aria-current={p === page ? 'page' : undefined}
-                className={`${btn} ${p === page ? 'bg-[#0F5F56] text-white' : 'border border-[#E4E6E7] bg-white text-[#2F3A35] hover:bg-[#F4F5F5]'}`}>{p}</button>)}
+                className={`${btn} ${p === page ? 'bg-primary text-white' : 'border border-border bg-white text-muted hover:bg-surface-soft'}`}>{p}</button>)}
           <button type="button" onClick={() => onPageChange(page + 1)} disabled={page >= pages} aria-label={t('table.next')}
-            className={`${btn} border border-[#E4E6E7] bg-white text-[#2F3A35] hover:bg-[#F4F5F5]`}><ChevronRight className="h-4 w-4" /></button>
+            className={`${btn} border border-border bg-white text-muted hover:bg-surface-soft`}><ChevronRight className="h-4 w-4" /></button>
         </nav>
       )}
     </div>
@@ -113,7 +113,7 @@ export function Pager({ page, pageSize, total, onPageChange, onPageSizeChange }:
 const ALIGN = { left: 'text-left', center: 'text-center', right: 'text-right' } as const
 const FROM = { lg: 'hidden lg:table-cell', xl: 'hidden xl:table-cell' } as const
 
-export const tableHeadClass = 'text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300'
+export const tableHeadClass = 'text-xs font-bold uppercase tracking-wider text-gray-600'
 
 export function DataTable<T>({
   rows: allRows, columns, rowKey, mobile, loading, loadingText, empty,
@@ -140,11 +140,11 @@ export function DataTable<T>({
     const [first, ...rest] = columns.filter((c) => !c.hideOnMobile)
     return (
       <div className="space-y-1.5">
-        <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{first?.cell(row, index)}</div>
+        <div className="text-sm font-medium text-gray-900">{first?.cell(row, index)}</div>
         {rest.map((c) => (
           <div key={c.key} className="flex items-start justify-between gap-3 text-xs">
-            <span className="shrink-0 text-gray-600 dark:text-gray-400">{c.header}</span>
-            <span className="min-w-0 text-right text-gray-800 dark:text-gray-200">{c.cell(row, index)}</span>
+            <span className="shrink-0 text-gray-600">{c.header}</span>
+            <span className="min-w-0 text-right text-gray-800">{c.cell(row, index)}</span>
           </div>
         ))}
       </div>
@@ -152,10 +152,10 @@ export function DataTable<T>({
   }
 
   return (
-    <div className={`${bare ? '' : 'glass-surface overflow-hidden rounded-xl border-2 border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800'} ${className}`}>
+    <div className={`${bare ? '' : 'glass-surface overflow-hidden rounded-xl border-2 border-gray-200 bg-white'} ${className}`}>
       {(title || actions) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-gray-200 px-4 py-3 dark:border-gray-700">
-          <div className="min-w-0 text-sm font-semibold text-gray-900 dark:text-white">{title}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-gray-200 px-4 py-3">
+          <div className="min-w-0 text-sm font-semibold text-gray-900">{title}</div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
       )}
@@ -164,7 +164,7 @@ export function DataTable<T>({
       <div className={`hidden overflow-x-auto md:block ${maxHeight ? `${maxHeight} overflow-y-auto` : ''}`}>
         <table className="w-full">
           <thead className={maxHeight ? 'sticky top-0 z-[1]' : ''}>
-            <tr className="border-b-2 border-gray-200 bg-gray-100 dark:border-gray-600 dark:bg-gray-700">
+            <tr className="border-b-2 border-gray-200 bg-gray-100">
               {columns.map((c) => (
                 <th key={c.key} scope="col" className={`whitespace-nowrap px-4 py-3 ${tableHeadClass} ${ALIGN[c.align ?? 'left']} ${c.from ? FROM[c.from] : ''}`}>
                   {c.header}
@@ -172,14 +172,14 @@ export function DataTable<T>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+          <tbody className="divide-y divide-gray-100">
             {state ? (
-              <tr><td colSpan={columns.length} className="py-12 text-center text-sm text-gray-600 dark:text-gray-400">{state}</td></tr>
+              <tr><td colSpan={columns.length} className="py-12 text-center text-sm text-gray-600">{state}</td></tr>
             ) : rows.map((row, i) => (
               <tr key={rowKey(row)} onClick={onRowClick ? () => onRowClick(row) : undefined}
-                className={`transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/50 ${clickable} ${rowClassName?.(row) ?? ''}`}>
+                className={`transition-colors hover:bg-gray-50 ${clickable} ${rowClassName?.(row) ?? ''}`}>
                 {columns.map((c) => (
-                  <td key={c.key} className={`px-4 py-3 align-middle text-sm text-gray-700 dark:text-gray-300 ${ALIGN[c.align ?? 'left']} ${c.from ? FROM[c.from] : ''} ${c.className ?? ''}`}>
+                  <td key={c.key} className={`px-4 py-3 align-middle text-sm text-gray-700 ${ALIGN[c.align ?? 'left']} ${c.from ? FROM[c.from] : ''} ${c.className ?? ''}`}>
                     {c.cell(row, offset + i)}
                   </td>
                 ))}
@@ -188,9 +188,9 @@ export function DataTable<T>({
           </tbody>
           {totals && !state && (
             <tfoot>
-              <tr className="border-t-2 border-gray-200 bg-gray-100 dark:border-gray-600 dark:bg-gray-700">
+              <tr className="border-t-2 border-gray-200 bg-gray-100">
                 {columns.map((c) => (
-                  <td key={c.key} className={`px-4 py-3 text-sm font-bold text-gray-900 dark:text-gray-100 ${ALIGN[c.align ?? 'left']} ${c.from ? FROM[c.from] : ''}`}>
+                  <td key={c.key} className={`px-4 py-3 text-sm font-bold text-gray-900 ${ALIGN[c.align ?? 'left']} ${c.from ? FROM[c.from] : ''}`}>
                     {totals[c.key]}
                   </td>
                 ))}
@@ -201,17 +201,17 @@ export function DataTable<T>({
       </div>
 
       {/* Phone */}
-      <ul className={`divide-y divide-gray-100 dark:divide-gray-700 md:hidden ${maxHeight ? `${maxHeight} overflow-y-auto` : ''}`}>
+      <ul className={`divide-y divide-gray-100 md:hidden ${maxHeight ? `${maxHeight} overflow-y-auto` : ''}`}>
         {state ? (
-          <li className="py-12 text-center text-sm text-gray-600 dark:text-gray-400">{state}</li>
+          <li className="py-12 text-center text-sm text-gray-600">{state}</li>
         ) : rows.map((row, i) => (
           <li key={rowKey(row)} onClick={onRowClick ? () => onRowClick(row) : undefined}
-            className={`px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 ${clickable} ${rowClassName?.(row) ?? ''}`}>
+            className={`px-4 py-3 hover:bg-gray-50 ${clickable} ${rowClassName?.(row) ?? ''}`}>
             {(mobile ?? autoMobile)(row, offset + i)}
           </li>
         ))}
         {mobileTotals && !state && (
-          <li className="bg-gray-100 px-4 py-3 text-sm font-bold text-gray-900 dark:bg-gray-700 dark:text-gray-100">{mobileTotals}</li>
+          <li className="bg-gray-100 px-4 py-3 text-sm font-bold text-gray-900">{mobileTotals}</li>
         )}
       </ul>
 
@@ -225,8 +225,8 @@ export function DataTable<T>({
           onPageChange={serverPage.onPageChange} onPageSizeChange={serverPage.onPageSizeChange} />
       )}
       {(footer || footerActions) && !loading && rows.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 bg-gray-50 px-4 py-2 dark:border-gray-700 dark:bg-gray-700/50">
-          <p className="text-xs text-gray-600 dark:text-gray-400">{footer}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 bg-gray-50 px-4 py-2">
+          <p className="text-xs text-gray-600">{footer}</p>
           {footerActions}
         </div>
       )}
@@ -236,5 +236,5 @@ export function DataTable<T>({
 
 /** A rounded status pill, as in the stock history. */
 export function Pill({ className, children }: { className: string; children: ReactNode }) {
-  return <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold ${className}`}>{children}</span>
+  return <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${className}`}>{children}</span>
 }

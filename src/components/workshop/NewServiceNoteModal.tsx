@@ -144,10 +144,10 @@ export function NewServiceNoteModal({ isOpen, onClose, outletId, catalog, statio
         {plateError && <p role="alert" className="text-sm text-danger">{plateError}</p>}
 
         {openNote && (
-          <div className="flex items-start gap-3 rounded-xl border border-[#F4D7A1] bg-warning-bg p-3">
-            <AlertTriangle className="h-5 w-5 shrink-0 text-[#B45309]" />
+          <div className="flex items-start gap-3 rounded-xl border border-warning-border bg-warning-bg p-3">
+            <AlertTriangle className="h-5 w-5 shrink-0 text-warning" />
             <div className="flex-1 text-sm">
-              <p className="font-semibold text-[#7A3E06]">{t('workshop.newNote.hasOpen')}</p>
+              <p className="font-semibold text-warning-fg">{t('workshop.newNote.hasOpen')}</p>
               <Button size="sm" className="mt-2" onClick={() => { const id = openNote.id; reset(); onOpened(id) }}>
                 {t('workshop.newNote.openExisting')}
               </Button>

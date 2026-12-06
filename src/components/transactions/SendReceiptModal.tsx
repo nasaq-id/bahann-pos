@@ -85,7 +85,7 @@ export function SendReceiptModal({ transactionId, onClose, onSent }: {
           />
           {offerKeep && (
             <label className="flex items-start gap-2 text-sm text-fg">
-              <input type="checkbox" checked={keepNumber} onChange={(e) => setKeepNumber(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#0F5F56]" />
+              <input type="checkbox" checked={keepNumber} onChange={(e) => setKeepNumber(e.target.checked)} className="mt-0.5 h-4 w-4 accent-primary" />
               <span>{t('transactions.sendReceipt.keepNumber').replace('{name}', data!.customer!.name)}</span>
             </label>
           )}

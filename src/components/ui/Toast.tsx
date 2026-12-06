@@ -144,7 +144,7 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
       role="alert"
     >
       <Icon className={`w-5 h-5 md:w-6 md:h-6 flex-shrink-0 ${style.iconColor}`} />
-      <p className="flex-1 font-semibold text-mobile-sm">{toast.message}</p>
+      <p className="flex-1 font-semibold text-sm">{toast.message}</p>
       <button
         onClick={onClose}
         className={`

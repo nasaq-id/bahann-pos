@@ -37,11 +37,11 @@ const PRODUCTS_PER_PAGE = 60
 
 const getCategoryGradient = (category?: string | null) => {
   const gradients = [
-    'from-emerald-500/20 to-teal-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-200/50',
-    'from-amber-500/20 to-orange-500/20 text-amber-800 dark:text-amber-300 border-amber-200/50',
-    'from-indigo-500/20 to-blue-500/20 text-indigo-800 dark:text-indigo-300 border-indigo-200/50',
-    'from-rose-500/20 to-pink-500/20 text-rose-800 dark:text-rose-300 border-rose-200/50',
-    'from-purple-500/20 to-violet-500/20 text-purple-800 dark:text-purple-300 border-purple-200/50',
+    'from-emerald-500/20 to-teal-500/20 text-emerald-800 border-emerald-200/50',
+    'from-amber-500/20 to-orange-500/20 text-amber-800 border-amber-200/50',
+    'from-indigo-500/20 to-blue-500/20 text-indigo-800 border-indigo-200/50',
+    'from-rose-500/20 to-pink-500/20 text-rose-800 border-rose-200/50',
+    'from-purple-500/20 to-violet-500/20 text-purple-800 border-purple-200/50',
   ]
   if (!category) return gradients[0]
   let hash = 0
@@ -347,10 +347,10 @@ export default function SalesTransactionPage() {
   }
 
   const memberRow = (dark: boolean) => canUseWorkshop && (
-    <div className={`flex items-center justify-between gap-2 text-xs ${dark ? 'text-white/85' : 'text-[#5F675F]'}`} data-testid="sale-member">
+    <div className={`flex items-center justify-between gap-2 text-xs ${dark ? 'text-white/85' : 'text-muted'}`} data-testid="sale-member">
       <span className="shrink-0">{t('pos.member.customer')}</span>
       {member ? (
-        <span className={`inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold ${dark ? 'bg-white/15 text-white' : 'bg-[#E8F3F0] text-[#0B4E48]'}`}>
+        <span className={`inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold ${dark ? 'bg-white/15 text-white' : 'bg-primary-soft text-primary-hover'}`}>
           <IdCard className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">{member.name}{member.memberCode ? ` · ${member.memberCode}` : ''}</span>
           <button onClick={() => setMember(null)} aria-label={t('pos.member.clear')} className="shrink-0 opacity-80 hover:opacity-100"><X className="h-3.5 w-3.5" /></button>
@@ -358,7 +358,7 @@ export default function SalesTransactionPage() {
       ) : (
         <button onClick={() => { setMemberQuery(''); setIsMemberOpen(true) }} disabled={isOffline}
           title={isOffline ? t('pos.member.needsOnline') : undefined}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-semibold transition-colors disabled:opacity-50 ${dark ? 'border-white/20 text-white hover:bg-white/10' : 'border-[#0F5F56]/30 text-[#0B4E48] hover:bg-[#E8F3F0]'}`}>
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-semibold transition-colors disabled:opacity-50 ${dark ? 'border-white/20 text-white hover:bg-white/10' : 'border-primary/30 text-primary-hover hover:bg-primary-soft'}`}>
           <IdCard className="h-3.5 w-3.5" /> {t('pos.member.pick')}
         </button>
       )}
@@ -686,7 +686,7 @@ export default function SalesTransactionPage() {
     <div className="flex flex-col rounded-xl border border-white/70 bg-white/25 shadow-[0_20px_45px_-35px_rgba(28,25,23,0.45)] md:h-[calc(100vh-4rem)] md:overflow-hidden">
 
       {(error || showSuccess) && (
-        <div role={error ? 'alert' : 'status'} className={`shrink-0 rounded-t-xl px-4 py-2 text-sm font-semibold ${error ? 'border-b border-[#F5C2C0] bg-danger-bg text-[#8A1C14]' : 'border-b border-[#BFE3D0] bg-success-bg text-[#14532D]'}`}>
+        <div role={error ? 'alert' : 'status'} className={`shrink-0 rounded-t-xl px-4 py-2 text-sm font-semibold ${error ? 'border-b border-danger-border bg-danger-bg text-danger-fg' : 'border-b border-success-border bg-success-bg text-success-fg'}`}>
           {error ? error : t('pos.checkout.saved')}
         </div>
       )}
@@ -736,7 +736,7 @@ export default function SalesTransactionPage() {
 
           {/* Phones have no payment panel: the shift is opened from here when it is not, and the plan quota shows here. */}
           {needsShift && (
-            <div className="flex shrink-0 items-center gap-3 rounded-xl border border-[#F4D7A1] bg-warning-bg px-3.5 py-2.5 text-sm text-[#7A3E06] md:hidden">
+            <div className="flex shrink-0 items-center gap-3 rounded-xl border border-warning-border bg-warning-bg px-3.5 py-2.5 text-sm text-warning-fg md:hidden">
               <span className="flex-1 font-semibold">{t('pos.checkout.noShift')}</span>
               <Button size="sm" onClick={() => setIsShiftModalOpen(true)}>{t('shift.open.button')}</Button>
             </div>
@@ -749,7 +749,7 @@ export default function SalesTransactionPage() {
           )}
           {planUsage && planUsage.limit !== null && !planUsage.isAtLimit && planUsage.count >= 80 && (
             <button type="button" onClick={() => setShowUpgradeModal(true)}
-              className="flex shrink-0 items-center gap-2 rounded-xl border border-[#F4D7A1] bg-warning-bg px-3.5 py-2 text-left text-sm text-[#7A3E06]">
+              className="flex shrink-0 items-center gap-2 rounded-xl border border-warning-border bg-warning-bg px-3.5 py-2 text-left text-sm text-warning-fg">
               <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
               <span>{t('pos.status.quota')}: {planUsage.count}/{planUsage.limit}</span>
             </button>
@@ -759,7 +759,7 @@ export default function SalesTransactionPage() {
           <div className={`${surfaceClass} flex flex-col overflow-hidden md:flex-1 md:min-h-0`}>
             <div className="flex shrink-0 flex-col gap-2.5 border-b border-border p-3">
               {!selectedOutletId && (
-                <p className="flex items-center gap-1.5 rounded-lg border border-[#F4D7A1] bg-warning-bg px-3 py-2 text-xs font-semibold text-[#7A3E06]">
+                <p className="flex items-center gap-1.5 rounded-lg border border-warning-border bg-warning-bg px-3 py-2 text-xs font-semibold text-warning-fg">
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {t('pos.outlet.pickFirst')}
                 </p>
               )}
@@ -804,13 +804,13 @@ export default function SalesTransactionPage() {
               )}
               {quickPicks.length > 0 && !productSearch && !selectedCategory && (
                 <div className="flex min-w-0 items-center gap-1.5" data-testid="quick-picks">
-                  <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#8A4B02]">
+                  <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-cat-gold-fg">
                     <Flame className="h-3.5 w-3.5" /> {t('pos.quickPicks')}
                   </span>
                   <div className="flex min-w-0 gap-1.5 overflow-x-auto pr-10 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)]">
                     {quickPicks.map((product) => (
                       <button key={product.id} onClick={() => addProduct(product)} disabled={soldOut(product)} title={product.name}
-                        className="min-h-9 max-w-[12rem] shrink-0 truncate rounded-full border border-[#E9A23B]/40 bg-[#E9A23B]/10 px-3 text-xs font-semibold text-[#6B3F00] transition-colors hover:bg-[#E9A23B]/20 disabled:opacity-40">
+                        className="min-h-9 max-w-[12rem] shrink-0 truncate rounded-full border border-cat-gold/40 bg-cat-gold/10 px-3 text-xs font-semibold text-warning-fg transition-colors hover:bg-cat-gold/20 disabled:opacity-40">
                         {product.name}
                       </button>
                     ))}
@@ -847,7 +847,7 @@ export default function SalesTransactionPage() {
                           <span className="min-w-0 flex-1">
                             <span className="flex items-center gap-1.5">
                               <span className="truncate text-sm font-semibold text-fg md:text-base">{product.name}</span>
-                              {typeBadge && <span className="shrink-0 rounded-full bg-warning-bg px-1.5 py-0.5 text-xs font-semibold text-[#7A3E06]">{typeBadge}</span>}
+                              {typeBadge && <span className="shrink-0 rounded-full bg-warning-bg px-1.5 py-0.5 text-xs font-semibold text-warning-fg">{typeBadge}</span>}
                             </span>
                             <span className="mt-0.5 block truncate text-xs text-muted">
                               {product.sku}
@@ -891,7 +891,7 @@ export default function SalesTransactionPage() {
                     return (
                       <button key={product.id} onClick={() => addProduct(product)} disabled={outOfStock}
                         className={`btn-tile group relative flex flex-col overflow-hidden rounded-xl border text-left transition-all duration-150 ${
-                          qty > 0 ? 'border-[#0F5F56] bg-[#F1F8F6] shadow-sm ring-2 ring-[#0F5F56]/15'
+                          qty > 0 ? 'border-primary bg-primary-soft shadow-sm ring-2 ring-primary/15'
                           : outOfStock ? 'cursor-not-allowed border-neutral-200 bg-neutral-50 opacity-50'
                           : 'border-neutral-200 bg-white hover:border-neutral-300 hover:shadow-md active:scale-[0.98]'}`}>
                         <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-neutral-100">
@@ -901,7 +901,7 @@ export default function SalesTransactionPage() {
                             <div className={`flex h-full w-full items-center justify-center bg-gradient-to-br text-base font-extrabold tracking-wider md:text-lg ${getCategoryGradient(product.category)}`}>{getInitials(product.name)}</div>
                           )}
                           {qty > 0 && (
-                            <span className="absolute right-2 top-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-[#0F5F56] px-2 text-xs font-bold text-white shadow-md">×{qty}</span>
+                            <span className="absolute right-2 top-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-primary px-2 text-xs font-bold text-white shadow-md">×{qty}</span>
                           )}
                           {!untracked && stock !== undefined && stock <= 10 && (
                             <span className={`absolute bottom-1.5 left-1.5 rounded-full px-2 py-0.5 text-xs font-bold text-white ${stock === 0 ? 'bg-red-700' : 'bg-amber-700'}`}>{stock === 0 ? 'Habis' : `Sisa ${stock}`}</span>
@@ -911,7 +911,7 @@ export default function SalesTransactionPage() {
                           <p className="line-clamp-2 text-xs font-semibold leading-snug text-neutral-900 md:text-sm">{product.name}</p>
                           <div className="flex items-center justify-between gap-1">
                             <span className="text-xs font-extrabold text-neutral-900 md:text-sm">{formatCurrency(product.price || 0)}</span>
-                            {typeBadge && <span className="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">{typeBadge}</span>}
+                            {typeBadge && <span className="rounded-full bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-800">{typeBadge}</span>}
                           </div>
                         </div>
                       </button>
@@ -935,7 +935,7 @@ export default function SalesTransactionPage() {
         <div className="hidden md:flex flex-col gap-4 w-[22rem] shrink-0 overflow-hidden">
 
           {/* Payment card */}
-          <div className="glass-panel-dark shrink-0 rounded-xl bg-[#0F5F56] p-4 text-white shadow-[0_20px_45px_-25px_rgba(28,25,23,0.75)]">
+          <div className="glass-panel-dark shrink-0 rounded-xl bg-primary p-4 text-white shadow-[0_20px_45px_-25px_rgba(28,25,23,0.75)]">
             <div className="flex items-center justify-between gap-3">
               <p className="text-base font-semibold text-white">{t('pos.checkout.title')}</p>
               <button onClick={() => setIsCartOpen(true)} disabled={cart.length === 0}
@@ -1303,12 +1303,12 @@ export default function SalesTransactionPage() {
                 </div>
                 {/* Promo code: on phones the checkout card with this field is hidden, so it lives here too */}
                 {appliedPromo ? (
-                  <div className="flex items-center justify-between rounded-lg border border-[#BFE3D0] bg-success-bg px-3 py-2">
+                  <div className="flex items-center justify-between rounded-lg border border-success-border bg-success-bg px-3 py-2">
                     <div>
-                      <p className="text-xs font-semibold text-[#14532D]">{appliedPromo.promoName}</p>
-                      <p className="text-xs text-[#14532D]">{t('pos.sales.promo.saved').replace('{amount}', formatCurrency(appliedPromo.discountAmount))}</p>
+                      <p className="text-xs font-semibold text-success-fg">{appliedPromo.promoName}</p>
+                      <p className="text-xs text-success-fg">{t('pos.sales.promo.saved').replace('{amount}', formatCurrency(appliedPromo.discountAmount))}</p>
                     </div>
-                    <button onClick={handleRemovePromo} aria-label={t('pos.sales.promo.remove')} className="flex h-10 w-10 items-center justify-center rounded-lg text-[#14532D] hover:text-danger"><X className="h-4 w-4" /></button>
+                    <button onClick={handleRemovePromo} aria-label={t('pos.sales.promo.remove')} className="flex h-10 w-10 items-center justify-center rounded-lg text-success-fg hover:text-danger"><X className="h-4 w-4" /></button>
                   </div>
                 ) : (
                   <div className="flex gap-2">

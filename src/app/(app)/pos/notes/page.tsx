@@ -156,7 +156,7 @@ function ServiceNotesStation() {
                     </span>
                   )}
                   {unsynced && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-warning-bg px-2 py-0.5 text-xs font-semibold text-[#7A3E06]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-warning-bg px-2 py-0.5 text-xs font-semibold text-warning-fg">
                       <CloudOff className="w-3 h-3" /> {t('workshop.offline.notSent')}
                     </span>
                   )}

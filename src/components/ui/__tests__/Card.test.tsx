@@ -10,13 +10,13 @@ describe('Card', () => {
   it('applies default variant styles', () => {
     const { container } = render(<Card>Content</Card>)
     const card = container.firstChild as HTMLElement
-    expect(card).toHaveClass('card-mobile', 'bg-white')
+    expect(card).toHaveClass('rounded-xl', 'bg-white')
   })
 
   it('applies elevated variant styles', () => {
     const { container } = render(<Card variant="elevated">Content</Card>)
     const card = container.firstChild as HTMLElement
-    expect(card).toHaveClass('border', 'border-[#CDD1D3]', 'dark:border-gray-600')
+    expect(card).toHaveClass('border', 'border-border-strong')
   })
 
   it('applies no padding when padding is none', () => {
@@ -42,7 +42,7 @@ describe('CardTitle', () => {
   it('applies mobile-first typography', () => {
     render(<CardTitle>Title</CardTitle>)
     const title = screen.getByText('Title')
-    expect(title).toHaveClass('text-mobile-base', 'md:text-mobile-xl', 'font-bold')
+    expect(title).toHaveClass('text-base', 'md:text-xl', 'font-bold')
   })
 })
 

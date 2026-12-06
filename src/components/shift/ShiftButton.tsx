@@ -38,12 +38,12 @@ export function ShiftButton() {
     <>
       <button type="button" onClick={() => setOpen(true)} title={label} aria-label={label} data-testid="shift-button"
         className={`relative inline-flex h-10 items-center gap-2 rounded-lg border px-2.5 text-sm font-medium transition-colors lg:px-3 ${
-          open ? 'border-[#0b4e48] bg-[#0f5f56] text-white' : 'border-[#E4E6E7] bg-white text-[#5f675f] hover:bg-[#F4F5F5] hover:text-[#17201d]'
+          open ? 'border-primary-hover bg-primary text-white' : 'border-border bg-white text-muted hover:bg-surface-soft hover:text-fg'
         }`}>
         <Clock className="h-5 w-5 lg:h-4 lg:w-4" />
         <span className="hidden lg:inline">{t('shift.button')}</span>
         {toCheck > 0 ? (
-          <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">{toCheck}</span>
+          <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-xs font-bold text-white">{toCheck}</span>
         ) : (
           <span aria-hidden="true" className={`absolute -right-1 -top-1 h-3 w-3 rounded-full ring-2 ring-white ${shiftOpen ? 'bg-green-600' : 'bg-gray-400'}`} />
         )}

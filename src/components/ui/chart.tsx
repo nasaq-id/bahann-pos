@@ -83,7 +83,7 @@ export function ChartTooltipContent({
       }}
     >
       {!hideLabel && displayLabel && (
-        <p className="mb-2 font-semibold text-gray-500 dark:text-gray-400 text-[11px] uppercase tracking-wide">
+        <p className="mb-2 font-semibold text-gray-500 text-xs uppercase tracking-wide">
           {displayLabel}
         </p>
       )}
@@ -95,11 +95,11 @@ export function ChartTooltipContent({
                 className="inline-block h-2 w-2 rounded-full flex-shrink-0"
                 style={{ backgroundColor: item.color }}
               />
-              <span className="text-gray-500 dark:text-gray-400 capitalize">
+              <span className="text-gray-500 capitalize">
                 {item.name}
               </span>
             </div>
-            <span className="font-semibold text-gray-900 dark:text-gray-100 tabular-nums">
+            <span className="font-semibold text-gray-900 tabular-nums">
               {typeof item.value === 'number' && formatter
                 ? formatter(item.value)
                 : item.value}

@@ -70,7 +70,7 @@ export function PriceOverrideModal({ itemName, listPrice, currentPrice, current,
         />
         {below && (
           <>
-            <p className="text-sm font-semibold text-[#92400E]">
+            <p className="text-sm font-semibold text-warning-fg">
               {t('discount.line.saving').replace('{amount}', formatCurrency(listPrice - value))}
             </p>
             <DiscountReasonPicker value={draft} onChange={setDraft} />

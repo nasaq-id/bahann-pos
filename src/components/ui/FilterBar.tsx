@@ -16,7 +16,7 @@ interface OutletOption {
 }
 
 // Every filter control is 40px tall, white with a light border, fully rounded (globals.css), so a row of them lines up.
-const CONTROL = 'h-10 w-full border border-[#E4E6E7] bg-white text-sm text-[#17201D] transition-colors focus:border-[#0F5F56] focus:outline-none focus:ring-2 focus:ring-[#8ECFC2]/35 disabled:opacity-50'
+const CONTROL = 'h-10 w-full border border-border bg-white text-sm text-fg transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring/35 disabled:opacity-50'
 
 /** A dropdown filter with its own arrow. */
 export function FilterSelect({ value, onChange, options, placeholder, ariaLabel, className = '' }: {
@@ -34,7 +34,7 @@ export function FilterSelect({ value, onChange, options, placeholder, ariaLabel,
         <option value="">{placeholder}</option>
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
-      <ChevronDown aria-hidden className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F675F]" />
+      <ChevronDown aria-hidden className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
     </div>
   )
 }
@@ -48,12 +48,12 @@ export function FilterSearch({ value, onChange, placeholder, className = '' }: {
 }) {
   return (
     <div className={`relative min-w-0 ${className}`}>
-      <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F675F]" />
+      <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
       <input type="text" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder}
-        className={`${CONTROL} pl-10 pr-9 placeholder:text-[#8A9188]`} />
+        className={`${CONTROL} pl-10 pr-9 placeholder:text-muted-soft`} />
       {value && (
         <button type="button" onClick={() => onChange('')} aria-label="Hapus pencarian"
-          className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center text-[#5F675F] hover:bg-[#F3F4F4]">
+          className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center text-muted hover:bg-surface-soft">
           <X className="h-4 w-4" />
         </button>
       )}
@@ -82,7 +82,7 @@ export function FilterDateRange({ from, to, onChange, className = '' }: {
     <div className={`flex min-w-0 items-center gap-1.5 ${className}`}>
       <input type="date" aria-label={t('period.from')} value={from ?? ''} max={to || undefined}
         onChange={(e) => onChange({ from: e.target.value || undefined, to })} className={box} />
-      <span aria-hidden="true" className="text-xs text-[#5F675F]">–</span>
+      <span aria-hidden="true" className="text-xs text-muted">–</span>
       <input type="date" aria-label={t('period.to')} value={to ?? ''} min={from || undefined}
         onChange={(e) => onChange({ from, to: e.target.value || undefined })} className={box} />
     </div>
@@ -104,12 +104,12 @@ export function PeriodPills({ value, onChange, options = DEFAULT_PERIOD_OPTIONS,
   const { t } = useLanguage()
   const today = businessDate()
   const pill = (on: boolean) => `h-full min-w-0 flex-1 whitespace-nowrap px-1.5 text-xs font-semibold transition-colors sm:flex-none sm:px-3 ${
-    on ? 'bg-[#0F5F56] text-white' : 'text-[#5F675F] hover:bg-[#F3F4F4] hover:text-[#17201D]'}`
+    on ? 'bg-primary text-white' : 'text-muted hover:bg-surface-soft hover:text-fg'}`
   const dateBox = `${CONTROL} min-w-0 flex-1 px-3 sm:w-[9.5rem] sm:flex-none`
   return (
     <div className={`flex min-w-0 flex-wrap items-center gap-2 ${className}`}>
       <div role="group" aria-label={t('period.label')}
-        className="flex h-10 min-w-0 flex-1 items-center gap-0.5 overflow-x-auto rounded-full border border-[#E4E6E7] bg-white p-1 [scrollbar-width:none] sm:flex-none">
+        className="flex h-10 min-w-0 flex-1 items-center gap-0.5 overflow-x-auto rounded-full border border-border bg-white p-1 [scrollbar-width:none] sm:flex-none">
         {options.map((opt) => (
           <button key={opt.value} type="button" aria-pressed={!span && value === opt.value} className={pill(!span && value === opt.value)}
             onClick={() => { onChange(opt.value); onSpanChange?.(null) }}>
@@ -127,7 +127,7 @@ export function PeriodPills({ value, onChange, options = DEFAULT_PERIOD_OPTIONS,
         <div className="flex w-full items-center gap-1.5 sm:w-auto" data-testid="period-span">
           <input type="date" aria-label={t('period.from')} value={span.from} max={span.to}
             onChange={(e) => e.target.value && onSpanChange({ ...span, from: e.target.value })} className={dateBox} />
-          <span className="text-xs text-[#5F675F]">–</span>
+          <span className="text-xs text-muted">–</span>
           <input type="date" aria-label={t('period.to')} value={span.to} min={span.from} max={today}
             onChange={(e) => e.target.value && onSpanChange({ ...span, to: e.target.value })} className={dateBox} />
         </div>

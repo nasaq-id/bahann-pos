@@ -37,10 +37,10 @@ function GlassBackdrop() {
   return (
     <div aria-hidden className="glass-backdrop pointer-events-none sticky top-0 h-0">
       <div className="absolute inset-x-0 top-0 h-screen overflow-hidden">
-        <div className="absolute -left-24 top-24 h-[420px] w-[520px] rounded-full bg-[#5FB3A6] opacity-35 blur-[110px]" />
-        <div className="absolute right-[-120px] top-[-60px] h-[460px] w-[560px] rounded-full bg-[#BFE3DA] opacity-70 blur-[120px]" />
-        <div className="absolute bottom-[-160px] left-1/3 h-[420px] w-[620px] rounded-full bg-[#F6C979] opacity-25 blur-[120px]" />
-        <div className="absolute bottom-10 right-10 h-[300px] w-[380px] rounded-full bg-[#0F5F56] opacity-15 blur-[110px]" />
+        <div className="absolute -left-24 top-24 h-[420px] w-[520px] rounded-full bg-glow-teal opacity-35 blur-[110px]" />
+        <div className="absolute right-[-120px] top-[-60px] h-[460px] w-[560px] rounded-full bg-glow-mint opacity-70 blur-[120px]" />
+        <div className="absolute bottom-[-160px] left-1/3 h-[420px] w-[620px] rounded-full bg-glow-gold opacity-25 blur-[120px]" />
+        <div className="absolute bottom-10 right-10 h-[300px] w-[380px] rounded-full bg-primary opacity-15 blur-[110px]" />
       </div>
     </div>
   )

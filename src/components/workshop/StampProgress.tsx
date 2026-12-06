@@ -17,11 +17,11 @@ export function StampProgress({ card }: Props) {
         {Array.from({ length: card.required }, (_, i) => (
           <span
             key={i}
-            className={`w-4 h-4 rounded-full border ${i < filled ? 'bg-teal-600 border-teal-600' : 'border-gray-300 dark:border-gray-600'}`}
+            className={`w-4 h-4 rounded-full border ${i < filled ? 'bg-teal-600 border-teal-600' : 'border-gray-300'}`}
           />
         ))}
       </div>
-      <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">
+      <p className="mt-1 text-xs text-gray-600">
         {t('workshop.stamps').replace('{n}', String(filled)).replace('{required}', String(card.required))}
       </p>
     </div>

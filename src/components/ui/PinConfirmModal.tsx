@@ -65,7 +65,7 @@ export function PinConfirmModal({
           <button
             onClick={handleClose}
             disabled={isLoading}
-            className="flex-1 py-2.5 rounded-lg border-2 border-gray-200 dark:border-gray-700 text-sm font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+            className="flex-1 py-2.5 rounded-lg border-2 border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
           >
             Batal
           </button>
@@ -86,11 +86,11 @@ export function PinConfirmModal({
       <div className="space-y-5 py-2">
         <div className="flex justify-center">
           <div className="flex items-center justify-center">
-            <ShieldCheck className="w-7 h-7 text-blue-600 dark:text-blue-400" />
+            <ShieldCheck className="w-7 h-7 text-blue-600" />
           </div>
         </div>
 
-        <p className="text-sm text-gray-600 dark:text-gray-400 text-center">
+        <p className="text-sm text-gray-600 text-center">
           {description}
         </p>
 
@@ -103,7 +103,7 @@ export function PinConfirmModal({
           label="Masukkan PIN"
         />
 
-        <p className="text-xs text-gray-400 dark:text-gray-500 text-center">
+        <p className="text-xs text-gray-400 text-center">
           PIN ini milik Anda (Kepala Toko), bukan milik kasir.
         </p>
       </div>

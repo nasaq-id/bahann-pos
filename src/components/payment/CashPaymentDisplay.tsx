@@ -93,9 +93,9 @@ export function CashPaymentDisplay({ amount, onConfirm, onCancel, loading }: Cas
 
       {/* Change, once an amount is in */}
       {cashGiven > 0 && (
-        <div aria-live="polite" className={`flex items-center justify-between rounded-xl border px-4 py-3 ${isEnough ? 'border-[#BFE3D0] bg-success-bg' : 'border-[#F5C2C0] bg-danger-bg'}`}>
-          <p className={`text-sm font-semibold ${isEnough ? 'text-[#14532D]' : 'text-[#8A1C14]'}`}>{isEnough ? t('payment.cash.change') : t('payment.cash.short')}</p>
-          <p className={`text-2xl font-bold tabular-nums ${isEnough ? 'text-[#14532D]' : 'text-[#8A1C14]'}`}>{formatRupiah(Math.abs(change))}</p>
+        <div aria-live="polite" className={`flex items-center justify-between rounded-xl border px-4 py-3 ${isEnough ? 'border-success-border bg-success-bg' : 'border-danger-border bg-danger-bg'}`}>
+          <p className={`text-sm font-semibold ${isEnough ? 'text-success-fg' : 'text-danger-fg'}`}>{isEnough ? t('payment.cash.change') : t('payment.cash.short')}</p>
+          <p className={`text-2xl font-bold tabular-nums ${isEnough ? 'text-success-fg' : 'text-danger-fg'}`}>{formatRupiah(Math.abs(change))}</p>
         </div>
       )}
 

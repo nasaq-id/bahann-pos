@@ -76,6 +76,28 @@ html {
   --color-accent: var(--axi-gold);
   --color-fg-strong: #0B1F1A;
   --color-primary: var(--primary);
+  /* Status borders and text on their soft backgrounds (all ≥ 4.5:1 on the -bg colour). */
+  --color-success-border: #BFE3D0;
+  --color-success-fg: #14532D;
+  --color-warning-border: #F4D7A1;
+  --color-warning-fg: #7A3E06;
+  --color-danger-border: #F5C2C0;
+  --color-danger-fg: #8A1C14;
+  --color-danger-hover: #981B12;
+  --color-info-border: #BFD3F7;
+  --color-info-fg: #1E3A8A;
+  --color-hover-border: #B9CBBF;
+  /* Categorical accents (stat icons, avatars, quick picks) and the glass backdrop's glows. */
+  --color-cat-teal: #3FB3A3;
+  --color-cat-teal-fg: #0E6B60;
+  --color-cat-coral: #E3734B;
+  --color-cat-coral-fg: #A3401C;
+  --color-cat-slate: #3B5FB0;
+  --color-cat-gold: #E9A23B;
+  --color-cat-gold-fg: #8A4B02;
+  --color-glow-teal: #5FB3A6;
+  --color-glow-mint: #BFE3DA;
+  --color-glow-gold: #F6C979;
   --color-primary-hover: var(--primary-hover);
   --color-primary-soft: var(--primary-soft);
   --color-focus-ring: var(--focus-ring);
@@ -148,26 +170,6 @@ body {
 }
 
 button:not(:disabled) { cursor: pointer; }
-
-/* Mobile-first utility classes */
-.text-mobile-xs { font-size: var(--font-size-xs); }
-.text-mobile-sm { font-size: var(--font-size-sm); }
-.text-mobile-base { font-size: var(--font-size-base); }
-.text-mobile-lg { font-size: var(--font-size-lg); }
-.text-mobile-xl { font-size: var(--font-size-xl); }
-.text-mobile-2xl { font-size: var(--font-size-2xl); }
-.text-mobile-3xl { font-size: var(--font-size-3xl); }
-
-.card-mobile {
-  padding: var(--card-padding);
-  border-radius: var(--card-radius);
-}
-
-.btn-mobile {
-  min-height: var(--touch-target-min);
-  padding: var(--space-md) var(--space-lg);
-  font-size: var(--font-size-base);
-}
 
 /* In the components layer so a padding utility passed to <Input> (room for a leading icon) wins. */
 @layer components {

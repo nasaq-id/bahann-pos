@@ -5,9 +5,9 @@ import { AlertTriangle, CircleAlert, Info, X } from 'lucide-react'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 
 const tones = {
-  info: { box: 'border-[#BFD3F7] bg-info-bg text-[#1E3A8A]', icon: Info },
-  warning: { box: 'border-[#F4D7A1] bg-warning-bg text-[#7A3E06]', icon: AlertTriangle },
-  danger: { box: 'border-[#F5C2C0] bg-danger-bg text-[#8A1C14]', icon: CircleAlert },
+  info: { box: 'border-info-border bg-info-bg text-info-fg', icon: Info },
+  warning: { box: 'border-warning-border bg-warning-bg text-warning-fg', icon: AlertTriangle },
+  danger: { box: 'border-danger-border bg-danger-bg text-danger-fg', icon: CircleAlert },
 }
 
 /** A message that stays until it is dealt with: a form error, a read-only notice, a pending setup step. */

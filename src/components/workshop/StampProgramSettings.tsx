@@ -104,7 +104,7 @@ function StampProgramForm({ initial }: { initial: FormState }) {
           <input type="checkbox" checked={f.isActive} onChange={(e) => set({ isActive: e.target.checked })} />
           {t('workshop.loyalty.active')}
         </label>
-        <p className="text-sm text-gray-600 dark:text-gray-300 bg-teal-50 dark:bg-teal-900/20 rounded-xl px-3 py-2">{summary}</p>
+        <p className="text-sm text-gray-600 bg-teal-50 rounded-xl px-3 py-2">{summary}</p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input label={t('workshop.loyalty.requiredStamps')} value={f.requiredStamps} inputMode="numeric" onChange={(e) => set({ requiredStamps: digits(e.target.value) })} fullWidth />

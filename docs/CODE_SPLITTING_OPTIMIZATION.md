@@ -1,5 +1,7 @@
 # Code Splitting & Performance Optimization Guide
 
+> **6 Dec 2026:** `LazyModal`, `ExampleProductFormModal` and `components/examples/` had no users and were removed in the UX polish (phase 6). Dialogs use `src/components/ui/Modal.tsx`; the parts below about them are history.
+
 ## Overview
 
 This document describes the comprehensive code splitting and performance optimizations implemented in the AGDS Corp POS system to reduce initial bundle size by 30-40% and improve core web vitals.

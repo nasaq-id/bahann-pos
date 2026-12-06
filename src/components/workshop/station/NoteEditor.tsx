@@ -304,7 +304,7 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
             </span>
           )}
           {unsynced && (
-            <span className="ml-1 mt-1 inline-flex items-center gap-1 rounded-full bg-warning-bg px-2 py-0.5 text-xs font-semibold text-[#7A3E06]">
+            <span className="ml-1 mt-1 inline-flex items-center gap-1 rounded-full bg-warning-bg px-2 py-0.5 text-xs font-semibold text-warning-fg">
               <CloudOff className="w-3 h-3" /> {t('workshop.offline.notSent')}
             </span>
           )}
@@ -405,7 +405,7 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
                   </p>
                   <p className="text-xs text-muted">{i.productSku}</p>
                   {i.priceReason && priceOf(i) < i.listPrice && (
-                    <p className="text-xs text-[#92400E]">
+                    <p className="text-xs text-warning-fg">
                       {t('discount.line.from').replace('{price}', formatCurrency(i.listPrice))} · {t(`discount.reason.${i.priceReason}`)}
                       {i.priceNote ? ` — ${i.priceNote}` : ''}
                     </p>
@@ -466,7 +466,7 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
       </SectionCard>
 
       {n.status === 'paid' && n.paid && (
-        <p className="text-sm text-[#7A3E06]">{t('workshop.offline.paidWaiting').replace('{number}', n.paid.transactionNumber)}</p>
+        <p className="text-sm text-warning-fg">{t('workshop.offline.paidWaiting').replace('{number}', n.paid.transactionNumber)}</p>
       )}
 
       {isOpen && (
@@ -512,8 +512,8 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
       )}
 
       {isOpen && !shift && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#F4D7A1] bg-warning-bg px-4 py-3">
-          <p className="flex-1 text-sm text-[#7A3E06]">{online ? t('workshop.note.needShift') : t('workshop.offline.needShift')}</p>
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-warning-border bg-warning-bg px-4 py-3">
+          <p className="flex-1 text-sm text-warning-fg">{online ? t('workshop.note.needShift') : t('workshop.offline.needShift')}</p>
           {online && outletId && <Button size="sm" onClick={() => setShiftOpen(true)}>{t('shift.open.button')}</Button>}
         </div>
       )}

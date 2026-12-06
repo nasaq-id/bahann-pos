@@ -14,9 +14,9 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const sizeStyles = {
-  sm: 'min-h-[40px] gap-1.5 px-4 py-2 text-mobile-sm',
-  md: 'btn-mobile gap-2',
-  lg: 'min-h-[48px] gap-2 px-4 md:px-6 py-3 text-mobile-lg',
+  sm: 'min-h-[40px] gap-1.5 px-4 py-2 text-sm',
+  md: 'min-h-11 gap-2 px-4 py-2.5 text-sm lg:min-h-10 lg:px-6 lg:text-base',
+  lg: 'min-h-[48px] gap-2 px-4 md:px-6 py-3 text-base lg:text-lg',
   xl: 'min-h-[56px] gap-2 px-6 py-3 text-base md:text-lg font-semibold',
   icon: 'h-11 w-11 md:h-10 md:w-10 shrink-0 p-0',
 }
@@ -24,8 +24,8 @@ const sizeStyles = {
 const variantStyles = {
   primary: 'bg-primary text-white border border-primary-hover shadow-[0_1px_0_rgba(15,95,86,0.18)] hover:bg-primary-hover',
   secondary: 'glass-button bg-surface-soft text-muted border border-border hover:bg-surface-muted hover:text-fg',
-  outline: 'glass-button bg-white text-muted border border-border hover:border-[#B9CBBF] hover:bg-[#F8F9F9] hover:text-primary',
-  danger: 'bg-[#B42318] text-white border border-[#981B12] hover:bg-[#981B12]',
+  outline: 'glass-button bg-white text-muted border border-border hover:border-hover-border hover:bg-surface-soft hover:text-primary',
+  danger: 'bg-danger text-white border border-danger-hover hover:bg-danger-hover',
   ghost: 'bg-transparent text-primary border border-transparent hover:bg-primary-soft',
 }
 

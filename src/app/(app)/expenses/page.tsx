@@ -138,7 +138,7 @@ function ExpenseFormModal({ outlets, outletId: initialOutlet, date, categories, 
 
         {/* Category tiles, 4 × 2 at 48px. */}
         <div role="radiogroup" aria-labelledby="expense-category-label">
-          <p id="expense-category-label" className="mb-2 text-mobile-sm font-semibold text-muted">{t('expenses.form.category')}</p>
+          <p id="expense-category-label" className="mb-2 text-sm font-semibold text-muted">{t('expenses.form.category')}</p>
           <div className="grid grid-cols-4 gap-2">
             {categories.map(cat => {
               const on = category === cat.value
@@ -166,7 +166,7 @@ function ExpenseFormModal({ outlets, outletId: initialOutlet, date, categories, 
 
         {/* Receipt photo (optional) */}
         <div>
-          <p className="mb-2 text-mobile-sm font-semibold text-muted">
+          <p className="mb-2 text-sm font-semibold text-muted">
             {t('expenses.form.photo')} <span className="font-normal text-muted-soft">{t('expenses.form.optional')}</span>
           </p>
           <input type="file" ref={fileInputRef} accept="image/*" className="hidden" onChange={handlePhotoUpload} aria-label={t('expenses.form.photo')} />

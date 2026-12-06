@@ -54,7 +54,7 @@ function RefusedSales({ count, onRetry }: { count: number; onRetry: () => Promis
             </ul>
             <div className="flex gap-2">
               <button onClick={() => setOpen(false)} className="flex-1 rounded-lg border-2 border-gray-200 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">{t('common.close')}</button>
-              <button onClick={retry} disabled={sending} className="flex-1 rounded-lg bg-[#0F5F56] py-2 text-sm font-semibold text-white hover:bg-[#0C4D46] disabled:opacity-60">
+              <button onClick={retry} disabled={sending} className="flex-1 rounded-lg bg-primary py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-60">
                 {sending ? t('offline.refused.sending') : t('offline.refused.retry')}
               </button>
             </div>
@@ -88,7 +88,7 @@ export function OfflineIndicator({ quiet = false }: { quiet?: boolean }) {
     queuedItems > 0 ? t('offline.banner.updates').replace('{n}', String(queuedItems)) : '',
   ].filter(Boolean).join(', ')
   const Icon = offline ? WifiOff : syncStatus === 'syncing' ? RefreshCw : failed ? XCircle : Clock
-  const tone = offline || failed ? 'border-[#F4D7A1] bg-warning-bg text-[#7A3E06]' : 'border-border bg-surface-soft text-fg'
+  const tone = offline || failed ? 'border-warning-border bg-warning-bg text-warning-fg' : 'border-border bg-surface-soft text-fg'
 
   return (
     <div className="px-3 pt-3 sm:px-4 lg:px-6" data-testid="offline-banner">
