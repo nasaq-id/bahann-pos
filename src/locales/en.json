@@ -2230,5 +2230,8 @@
   "subscriptions.admin.title": "Subscription management",
   "subscriptions.admin.subtitle": "Tenant plans; payments are reviewed in the Admin Panel.",
   "subscriptions.admin.moved": "This page moved to Admin Panel → Payments.",
-  "subscriptions.admin.open": "Open payments"
+  "subscriptions.admin.open": "Open payments",
+  "products.form.barcodeHint": "Type it, or scan it with the barcode scanner: the number fills in here.",
+  "products.form.barcodeScanned": "Filled from the scanner. Check it, then save.",
+  "products.form.barcodeCamera": "Scan with the camera"
 }

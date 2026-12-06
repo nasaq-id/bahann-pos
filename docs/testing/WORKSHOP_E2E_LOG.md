@@ -20,6 +20,23 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-06 · UX polish phase 6 and the product barcode field
+
+- Phase 6: the UI-contract lint rule is an **error** (superadmin, about, help, setup, auth screens and the camera
+  overlay left out); 406 violations in 44 files → 0, by status border/text tokens (`success|warning|danger|info-border`,
+  `-fg`), categorical tokens (`cat-teal|coral|slate|gold`, glows) and a sweep of every hex class, `dark:` class and
+  9–11px text in the app and kit. `.btn-mobile`, `.card-mobile` and `text-mobile-*` removed (`.input-mobile` stays, it
+  lets a padding passed to `<Input>` win); `LazyModal`, `MetricCard`, the examples folder and
+  `ExampleProductFormModal` deleted (no users).
+- Owner's request: when adding a product, the barcode can be typed or scanned with the USB scanner and the number
+  lands in the field. `useBarcodeWedge(…, { inFields: true })` catches a scanner-speed run ending in Enter even inside
+  a text field, gives that field back its text, stops the Enter from saving the form and puts the code in the barcode
+  field ("Terisi dari scanner. Cek lalu simpan."); Enter typed by hand in the barcode field no longer saves either; a
+  camera button reads it on a phone. Three new hook tests.
+- New spec `20-product-barcode-scan` → **passed**. Full suite **21/21 passed** (5.8 min). Contrast QA **0** desk and
+  phone. Lint 0 errors, jest 315 passed. Screenshots of the product form, Kasir, Nota Servis, Transaksi and the
+  dashboard opened.
+
 ## 2026-12-06 · UX polish phases 2–5: cashier screens, owner pages, reports, settings
 
 - Phase 2 (cashier): Kasir Cepat hides the outlet bar for a one-outlet store and drops the Online/Shift pills (the

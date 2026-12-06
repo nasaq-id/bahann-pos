@@ -18,7 +18,9 @@ import { trpc } from '@/lib/trpc/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { BUSINESS_TYPE_DEFAULTS } from '@/domain/entities/BusinessProfile'
 import type { Product } from '@/types'
-import { Package, Tag, Trash2, Upload, Pencil, Plus, Barcode, Printer, X, ChefHat, ChevronDown, Wrench, Boxes, Image as ImageIcon, FileSpreadsheet } from 'lucide-react'
+import { Package, Tag, Trash2, Upload, Pencil, Plus, Barcode, Printer, X, ChefHat, ChevronDown, Wrench, Boxes, Image as ImageIcon, FileSpreadsheet, ScanLine } from 'lucide-react'
+import { BarcodeScanner } from '@/components/barcode/BarcodeScanner'
+import { useBarcodeWedge } from '@/hooks/useBarcodeWedge'
 import { LABEL_SELECTION_KEY } from '@/lib/labels/sheets'
 import { CATALOG_KIND_LABEL, CATALOG_TEMPLATE_HEADER, type ImportKind } from '@/lib/products/catalogImport'
 import { FilterRow, FilterSearch, FilterSelect } from '@/components/ui/FilterBar'
@@ -231,15 +233,48 @@ function ProductFormModal({ product, defaultItemType, defaultStockBehavior, onCl
   const codeField = (kind: 'sku' | 'barcode', label: string, placeholder: string, required?: boolean) => (
     <div>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <label htmlFor={`product-${kind}`} className="text-mobile-sm font-semibold text-muted">{label}</label>
-        <button type="button" onClick={() => autoFill(kind)} disabled={generateCode.isPending}
+        <label htmlFor={`product-${kind}`} className="text-sm font-semibold text-muted">{label}</label>
+        <button type="button" onClick={() => { autoFill(kind); if (kind === 'barcode') setScanned(false) }} disabled={generateCode.isPending}
           className="px-1 text-xs font-semibold text-primary hover:underline disabled:opacity-50">
           {t('products.form.autoCode')}
         </button>
       </div>
-      <Input id={`product-${kind}`} type="text" value={formData[kind] as string} onChange={f(kind)} placeholder={placeholder} fullWidth required={required} />
+      {kind === 'barcode' ? (
+        <>
+          <div className="flex gap-2">
+            <div className="min-w-0 flex-1">
+              <Input id="product-barcode" type="text" inputMode="numeric" autoComplete="off" value={formData.barcode}
+                onChange={(e) => { setScanned(false); f('barcode')(e) }}
+                // Enter after typing a code by hand stays in the field instead of saving the product.
+                onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }}
+                placeholder={placeholder} fullWidth aria-describedby="product-barcode-hint" data-testid="product-barcode" />
+            </div>
+            <Button type="button" size="icon" variant="outline" className="!h-11 !w-11 md:!h-10 md:!w-10" onClick={() => setCameraOpen(true)}
+              aria-label={t('products.form.barcodeCamera')} title={t('products.form.barcodeCamera')}>
+              <ScanLine className="h-4 w-4" aria-hidden />
+            </Button>
+          </div>
+          <p id="product-barcode-hint" aria-live="polite" className={`mt-1 text-xs ${scanned ? 'font-semibold text-success' : 'text-muted'}`}>
+            {scanned ? t('products.form.barcodeScanned') : t('products.form.barcodeHint')}
+          </p>
+        </>
+      ) : (
+        <Input id={`product-${kind}`} type="text" value={formData[kind] as string} onChange={f(kind)} placeholder={placeholder} fullWidth required={required} />
+      )}
     </div>
   )
+
+  // Barcode: typed by hand, or scanned. A USB scanner types the code and Enter wherever the cursor is; while this
+  // form is open the code goes to the barcode field (the field it landed in gets its text back), and the scanner's
+  // Enter does not save the form. On a phone the camera button reads it.
+  const [scanned, setScanned] = useState(false)
+  const [cameraOpen, setCameraOpen] = useState(false)
+  const fillBarcode = (code: string) => {
+    setFormData((prev) => ({ ...prev, barcode: code.trim() }))
+    setScanned(true)
+    setCameraOpen(false)
+  }
+  useBarcodeWedge(fillBarcode, !cameraOpen, { inFields: true })
 
   const close = () => { if (!isPending) onClose() }
 
@@ -260,6 +295,7 @@ function ProductFormModal({ product, defaultItemType, defaultStockBehavior, onCl
         </ModalFooter>
       }
     >
+      {cameraOpen && <BarcodeScanner onScan={fillBarcode} onClose={() => setCameraOpen(false)} />}
       <form id="product-form" onSubmit={handleSubmit} data-testid="product-form">
         <div className="space-y-5">
           {formError && <Banner tone="danger">{formError}</Banner>}
@@ -289,7 +325,7 @@ function ProductFormModal({ product, defaultItemType, defaultStockBehavior, onCl
               <Input label={t('products.costPrice')} type="number" step="1" min="0" value={formData.costPrice as number} onChange={f('costPrice')} placeholder="38000" fullWidth />
               <p className="-mt-1 text-xs text-muted sm:col-span-2">{marginNote}</p>
               <div className="sm:col-span-2">
-                <label htmlFor="product-pricing-model" className="mb-2 block text-mobile-sm font-semibold text-muted">{t('products.form.model')}</label>
+                <label htmlFor="product-pricing-model" className="mb-2 block text-sm font-semibold text-muted">{t('products.form.model')}</label>
                 <div className="relative">
                   <select id="product-pricing-model" value={formData.pricingModel} onChange={f('pricingModel')}
                     className="input-mobile w-full appearance-none border border-border bg-white pr-11 text-fg transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring/35">

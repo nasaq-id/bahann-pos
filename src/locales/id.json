@@ -2230,5 +2230,8 @@
   "subscriptions.admin.title": "Manajemen Langganan",
   "subscriptions.admin.subtitle": "Plan tenant; review pembayaran ada di Admin Panel.",
   "subscriptions.admin.moved": "Halaman ini dipindah ke Admin Panel → Pembayaran.",
-  "subscriptions.admin.open": "Buka Pembayaran"
+  "subscriptions.admin.open": "Buka Pembayaran",
+  "products.form.barcodeHint": "Ketik manual, atau scan dengan alat scanner: nomornya langsung terisi di sini.",
+  "products.form.barcodeScanned": "Terisi dari scanner. Cek lalu simpan.",
+  "products.form.barcodeCamera": "Scan dengan kamera"
 }
