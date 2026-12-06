@@ -34,7 +34,7 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
   mrbengkel.com on production still answered.
 - Local dev with a `Host` header: mrbengkel.com `/` → 307 `/login` (switch off), `/beranda` there → 307 `/login`;
   `/beranda` on the Laku POS host → 404, with `?toko=mrbengkel.com` → 200 (the superadmin preview loads in the page;
-  not tried signed in as the superadmin, whose password I do not have). Switched on for the test tenant only, with a
+  not tried signed in as the superadmin by me; the owner opened it signed in on 7 Dec and confirmed it works). Switched on for the test tenant only, with a
   made-up domain `bengkel-uji.test` (no Vercel change): `/` → 200 with the store's name, screenshots desk and phone, no
   console errors or broken images; then put back (domain null, switch off).
 - Full workshop suite **21/21 passed** (5.3 min). tsc and lint 0 errors.
