@@ -20,6 +20,23 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-06 · UX polish phase 0–1: kit and shell
+
+- Plan: docs/UX_POLISH_PLAN_2026-12-06.md. Phase 0: `Button` (`ghost`, `icon`, `xl`, `loading`), `Modal` (portal to
+  the body, title `text-lg`, description, Escape closes only the top dialog), new `ModalFooter`, `ConfirmModal`,
+  `Banner`, `SegmentedControl`; `PageHeader` shows its title on phones; `SectionCard` can fold; colour tokens
+  `muted`, `muted-soft`, `accent`, `fg-strong`; the 768–1024px block that shrank every control to 36px is gone; a lint
+  warning for hex colours, 9–11px text and `dark:` classes. Phase 1: the top bar drops its route title, badge and
+  sentence (the page carries its title), Dashboard/Gudang links give way to a Nota Servis ⇄ Kasir switch (lg+), the
+  gear is desktop-only and attention icons at 0 are hidden on phones; the floating sync pill became a banner under the
+  top bar shown only while offline, failing or with unsent sales; the service-note sync bar is one quiet line when
+  everything is sent; the setup guide opens by itself only the first time on a browser; the phone scan button only on
+  pages where scanning leads somewhere.
+- Specs 01 02 07 09 10 12 14 15 16 17: first run 10/11, spec 07 failed waiting for "Data barang & member per …",
+  which had moved into a tooltip; the time is back in the quiet line → 07 **passed**. Contrast QA **0** desk (30 pages,
+  10 states) and phone (30 pages, 9 states). Owner screenshots of 28 pages on desk and phone opened. Lint 0 errors,
+  tsc clean, unit tests for `Button`, `ModalFooter`, `ConfirmModal`.
+
 ## 2026-12-05 · Kirim WA on the receipt after payment
 
 - The owner asked where receipts are sent from (only Transaksi → Kirim WA) and agreed to send them at the counter,

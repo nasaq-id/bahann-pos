@@ -1650,5 +1650,21 @@
   "reminders.member.turnedOn": "Service reminders back on",
   "transactions.sendReceipt.keepNumber": "Keep this number on {name}'s record, for the next receipt and service reminders",
   "print.sendWa": "Send WhatsApp",
-  "print.sendWaLater": "Can be sent once synced, from Transactions"
+  "print.sendWaLater": "Can be sent once synced, from Transactions",
+  "common.retry": "Try again",
+  "common.loadFailed": "Could not load",
+  "common.loadFailedBody": "Check the connection and try again.",
+  "common.clearFilter": "Clear filter",
+  "common.noMatch": "Nothing matches",
+  "common.more": "More",
+  "offline.banner.offline": "Offline: sales are kept on this device and sent when the connection is back",
+  "offline.banner.syncing": "Sending…",
+  "offline.banner.failed": "Sending failed, will try again",
+  "offline.banner.pending": "Waiting to be sent",
+  "offline.banner.sales": "{n} sales",
+  "offline.banner.updates": "{n} updates",
+  "offline.banner.syncNow": "Send now",
+  "topbar.settings": "Open settings",
+  "topbar.switch": "Switch counter",
+  "topbar.sales": "Cashier"
 }

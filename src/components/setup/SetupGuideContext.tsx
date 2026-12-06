@@ -6,7 +6,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import { trpc } from '@/lib/trpc/client'
 import { hasPermission, PERMISSIONS } from '@/lib/rbac/permissions'
 import type { SetupGuide, SetupStep, SetupStepKey } from '@/domain/services/SetupGuide'
-import { isStepPage } from './setupSteps'
 
 // The owner's setup guide, shared by the sidebar status, the top-bar button on phones, the panel and
 // the banner on the page a step leads to (the "tour"). Modelled on the Asisten Cerdas of Edura Teacher:
@@ -94,21 +93,16 @@ export function SetupGuideProvider({ children }: { children: ReactNode }) {
     return () => { unsubscribe(); clearTimeout(timer) }
   }, [watching, queryClient, utils])
 
-  // Open by itself once to welcome a store that is not ready, and again when a step got done. Not on
-  // the cashier pages (a sale is in progress there), and not on a step's page, whose banner says it.
+  // Open by itself once, to welcome an owner whose store is not ready (first visit on this browser). After that the
+  // sidebar ring, the steps-left badge and each step's page banner carry it; it never covers a page again by itself.
+  // Not on the cashier pages, where a sale may be in progress.
   const signature = guide && !guide.ready ? doneSignature(guide) : null
   useEffect(() => {
     if (!user || signature === null) return
     const before = read('localStorage', seenKey(user.email))
     write('localStorage', seenKey(user.email), signature)
-    if (pathname.startsWith('/pos')) return
-    const seen = new Set((before ?? '').split(','))
-    const progressed = signature.split(',').some((k) => k && !seen.has(k))
-    // The step's own page already says so in its banner.
-    const tourStep = guide?.phases.flatMap((p) => p.steps).find((s) => s.key === read('sessionStorage', TOUR_KEY))
-    const onTourPage = !!tourStep && isStepPage(tourStep, pathname)
-    if (before === null || (progressed && !onTourPage)) setOpen(true)
-    // Only a change of progress decides, not every page the owner opens.
+    if (before === null && !pathname.startsWith('/pos')) setOpen(true)
+    // Only the first signature decides, not every page the owner opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, signature])
 

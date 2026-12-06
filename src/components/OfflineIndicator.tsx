@@ -1,14 +1,8 @@
 'use client'
 
-/**
- * Offline Indicator Component
- *
- * Shows network status and pending sync items.
- * Auto-hides when online and all synced.
- */
-
 import { useState } from 'react'
-import { AlertTriangle, CheckCircle2, Clock, RefreshCw, Wifi, WifiOff, X, XCircle } from 'lucide-react'
+import { AlertTriangle, Clock, RefreshCw, WifiOff, X, XCircle } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
 import { useOffline } from '@/hooks/useOffline'
 import { offlineDb, type OfflineTransaction } from '@/lib/offline/database'
 import { friendlyMessage } from '@/lib/errors/friendlyError'
@@ -71,118 +65,44 @@ function RefusedSales({ count, onRetry }: { count: number; onRetry: () => Promis
   )
 }
 
-export function OfflineIndicator() {
+/**
+ * A banner under the top bar while the device is offline, sending, or holding sales or updates that are not sent
+ * (Square's offline banner). Nothing at all when online and everything is sent. The service-note station shows its
+ * own status, so there the banner only appears for quick-cashier sales.
+ */
+export function OfflineIndicator({ quiet = false }: { quiet?: boolean }) {
+  const { t } = useLanguage()
   const { isOnline, syncStatus, pendingTransactions, failedTransactions, queuedItems, forceSync, retryFailed } = useOffline()
-
   const totalPending = pendingTransactions + queuedItems
 
-  // Don't show if online and nothing pending or refused
-  if (isOnline && totalPending === 0 && failedTransactions === 0 && syncStatus === 'idle') {
-    return null
-  }
+  if (failedTransactions === 0 && totalPending === 0 && (isOnline ? syncStatus !== 'error' : quiet)) return null
 
-  // Determine status color and message
-  const getStatusConfig = () => {
-    if (!isOnline) {
-      return {
-        color: 'bg-red-500',
-        textColor: 'text-white',
-        icon: WifiOff,
-        message: 'Mode Offline',
-        pulse: true
-      }
-    }
-
-    if (syncStatus === 'syncing') {
-      return {
-        color: 'bg-yellow-500',
-        textColor: 'text-white',
-        icon: RefreshCw,
-        message: 'Menyinkronkan...',
-        pulse: false
-      }
-    }
-
-    if (syncStatus === 'success') {
-      return {
-        color: 'bg-green-500',
-        textColor: 'text-white',
-        icon: CheckCircle2,
-        message: 'Tersinkronisasi',
-        pulse: false
-      }
-    }
-
-    if (syncStatus === 'error') {
-      return {
-        color: 'bg-red-500',
-        textColor: 'text-white',
-        icon: XCircle,
-        message: 'Gagal Sinkronisasi',
-        pulse: true
-      }
-    }
-
-    // Has pending items but online
-    if (totalPending > 0) {
-      return {
-        color: 'bg-blue-500',
-        textColor: 'text-white',
-        icon: Clock,
-        message: 'Menunggu Sinkronisasi',
-        pulse: false
-      }
-    }
-
-    return {
-      color: 'bg-gray-500',
-      textColor: 'text-white',
-      icon: Wifi,
-      message: 'Online',
-      pulse: false
-    }
-  }
-
-  const status = getStatusConfig()
-  const StatusIcon = status.icon
+  const offline = !isOnline
+  const failed = isOnline && syncStatus === 'error'
+  const message = offline ? t('offline.banner.offline')
+    : syncStatus === 'syncing' ? t('offline.banner.syncing')
+    : failed ? t('offline.banner.failed')
+    : t('offline.banner.pending')
+  const detail = [
+    pendingTransactions > 0 ? t('offline.banner.sales').replace('{n}', String(pendingTransactions)) : '',
+    queuedItems > 0 ? t('offline.banner.updates').replace('{n}', String(queuedItems)) : '',
+  ].filter(Boolean).join(', ')
+  const Icon = offline ? WifiOff : syncStatus === 'syncing' ? RefreshCw : failed ? XCircle : Clock
+  const tone = offline || failed ? 'border-[#F4D7A1] bg-warning-bg text-[#7A3E06]' : 'border-border bg-surface-soft text-fg'
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 max-w-xs">
+    <div className="px-3 pt-3 sm:px-4 lg:px-6" data-testid="offline-banner">
       {failedTransactions > 0 && <RefusedSales count={failedTransactions} onRetry={retryFailed} />}
-      <div className={`
-        ${status.color} ${status.textColor}
-        px-2 py-2 md:px-4 md:py-3 rounded-lg shadow-lg
-        transition-all duration-300 ease-in-out
-        ${status.pulse ? 'animate-pulse' : ''}
-      `}>
-        <div className="flex items-center gap-3">
-          {/* Icon */}
-          <StatusIcon className={`w-4 h-4 md:w-5 md:h-5 shrink-0 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
-
-          {/* Message */}
-          <div className="flex-1">
-            <p className="font-semibold text-sm">{status.message}</p>
-            {totalPending > 0 && (
-              <p className="text-xs opacity-90 mt-0.5">
-                {pendingTransactions > 0 && `${pendingTransactions} transaksi`}
-                {pendingTransactions > 0 && queuedItems > 0 && ', '}
-                {queuedItems > 0 && `${queuedItems} update`}
-              </p>
-            )}
-          </div>
-
-          {/* Action Button - only show if has pending items and online */}
+      {(totalPending > 0 || offline || failed) && (
+        <div aria-live="polite" className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-4 py-2 text-sm ${tone}`}>
+          <Icon className={`h-4 w-4 shrink-0 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} aria-hidden />
+          <p className="font-semibold">{message}</p>
+          {detail && <p className="text-xs opacity-90">{detail}</p>}
           {totalPending > 0 && isOnline && syncStatus !== 'syncing' && (
-            <button
-              onClick={() => forceSync()}
-              className="px-3 py-1 bg-white bg-opacity-20 hover:bg-opacity-30 rounded text-xs font-semibold transition-colors"
-              title="Sinkronkan sekarang"
-            >
-              Sync
-            </button>
+            <Button size="sm" variant="outline" className="ml-auto" onClick={() => forceSync()}>{t('offline.banner.syncNow')}</Button>
           )}
         </div>
-      </div>
+      )}
     </div>
   )
 }

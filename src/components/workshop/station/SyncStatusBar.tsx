@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { AlertTriangle, CloudOff, RefreshCw, Wifi } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, CloudOff, RefreshCw, Wifi } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { workshopErrorMessage } from '@/lib/workshop/errors'
@@ -34,16 +34,38 @@ export function SyncStatusBar({ status, notes, snapshotAt }: Props) {
     ? new Date(iso).toLocaleTimeString(language === 'en' ? 'en-GB' : 'id-ID', { hour: '2-digit', minute: '2-digit' })
     : '—'
 
+  const dataAt = t('workshop.offline.dataAt').replace('{time}', time(snapshotAt))
+  const calm = !offline && waiting === 0 && notes.failed.length === 0 && notes.foreign === 0
+  const syncButton = (
+    <Button size="icon" variant="ghost" onClick={() => void sync({ snapshot: true })} disabled={status.syncing}
+      aria-label={t('workshop.offline.syncNow')} title={t('workshop.offline.syncNow')}>
+      <RefreshCw className={`h-4 w-4 ${status.syncing ? 'animate-spin' : ''}`} aria-hidden />
+    </Button>
+  )
+
+  // All sent and online: one quiet line, no coloured bar.
+  if (calm) {
+    return (
+      <div role="status" className="flex items-center justify-end gap-1 text-xs text-muted">
+        <CheckCircle2 className="h-3.5 w-3.5 text-success" aria-hidden />
+        <span>{t('workshop.offline.allSent')}</span>
+        <span aria-hidden>·</span>
+        <span>{dataAt}</span>
+        {syncButton}
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-2">
       <div
         role="status"
-        className={`flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border px-4 py-2.5 text-sm ${
-          offline ? 'border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-900/20 dark:text-amber-200' : 'border-teal-200 bg-teal-50/60 text-teal-900 dark:bg-teal-900/10 dark:text-teal-200'
+        className={`flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border px-4 py-2 text-sm ${
+          offline ? 'border-[#F4D7A1] bg-warning-bg text-[#7A3E06]' : 'border-border bg-surface-soft text-fg'
         }`}
       >
         <span className="flex items-center gap-1.5 font-semibold">
-          {offline ? <CloudOff className="w-4 h-4" /> : <Wifi className="w-4 h-4" />}
+          {offline ? <CloudOff className="h-4 w-4" /> : <Wifi className="h-4 w-4" />}
           {offline ? t('workshop.offline.offline') : t('workshop.offline.online')}
         </span>
         <span>
@@ -51,28 +73,24 @@ export function SyncStatusBar({ status, notes, snapshotAt }: Props) {
             ? t('workshop.offline.waiting').replace('{n}', String(waiting))
             : t('workshop.offline.allSent')}
         </span>
-        <span className="text-xs opacity-70">{t('workshop.offline.dataAt').replace('{time}', time(snapshotAt))}</span>
+        <span className="text-xs opacity-80">{dataAt}</span>
         {notes.failed.length > 0 && (
-          <button onClick={() => setShowFailed(!showFailed)} className="flex items-center gap-1 font-semibold text-red-700 underline">
-            <AlertTriangle className="w-4 h-4" /> {t('workshop.offline.failedCount').replace('{n}', String(notes.failed.length))}
+          <button onClick={() => setShowFailed(!showFailed)} className="flex items-center gap-1 font-semibold text-danger underline">
+            <AlertTriangle className="h-4 w-4" /> {t('workshop.offline.failedCount').replace('{n}', String(notes.failed.length))}
           </button>
         )}
-        {notes.foreign > 0 && <span className="text-xs text-red-700">{t('workshop.offline.foreign').replace('{n}', String(notes.foreign))}</span>}
-        <span className="ml-auto">
-          <Button size="sm" variant="secondary" onClick={() => void sync({ snapshot: true })} disabled={status.syncing}>
-            <RefreshCw className={`w-3.5 h-3.5 mr-1 ${status.syncing ? 'animate-spin' : ''}`} /> {t('workshop.offline.syncNow')}
-          </Button>
-        </span>
+        {notes.foreign > 0 && <span className="text-xs text-danger">{t('workshop.offline.foreign').replace('{n}', String(notes.foreign))}</span>}
+        <span className="ml-auto">{syncButton}</span>
       </div>
-      {offline && <p className="text-xs text-amber-800 dark:text-amber-300">{t('workshop.offline.offlineHelp')}</p>}
+      {offline && <p className="text-xs text-[#7A3E06]">{t('workshop.offline.offlineHelp')}</p>}
 
       {showFailed && notes.failed.length > 0 && (
-        <div className="rounded-xl border border-red-200 bg-red-50 dark:bg-red-900/20 p-3 space-y-2">
-          <p className="text-sm font-semibold text-red-800">{t('workshop.offline.failedTitle')}</p>
+        <div className="space-y-2 rounded-xl border border-[#F5C2C0] bg-danger-bg p-3">
+          <p className="text-sm font-semibold text-danger">{t('workshop.offline.failedTitle')}</p>
           {notes.failed.map((item: WsOutboxItem) => (
             <div key={item.seq} className="flex flex-wrap items-center gap-2 text-sm">
               <span className="font-medium">{t(KIND_LABEL[item.kind] ?? item.kind)}</span>
-              <span className="text-red-700">{workshopErrorMessage(new Error(item.error ?? ''), language)}</span>
+              <span className="text-danger">{workshopErrorMessage(new Error(item.error ?? ''), language)}</span>
               <span className="ml-auto flex gap-2">
                 <Button size="sm" variant="secondary" onClick={() => void retryFailed(item)}>{t('workshop.offline.retry')}</Button>
                 <Button size="sm" variant="outline" onClick={() => void discardFailed(item.seq!)}>{t('workshop.offline.discard')}</Button>

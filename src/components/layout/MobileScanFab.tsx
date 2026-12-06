@@ -18,7 +18,7 @@ export function MobileScanFab() {
     <>
       <button
         onClick={() => setScannerOpen(true)}
-        className="md:hidden fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-green-600 hover:bg-green-700 active:scale-95 text-white shadow-xl flex items-center justify-center transition-all"
+        className="md:hidden fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-primary hover:bg-primary-hover active:scale-95 text-white shadow-xl flex items-center justify-center transition-all"
         aria-label="Scan barcode"
       >
         <ScanBarcode className="w-6 h-6" />

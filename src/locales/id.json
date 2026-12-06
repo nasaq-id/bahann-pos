@@ -1650,5 +1650,21 @@
   "reminders.member.turnedOn": "Pengingat servis dinyalakan lagi",
   "transactions.sendReceipt.keepNumber": "Simpan nomor ini ke data {name}, untuk struk berikutnya dan pengingat servis",
   "print.sendWa": "Kirim WA",
-  "print.sendWaLater": "Bisa dikirim setelah tersinkron, dari menu Transaksi"
+  "print.sendWaLater": "Bisa dikirim setelah tersinkron, dari menu Transaksi",
+  "common.retry": "Coba lagi",
+  "common.loadFailed": "Gagal memuat",
+  "common.loadFailedBody": "Periksa koneksi lalu coba lagi.",
+  "common.clearFilter": "Hapus filter",
+  "common.noMatch": "Tidak ada yang cocok",
+  "common.more": "Lainnya",
+  "offline.banner.offline": "Offline: penjualan disimpan di perangkat ini dan dikirim saat koneksi kembali",
+  "offline.banner.syncing": "Mengirim…",
+  "offline.banner.failed": "Gagal mengirim, akan dicoba lagi",
+  "offline.banner.pending": "Menunggu dikirim",
+  "offline.banner.sales": "{n} transaksi",
+  "offline.banner.updates": "{n} perubahan",
+  "offline.banner.syncNow": "Kirim sekarang",
+  "topbar.settings": "Buka pengaturan",
+  "topbar.switch": "Pindah layar kasir",
+  "topbar.sales": "Kasir"
 }

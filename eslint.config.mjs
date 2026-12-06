@@ -17,6 +17,20 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    // UI contract (docs/UX_POLISH_PLAN_2026-12-06.md §3.3): colours through the tokens in globals.css, no 9–11px
+    // text, no dark: classes. A warning while pages are migrated; an error once they all are.
+    files: ["src/app/(app)/**/*.tsx", "src/components/**/*.tsx"],
+    ignores: ["src/app/(app)/admin/**"],
+    rules: {
+      "no-restricted-syntax": ["warn",
+        {
+          selector: "JSXAttribute[name.name='className'] :matches(Literal[value=/\\[#[0-9A-Fa-f]{3,8}\\]|text-\\[(9|10|11)px\\]|(^|\\s)dark:/], TemplateElement[value.raw=/\\[#[0-9A-Fa-f]{3,8}\\]|text-\\[(9|10|11)px\\]|(^|\\s)dark:/])",
+          message: "Use the colour tokens (bg-primary, text-fg, text-muted, border-border…) and text-xs or larger; no dark: classes.",
+        },
+      ],
+    },
+  },
+  {
     files: ["**/*.js", "**/*.cjs"],
     rules: {
       "@typescript-eslint/no-require-imports": "off",

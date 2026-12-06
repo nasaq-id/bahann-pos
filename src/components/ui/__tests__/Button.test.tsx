@@ -21,13 +21,13 @@ describe('Button', () => {
   it('applies primary variant styles by default', () => {
     render(<Button>Primary</Button>)
     const button = screen.getByText('Primary')
-    expect(button).toHaveClass('bg-[#0F5F56]', 'text-white')
+    expect(button).toHaveClass('bg-primary', 'text-white')
   })
 
   it('applies secondary variant styles', () => {
     render(<Button variant="secondary">Secondary</Button>)
     const button = screen.getByText('Secondary')
-    expect(button).toHaveClass('bg-[#F4F5F5]', 'text-[#2F3A35]')
+    expect(button).toHaveClass('bg-surface-soft', 'text-muted')
   })
 
   it('applies danger variant styles', () => {
@@ -57,5 +57,15 @@ describe('Button', () => {
 
     rerender(<Button size="lg">Large</Button>)
     expect(screen.getByText('Large')).toHaveClass('min-h-[48px]')
+
+    rerender(<Button size="xl">Pay</Button>)
+    expect(screen.getByText('Pay')).toHaveClass('min-h-[56px]')
+  })
+
+  it('keeps the label, disables and marks itself busy while loading', () => {
+    render(<Button loading>Save</Button>)
+    const button = screen.getByRole('button', { name: 'Save' })
+    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('aria-busy', 'true')
   })
 })

@@ -1,97 +1,126 @@
 'use client'
 
-import { ReactNode, useEffect } from 'react'
+import { ReactNode, useEffect, useId, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import { X } from 'lucide-react'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
 
 interface ModalProps {
   isOpen: boolean
   onClose: () => void
   title?: string
+  /** One sentence under the title. */
+  description?: ReactNode
   children: ReactNode
+  /** sm: confirm, PIN · md: one-column form · lg: two-column form · xl: previews · full: the service-note workspace */
   size?: 'sm' | 'md' | 'lg' | 'xl' | 'full'
   showCloseButton?: boolean
   closeOnBackdropClick?: boolean
+  /** Usually a <ModalFooter>: Batal on the left of the primary, both right-aligned. */
   footer?: ReactNode
+  /** Accessible name when there is no visible title. */
+  ariaLabel?: string
+  testId?: string
 }
 
 const sizeClasses = {
-  sm: 'max-w-sm',
-  md: 'max-w-md',
-  lg: 'max-w-lg',
-  xl: 'max-w-2xl',
-  full: 'max-w-full mx-4',
+  sm: 'sm:max-w-sm',
+  md: 'sm:max-w-md',
+  lg: 'sm:max-w-lg',
+  xl: 'sm:max-w-2xl',
+  full: 'sm:max-w-5xl sm:h-[92vh]',
 }
+
+// Open dialogs, newest last: Escape closes only the top one, and the page scrolls again when the last one closes.
+const stack: string[] = []
 
 export function Modal({
   isOpen,
   onClose,
   title,
+  description,
   children,
   size = 'md',
   showCloseButton = true,
   closeOnBackdropClick = true,
   footer,
+  ariaLabel,
+  testId,
 }: ModalProps) {
+  const { t } = useLanguage()
+  const id = useId()
+  const closeRef = useRef(onClose)
+  useEffect(() => { closeRef.current = onClose })
+
   useEffect(() => {
+    if (!isOpen) return
+    stack.push(id)
+    document.body.style.overflow = 'hidden'
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) onClose()
+      if (e.key === 'Escape' && stack[stack.length - 1] === id) closeRef.current()
     }
     document.addEventListener('keydown', handleEscape)
-    return () => document.removeEventListener('keydown', handleEscape)
-  }, [isOpen, onClose])
+    return () => {
+      document.removeEventListener('keydown', handleEscape)
+      const at = stack.lastIndexOf(id)
+      if (at >= 0) stack.splice(at, 1)
+      if (stack.length === 0) document.body.style.overflow = ''
+    }
+  }, [isOpen, id])
 
-  useEffect(() => {
-    document.body.style.overflow = isOpen ? 'hidden' : 'unset'
-    return () => { document.body.style.overflow = 'unset' }
-  }, [isOpen])
+  if (!isOpen || typeof document === 'undefined') return null
+  const titleId = `${id}-title`
 
-  if (!isOpen) return null
-
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
+  return createPortal(
+    <div className="fixed inset-0 z-[70] overflow-y-auto" data-testid={testId}>
       <div
         className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
         onClick={closeOnBackdropClick ? onClose : undefined}
         aria-hidden="true"
       />
 
-      <div className="flex min-h-full items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="flex min-h-full items-end justify-center p-0 sm:items-center sm:p-4">
         <div
-          className={`relative w-full ${sizeClasses[size]} bg-white dark:bg-gray-800 rounded-t-2xl sm:rounded-2xl shadow-2xl transform transition-all max-h-[95vh] sm:max-h-[90vh] flex flex-col`}
+          className={`relative flex w-full ${sizeClasses[size]} max-h-[95vh] flex-col rounded-t-2xl bg-white shadow-2xl sm:max-h-[90vh] sm:rounded-2xl`}
           role="dialog"
           aria-modal="true"
-          aria-labelledby={title ? 'modal-title' : undefined}
+          aria-labelledby={title ? titleId : undefined}
+          aria-label={title ? undefined : ariaLabel}
           onClick={(e) => e.stopPropagation()}
         >
           {(title || showCloseButton) && (
-            <div className="flex items-center justify-between card-mobile border-b-2 border-gray-200 dark:border-gray-700 flex-shrink-0">
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-4 py-3 md:px-6 md:py-4">
               {title && (
-                <h2 id="modal-title" className="text-mobile-xl font-bold text-gray-900 dark:text-gray-100">{title}</h2>
+                <div className="min-w-0 pt-1.5">
+                  <h2 id={titleId} className="text-lg font-bold leading-snug text-fg">{title}</h2>
+                  {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
+                </div>
               )}
               {showCloseButton && (
                 <button
+                  type="button"
                   onClick={onClose}
-                  className="ml-auto min-h-[44px] min-w-[44px] flex items-center justify-center text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition-colors -mr-2"
-                  aria-label="Close modal"
+                  className="-mr-2 ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-soft hover:text-fg"
+                  aria-label={t('common.close')}
                 >
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
+                  <X className="h-5 w-5" aria-hidden />
                 </button>
               )}
             </div>
           )}
 
-          <div className="card-mobile overflow-y-auto flex-1 overscroll-contain">
+          <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 md:px-6 md:py-5">
             {children}
           </div>
 
           {footer && (
-            <div className="card-mobile border-t-2 border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 rounded-b-xl flex-shrink-0">
+            <div className="shrink-0 border-t border-border bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:rounded-b-2xl md:px-6">
               {footer}
             </div>
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
