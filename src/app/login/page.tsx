@@ -64,7 +64,11 @@ function LoginContent() {
         manager: '/dashboard',
         user: '/pos/sales',     // Kasir → langsung POS
       }
-      const redirect = roleRedirects[result.user.role || 'user'] || '/dashboard'
+      const home = roleRedirects[result.user.role || 'user'] || '/dashboard'
+      // Back to the page that sent the person here (the proxy and an expired session add ?redirect=), but only a path
+      // inside this app: "//host" or a full URL would leave it. A page the role may not open sends them on from there.
+      const back = searchParams.get('redirect')
+      const redirect = back && back.startsWith('/') && !back.startsWith('//') && !back.startsWith('/\\') ? back : home
 
       // Full reload ensures React Query cache from any previous user session is cleared
       window.location.href = redirect

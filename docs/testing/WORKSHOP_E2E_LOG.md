@@ -20,6 +20,16 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-07 · Login goes back to the page that sent you there
+
+- Opened the store home preview on production signed out: `superAdmin.storeHomePreview` → 401, the app sent the browser
+  to `/login?redirect=/beranda?toko=mrbengkel.com`, but the login page ignored `redirect` and every role landed on its
+  home (`/admin` for the superadmin), so the preview link had to be opened again. Login now follows `redirect` when it
+  is a path inside the app (starts with one `/`); anything else goes to the role's home as before.
+- Local dev as the test tenant: `?redirect=/products` → `/products`; `?redirect=//evil.example/x` → `/dashboard`; none
+  → `/dashboard`. Full workshop suite **21/21 passed** (6.0 min). tsc 0 errors.
+- Still open: the preview signed in as the superadmin (the owner tries it).
+
 ## 2026-12-07 · Photos back on the landing page; the old landing page as a store home page, switched off (081)
 
 - Owner: the new landing page is good but lost its photos; the previous version should go to mrbengkel.com, locked
