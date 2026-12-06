@@ -28,7 +28,7 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
   is a path inside the app (starts with one `/`); anything else goes to the role's home as before.
 - Local dev as the test tenant: `?redirect=/products` → `/products`; `?redirect=//evil.example/x` → `/dashboard`; none
   → `/dashboard`. Full workshop suite **21/21 passed** (6.0 min). tsc 0 errors.
-- Still open: the preview signed in as the superadmin (the owner tries it).
+- The owner then opened the preview signed in as the superadmin on production (7 Dec) and confirmed it shows.
 
 ## 2026-12-07 · Photos back on the landing page; the old landing page as a store home page, switched off (081)
 
@@ -44,7 +44,7 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
   mrbengkel.com on production still answered.
 - Local dev with a `Host` header: mrbengkel.com `/` → 307 `/login` (switch off), `/beranda` there → 307 `/login`;
   `/beranda` on the Laku POS host → 404, with `?toko=mrbengkel.com` → 200 (the superadmin preview loads in the page;
-  not yet tried signed in as the superadmin: I do not have that password, and the owner has not tried it yet either). Switched on for the test tenant only, with a
+  checked signed in as the superadmin by the owner later that day, see the entry above). Switched on for the test tenant only, with a
   made-up domain `bengkel-uji.test` (no Vercel change): `/` → 200 with the store's name, screenshots desk and phone, no
   console errors or broken images; then put back (domain null, switch off).
 - Full workshop suite **21/21 passed** (5.3 min). tsc and lint 0 errors.
