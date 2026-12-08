@@ -8,6 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 pnpm dev              # Start dev server on :3000
 pnpm build            # Production build
 pnpm lint             # ESLint
+pnpm format           # Prettier (single quotes, no semicolons, 120 columns; CI runs pnpm format:check)
 pnpm test             # Jest (unit/integration)
 pnpm test:watch       # Jest in watch mode
 pnpm test:coverage    # Jest with coverage
@@ -177,7 +178,7 @@ Applying one: `supabase db query --linked --project-ref <ref> -f supabase/migrat
 
 ### CI
 
-GitHub Actions (`.github/workflows/ci.yml`: lint, typecheck, test, build) runs on the mirror
+GitHub Actions (`.github/workflows/ci.yml`: lint, format, typecheck, test, build) runs on the mirror
 **nasaq-id/bahann-pos**, not on nohypelabs/bahann-pos, whose account is locked by a GitHub billing issue so its jobs
 never start. `origin` has two push URLs (nohypelabs, then nasaq-id), so `git push origin main` updates both; Vercel
 deploys from nohypelabs. The mirror's build secrets are CI placeholders, not production values.
