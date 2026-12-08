@@ -23,11 +23,12 @@ const EMAIL = `${local}+bengkel-uji@${domain}`
 
 function sql(q) {
   const target = PROJECT_REF === 'local' ? '--local' : `--linked --project-ref ${PROJECT_REF}`
-  const out = execSync(`supabase db query ${target} ${JSON.stringify(q)}`, {
+  // --agent no -o json: the same JSON array of rows everywhere (the CLI answers an agent differently, and a table in CI).
+  const out = execSync(`supabase db query ${target} --agent no -o json ${JSON.stringify(q)}`, {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'ignore'],
   })
-  return JSON.parse(out.slice(out.indexOf('{'))).rows
+  return JSON.parse(out.slice(out.indexOf('[')))
 }
 
 class Client {
