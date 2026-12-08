@@ -11,11 +11,15 @@ type Result = { opId: string; status: 'done' | 'failed' | 'retry'; error?: strin
  * Through the Supabase CLI like scripts/workshop-test-tenant.mjs; only rows of that tenant, by id.
  */
 function backdateNote(tenantId: string, noteId: string, days: number) {
-  const ref = JSON.parse(readFileSync('supabase/.temp/linked-project.json', 'utf8')).ref as string
+  // SUPABASE_PROJECT_REF=local: the local stack the CI run uses (scripts/ci-e2e.sh).
+  const target =
+    process.env.SUPABASE_PROJECT_REF === 'local'
+      ? ['--local']
+      : ['--linked', '--project-ref', JSON.parse(readFileSync('supabase/.temp/linked-project.json', 'utf8')).ref]
   const sql =
     `update service_orders set closed_at = closed_at - interval '${days} days', opened_at = opened_at - interval '${days} days' ` +
     `where id = '${noteId}' and tenant_id = '${tenantId}' and status = 'paid'`
-  execFileSync('supabase', ['db', 'query', '--linked', '--project-ref', ref, sql], { stdio: 'pipe' })
+  execFileSync('supabase', ['db', 'query', ...target, sql], { stdio: 'pipe' })
 }
 
 test('service reminders: a motor due for service is listed with its WhatsApp message, then marked sent', async ({

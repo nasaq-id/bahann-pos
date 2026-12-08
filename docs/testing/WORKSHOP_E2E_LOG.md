@@ -20,6 +20,22 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-08 · The workshop suite on a throwaway database (CI job E2E)
+
+Audit finding B1: E2E did not run in CI. Decided with the owner: not against production (its service key would sit
+in the secrets of a public repo, and every push would add test data there) but on a database made for each run.
+Base schema: `supabase db dump` of production, public schema, structure only (migrations 001–004 are not in the repo),
+plus `pg_trgm`; reference rows: permissions, the 6 system roles and their 118 grants, placeholder platform settings.
+Found on the way: `scripts/workshop-test-tenant.mjs` still sent the old `stock.record` input (closing stock, nothing
+coming in) and was refused; it now records the opening 20 as goods received.
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| 1 | `supabase start` + `scripts/ci-db.sh` on the laptop | schema, reference rows, no migration after 082 yet | ✅ database ready |
+| 2 | Seed `scripts/workshop-test-tenant.mjs` against it | account, plan custom, workshop module, 5 products, 2 mechanics, stamp card, member + motor | ✅ |
+| 3 | Full workshop suite from a checkout without `.env.local` (`scripts/ci-e2e.sh`) | 21/21, specs 15 and 17 not skipped | ✅ 21 passed (4.3 min) |
+| 4 | Production `users` after the run | no `@lakupos.test` account | ✅ 0 |
+
 ## 2026-12-08 · Prettier on the whole repo (formatting only)
 
 Audit finding B6, from Kia's handoff (single quotes, no semicolons, trailing commas). Width 120, not the handoff's 100:

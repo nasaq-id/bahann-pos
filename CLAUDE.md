@@ -178,7 +178,8 @@ Applying one: `supabase db query --linked --project-ref <ref> -f supabase/migrat
 
 ### CI
 
-GitHub Actions (`.github/workflows/ci.yml`: lint, format, typecheck, test, build) runs on the mirror
+GitHub Actions (`.github/workflows/ci.yml`: lint, format, typecheck, test, build, and E2E: the workshop suite on a throwaway
+Supabase database with production's schema, see `e2e/workshop/README.md`; it also tries each migration after 082) runs on the mirror
 **nasaq-id/bahann-pos**, not on nohypelabs/bahann-pos, whose account is locked by a GitHub billing issue so its jobs
 never start. `origin` has two push URLs (nohypelabs, then nasaq-id), so `git push origin main` updates both; Vercel
 deploys from nohypelabs. The mirror's build secrets are CI placeholders, not production values.

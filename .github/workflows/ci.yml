@@ -110,3 +110,44 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+
+  # The workshop E2E suite on a throwaway database: the local Supabase stack with production's schema (no rows),
+  # its later migrations and a test tenant made for the run (scripts/ci-db.sh, scripts/ci-e2e.sh). No production
+  # settings or keys. Not needed by Build while it settles in.
+  e2e:
+    name: E2E (workshop)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.24.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.120.0
+
+      - run: pnpm install --frozen-lockfile
+      - run: supabase start
+      - run: scripts/ci-db.sh
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: scripts/ci-e2e.sh
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-report
+          path: |
+            playwright-report/workshop
+            test-results
+            ${{ runner.temp }}/next-dev.log
+          retention-days: 14

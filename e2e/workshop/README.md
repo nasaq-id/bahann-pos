@@ -16,6 +16,14 @@ E2E_EMAIL=you@gmail.com WORKSHOP_TEST_PASSWORD=… pnpm test:e2e:workshop
 | `WORKSHOP_CASHIER_PASSWORD` | Password of the tenant's test cashier `<local>+bengkel-kasir@<domain>`, which spec 15 creates through the owner on its first run; without it spec 15 is skipped |
 | `WORKSHOP_MANAGER_PASSWORD` | Password of the tenant's test store manager `<local>+bengkel-kepala@<domain>`, which spec 17 creates through the owner on its first run; without it spec 17 is skipped |
 
+In CI (job "E2E (workshop)" in `.github/workflows/ci.yml`) the suite runs on a throwaway database instead: the
+local Supabase stack (`supabase start`, `supabase/config.toml`), filled by `scripts/ci-db.sh` with production's
+schema as of migration 082 (`supabase/ci/schema.sql`, no rows), the reference rows (`supabase/ci/reference-data.sql`)
+and every later migration; `scripts/ci-e2e.sh` then starts `next dev` on it, creates the test tenant with
+`scripts/workshop-test-tenant.mjs` (`SUPABASE_PROJECT_REF=local`) and runs the suite with passwords made up for the
+run. The same on a laptop: a checkout without `.env.local` (the script refuses to run next to it), then
+`supabase start && scripts/ci-db.sh && scripts/ci-e2e.sh` (`supabase db reset --local` before a rerun).
+
 The global setup logs in once (login is rate-limited), refuses any account that is not a
 `+bengkel-uji@` one, checks the workshop module is on, and opens a cashier shift if none is open.
 

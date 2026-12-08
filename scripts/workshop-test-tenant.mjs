@@ -7,6 +7,7 @@
 // Usage:
 //   E2E_EMAIL=you@gmail.com SUPABASE_PROJECT_REF=<ref> WORKSHOP_TEST_PASSWORD=<pw> node scripts/workshop-test-tenant.mjs
 // The account is <local>+bengkel-uji@<domain>. Optional: E2E_BASE_URL (default https://lakupos.vercel.app).
+// SUPABASE_PROJECT_REF=local uses the local Supabase stack (CI, scripts/ci-e2e.sh).
 import { execSync } from 'node:child_process'
 
 const BASE = process.env.E2E_BASE_URL || 'https://lakupos.vercel.app'
@@ -21,7 +22,8 @@ const [local, domain] = BASE_EMAIL.split('@')
 const EMAIL = `${local}+bengkel-uji@${domain}`
 
 function sql(q) {
-  const out = execSync(`supabase db query --linked --project-ref ${PROJECT_REF} ${JSON.stringify(q)}`, {
+  const target = PROJECT_REF === 'local' ? '--local' : `--linked --project-ref ${PROJECT_REF}`
+  const out = execSync(`supabase db query ${target} ${JSON.stringify(q)}`, {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'ignore'],
   })
@@ -152,7 +154,6 @@ log('modul bengkel aktif')
 const outlet = (await c.q('outlets.getAll')).outlets[0]
 log(`outlet ${outlet.name}`)
 
-const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
 const skus = new Set(
   sql(`select p.sku from products p join users u on u.tenant_id = p.tenant_id where u.email='${EMAIL}'`).map(
     (r) => r.sku,
@@ -165,11 +166,10 @@ for (const p of PRODUCTS) {
     await c.call('stock.record', {
       productId: created.id,
       outletId: outlet.id,
-      stockDate: today,
-      stockAwal: 20,
-      stockIn: 0,
+      stockIn: 20,
       stockOut: 0,
-      stockAkhir: 20,
+      kind: 'receive',
+      reason: 'Stok awal tenant uji',
     })
   }
   log(`produk ${p.name}${p.stockBehavior === 'TRACKED' ? ' (stok 20)' : ''}`)
