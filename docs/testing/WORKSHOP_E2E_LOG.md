@@ -20,6 +20,21 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-08 · Prettier on the whole repo (formatting only)
+
+Audit finding B6, from Kia's handoff (single quotes, no semicolons, trailing commas). Width 120, not the handoff's 100:
+measured on the repo, 3.9% of source lines are over 120 columns and 7.5% over 100; at 120 the first format changes
+24k lines, at 100 30k. Markdown, the lockfile and `src/infra/database.types.ts` are not formatted. Commits e4af026
+(tooling, Prettier 3.10.1 pinned), 9b822eb (formatting, listed in `.git-blame-ignore-revs`), 693d381 (CI job Format).
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| 1 | `prettier --debug-check .` on the original files | the same AST after formatting, every file | ✅ 0 AST differences; 2 test files needed a second pass to settle, done |
+| 2 | Locale files | no key lost | ✅ unchanged, 2204 keys each |
+| 3 | ESLint findings per file and rule, before vs after | the same | ✅ 128 = 128, after putting back 2 `eslint-disable-next-line` comments the formatter had moved off their line (AuthShell logo, dashboard rpc cast) |
+| 4 | tsc, jest | pass | ✅ tsc clean, jest 326 passed |
+| 5 | Full workshop suite on the formatted code | 21/21 | ✅ 21 passed (6.2 min) |
+
 ## 2026-12-08 · Audit entries are no longer lost (082)
 
 Audit finding B4: a refused audit insert was only an error line, the entry gone. Checked first on production:
