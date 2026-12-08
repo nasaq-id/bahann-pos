@@ -1,0 +1,7 @@
+# Prettier formats the code. Prose stays as written: the docs' tables and lists would be realigned on every edit.
+*.md
+.next/
+coverage/
+pnpm-lock.yaml
+# Written by `pnpm gen:types` (supabase gen types); formatting it would show as a change on every regeneration.
+src/infra/database.types.ts
