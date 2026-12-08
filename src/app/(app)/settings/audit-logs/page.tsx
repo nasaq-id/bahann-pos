@@ -25,7 +25,12 @@ export default function AuditLogsPage() {
   const { data: filterOptions } = trpc.audit.getFilterOptions.useQuery()
 
   // Fetch audit logs
-  const { data: logsData, isLoading, error, refetch } = trpc.audit.getLogs.useQuery({
+  const {
+    data: logsData,
+    isLoading,
+    error,
+    refetch,
+  } = trpc.audit.getLogs.useQuery({
     action: selectedAction || undefined,
     entityType: selectedEntityType || undefined,
     dateFrom: dateFrom || undefined,
@@ -84,18 +89,55 @@ export default function AuditLogsPage() {
 
       {/* Filters: one row of 40px controls, as on every page's top. */}
       <FilterRow>
-        <FilterSearch value={searchQuery} onChange={(v) => { setSearchQuery(v); setCurrentPage(0) }}
-          placeholder={t('audit.filter.search')} className="md:flex-1" />
-        <FilterSelect value={selectedAction} onChange={(v) => { setSelectedAction(v); setCurrentPage(0) }}
-          placeholder={t('audit.filter.allActions')} ariaLabel={t('audit.list.col.action')} className="md:w-44"
-          options={filterOptions?.actions.map((action) => ({ value: action, label: actionLabel(action) })) || []} />
-        <FilterSelect value={selectedEntityType} onChange={(v) => { setSelectedEntityType(v); setCurrentPage(0) }}
-          placeholder={t('audit.filter.allTypes')} ariaLabel={t('audit.list.col.entity')} className="md:w-44"
-          options={filterOptions?.entityTypes.map((type) => ({ value: type, label: type.charAt(0).toUpperCase() + type.slice(1) })) || []} />
-        <FilterDateRange from={dateFrom || undefined} to={dateTo || undefined}
-          onChange={({ from, to }) => { setDateFrom(from ?? ''); setDateTo(to ?? ''); setCurrentPage(0) }} />
+        <FilterSearch
+          value={searchQuery}
+          onChange={(v) => {
+            setSearchQuery(v)
+            setCurrentPage(0)
+          }}
+          placeholder={t('audit.filter.search')}
+          className="md:flex-1"
+        />
+        <FilterSelect
+          value={selectedAction}
+          onChange={(v) => {
+            setSelectedAction(v)
+            setCurrentPage(0)
+          }}
+          placeholder={t('audit.filter.allActions')}
+          ariaLabel={t('audit.list.col.action')}
+          className="md:w-44"
+          options={filterOptions?.actions.map((action) => ({ value: action, label: actionLabel(action) })) || []}
+        />
+        <FilterSelect
+          value={selectedEntityType}
+          onChange={(v) => {
+            setSelectedEntityType(v)
+            setCurrentPage(0)
+          }}
+          placeholder={t('audit.filter.allTypes')}
+          ariaLabel={t('audit.list.col.entity')}
+          className="md:w-44"
+          options={
+            filterOptions?.entityTypes.map((type) => ({
+              value: type,
+              label: type.charAt(0).toUpperCase() + type.slice(1),
+            })) || []
+          }
+        />
+        <FilterDateRange
+          from={dateFrom || undefined}
+          to={dateTo || undefined}
+          onChange={({ from, to }) => {
+            setDateFrom(from ?? '')
+            setDateTo(to ?? '')
+            setCurrentPage(0)
+          }}
+        />
         {filtered && (
-          <Button variant="ghost" size="sm" onClick={handleClearFilters}>{t('audit.filter.clear')}</Button>
+          <Button variant="ghost" size="sm" onClick={handleClearFilters}>
+            {t('audit.filter.clear')}
+          </Button>
         )}
       </FilterRow>
 
@@ -104,31 +146,79 @@ export default function AuditLogsPage() {
       ) : (
         <DataTable
           rows={logs ?? []}
-          rowKey={log => log.id}
+          rowKey={(log) => log.id}
           loading={isLoading}
           empty={filtered ? t('audit.list.empty') : t('audit.list.emptyAll')}
-          title={<>{t('audit.list.title')} <span className="font-normal text-muted">({total.toLocaleString('id-ID')})</span></>}
+          title={
+            <>
+              {t('audit.list.title')} <span className="font-normal text-muted">({total.toLocaleString('id-ID')})</span>
+            </>
+          }
           serverPage={{
             page: currentPage + 1,
             pageSize,
             total,
             onPageChange: (p) => setCurrentPage(p - 1),
-            onPageSizeChange: (n) => { setPageSize(n); setCurrentPage(0) },
+            onPageSizeChange: (n) => {
+              setPageSize(n)
+              setCurrentPage(0)
+            },
           }}
-          onRowClick={log => setSelectedLog(log)}
+          onRowClick={(log) => setSelectedLog(log)}
           columns={[
-            { key: 'time', header: t('audit.list.col.time'), cell: log => formatDateTime(log.created_at), className: 'whitespace-nowrap text-xs text-muted' },
-            { key: 'user', header: t('audit.list.col.user'), cell: log => (
-              <>
-                <span className="block font-medium text-fg">{log.user_email}</span>
-                <span className="block font-mono text-xs text-muted">{log.user_id.slice(0, 8)}…</span>
-              </>
-            ) },
-            { key: 'action', header: t('audit.list.col.action'), align: 'center', cell: log => <Pill className={actionTone(log.action)}>{actionLabel(log.action)}</Pill> },
-            { key: 'entity', header: t('audit.list.col.entity'), cell: log => log.entity_type, className: 'capitalize' },
-            { key: 'entityId', header: t('audit.list.col.entityId'), from: 'lg', cell: log => log.entity_id ? `${log.entity_id.slice(0, 12)}…` : '—', className: 'font-mono text-xs text-muted' },
-            { key: 'details', header: t('audit.list.col.details'), align: 'right', hideOnMobile: true,
-              cell: log => <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); setSelectedLog(log) }}>{t('audit.list.view')}</Button> },
+            {
+              key: 'time',
+              header: t('audit.list.col.time'),
+              cell: (log) => formatDateTime(log.created_at),
+              className: 'whitespace-nowrap text-xs text-muted',
+            },
+            {
+              key: 'user',
+              header: t('audit.list.col.user'),
+              cell: (log) => (
+                <>
+                  <span className="block font-medium text-fg">{log.user_email}</span>
+                  <span className="block font-mono text-xs text-muted">{log.user_id.slice(0, 8)}…</span>
+                </>
+              ),
+            },
+            {
+              key: 'action',
+              header: t('audit.list.col.action'),
+              align: 'center',
+              cell: (log) => <Pill className={actionTone(log.action)}>{actionLabel(log.action)}</Pill>,
+            },
+            {
+              key: 'entity',
+              header: t('audit.list.col.entity'),
+              cell: (log) => log.entity_type,
+              className: 'capitalize',
+            },
+            {
+              key: 'entityId',
+              header: t('audit.list.col.entityId'),
+              from: 'lg',
+              cell: (log) => (log.entity_id ? `${log.entity_id.slice(0, 12)}…` : '—'),
+              className: 'font-mono text-xs text-muted',
+            },
+            {
+              key: 'details',
+              header: t('audit.list.col.details'),
+              align: 'right',
+              hideOnMobile: true,
+              cell: (log) => (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setSelectedLog(log)
+                  }}
+                >
+                  {t('audit.list.view')}
+                </Button>
+              ),
+            },
           ]}
         />
       )}
@@ -137,23 +227,40 @@ export default function AuditLogsPage() {
         {selectedLog && (
           <div className="space-y-4">
             {field(t('audit.list.col.time'), formatDateTime(selectedLog.created_at))}
-            {field(t('audit.list.col.user'), (
+            {field(
+              t('audit.list.col.user'),
               <>
                 <p>{selectedLog.user_email}</p>
                 <p className="font-mono text-xs text-muted">{selectedLog.user_id}</p>
-              </>
-            ))}
-            {field(t('audit.list.col.action'), <Pill className={actionTone(selectedLog.action)}>{actionLabel(selectedLog.action)}</Pill>)}
+              </>,
+            )}
+            {field(
+              t('audit.list.col.action'),
+              <Pill className={actionTone(selectedLog.action)}>{actionLabel(selectedLog.action)}</Pill>,
+            )}
             {field(t('audit.list.col.entity'), <span className="capitalize">{selectedLog.entity_type}</span>)}
-            {field(t('audit.list.col.entityId'), <span className="font-mono text-xs">{selectedLog.entity_id || '—'}</span>)}
-            {selectedLog.changes && field(t('audit.detail.changes'), (
-              <pre className="mt-1 overflow-x-auto rounded-lg bg-surface-soft p-4 text-xs">{JSON.stringify(selectedLog.changes, null, 2)}</pre>
-            ))}
-            {selectedLog.metadata && field(t('audit.detail.metadata'), (
-              <pre className="mt-1 overflow-x-auto rounded-lg bg-surface-soft p-4 text-xs">{JSON.stringify(selectedLog.metadata, null, 2)}</pre>
-            ))}
-            {selectedLog.ip_address && field(t('audit.detail.ip'), <span className="font-mono">{selectedLog.ip_address}</span>)}
-            {selectedLog.user_agent && field(t('audit.detail.userAgent'), <span className="text-xs text-muted">{selectedLog.user_agent}</span>)}
+            {field(
+              t('audit.list.col.entityId'),
+              <span className="font-mono text-xs">{selectedLog.entity_id || '—'}</span>,
+            )}
+            {selectedLog.changes &&
+              field(
+                t('audit.detail.changes'),
+                <pre className="mt-1 overflow-x-auto rounded-lg bg-surface-soft p-4 text-xs">
+                  {JSON.stringify(selectedLog.changes, null, 2)}
+                </pre>,
+              )}
+            {selectedLog.metadata &&
+              field(
+                t('audit.detail.metadata'),
+                <pre className="mt-1 overflow-x-auto rounded-lg bg-surface-soft p-4 text-xs">
+                  {JSON.stringify(selectedLog.metadata, null, 2)}
+                </pre>,
+              )}
+            {selectedLog.ip_address &&
+              field(t('audit.detail.ip'), <span className="font-mono">{selectedLog.ip_address}</span>)}
+            {selectedLog.user_agent &&
+              field(t('audit.detail.userAgent'), <span className="text-xs text-muted">{selectedLog.user_agent}</span>)}
           </div>
         )}
       </Modal>

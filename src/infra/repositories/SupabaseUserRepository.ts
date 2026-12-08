@@ -92,16 +92,12 @@ export class SupabaseUserRepository implements UserRepository {
       data.role || undefined,
       data.tenant_id || undefined,
       data.created_at ? new Date(data.created_at) : undefined,
-      data.whatsapp_number || undefined
+      data.whatsapp_number || undefined,
     )
   }
 
   async findById(id: string): Promise<User | null> {
-    const { data, error } = await supabaseAdmin
-      .from('users')
-      .select('*')
-      .eq('id', id)
-      .single()
+    const { data, error } = await supabaseAdmin.from('users').select('*').eq('id', id).single()
 
     if (error || !data) {
       return null
@@ -116,7 +112,7 @@ export class SupabaseUserRepository implements UserRepository {
       data.role || undefined,
       data.tenant_id || undefined,
       data.created_at ? new Date(data.created_at) : undefined,
-      data.whatsapp_number || undefined
+      data.whatsapp_number || undefined,
     )
   }
 
@@ -150,10 +146,7 @@ export class SupabaseUserRepository implements UserRepository {
     if (fields.name !== undefined) updateData.name = fields.name
     if (fields.whatsappNumber !== undefined) updateData.whatsapp_number = fields.whatsappNumber || null
 
-    const { error } = await supabaseAdmin
-      .from('users')
-      .update(updateData)
-      .eq('id', id)
+    const { error } = await supabaseAdmin.from('users').update(updateData).eq('id', id)
 
     if (error) {
       throw new Error(`Failed to update profile: ${error.message}`)
@@ -161,10 +154,7 @@ export class SupabaseUserRepository implements UserRepository {
   }
 
   async updatePassword(id: string, passwordHash: string): Promise<void> {
-    const { error } = await supabaseAdmin
-      .from('users')
-      .update({ password_hash: passwordHash })
-      .eq('id', id)
+    const { error } = await supabaseAdmin.from('users').update({ password_hash: passwordHash }).eq('id', id)
 
     if (error) {
       throw new Error(`Failed to update password: ${error.message}`)
@@ -172,11 +162,7 @@ export class SupabaseUserRepository implements UserRepository {
   }
 
   async getPlan(userId: string): Promise<string> {
-    const { data } = await supabaseAdmin
-      .from('users')
-      .select('effective_plan, tenant_id')
-      .eq('id', userId)
-      .single()
+    const { data } = await supabaseAdmin.from('users').select('effective_plan, tenant_id').eq('id', userId).single()
 
     if (!data) return 'free'
 
@@ -192,7 +178,9 @@ export class SupabaseUserRepository implements UserRepository {
     return tenantBilling.plan
   }
 
-  async findByVerifyToken(token: string): Promise<{ id: string; email: string; name: string; emailVerifiedAt: string | null; plan: string } | null> {
+  async findByVerifyToken(
+    token: string,
+  ): Promise<{ id: string; email: string; name: string; emailVerifiedAt: string | null; plan: string } | null> {
     const { data, error } = await supabaseAdmin
       .from('users')
       .select('id, email, name, email_verified_at, plan')
@@ -244,11 +232,7 @@ export class SupabaseUserRepository implements UserRepository {
 
   async getPlanStatus(userId: string): Promise<PlanStatus> {
     // The plan comes from the tenant owner, like getPlan.
-    const { data: user } = await supabaseAdmin
-      .from('users')
-      .select('id, tenant_id')
-      .eq('id', userId)
-      .single()
+    const { data: user } = await supabaseAdmin.from('users').select('id, tenant_id').eq('id', userId).single()
 
     let ownerId = userId
     if (user?.tenant_id) {
@@ -270,7 +254,15 @@ export class SupabaseUserRepository implements UserRepository {
     })
   }
 
-  async insertBillingHistory(entry: { userId: string; plan: string; previousPlan: string; amount: number; note: string; isTrial: boolean; changedBy?: string }): Promise<void> {
+  async insertBillingHistory(entry: {
+    userId: string
+    plan: string
+    previousPlan: string
+    amount: number
+    note: string
+    isTrial: boolean
+    changedBy?: string
+  }): Promise<void> {
     const { error } = await supabaseAdmin.from('billing_history').insert({
       user_id: entry.userId,
       plan: entry.plan,
@@ -287,10 +279,7 @@ export class SupabaseUserRepository implements UserRepository {
   }
 
   async updateVerifyToken(userId: string, token: string): Promise<void> {
-    const { error } = await supabaseAdmin
-      .from('users')
-      .update({ email_verify_token: token })
-      .eq('id', userId)
+    const { error } = await supabaseAdmin.from('users').update({ email_verify_token: token }).eq('id', userId)
 
     if (error) {
       throw new Error(`Failed to update verify token: ${error.message}`)
@@ -340,7 +329,12 @@ export class SupabaseUserRepository implements UserRepository {
     }
   }
 
-  async findAll(params: { page: number; limit: number; search?: string; tenantId?: string }): Promise<{ users: UserSummary[]; total: number }> {
+  async findAll(params: {
+    page: number
+    limit: number
+    search?: string
+    tenantId?: string
+  }): Promise<{ users: UserSummary[]; total: number }> {
     const { page, limit, search, tenantId } = params
     const offset = (page - 1) * limit
 

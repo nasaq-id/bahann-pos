@@ -1,4 +1,8 @@
-import { DOMAIN_ERROR_MESSAGES_EN, DOMAIN_ERROR_MESSAGES_ID, type DomainErrorCode } from '@/domain/errors/DomainException'
+import {
+  DOMAIN_ERROR_MESSAGES_EN,
+  DOMAIN_ERROR_MESSAGES_ID,
+  type DomainErrorCode,
+} from '@/domain/errors/DomainException'
 
 const MODULE_DISABLED = {
   id: 'Modul bengkel belum diaktifkan. Aktifkan di Pengaturan → Usaha.',

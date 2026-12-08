@@ -25,21 +25,10 @@ function DonutLabel({
   const formatted = formatCurrency(total)
   return (
     <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle">
-      <tspan
-        x={cx}
-        dy="-0.6em"
-        fill={CHART_PALETTE.fg}
-        fontSize="13"
-        fontWeight="700"
-      >
+      <tspan x={cx} dy="-0.6em" fill={CHART_PALETTE.fg} fontSize="13" fontWeight="700">
         {formatted}
       </tspan>
-      <tspan
-        x={cx}
-        dy="1.4em"
-        fill={CHART_PALETTE.axis}
-        fontSize="10"
-      >
+      <tspan x={cx} dy="1.4em" fill={CHART_PALETTE.axis} fontSize="10">
         Total
       </tspan>
     </text>
@@ -58,74 +47,69 @@ export default function RevenuePieChartLazy({
     <div className={`flex flex-col ${className ?? ''}`} style={className ? undefined : { height }}>
       {/* The chart takes what the legend leaves, so the legend is never cut off */}
       <div className="min-h-0 flex-1">
-      <ResponsiveContainer width="100%" height="100%">
-        <PieChart>
-          {/* outer thin ring */}
-          <Pie
-            data={data}
-            cx="50%"
-            cy="50%"
-            outerRadius="42%"
-            innerRadius="38%"
-            dataKey="value"
-            stroke="none"
-            paddingAngle={0}
-          >
-            {data.map((entry, i) => (
-              <Cell key={`ring-${i}`} fill={entry.color} opacity={0.15} />
-            ))}
-          </Pie>
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            {/* outer thin ring */}
+            <Pie
+              data={data}
+              cx="50%"
+              cy="50%"
+              outerRadius="42%"
+              innerRadius="38%"
+              dataKey="value"
+              stroke="none"
+              paddingAngle={0}
+            >
+              {data.map((entry, i) => (
+                <Cell key={`ring-${i}`} fill={entry.color} opacity={0.15} />
+              ))}
+            </Pie>
 
-          {/* main donut */}
-          <Pie
-            data={data}
-            cx="50%"
-            cy="50%"
-            outerRadius="70%"
-            innerRadius="48%"
-            dataKey="value"
-            stroke="none"
-            paddingAngle={3}
-            labelLine={false}
-          >
-            {data.map((entry, i) => (
-              <Cell key={`cell-${i}`} fill={entry.color} />
-            ))}
-          </Pie>
+            {/* main donut */}
+            <Pie
+              data={data}
+              cx="50%"
+              cy="50%"
+              outerRadius="70%"
+              innerRadius="48%"
+              dataKey="value"
+              stroke="none"
+              paddingAngle={3}
+              labelLine={false}
+            >
+              {data.map((entry, i) => (
+                <Cell key={`cell-${i}`} fill={entry.color} />
+              ))}
+            </Pie>
 
-          {/* centre label rendered as custom label on a zero-radius pie */}
-          <Pie
-            data={[{ value: 1 }]}
-            cx="50%"
-            cy="50%"
-            outerRadius={0}
-            dataKey="value"
-            label={({ cx, cy }: { cx?: number; cy?: number }) => (
-              <DonutLabel
-                cx={cx ?? 0}
-                cy={cy ?? 0}
-                total={total}
-                formatCurrency={formatCurrency}
-              />
-            )}
-            labelLine={false}
-            isAnimationActive={false}
-          >
-            <Cell fill="transparent" />
-          </Pie>
+            {/* centre label rendered as custom label on a zero-radius pie */}
+            <Pie
+              data={[{ value: 1 }]}
+              cx="50%"
+              cy="50%"
+              outerRadius={0}
+              dataKey="value"
+              label={({ cx, cy }: { cx?: number; cy?: number }) => (
+                <DonutLabel cx={cx ?? 0} cy={cy ?? 0} total={total} formatCurrency={formatCurrency} />
+              )}
+              labelLine={false}
+              isAnimationActive={false}
+            >
+              <Cell fill="transparent" />
+            </Pie>
 
-          <Tooltip
-            content={
-              <ChartTooltipContent
-                formatter={(value: number) => {
-                  const pct = total > 0 ? ((value / total) * 100).toFixed(1) : '0'
-                  return `${formatCurrency(value)} (${pct}%)`
-                }}
-              />
-            }
-          />
-        </PieChart>
-      </ResponsiveContainer>
+            <Tooltip
+              content={
+                <ChartTooltipContent
+                  formatter={(value: number) => {
+                    const pct = total > 0 ? ((value / total) * 100).toFixed(1) : '0'
+                    return `${formatCurrency(value)} (${pct}%)`
+                  }}
+                />
+              }
+            />
+          </PieChart>
+        </ResponsiveContainer>
       </div>
 
       {/* legend */}

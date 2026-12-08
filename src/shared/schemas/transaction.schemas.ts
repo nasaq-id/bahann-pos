@@ -19,10 +19,9 @@ export const PaymentMethodSchema = z.enum(['cash', 'card', 'transfer', 'ewallet'
   message: 'Invalid payment method',
 })
 
-export const TransactionStatusSchema = z.enum(
-  ['pending', 'completed', 'voided', 'refunded'],
-  { message: 'Invalid transaction status' }
-)
+export const TransactionStatusSchema = z.enum(['pending', 'completed', 'voided', 'refunded'], {
+  message: 'Invalid transaction status',
+})
 
 // ============================================================================
 // Transaction Item Schemas
@@ -60,15 +59,17 @@ export const CreateTransactionSchema = z.object({
 
 export const GetTransactionByIdSchema = TransactionIdSchema
 
-export const GetTransactionListSchema = z.object({
-  outletId: z.string().uuid().optional(),
-  status: TransactionStatusSchema.optional(),
-  paymentMethod: PaymentMethodSchema.optional(),
-  startDate: z.string().datetime().optional(),
-  endDate: z.string().datetime().optional(),
-  page: z.number().min(1).default(1),
-  limit: z.number().min(1).max(100).default(50),
-}).optional()
+export const GetTransactionListSchema = z
+  .object({
+    outletId: z.string().uuid().optional(),
+    status: TransactionStatusSchema.optional(),
+    paymentMethod: PaymentMethodSchema.optional(),
+    startDate: z.string().datetime().optional(),
+    endDate: z.string().datetime().optional(),
+    page: z.number().min(1).default(1),
+    limit: z.number().min(1).max(100).default(50),
+  })
+  .optional()
 
 // ============================================================================
 // Transaction Mutation Schemas
@@ -83,12 +84,14 @@ export const RefundTransactionSchema = z.object({
   id: z.string().uuid('Invalid transaction ID'),
   reason: z.string().min(1, 'Refund reason is required').max(500),
   refundAmount: z.number().positive('Refund amount must be greater than zero'),
-  refundItems: z.array(
-    z.object({
-      transactionItemId: z.string().uuid(),
-      quantity: z.number().positive(),
-    })
-  ).optional(),
+  refundItems: z
+    .array(
+      z.object({
+        transactionItemId: z.string().uuid(),
+        quantity: z.number().positive(),
+      }),
+    )
+    .optional(),
 })
 
 // ============================================================================
@@ -120,7 +123,7 @@ export const validatePaymentAmount = (
   amountPaid: number,
   subtotal: number,
   discountAmount: number,
-  taxAmount: number = 0
+  taxAmount: number = 0,
 ) => {
   const total = subtotal - discountAmount + taxAmount
   const change = amountPaid - total

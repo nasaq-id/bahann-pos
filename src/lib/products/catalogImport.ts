@@ -41,8 +41,31 @@ export interface ParsedCatalog {
 
 /** Header names recognised per field, lower case without punctuation. */
 const ALIASES: Record<ImportField, string[]> = {
-  sku: ['sku', 'kode', 'kode barang', 'kode produk', 'kode item', 'kode part', 'part number', 'no part', 'nomor part', 'item code'],
-  name: ['nama', 'nama produk', 'nama barang', 'nama item', 'nama sparepart', 'produk', 'barang', 'item', 'product', 'name', 'nama produk jasa'],
+  sku: [
+    'sku',
+    'kode',
+    'kode barang',
+    'kode produk',
+    'kode item',
+    'kode part',
+    'part number',
+    'no part',
+    'nomor part',
+    'item code',
+  ],
+  name: [
+    'nama',
+    'nama produk',
+    'nama barang',
+    'nama item',
+    'nama sparepart',
+    'produk',
+    'barang',
+    'item',
+    'product',
+    'name',
+    'nama produk jasa',
+  ],
   kind: ['jenis', 'tipe', 'type', 'jenis item', 'jenis barang', 'tipe item'],
   category: ['kategori', 'category', 'grup', 'group', 'golongan', 'kelompok'],
   price: ['harga jual', 'harga', 'harga rp', 'price', 'harga satuan', 'harga jual rp', 'jual'],
@@ -51,7 +74,12 @@ const ALIASES: Record<ImportField, string[]> = {
   initialStock: ['stok', 'stok awal', 'stock', 'qty', 'jumlah', 'kuantitas', 'stok rp'],
 }
 
-const norm = (v: unknown) => String(v ?? '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+const norm = (v: unknown) =>
+  String(v ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 
 function matchField(header: unknown): ImportField | null {
   const h = norm(header)
@@ -70,10 +98,24 @@ function matchField(header: unknown): ImportField | null {
  * The column headings of the import template, and of the product export, so an exported list can be edited in
  * Excel and imported back. They are data the import recognises (see HEADERS), not UI text.
  */
-export const CATALOG_TEMPLATE_HEADER = ['SKU', 'Nama Barang', 'Jenis', 'Kategori', 'Harga Jual', 'Harga Modal', 'Barcode', 'Stok Awal']
+export const CATALOG_TEMPLATE_HEADER = [
+  'SKU',
+  'Nama Barang',
+  'Jenis',
+  'Kategori',
+  'Harga Jual',
+  'Harga Modal',
+  'Barcode',
+  'Stok Awal',
+]
 
 /** The "Jenis" cell for each item type, as the import reads it back (parseKind). */
-export const CATALOG_KIND_LABEL: Record<ImportKind, string> = { PRODUCT: 'Barang', SERVICE: 'Jasa', MENU: 'Menu', PACKAGE: 'Paket' }
+export const CATALOG_KIND_LABEL: Record<ImportKind, string> = {
+  PRODUCT: 'Barang',
+  SERVICE: 'Jasa',
+  MENU: 'Menu',
+  PACKAGE: 'Paket',
+}
 
 export function findHeader(rows: unknown[][]): { index: number; columns: Partial<Record<ImportField, number>> } | null {
   for (let index = 0; index < Math.min(rows.length, 20); index++) {
@@ -94,10 +136,15 @@ export function findHeader(rows: unknown[][]): { index: number; columns: Partial
 export function parseNumber(value: unknown): number | null | 'invalid' {
   if (value === null || value === undefined) return null
   if (typeof value === 'number') return Number.isFinite(value) ? value : 'invalid'
-  let s = String(value).trim().replace(/^rp\.?/i, '').replace(/\s/g, '')
+  let s = String(value)
+    .trim()
+    .replace(/^rp\.?/i, '')
+    .replace(/\s/g, '')
   if (!s || s === '-') return null
-  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.') // 25.000,50
-  else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '') // 25,000.50
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))
+    s = s.replace(/\./g, '').replace(',', '.') // 25.000,50
+  else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))
+    s = s.replace(/,/g, '') // 25,000.50
   else s = s.replace(',', '.')
   const n = Number(s)
   return Number.isFinite(n) ? n : 'invalid'
@@ -123,7 +170,8 @@ export function parseKind(value: unknown): ImportKind | null | 'invalid' {
   const v = norm(value)
   if (!v) return null
   if (['jasa', 'service', 'layanan', 'servis', 'ongkos', 'ongkos kerja'].includes(v)) return 'SERVICE'
-  if (['sparepart', 'spare part', 'barang', 'produk', 'product', 'part', 'onderdil', 'aksesoris', 'oli'].includes(v)) return 'PRODUCT'
+  if (['sparepart', 'spare part', 'barang', 'produk', 'product', 'part', 'onderdil', 'aksesoris', 'oli'].includes(v))
+    return 'PRODUCT'
   if (['menu', 'makanan', 'minuman'].includes(v)) return 'MENU'
   if (['paket', 'package', 'bundle'].includes(v)) return 'PACKAGE'
   return 'invalid'

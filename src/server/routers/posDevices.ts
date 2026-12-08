@@ -16,23 +16,27 @@ export const posDevicesRouter = router({
    */
   list: protectedProcedure
     .input(
-      z.object({
-        outletId: z.string().uuid().optional(),
-        status: z.enum(['active', 'inactive', 'maintenance']).optional(),
-      }).optional(),
+      z
+        .object({
+          outletId: z.string().uuid().optional(),
+          status: z.enum(['active', 'inactive', 'maintenance']).optional(),
+        })
+        .optional(),
     )
     .query(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
 
       let query = supabaseAdmin
         .from('pos_devices')
-        .select(`
+        .select(
+          `
           *,
           outlet:outlet_id (
             id,
             name
           )
-        `)
+        `,
+        )
         .eq('tenant_id', tenantId)
         .order('created_at', { ascending: false })
 
@@ -170,72 +174,75 @@ export const posDevicesRouter = router({
   /**
    * Update device heartbeat (last_seen_at)
    */
-  heartbeat: protectedProcedure
-    .input(z.object({ deviceId: z.string().uuid() }))
-    .mutation(async ({ input, ctx }) => {
-      const tenantId = ctx.session.tenantId!
+  heartbeat: protectedProcedure.input(z.object({ deviceId: z.string().uuid() })).mutation(async ({ input, ctx }) => {
+    const tenantId = ctx.session.tenantId!
 
-      const { data: device, error: fetchError } = await supabaseAdmin
-        .from('pos_devices')
-        .select('id, tenant_id')
-        .eq('id', input.deviceId)
-        .single()
+    const { data: device, error: fetchError } = await supabaseAdmin
+      .from('pos_devices')
+      .select('id, tenant_id')
+      .eq('id', input.deviceId)
+      .single()
 
-      if (fetchError || !device) {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Device not found' })
-      }
+    if (fetchError || !device) {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'Device not found' })
+    }
 
-      if (device.tenant_id !== tenantId) {
-        throw new TRPCError({ code: 'FORBIDDEN', message: 'Access denied' })
-      }
+    if (device.tenant_id !== tenantId) {
+      throw new TRPCError({ code: 'FORBIDDEN', message: 'Access denied' })
+    }
 
-      const { data: updated, error } = await supabaseAdmin
-        .from('pos_devices')
-        .update({ last_seen_at: new Date().toISOString() })
-        .eq('id', input.deviceId)
-        .select()
-        .single()
+    const { data: updated, error } = await supabaseAdmin
+      .from('pos_devices')
+      .update({ last_seen_at: new Date().toISOString() })
+      .eq('id', input.deviceId)
+      .select()
+      .single()
 
-      if (error) {
-        throw new TRPCError({
-          code: 'INTERNAL_SERVER_ERROR',
-          message: `Failed to update heartbeat: ${error.message}`,
-        })
-      }
+    if (error) {
+      throw new TRPCError({
+        code: 'INTERNAL_SERVER_ERROR',
+        message: `Failed to update heartbeat: ${error.message}`,
+      })
+    }
 
-      return updated
-    }),
+    return updated
+  }),
 
   /**
    * A device's report on its offline queues: sales and service-note operations waiting to be sent or refused by
    * the server. Sent by the sync manager each run; one row per device (device_sync_status).
    */
   reportSync: protectedProcedure
-    .input(z.object({
-      deviceKey: z.string().min(8).max(64),
-      outletId: z.string().uuid().optional(),
-      pendingSales: z.number().int().min(0).max(100000),
-      failedSales: z.number().int().min(0).max(100000),
-      pendingOps: z.number().int().min(0).max(100000),
-      failedOps: z.number().int().min(0).max(100000),
-      oldestPendingAt: z.string().datetime().optional(),
-    }))
+    .input(
+      z.object({
+        deviceKey: z.string().min(8).max(64),
+        outletId: z.string().uuid().optional(),
+        pendingSales: z.number().int().min(0).max(100000),
+        failedSales: z.number().int().min(0).max(100000),
+        pendingOps: z.number().int().min(0).max(100000),
+        failedOps: z.number().int().min(0).max(100000),
+        oldestPendingAt: z.string().datetime().optional(),
+      }),
+    )
     .mutation(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
       if (input.outletId) await assertOutletAccessible(ctx.userId, tenantId, input.outletId)
-      const { error } = await supabaseAdmin.from('device_sync_status').upsert({
-        tenant_id: tenantId,
-        device_key: input.deviceKey,
-        user_id: ctx.userId,
-        outlet_id: input.outletId ?? null,
-        pending_sales: input.pendingSales,
-        failed_sales: input.failedSales,
-        pending_ops: input.pendingOps,
-        failed_ops: input.failedOps,
-        oldest_pending_at: input.oldestPendingAt ?? null,
-        user_agent: (ctx.req?.headers.get('user-agent') ?? '').slice(0, 200) || null,
-        last_seen_at: new Date().toISOString(),
-      }, { onConflict: 'tenant_id,device_key' })
+      const { error } = await supabaseAdmin.from('device_sync_status').upsert(
+        {
+          tenant_id: tenantId,
+          device_key: input.deviceKey,
+          user_id: ctx.userId,
+          outlet_id: input.outletId ?? null,
+          pending_sales: input.pendingSales,
+          failed_sales: input.failedSales,
+          pending_ops: input.pendingOps,
+          failed_ops: input.failedOps,
+          oldest_pending_at: input.oldestPendingAt ?? null,
+          user_agent: (ctx.req?.headers.get('user-agent') ?? '').slice(0, 200) || null,
+          last_seen_at: new Date().toISOString(),
+        },
+        { onConflict: 'tenant_id,device_key' },
+      )
       if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
       return { success: true }
     }),
@@ -245,7 +252,9 @@ export const posDevicesRouter = router({
     const tenantId = ctx.session!.tenantId!
     const { data, error } = await supabaseAdmin
       .from('device_sync_status')
-      .select('device_key, pending_sales, failed_sales, pending_ops, failed_ops, oldest_pending_at, user_agent, last_seen_at, user:users!device_sync_status_user_id_fkey(name), outlet:outlets!device_sync_status_outlet_id_fkey(name)')
+      .select(
+        'device_key, pending_sales, failed_sales, pending_ops, failed_ops, oldest_pending_at, user_agent, last_seen_at, user:users!device_sync_status_user_id_fkey(name), outlet:outlets!device_sync_status_outlet_id_fkey(name)',
+      )
       .eq('tenant_id', tenantId)
       .order('last_seen_at', { ascending: false })
       .limit(50)
@@ -267,39 +276,34 @@ export const posDevicesRouter = router({
   /**
    * Delete a POS device
    */
-  delete: adminProcedure
-    .input(z.object({ deviceId: z.string().uuid() }))
-    .mutation(async ({ input, ctx }) => {
-      const tenantId = ctx.session.tenantId!
+  delete: adminProcedure.input(z.object({ deviceId: z.string().uuid() })).mutation(async ({ input, ctx }) => {
+    const tenantId = ctx.session.tenantId!
 
-      const { data: device, error: fetchError } = await supabaseAdmin
-        .from('pos_devices')
-        .select('id, tenant_id')
-        .eq('id', input.deviceId)
-        .single()
+    const { data: device, error: fetchError } = await supabaseAdmin
+      .from('pos_devices')
+      .select('id, tenant_id')
+      .eq('id', input.deviceId)
+      .single()
 
-      if (fetchError || !device) {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Device not found' })
-      }
+    if (fetchError || !device) {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'Device not found' })
+    }
 
-      if (device.tenant_id !== tenantId) {
-        throw new TRPCError({ code: 'FORBIDDEN', message: 'Access denied' })
-      }
+    if (device.tenant_id !== tenantId) {
+      throw new TRPCError({ code: 'FORBIDDEN', message: 'Access denied' })
+    }
 
-      const { error } = await supabaseAdmin
-        .from('pos_devices')
-        .delete()
-        .eq('id', input.deviceId)
+    const { error } = await supabaseAdmin.from('pos_devices').delete().eq('id', input.deviceId)
 
-      if (error) {
-        throw new TRPCError({
-          code: 'INTERNAL_SERVER_ERROR',
-          message: `Failed to delete device: ${error.message}`,
-        })
-      }
+    if (error) {
+      throw new TRPCError({
+        code: 'INTERNAL_SERVER_ERROR',
+        message: `Failed to delete device: ${error.message}`,
+      })
+    }
 
-      return { success: true }
-    }),
+    return { success: true }
+  }),
 })
 
 export type PosDevicesRouter = typeof posDevicesRouter

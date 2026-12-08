@@ -29,24 +29,19 @@ interface PaymentMethodSelectorProps {
   disabled?: boolean
 }
 
-export function PaymentMethodSelector({
-  value,
-  onChange,
-  amount,
-  disabled = false
-}: PaymentMethodSelectorProps) {
+export function PaymentMethodSelector({ value, onChange, amount, disabled = false }: PaymentMethodSelectorProps) {
   const { t } = useLanguage()
   const { data, isLoading } = trpc.payments.getActiveMethods.useQuery()
 
   function mapDatabaseCodeToType(code: string): PaymentMethod {
     // Map database payment method codes to PaymentMethod types
     const mapping: Record<string, PaymentMethod> = {
-      'cash': 'cash',
-      'qris_static': 'qris',
-      'bank_transfer': 'bank_transfer',
-      'debit_card': 'debit',
-      'credit_card': 'credit',
-      'ewallet_manual': 'ewallet'
+      cash: 'cash',
+      qris_static: 'qris',
+      bank_transfer: 'bank_transfer',
+      debit_card: 'debit',
+      credit_card: 'credit',
+      ewallet_manual: 'ewallet',
     }
     return mapping[code] || 'cash'
   }
@@ -67,34 +62,34 @@ export function PaymentMethodSelector({
     { id: 'cash', type: 'cash', name: 'Cash', icon: <Banknote className="w-6 h-6" />, isActive: true },
   ]
 
-  const methods: PaymentMethodOption[] = data && data.length > 0
-    ? data.map((method) => {
-      const mappedType = mapDatabaseCodeToType(method.code)
-      return {
-        id: method.id,
-        type: mappedType,
-        name: method.name,
-        icon: getMethodIcon(mappedType),
-        description: method.instructions ?? undefined,
-        isActive: method.is_active === true,
-      }
-    })
-    : fallbackMethods
+  const methods: PaymentMethodOption[] =
+    data && data.length > 0
+      ? data.map((method) => {
+          const mappedType = mapDatabaseCodeToType(method.code)
+          return {
+            id: method.id,
+            type: mappedType,
+            name: method.name,
+            icon: getMethodIcon(mappedType),
+            description: method.instructions ?? undefined,
+            isActive: method.is_active === true,
+          }
+        })
+      : fallbackMethods
 
   if (isLoading) {
     return (
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {[1, 2, 3, 4, 5].map((i) => (
-          <div
-            key={i}
-            className="h-16 animate-pulse rounded-xl bg-surface-soft"
-          />
+          <div key={i} className="h-16 animate-pulse rounded-xl bg-surface-soft" />
         ))}
       </div>
     )
   }
 
-  const total = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount)
+  const total = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(
+    amount,
+  )
 
   return (
     <div className="space-y-4">
@@ -112,14 +107,18 @@ export function PaymentMethodSelector({
             onClick={() => onChange(method.type)}
             aria-pressed={value === method.type}
             className={`relative min-h-16 rounded-xl border p-3 text-left transition-colors md:p-4 ${
-              value === method.type ? 'border-primary bg-primary-soft ring-1 ring-primary' : 'border-border bg-white hover:border-border-strong hover:bg-surface-soft'
+              value === method.type
+                ? 'border-primary bg-primary-soft ring-1 ring-primary'
+                : 'border-border bg-white hover:border-border-strong hover:bg-surface-soft'
             } ${disabled || !method.isActive ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
           >
             <span className="flex items-center gap-3">
               <span className={value === method.type ? 'text-primary' : 'text-muted'}>{method.icon}</span>
               <span className="min-w-0">
                 <span className="block text-base font-semibold text-fg">{method.name}</span>
-                {method.description && <span className="line-clamp-2 block text-xs text-muted">{method.description}</span>}
+                {method.description && (
+                  <span className="line-clamp-2 block text-xs text-muted">{method.description}</span>
+                )}
               </span>
             </span>
             {value === method.type && (

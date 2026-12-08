@@ -22,18 +22,19 @@ test('select products, print A4 labels, and lay out a custom sheet', async ({ pa
   await page.evaluate(() => {
     const w = window as unknown as { __printed?: unknown }
     new MutationObserver((records) => {
-      for (const r of records) for (const node of r.addedNodes) {
-        if (!(node instanceof HTMLIFrameElement)) continue
-        node.contentWindow!.print = () => {
-          const doc = node.contentDocument!
-          const pages = [...doc.body.children]
-          w.__printed = {
-            pageStyle: [...doc.querySelectorAll('style')].pop()?.textContent ?? '',
-            labelsPerPage: pages.map((p) => p.children.length),
-            barcodes: doc.querySelectorAll('svg').length,
+      for (const r of records)
+        for (const node of r.addedNodes) {
+          if (!(node instanceof HTMLIFrameElement)) continue
+          node.contentWindow!.print = () => {
+            const doc = node.contentDocument!
+            const pages = [...doc.body.children]
+            w.__printed = {
+              pageStyle: [...doc.querySelectorAll('style')].pop()?.textContent ?? '',
+              labelsPerPage: pages.map((p) => p.children.length),
+              barcodes: doc.querySelectorAll('svg').length,
+            }
           }
         }
-      }
     }).observe(document.body, { childList: true })
   })
   await page.getByRole('button', { name: t('products.labels.print') }).click()

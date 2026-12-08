@@ -23,9 +23,7 @@ export interface OfflineStatus {
 }
 
 export function useOffline(): OfflineStatus {
-  const [isOnline, setIsOnline] = useState(
-    typeof window !== 'undefined' ? navigator.onLine : true
-  )
+  const [isOnline, setIsOnline] = useState(typeof window !== 'undefined' ? navigator.onLine : true)
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle')
   const [pendingTransactions, setPendingTransactions] = useState(0)
   const [failedTransactions, setFailedTransactions] = useState(0)
@@ -101,6 +99,6 @@ export function useOffline(): OfflineStatus {
     queuedItems,
     totalCachedProducts,
     forceSync: () => syncManager.forceSync(),
-    retryFailed: () => syncManager.retryFailed()
+    retryFailed: () => syncManager.retryFailed(),
   }
 }

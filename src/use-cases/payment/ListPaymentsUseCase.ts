@@ -43,11 +43,7 @@ export class ListPaymentsUseCase {
   constructor(private readonly paymentRepo: PaymentMethodRepository) {}
 
   async getSettings(tenantId: string): Promise<PaymentSettings> {
-    const methods = await this.paymentRepo.findForTenant(tenantId, [
-      'bank_transfer',
-      'ewallet_manual',
-      'qris_static',
-    ])
+    const methods = await this.paymentRepo.findForTenant(tenantId, ['bank_transfer', 'ewallet_manual', 'qris_static'])
 
     const find = (code: string) => methods.find((m) => m.code === code)
 

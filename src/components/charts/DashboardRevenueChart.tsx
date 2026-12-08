@@ -7,10 +7,7 @@ import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { formatChartYAxis } from '@/lib/utils/formatters'
 
 // Nivo must be client-only — no SSR
-const ResponsiveLine = dynamic(
-  () => import('@nivo/line').then((m) => m.ResponsiveLine),
-  { ssr: false }
-)
+const ResponsiveLine = dynamic(() => import('@nivo/line').then((m) => m.ResponsiveLine), { ssr: false })
 
 interface DataPoint {
   date: string
@@ -43,10 +40,7 @@ export default function DashboardRevenueChart({
 
   if (!data || data.length === 0) {
     return (
-      <div
-        className="flex items-center justify-center text-sm text-muted-soft"
-        style={{ height }}
-      >
+      <div className="flex items-center justify-center text-sm text-muted-soft" style={{ height }}>
         Belum ada data penjualan
       </div>
     )
@@ -104,11 +98,12 @@ export default function DashboardRevenueChart({
           tickSize: 0,
           tickPadding: 10,
           format: (v) => formatDate(v as string),
-          tickValues: data.length > 10
-            ? data
-                .filter((_, i) => i === 0 || i === data.length - 1 || i % Math.ceil(data.length / 5) === 0)
-                .map((d) => d.date)
-            : undefined,
+          tickValues:
+            data.length > 10
+              ? data
+                  .filter((_, i) => i === 0 || i === data.length - 1 || i % Math.ceil(data.length / 5) === 0)
+                  .map((d) => d.date)
+              : undefined,
         }}
         axisLeft={{
           tickSize: 0,
@@ -149,17 +144,13 @@ export default function DashboardRevenueChart({
                 minWidth: 140,
               }}
             >
-              <p className="mb-1.5 font-semibold text-xs text-muted">
-                {formatDate(raw.x)}
-              </p>
+              <p className="mb-1.5 font-semibold text-xs text-muted">{formatDate(raw.x)}</p>
               <div className="flex items-center gap-1.5">
                 <span
                   className="inline-block h-2 w-2 rounded-full"
                   style={{ backgroundColor: CHART_PALETTE.primary }}
                 />
-                <span className="font-bold text-fg">
-                  {formatCurrency(raw.y)}
-                </span>
+                <span className="font-bold text-fg">{formatCurrency(raw.y)}</span>
               </div>
             </div>
           )

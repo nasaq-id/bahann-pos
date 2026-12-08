@@ -7,44 +7,44 @@ export const PERMISSIONS = {
   POS_TRANSACTION_CREATE: 'pos.transaction.create',
   POS_TRANSACTION_VOID_REQUEST: 'pos.transaction.void.request',
   POS_TRANSACTION_VOID_APPROVE: 'pos.transaction.void.approve',
-  
+
   // Refunds
   POS_REFUND_REQUEST: 'pos.refund.request',
   POS_REFUND_APPROVE: 'pos.refund.approve',
-  
+
   // Discounts
   POS_DISCOUNT_SMALL: 'pos.discount.apply_small',
   POS_DISCOUNT_LARGE: 'pos.discount.apply_large',
-  
+
   // Receipt
   POS_RECEIPT_REPRINT: 'pos.receipt.reprint',
-  
+
   // Shift
   SHIFT_OPEN: 'shift.open',
   SHIFT_CLOSE: 'shift.close',
   SHIFT_APPROVE: 'shift.approve',
-  
+
   // Reports
   REPORT_OUTLET_VIEW: 'report.outlet.view',
   REPORT_TENANT_VIEW: 'report.tenant.view',
   REPORT_EXPORT: 'report.export',
-  
+
   // Inventory
   INVENTORY_VIEW: 'inventory.view',
   INVENTORY_ADJUST: 'inventory.adjust',
   INVENTORY_TRANSFER: 'inventory.transfer',
   INVENTORY_OPNAME: 'inventory.opname',
-  
+
   // Products
   PRODUCT_VIEW: 'product.view',
   PRODUCT_MANAGE: 'product.manage',
   PRICE_MANAGE: 'price.manage',
-  
+
   // Users & Roles
   USER_VIEW: 'user.view',
   USER_MANAGE: 'user.manage',
   ROLE_MANAGE: 'role.manage',
-  
+
   // System
   AUDIT_VIEW: 'audit.view',
   SETTINGS_MANAGE: 'settings.manage',
@@ -244,7 +244,7 @@ export function hasPermission(role: string, permission: string): boolean {
  * @returns true if the role has at least one of the permissions
  */
 export function hasAnyPermission(role: string, permissions: string[]): boolean {
-  return permissions.some(p => hasPermission(role, p))
+  return permissions.some((p) => hasPermission(role, p))
 }
 
 /**
@@ -254,7 +254,7 @@ export function hasAnyPermission(role: string, permissions: string[]): boolean {
  * @returns true if the role has all of the permissions
  */
 export function hasAllPermissions(role: string, permissions: string[]): boolean {
-  return permissions.every(p => hasPermission(role, p))
+  return permissions.every((p) => hasPermission(role, p))
 }
 
 /**

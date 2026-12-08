@@ -1,5 +1,5 @@
-import type { NextConfig } from "next";
-import { withSentryConfig } from "@sentry/nextjs";
+import type { NextConfig } from 'next'
+import { withSentryConfig } from '@sentry/nextjs'
 
 // Bundle analyzer tidak kompatibel dengan Turbopack
 // import withBundleAnalyzer from '@next/bundle-analyzer'
@@ -30,9 +30,12 @@ const nextConfig: NextConfig = {
   // Production build optimizations
   compiler: {
     // Remove console logs in production
-    removeConsole: process.env.NODE_ENV === 'production' ? {
-      exclude: ['error', 'warn'],
-    } : false,
+    removeConsole:
+      process.env.NODE_ENV === 'production'
+        ? {
+            exclude: ['error', 'warn'],
+          }
+        : false,
   },
 
   // Security headers for production
@@ -43,33 +46,33 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: 'X-DNS-Prefetch-Control',
-            value: 'on'
+            value: 'on',
           },
           {
             key: 'Strict-Transport-Security',
-            value: 'max-age=63072000; includeSubDomains; preload'
+            value: 'max-age=63072000; includeSubDomains; preload',
           },
           {
             key: 'X-Frame-Options',
-            value: 'SAMEORIGIN'
+            value: 'SAMEORIGIN',
           },
           {
             key: 'X-Content-Type-Options',
-            value: 'nosniff'
+            value: 'nosniff',
           },
           {
             key: 'Referrer-Policy',
-            value: 'origin-when-cross-origin'
+            value: 'origin-when-cross-origin',
           },
           {
             key: 'Permissions-Policy',
-            value: 'camera=(self), microphone=(), geolocation=()'
-          }
-        ]
-      }
+            value: 'camera=(self), microphone=(), geolocation=()',
+          },
+        ],
+      },
     ]
   },
-};
+}
 
 export default withSentryConfig(nextConfig, {
   // Sentry build options
@@ -79,6 +82,6 @@ export default withSentryConfig(nextConfig, {
 
   // Source maps
   widenClientFileUpload: true,
-  tunnelRoute: "/monitoring",
+  tunnelRoute: '/monitoring',
   disableLogger: true,
-});
+})

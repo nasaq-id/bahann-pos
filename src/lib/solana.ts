@@ -20,11 +20,7 @@ export const CRYPTO_PRICES_USD: Record<string, number> = {
 }
 
 async function getDbSetting(key: string): Promise<string> {
-  const { data } = await supabaseAdmin
-    .from('platform_settings')
-    .select('value')
-    .eq('key', key)
-    .single()
+  const { data } = await supabaseAdmin.from('platform_settings').select('value').eq('key', key).single()
   return data?.value || ''
 }
 
@@ -65,10 +61,7 @@ export interface DetectedTransfer {
   timestamp: number
 }
 
-export async function getRecentTransfers(
-  token: 'usdc' | 'usdt',
-  sinceTimestamp?: number,
-): Promise<DetectedTransfer[]> {
+export async function getRecentTransfers(token: 'usdc' | 'usdt', sinceTimestamp?: number): Promise<DetectedTransfer[]> {
   const connection = await getConnection()
   const wallet = await getWalletAddress()
   const mint = MINT_MAP[token]
@@ -77,8 +70,8 @@ export async function getRecentTransfers(
   const signatures = await connection.getSignaturesForAddress(ata, { limit: 30 })
 
   const validSigs = sinceTimestamp
-    ? signatures.filter(s => s.blockTime && s.blockTime > sinceTimestamp && !s.err)
-    : signatures.filter(s => !s.err)
+    ? signatures.filter((s) => s.blockTime && s.blockTime > sinceTimestamp && !s.err)
+    : signatures.filter((s) => !s.err)
 
   if (validSigs.length === 0) return []
 
@@ -123,9 +116,7 @@ function extractTokenTransfer(
     const info = parsed.info
     if (info.destination !== destinationAta) continue
 
-    const rawAmount = parsed.type === 'transferChecked'
-      ? info.tokenAmount?.amount
-      : info.amount
+    const rawAmount = parsed.type === 'transferChecked' ? info.tokenAmount?.amount : info.amount
 
     if (!rawAmount) continue
 
@@ -150,9 +141,7 @@ function extractTokenTransfer(
       const info = parsed.info
       if (info.destination !== destinationAta) continue
 
-      const rawAmount = parsed.type === 'transferChecked'
-        ? info.tokenAmount?.amount
-        : info.amount
+      const rawAmount = parsed.type === 'transferChecked' ? info.tokenAmount?.amount : info.amount
 
       if (!rawAmount) continue
 
@@ -169,17 +158,15 @@ function extractTokenTransfer(
   return null
 }
 
-export async function getRecentSolTransfers(
-  sinceTimestamp?: number,
-): Promise<DetectedTransfer[]> {
+export async function getRecentSolTransfers(sinceTimestamp?: number): Promise<DetectedTransfer[]> {
   const connection = await getConnection()
   const wallet = await getWalletAddress()
 
   const signatures = await connection.getSignaturesForAddress(wallet, { limit: 30 })
 
   const validSigs = sinceTimestamp
-    ? signatures.filter(s => s.blockTime && s.blockTime > sinceTimestamp && !s.err)
-    : signatures.filter(s => !s.err)
+    ? signatures.filter((s) => s.blockTime && s.blockTime > sinceTimestamp && !s.err)
+    : signatures.filter((s) => !s.err)
 
   if (validSigs.length === 0) return []
 
@@ -235,10 +222,9 @@ function extractSolTransfer(
 export async function fetchSolPriceUsd(): Promise<number> {
   // Jupiter Price API (Solana native, no rate limit)
   try {
-    const res = await fetch(
-      'https://api.jup.ag/price/v2?ids=So11111111111111111111111111111111111111112',
-      { signal: AbortSignal.timeout(5000) },
-    )
+    const res = await fetch('https://api.jup.ag/price/v2?ids=So11111111111111111111111111111111111111112', {
+      signal: AbortSignal.timeout(5000),
+    })
     const data = await res.json()
     const price = parseFloat(data?.data?.['So11111111111111111111111111111111111111112']?.price)
     if (price > 0) return price
@@ -248,10 +234,9 @@ export async function fetchSolPriceUsd(): Promise<number> {
 
   // Fallback: CoinGecko
   try {
-    const res = await fetch(
-      'https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd',
-      { signal: AbortSignal.timeout(5000) },
-    )
+    const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd', {
+      signal: AbortSignal.timeout(5000),
+    })
     const data = await res.json()
     const price = data?.solana?.usd
     if (price > 0) return price
@@ -262,10 +247,6 @@ export async function fetchSolPriceUsd(): Promise<number> {
   return 0
 }
 
-export function matchTransferToAmount(
-  transferAmount: number,
-  expectedAmount: number,
-  tolerance = 0.0001,
-): boolean {
+export function matchTransferToAmount(transferAmount: number, expectedAmount: number, tolerance = 0.0001): boolean {
   return Math.abs(transferAmount - expectedAmount) < tolerance
 }

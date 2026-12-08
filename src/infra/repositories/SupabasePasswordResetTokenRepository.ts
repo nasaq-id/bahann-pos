@@ -25,13 +25,11 @@ export class SupabasePasswordResetTokenRepository implements PasswordResetTokenR
   }
 
   async save(token: { userId: string; token: string; expiresAt: Date }): Promise<void> {
-    const { error } = await supabaseAdmin
-      .from('password_reset_tokens')
-      .insert({
-        user_id: token.userId,
-        token: token.token,
-        expires_at: token.expiresAt.toISOString(),
-      })
+    const { error } = await supabaseAdmin.from('password_reset_tokens').insert({
+      user_id: token.userId,
+      token: token.token,
+      expires_at: token.expiresAt.toISOString(),
+    })
 
     if (error) {
       throw new Error(`Failed to save reset token: ${error.message}`)

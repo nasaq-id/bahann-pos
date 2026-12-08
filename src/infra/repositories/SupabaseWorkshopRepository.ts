@@ -95,7 +95,9 @@ const ORDER_SELECT = `
 
 function toServiceOrder(r: Row): ServiceOrder {
   // Lines in the order they were added, so editing one does not move it.
-  const rows = [...((r.items as Row[] | null) ?? [])].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
+  const rows = [...((r.items as Row[] | null) ?? [])].sort((a, b) =>
+    String(a.created_at).localeCompare(String(b.created_at)),
+  )
   const items = rows.map((i): ServiceOrderItem => {
     const p = (i.product as Row | null) ?? {}
     return {
@@ -128,9 +130,10 @@ function toServiceOrder(r: Row): ServiceOrder {
     closedAt: (r.closed_at as string | null) ?? null,
     cancelReason: (r.cancel_reason as string | null) ?? null,
     items,
-    manualDiscount: manualAmount > 0 && isDiscountReason(r.discount_reason)
-      ? { amount: manualAmount, reason: r.discount_reason, note: (r.discount_note as string | null) ?? null }
-      : null,
+    manualDiscount:
+      manualAmount > 0 && isDiscountReason(r.discount_reason)
+        ? { amount: manualAmount, reason: r.discount_reason, note: (r.discount_note as string | null) ?? null }
+        : null,
   }
 }
 
@@ -147,8 +150,12 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
       const plate = term.toUpperCase().replace(/[^A-Z0-9]/g, '')
       if (plate.length >= 3) {
         const { data: motors, error: motorError } = await supabase
-          .from('vehicles').select('customer_id').eq('tenant_id', tenantId).ilike('plate_number', `%${plate}%`)
-          .not('customer_id', 'is', null).limit(limit)
+          .from('vehicles')
+          .select('customer_id')
+          .eq('tenant_id', tenantId)
+          .ilike('plate_number', `%${plate}%`)
+          .not('customer_id', 'is', null)
+          .limit(limit)
         if (motorError) fail('search vehicles by plate', motorError)
         const ids = [...new Set((motors as Row[]).map((m) => m.customer_id as string))]
         if (ids.length) filters.push(`id.in.(${ids.join(',')})`)
@@ -160,37 +167,78 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
     return (data as Row[]).map(toCustomer)
   }
 
-  async summarizeCustomers(tenantId: string, customerIds: string[], stampProgramId: string | null): Promise<CustomerSummary[]> {
+  async summarizeCustomers(
+    tenantId: string,
+    customerIds: string[],
+    stampProgramId: string | null,
+  ): Promise<CustomerSummary[]> {
     if (customerIds.length === 0) return []
     const [motors, orders, stamps, vouchers] = await Promise.all([
-      supabase.from('vehicles').select('customer_id, plate_number, brand, model')
-        .eq('tenant_id', tenantId).in('customer_id', customerIds).order('created_at'),
-      supabase.from('service_orders').select('customer_id, status, closed_at, sale:transactions!transaction_id(total_amount)')
-        .eq('tenant_id', tenantId).in('customer_id', customerIds).in('status', ['open', 'paid']),
+      supabase
+        .from('vehicles')
+        .select('customer_id, plate_number, brand, model')
+        .eq('tenant_id', tenantId)
+        .in('customer_id', customerIds)
+        .order('created_at'),
+      supabase
+        .from('service_orders')
+        .select('customer_id, status, closed_at, sale:transactions!transaction_id(total_amount)')
+        .eq('tenant_id', tenantId)
+        .in('customer_id', customerIds)
+        .in('status', ['open', 'paid']),
       stampProgramId
-        ? supabase.from('loyalty_ledger').select('customer_id, delta')
-          .eq('tenant_id', tenantId).eq('program_id', stampProgramId).in('customer_id', customerIds)
+        ? supabase
+            .from('loyalty_ledger')
+            .select('customer_id, delta')
+            .eq('tenant_id', tenantId)
+            .eq('program_id', stampProgramId)
+            .in('customer_id', customerIds)
         : Promise.resolve({ data: [] as Row[], error: null }),
-      supabase.from('member_vouchers').select('customer_id, expires_at')
-        .eq('tenant_id', tenantId).in('customer_id', customerIds).eq('status', 'issued'),
+      supabase
+        .from('member_vouchers')
+        .select('customer_id, expires_at')
+        .eq('tenant_id', tenantId)
+        .in('customer_id', customerIds)
+        .eq('status', 'issued'),
     ])
-    for (const [what, result] of [['vehicles', motors], ['service notes', orders], ['stamps', stamps], ['vouchers', vouchers]] as const) {
+    for (const [what, result] of [
+      ['vehicles', motors],
+      ['service notes', orders],
+      ['stamps', stamps],
+      ['vouchers', vouchers],
+    ] as const) {
       if (result.error) fail(`summarize customers (${what})`, result.error)
     }
 
-    const byId = new Map<string, CustomerSummary>(customerIds.map((id) => [id, {
-      customerId: id, vehicles: [], visits: 0, lastVisitAt: null, totalSpent: 0,
-      stampBalance: stampProgramId ? 0 : null, activeVouchers: 0, hasOpenNote: false,
-    }]))
+    const byId = new Map<string, CustomerSummary>(
+      customerIds.map((id) => [
+        id,
+        {
+          customerId: id,
+          vehicles: [],
+          visits: 0,
+          lastVisitAt: null,
+          totalSpent: 0,
+          stampBalance: stampProgramId ? 0 : null,
+          activeVouchers: 0,
+          hasOpenNote: false,
+        },
+      ]),
+    )
     for (const m of (motors.data ?? []) as Row[]) {
       byId.get(m.customer_id as string)?.vehicles.push({
-        plateNumber: m.plate_number as string, brand: (m.brand as string | null) ?? null, model: (m.model as string | null) ?? null,
+        plateNumber: m.plate_number as string,
+        brand: (m.brand as string | null) ?? null,
+        model: (m.model as string | null) ?? null,
       })
     }
     for (const o of (orders.data ?? []) as Row[]) {
       const s = byId.get(o.customer_id as string)
       if (!s) continue
-      if (o.status === 'open') { s.hasOpenNote = true; continue }
+      if (o.status === 'open') {
+        s.hasOpenNote = true
+        continue
+      }
       s.visits += 1
       s.totalSpent += Number((o.sale as Row | null)?.total_amount ?? 0)
       const closed = o.closed_at as string | null
@@ -208,11 +256,19 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
         if (s) s.activeVouchers += 1
       }
     }
-    return [...byId.values()].map((s) => ({ ...s, stampBalance: s.stampBalance === null ? null : Math.max(0, s.stampBalance) }))
+    return [...byId.values()].map((s) => ({
+      ...s,
+      stampBalance: s.stampBalance === null ? null : Math.max(0, s.stampBalance),
+    }))
   }
 
   async getCustomer(tenantId: string, id: string): Promise<Customer | null> {
-    const { data, error } = await supabase.from('customers').select('*').eq('tenant_id', tenantId).eq('id', id).maybeSingle()
+    const { data, error } = await supabase
+      .from('customers')
+      .select('*')
+      .eq('tenant_id', tenantId)
+      .eq('id', id)
+      .maybeSingle()
     if (error) fail('fetch customer', error)
     return data ? toCustomer(data as Row) : null
   }
@@ -220,7 +276,14 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
   async createCustomer(tenantId: string, input: CustomerInput, createdBy: string): Promise<Customer> {
     const { data, error } = await supabase
       .from('customers')
-      .insert({ ...(input.id ? { id: input.id } : {}), tenant_id: tenantId, name: input.name, phone: input.phone, notes: input.notes, created_by: createdBy })
+      .insert({
+        ...(input.id ? { id: input.id } : {}),
+        tenant_id: tenantId,
+        name: input.name,
+        phone: input.phone,
+        notes: input.notes,
+        created_by: createdBy,
+      })
       .select('*')
       .single()
     if (error) fail('create customer', error)
@@ -259,7 +322,11 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
       next += 1
       const { data, error } = await supabase
         .from('customers')
-        .update({ is_member: true, member_code: `M${String(next).padStart(4, '0')}`, joined_at: new Date().toISOString() })
+        .update({
+          is_member: true,
+          member_code: `M${String(next).padStart(4, '0')}`,
+          joined_at: new Date().toISOString(),
+        })
         .eq('tenant_id', tenantId)
         .eq('id', id)
         .eq('is_member', false)
@@ -276,20 +343,33 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
   // ─── Vehicles ───────────────────────────────────────────────────────────
   async findVehicleByPlate(tenantId: string, plateNumber: string): Promise<Vehicle | null> {
     const { data, error } = await supabase
-      .from('vehicles').select('*').eq('tenant_id', tenantId).eq('plate_number', plateNumber).maybeSingle()
+      .from('vehicles')
+      .select('*')
+      .eq('tenant_id', tenantId)
+      .eq('plate_number', plateNumber)
+      .maybeSingle()
     if (error) fail('find vehicle', error)
     return data ? toVehicle(data as Row) : null
   }
 
   async getVehicle(tenantId: string, id: string): Promise<Vehicle | null> {
-    const { data, error } = await supabase.from('vehicles').select('*').eq('tenant_id', tenantId).eq('id', id).maybeSingle()
+    const { data, error } = await supabase
+      .from('vehicles')
+      .select('*')
+      .eq('tenant_id', tenantId)
+      .eq('id', id)
+      .maybeSingle()
     if (error) fail('fetch vehicle', error)
     return data ? toVehicle(data as Row) : null
   }
 
   async listVehiclesByCustomer(tenantId: string, customerId: string): Promise<Vehicle[]> {
     const { data, error } = await supabase
-      .from('vehicles').select('*').eq('tenant_id', tenantId).eq('customer_id', customerId).order('plate_number')
+      .from('vehicles')
+      .select('*')
+      .eq('tenant_id', tenantId)
+      .eq('customer_id', customerId)
+      .order('plate_number')
     if (error) fail('list vehicles', error)
     return (data as Row[]).map(toVehicle)
   }
@@ -297,7 +377,13 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
   async createVehicle(tenantId: string, input: VehicleInput): Promise<Vehicle> {
     const { data, error } = await supabase
       .from('vehicles')
-      .insert({ tenant_id: tenantId, plate_number: input.plateNumber, brand: input.brand, model: input.model, customer_id: input.customerId })
+      .insert({
+        tenant_id: tenantId,
+        plate_number: input.plateNumber,
+        brand: input.brand,
+        model: input.model,
+        customer_id: input.customerId,
+      })
       .select('*')
       .single()
     if (error) fail('create vehicle', error)
@@ -307,7 +393,12 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
   async updateVehicle(tenantId: string, id: string, input: VehicleInput): Promise<Vehicle> {
     const { data, error } = await supabase
       .from('vehicles')
-      .update({ plate_number: input.plateNumber, brand: input.brand, model: input.model, customer_id: input.customerId })
+      .update({
+        plate_number: input.plateNumber,
+        brand: input.brand,
+        model: input.model,
+        customer_id: input.customerId,
+      })
       .eq('tenant_id', tenantId)
       .eq('id', id)
       .select('*')
@@ -327,7 +418,12 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
   }
 
   async getMechanic(tenantId: string, id: string): Promise<Mechanic | null> {
-    const { data, error } = await supabase.from('mechanics').select('*').eq('tenant_id', tenantId).eq('id', id).maybeSingle()
+    const { data, error } = await supabase
+      .from('mechanics')
+      .select('*')
+      .eq('tenant_id', tenantId)
+      .eq('id', id)
+      .maybeSingle()
     if (error) fail('fetch mechanic', error)
     return data ? toMechanic(data as Row) : null
   }
@@ -338,8 +434,18 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
   ): Promise<Mechanic> {
     const values = { name: input.name, phone: input.phone, is_active: input.isActive }
     const { data, error } = input.id
-      ? await supabase.from('mechanics').update(values).eq('tenant_id', tenantId).eq('id', input.id).select('*').maybeSingle()
-      : await supabase.from('mechanics').insert({ ...values, tenant_id: tenantId }).select('*').single()
+      ? await supabase
+          .from('mechanics')
+          .update(values)
+          .eq('tenant_id', tenantId)
+          .eq('id', input.id)
+          .select('*')
+          .maybeSingle()
+      : await supabase
+          .from('mechanics')
+          .insert({ ...values, tenant_id: tenantId })
+          .select('*')
+          .single()
     if (error) fail('save mechanic', error)
     if (!data) throw new DomainException(DomainErrorCode.MECHANIC_NOT_FOUND, 'Mechanic not found')
     return toMechanic(data as Row)
@@ -350,11 +456,13 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
     if (outletIds.length === 0) return []
     const { data, error } = await supabase
       .from('service_orders')
-      .select(`id, outlet_id, opened_at,
+      .select(
+        `id, outlet_id, opened_at,
         vehicle:vehicles!vehicle_id(plate_number, brand, model),
         customer:customers!customer_id(name, is_member),
         mechanic:mechanics!mechanic_id(name),
-        items:service_order_items(quantity)`)
+        items:service_order_items(quantity)`,
+      )
       .eq('tenant_id', tenantId)
       .in('outlet_id', outletIds)
       .eq('status', 'open')
@@ -381,14 +489,24 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
   }
 
   async getServiceOrder(tenantId: string, id: string): Promise<ServiceOrder | null> {
-    const { data, error } = await supabase.from('service_orders').select(ORDER_SELECT).eq('tenant_id', tenantId).eq('id', id).maybeSingle()
+    const { data, error } = await supabase
+      .from('service_orders')
+      .select(ORDER_SELECT)
+      .eq('tenant_id', tenantId)
+      .eq('id', id)
+      .maybeSingle()
     if (error) fail('fetch service note', error)
     return data ? toServiceOrder(data as Row) : null
   }
 
   async findOpenServiceOrderId(tenantId: string, vehicleId: string): Promise<string | null> {
     const { data, error } = await supabase
-      .from('service_orders').select('id').eq('tenant_id', tenantId).eq('vehicle_id', vehicleId).eq('status', 'open').maybeSingle()
+      .from('service_orders')
+      .select('id')
+      .eq('tenant_id', tenantId)
+      .eq('vehicle_id', vehicleId)
+      .eq('status', 'open')
+      .maybeSingle()
     if (error) fail('find open service note', error)
     return data ? ((data as Row).id as string) : null
   }
@@ -431,11 +549,7 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
     if (error) fail('update service note', error)
   }
 
-  async setServiceOrderItem(
-    tenantId: string,
-    orderId: string,
-    input: ServiceOrderItemInput,
-  ): Promise<void> {
+  async setServiceOrderItem(tenantId: string, orderId: string, input: ServiceOrderItemInput): Promise<void> {
     const { error } = await supabase.from('service_order_items').upsert(
       {
         tenant_id: tenantId,
@@ -479,7 +593,12 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
   async cancelServiceOrder(tenantId: string, id: string, reason: string, cancelledBy: string): Promise<void> {
     const { data, error } = await supabase
       .from('service_orders')
-      .update({ status: 'cancelled', cancel_reason: reason, cancelled_by: cancelledBy, closed_at: new Date().toISOString() })
+      .update({
+        status: 'cancelled',
+        cancel_reason: reason,
+        cancelled_by: cancelledBy,
+        closed_at: new Date().toISOString(),
+      })
       .eq('tenant_id', tenantId)
       .eq('id', id)
       .eq('status', 'open')
@@ -518,9 +637,18 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
     const exchangeRows = (exchanges ?? []) as Row[]
     const newSaleIds = exchangeRows.map((e) => e.new_transaction_id as string)
     const [{ data: refunded, error: refundError }, { data: newItems, error: newError }] = await Promise.all([
-      supabase.from('transaction_refund_items').select('transaction_item_id, quantity').in('transaction_item_id', itemRows.map((i) => i.id as string)),
+      supabase
+        .from('transaction_refund_items')
+        .select('transaction_item_id, quantity')
+        .in(
+          'transaction_item_id',
+          itemRows.map((i) => i.id as string),
+        ),
       newSaleIds.length
-        ? supabase.from('transaction_items').select('transaction_id, product_name, quantity').in('transaction_id', newSaleIds)
+        ? supabase
+            .from('transaction_items')
+            .select('transaction_id, product_name, quantity')
+            .in('transaction_id', newSaleIds)
         : Promise.resolve({ data: [] as Row[], error: null }),
     ])
     if (refundError) fail('read refunded items', refundError)
@@ -546,7 +674,9 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
       const original = originalOf.get(n.transaction_id as string)
       if (original) sum(entry(original).replacements, n.product_name as string, Number(n.quantity))
     }
-    return orders.map((o) => (o.transactionId && bySale.has(o.transactionId) ? { ...o, afterSale: bySale.get(o.transactionId) } : o))
+    return orders.map((o) =>
+      o.transactionId && bySale.has(o.transactionId) ? { ...o, afterSale: bySale.get(o.transactionId) } : o,
+    )
   }
 
   async reservedQuantities(tenantId: string, productIds: string[]): Promise<Record<string, number>> {
@@ -567,7 +697,12 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
   }
 
   async productPrice(tenantId: string, productId: string): Promise<number | null> {
-    const { data, error } = await supabase.from('products').select('price').eq('tenant_id', tenantId).eq('id', productId).maybeSingle()
+    const { data, error } = await supabase
+      .from('products')
+      .select('price')
+      .eq('tenant_id', tenantId)
+      .eq('id', productId)
+      .maybeSingle()
     if (error) fail('check product', error)
     return data ? Number((data as Row).price ?? 0) : null
   }
@@ -575,7 +710,11 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
   // ─── Loyalty ────────────────────────────────────────────────────────────
   async getLoyaltyProgram(tenantId: string, type: LoyaltyProgramType): Promise<LoyaltyProgram<unknown> | null> {
     const { data, error } = await supabase
-      .from('loyalty_programs').select('*').eq('tenant_id', tenantId).eq('type', type).maybeSingle()
+      .from('loyalty_programs')
+      .select('*')
+      .eq('tenant_id', tenantId)
+      .eq('type', type)
+      .maybeSingle()
     if (error) fail('fetch loyalty program', error)
     return data ? toProgram(data as Row) : null
   }

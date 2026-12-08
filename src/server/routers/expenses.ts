@@ -47,7 +47,7 @@ export const expensesRouter = router({
         amount: z.number().positive(),
         receiptUrl: z.string().optional(),
         expenseDate: z.string().optional(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
@@ -87,7 +87,7 @@ export const expensesRouter = router({
         category: z.string().optional(),
         limit: z.number().default(50),
         offset: z.number().default(0),
-      })
+      }),
     )
     .query(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
@@ -96,11 +96,13 @@ export const expensesRouter = router({
 
       let query = supabaseAdmin
         .from('operational_expenses')
-        .select(`
+        .select(
+          `
           *,
           user:users!user_id(id, name, email),
           outlet:outlets!outlet_id(id, name)
-        `)
+        `,
+        )
         .eq('tenant_id', tenantId)
         .in('outlet_id', outletIds)
         .order('created_at', { ascending: false })
@@ -133,7 +135,7 @@ export const expensesRouter = router({
       z.object({
         outletId: z.string().uuid().optional(),
         date: z.string().optional(),
-      })
+      }),
     )
     .query(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
@@ -144,11 +146,13 @@ export const expensesRouter = router({
       // Get expenses for the day
       const { data: expenses, error } = await supabaseAdmin
         .from('operational_expenses')
-        .select(`
+        .select(
+          `
           *,
           user:users!user_id(id, name),
           outlet:outlets!outlet_id(id, name)
-        `)
+        `,
+        )
         .eq('tenant_id', tenantId)
         .in('outlet_id', outletIds)
         .eq('expense_date', targetDate)
@@ -164,10 +168,13 @@ export const expensesRouter = router({
 
       // Group by category
       const byCategory = Object.entries(
-        (expenses || []).reduce((acc, e) => {
-          acc[e.category] = (acc[e.category] || 0) + Number(e.amount)
-          return acc
-        }, {} as Record<string, number>)
+        (expenses || []).reduce(
+          (acc, e) => {
+            acc[e.category] = (acc[e.category] || 0) + Number(e.amount)
+            return acc
+          },
+          {} as Record<string, number>,
+        ),
       )
         .map(([category, total]) => ({
           category,
@@ -192,12 +199,15 @@ export const expensesRouter = router({
       z.object({
         expenseId: z.string().uuid(),
         reason: z.string().optional(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       // Voiding cash out is for whoever approves the drawer: owners, admins and store managers (shift.approve).
       if (!(await hasStaffPermission(ctx.userId, ctx.session, 'shift.approve'))) {
-        throw new TRPCError({ code: 'FORBIDDEN', message: 'Hanya pemilik atau kepala toko yang bisa membatalkan pengeluaran' })
+        throw new TRPCError({
+          code: 'FORBIDDEN',
+          message: 'Hanya pemilik atau kepala toko yang bisa membatalkan pengeluaran',
+        })
       }
 
       const { data, error } = await supabaseAdmin

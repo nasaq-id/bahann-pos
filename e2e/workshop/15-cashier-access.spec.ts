@@ -38,10 +38,15 @@ test('cashier: only the counter pages, and the store figures stay closed', async
 
   // Lands at the counter; the sidebar and top bar offer only the cashier's pages.
   await cashier.goto('/pos/sales')
-  await expect(cashier.getByRole('navigation', { name: 'Menu navigasi' }).locator('a[href="/pos/sales"]')).toBeAttached()
-  const links = [...new Set(await cashier.locator('aside a[href^="/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')!)))].sort()
+  await expect(
+    cashier.getByRole('navigation', { name: 'Menu navigasi' }).locator('a[href="/pos/sales"]'),
+  ).toBeAttached()
+  const links = [
+    ...new Set(await cashier.locator('aside a[href^="/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')!))),
+  ].sort()
   for (const href of links) expect(canOpenRoute('user', href), `sidebar offers ${href}`).toBe(true)
-  for (const href of ['/dashboard', '/reports/sales', '/promotions', '/outlets', '/settings/payments']) expect(links).not.toContain(href)
+  for (const href of ['/dashboard', '/reports/sales', '/promotions', '/outlets', '/settings/payments'])
+    expect(links).not.toContain(href)
   for (const href of ['/pos/sales', '/transactions', '/members']) expect(links).toContain(href)
   await expect(cashier.getByTestId('shift-button')).toBeVisible()
   await expect(cashier.getByRole('link', { name: 'Buka pengaturan' })).toHaveCount(0)
@@ -51,13 +56,26 @@ test('cashier: only the counter pages, and the store figures stay closed', async
   for (const href of links) {
     current = href
     await cashier.goto(href, { waitUntil: 'domcontentloaded' })
-    await cashier.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => { /* polling pages */ })
+    await cashier.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => {
+      /* polling pages */
+    })
     expect(new URL(cashier.url()).pathname, `${href} stays open`).toBe(href)
   }
 
   // A page that is not the cashier's sends them back to the counter.
   const sentBack: string[] = []
-  for (const href of ['/dashboard', '/reports/sales', '/reports/daily', '/reports/history', '/promotions', '/outlets', '/settings/payments', '/settings/users', '/warehouse/stock', '/warehouse/movements']) {
+  for (const href of [
+    '/dashboard',
+    '/reports/sales',
+    '/reports/daily',
+    '/reports/history',
+    '/promotions',
+    '/outlets',
+    '/settings/payments',
+    '/settings/users',
+    '/warehouse/stock',
+    '/warehouse/movements',
+  ]) {
     current = href
     await cashier.goto(href)
     await expect(cashier, `${href} sends a cashier back`).toHaveURL(/\/pos\/sales$/)
@@ -73,17 +91,26 @@ test('cashier: only the counter pages, and the store figures stay closed', async
   await refused(r, 'transactions.getSummary', { dateFrom: '2026-12-01', dateTo: '2026-12-31' })
   const { products } = await trpcQuery<{ products: Record<string, unknown>[] }>(r, 'products.getAll', { limit: 20 })
   expect(products.length).toBeGreaterThan(0)
-  expect(products.some((p) => 'cost_price' in p), 'no cost prices for a cashier').toBe(false)
+  expect(
+    products.some((p) => 'cost_price' in p),
+    'no cost prices for a cashier',
+  ).toBe(false)
   await refused(r, 'stockAlerts.updateReorderSettings', { productId: String(products[0].id), reorderPoint: 1 }, true)
   await refused(r, 'paymentRequests.myRequests')
   const top = await trpcQuery<unknown[]>(r, 'dashboard.getTopProducts', { limit: 50, days: 90 })
   expect(top.length).toBeLessThanOrEqual(10)
   const { shifts } = await trpcQuery<{ shifts: { cashier_user_id: string }[] }>(r, 'shifts.list', { limit: 50 })
-  expect(shifts.every((s) => s.cashier_user_id === me.userId), 'only the cashier\'s own shifts').toBe(true)
+  expect(
+    shifts.every((s) => s.cashier_user_id === me.userId),
+    "only the cashier's own shifts",
+  ).toBe(true)
   const { outlets } = await trpcQuery<{ outlets: { id: string }[] }>(r, 'outlets.getAll')
   const levels = await trpcQuery<{ stockByOutlet: { outletId: string }[] }[]>(r, 'stock.getInventoryList', {})
   const own = new Set(outlets.map((o) => o.id))
-  expect(levels.every((p) => p.stockByOutlet.every((l) => own.has(l.outletId))), 'stock of the cashier\'s outlets only').toBe(true)
+  expect(
+    levels.every((p) => p.stockByOutlet.every((l) => own.has(l.outletId))),
+    "stock of the cashier's outlets only",
+  ).toBe(true)
 
   evidence('cashier access', { links, sentBack, shifts: shifts.length, products: products.length })
   expect(errors, errors.join('\n')).toEqual([])

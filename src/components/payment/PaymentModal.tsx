@@ -100,7 +100,8 @@ type PaymentStep = 'method' | 'processing' | 'cash' | 'qris' | 'bank_transfer' |
 
 function getErrorMessage(error: unknown, fallback: string) {
   const message = (error as { message?: string } | null)?.message ?? ''
-  if (message === 'QRIS_REFERENCE_REQUIRED') return 'Isi kode referensi dari notifikasi pembayaran (minimal 4 karakter).'
+  if (message === 'QRIS_REFERENCE_REQUIRED')
+    return 'Isi kode referensi dari notifikasi pembayaran (minimal 4 karakter).'
   const used = /^QRIS_REFERENCE_USED:(.+)$/.exec(message)
   if (used) return `Kode referensi ini sudah dipakai untuk nota ${used[1]}. Cek lagi notifikasi pembayarannya.`
   return friendlyError(error, fallback)
@@ -126,7 +127,7 @@ export function PaymentModal({
   isOpen,
   onClose,
   onSuccess,
-  onError
+  onError,
 }: PaymentModalProps) {
   const { t } = useLanguage()
   const [step, setStep] = useState<PaymentStep>('method')
@@ -193,12 +194,17 @@ export function PaymentModal({
 
       // Auto-close and trigger success after 1 second
       setTimeout(() => {
-        onSuccess(result.paymentId, method, {
-          id: result.transactionId,
-          number: result.transactionNumber,
-          amountPaid,
-          change: Math.max(0, amountPaid - amount),
-        }, result.loyalty)
+        onSuccess(
+          result.paymentId,
+          method,
+          {
+            id: result.transactionId,
+            number: result.transactionNumber,
+            amountPaid,
+            change: Math.max(0, amountPaid - amount),
+          },
+          result.loyalty,
+        )
         onClose()
       }, 1000)
     } catch (err: unknown) {
@@ -279,12 +285,17 @@ export function PaymentModal({
       setStep('completed')
 
       setTimeout(() => {
-        onSuccess(paymentResult.paymentId, selectedMethod, {
-          id: paymentResult.transactionId,
-          number: paymentResult.transactionNumber,
-          amountPaid: amount,
-          change: 0,
-        }, confirmed.loyalty)
+        onSuccess(
+          paymentResult.paymentId,
+          selectedMethod,
+          {
+            id: paymentResult.transactionId,
+            number: paymentResult.transactionNumber,
+            amountPaid: amount,
+            change: 0,
+          },
+          confirmed.loyalty,
+        )
         onClose()
       }, 1500)
     } catch (err: unknown) {
@@ -329,7 +340,11 @@ export function PaymentModal({
 
   return (
     <Modal isOpen onClose={handleClose} title={titles[step]} size="xl">
-      {error && <Banner tone="danger" className="mb-4">{error}</Banner>}
+      {error && (
+        <Banner tone="danger" className="mb-4">
+          {error}
+        </Banner>
+      )}
 
       {/* Step: Method Selection */}
       {step === 'method' && (
@@ -341,7 +356,9 @@ export function PaymentModal({
             disabled={loading}
           />
           {nextStep && (
-            <Button size="xl" fullWidth onClick={nextStep.run} loading={loading}>{nextStep.label}</Button>
+            <Button size="xl" fullWidth onClick={nextStep.run} loading={loading}>
+              {nextStep.label}
+            </Button>
           )}
         </div>
       )}

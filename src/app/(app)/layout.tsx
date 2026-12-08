@@ -32,11 +32,7 @@ const TENANT_ROUTE_PREFIXES = [
   '/settings',
 ]
 
-export default function AppGroupLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function AppGroupLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
   // The signed-in role, read once from the saved login; null until the browser has it.
@@ -45,10 +41,9 @@ export default function AppGroupLayout({
   // Skip profile check on the setup page itself to avoid redirect loop
   const isSetupPage = pathname === '/setup'
 
-  const { data: profile, isLoading: profileLoading } = trpc.businessProfile.getMyProfile.useQuery(
-    undefined,
-    { enabled: !isSetupPage },
-  )
+  const { data: profile, isLoading: profileLoading } = trpc.businessProfile.getMyProfile.useQuery(undefined, {
+    enabled: !isSetupPage,
+  })
 
   // Server-authoritative: never inferred from localStorage.
   const { data: impersonationState } = trpc.impersonation.current.useQuery(undefined, {
@@ -96,7 +91,9 @@ export default function AppGroupLayout({
     let savedRole = ''
     try {
       savedRole = JSON.parse(user).role ?? ''
-    } catch { /* treated as no role */ }
+    } catch {
+      /* treated as no role */
+    }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the saved login exists only in the browser
     setRole(savedRole)
     if (!isSetupPage && profile && !isRouteEnabled(pathname, profile.enabledModules)) {

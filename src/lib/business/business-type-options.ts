@@ -1,13 +1,13 @@
-import { Layers, Store, UtensilsCrossed, Wrench, type LucideIcon } from 'lucide-react';
-import { BusinessType } from '@/domain/catalog/value-objects/business-type';
+import { Layers, Store, UtensilsCrossed, Wrench, type LucideIcon } from 'lucide-react'
+import { BusinessType } from '@/domain/catalog/value-objects/business-type'
 
 export interface BusinessTypeOption {
-  type: BusinessType;
-  icon: LucideIcon;
+  type: BusinessType
+  icon: LucideIcon
   /** i18n key segment: `businessType.<key>.title` and `<key>.description` */
-  key: string;
+  key: string
   /** Module keys this type enables; labels live under `businessType.module.<key>` */
-  modules: string[];
+  modules: string[]
 }
 
 /**
@@ -22,4 +22,4 @@ export const BUSINESS_TYPE_OPTIONS: BusinessTypeOption[] = [
   { type: BusinessType.FNB, icon: UtensilsCrossed, key: 'fnb', modules: ['recipe'] },
   { type: BusinessType.SERVICE, icon: Wrench, key: 'service', modules: ['appointment'] },
   { type: BusinessType.HYBRID, icon: Layers, key: 'hybrid', modules: ['inventory', 'recipe'] },
-];
+]

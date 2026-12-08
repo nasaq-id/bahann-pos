@@ -29,7 +29,12 @@ export function noteTotal(note: Pick<WsNote, 'items' | 'discount' | 'paid'>): nu
 }
 
 /** The reason kept on a line: only while it is charged below its list price. */
-function lineReason(unitPrice: number | null, listPrice: number, op: { priceReason?: WsNote['items'][number]['priceReason']; priceNote?: string | null }, saved?: WsNote['items'][number]) {
+function lineReason(
+  unitPrice: number | null,
+  listPrice: number,
+  op: { priceReason?: WsNote['items'][number]['priceReason']; priceNote?: string | null },
+  saved?: WsNote['items'][number],
+) {
   if (unitPrice === null || unitPrice >= listPrice) return { priceReason: null, priceNote: null }
   if (op.priceReason) return { priceReason: op.priceReason, priceNote: op.priceNote ?? null }
   return { priceReason: saved?.priceReason ?? null, priceNote: saved?.priceNote ?? null }
@@ -54,8 +59,8 @@ export function applyOps(notes: WsNote[], ops: OfflineOp[], lookups: StationLook
         const plateNumber = normalizePlate(n.plate)
         const known = lookups.vehicles.get(plateNumber)
         const customerId = n.customerId ?? known?.customerId ?? null
-        const customer = customerId ? customers.get(customerId) ?? null : null
-        const mechanic = n.mechanicId ? lookups.mechanics.get(n.mechanicId) ?? null : null
+        const customer = customerId ? (customers.get(customerId) ?? null) : null
+        const mechanic = n.mechanicId ? (lookups.mechanics.get(n.mechanicId) ?? null) : null
         byId.set(n.id, {
           id: n.id,
           outletId: n.outletId,
@@ -64,7 +69,13 @@ export function applyOps(notes: WsNote[], ops: OfflineOp[], lookups: StationLook
             ? { ...known, customerId: known.customerId ?? customerId }
             : { id: null, plateNumber, brand: n.brand ?? null, model: n.model ?? null, customerId },
           customer: customer
-            ? { id: customer.id, name: customer.name, phone: customer.phone, isMember: customer.isMember, memberCode: customer.memberCode }
+            ? {
+                id: customer.id,
+                name: customer.name,
+                phone: customer.phone,
+                isMember: customer.isMember,
+                memberCode: customer.memberCode,
+              }
             : null,
           mechanic: mechanic ? { id: mechanic.id, name: mechanic.name } : null,
           complaint: n.complaint ?? null,
@@ -78,7 +89,7 @@ export function applyOps(notes: WsNote[], ops: OfflineOp[], lookups: StationLook
       case 'note.update': {
         const note = byId.get(op.noteId)
         if (!note || note.status !== 'open') break
-        const mechanic = op.mechanicId ? lookups.mechanics.get(op.mechanicId) ?? null : null
+        const mechanic = op.mechanicId ? (lookups.mechanics.get(op.mechanicId) ?? null) : null
         byId.set(note.id, {
           ...note,
           mechanic: mechanic ? { id: mechanic.id, name: mechanic.name } : null,
@@ -96,22 +107,32 @@ export function applyOps(notes: WsNote[], ops: OfflineOp[], lookups: StationLook
         if (op.quantity <= 0) {
           items = note.items.filter((i) => i.productId !== op.productId)
         } else if (existing) {
-          items = note.items.map((i) => (i.productId === op.productId
-            ? { ...i, quantity: op.quantity, unitPrice: op.unitPrice, ...lineReason(op.unitPrice, i.listPrice, op, i) }
-            : i))
+          items = note.items.map((i) =>
+            i.productId === op.productId
+              ? {
+                  ...i,
+                  quantity: op.quantity,
+                  unitPrice: op.unitPrice,
+                  ...lineReason(op.unitPrice, i.listPrice, op, i),
+                }
+              : i,
+          )
         } else {
           const product = lookups.products.get(op.productId)
           if (!product) break
-          items = [...note.items, {
-            productId: product.id,
-            productName: product.name,
-            productSku: product.sku,
-            itemType: product.itemType,
-            quantity: op.quantity,
-            unitPrice: op.unitPrice,
-            listPrice: product.price,
-            ...lineReason(op.unitPrice, product.price, op),
-          }]
+          items = [
+            ...note.items,
+            {
+              productId: product.id,
+              productName: product.name,
+              productSku: product.sku,
+              itemType: product.itemType,
+              quantity: op.quantity,
+              unitPrice: op.unitPrice,
+              listPrice: product.price,
+              ...lineReason(op.unitPrice, product.price, op),
+            },
+          ]
         }
         byId.set(note.id, { ...note, items })
         break
@@ -143,12 +164,19 @@ export function applyOps(notes: WsNote[], ops: OfflineOp[], lookups: StationLook
           .filter((i) => charged.has(i.productId))
           .map((i) => {
             const line = charged.get(i.productId)!
-            return { ...i, quantity: line.quantity, unitPrice: line.unitPrice, ...lineReason(line.unitPrice, i.listPrice, line, i) }
+            return {
+              ...i,
+              quantity: line.quantity,
+              unitPrice: line.unitPrice,
+              ...lineReason(line.unitPrice, i.listPrice, line, i),
+            }
           })
         byId.set(note.id, {
           ...note,
           items,
-          discount: op.discount ? { amount: op.discount.amount, reason: op.discount.reason, note: op.discount.note ?? null } : null,
+          discount: op.discount
+            ? { amount: op.discount.amount, reason: op.discount.reason, note: op.discount.note ?? null }
+            : null,
           status: 'paid',
           paid: {
             transactionNumber: op.transactionNumber,

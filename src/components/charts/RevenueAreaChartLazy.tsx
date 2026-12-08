@@ -27,16 +27,9 @@ export default function RevenueAreaChartLazy({
 
   return (
     <ChartContainer height={height} className={className}>
-      <AreaChart
-        data={data}
-        margin={{ left: hideMobileYAxis ? -20 : 4, right: 16, top: 8, bottom: 0 }}
-      >
+      <AreaChart data={data} margin={{ left: hideMobileYAxis ? -20 : 4, right: 16, top: 8, bottom: 0 }}>
         <GradientDef id="areaRevenue" color={CHART_PALETTE.primary} fromOpacity={0.35} />
-        <CartesianGrid
-          strokeDasharray="4 4"
-          stroke={CHART_PALETTE.grid}
-          vertical={false}
-        />
+        <CartesianGrid strokeDasharray="4 4" stroke={CHART_PALETTE.grid} vertical={false} />
         <XAxis
           dataKey="date"
           tickFormatter={formatDate}
@@ -57,12 +50,7 @@ export default function RevenueAreaChartLazy({
           hide={hideMobileYAxis}
         />
         <Tooltip
-          content={
-            <ChartTooltipContent
-              labelFormatter={formatDate}
-              formatter={formatCurrency}
-            />
-          }
+          content={<ChartTooltipContent labelFormatter={formatDate} formatter={formatCurrency} />}
           cursor={{ stroke: CHART_PALETTE.primary, strokeWidth: 1.5, strokeOpacity: 0.3 }}
         />
         <Area

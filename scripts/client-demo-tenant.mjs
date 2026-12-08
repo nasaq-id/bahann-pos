@@ -27,7 +27,9 @@ const OWNER = `pemilik@${DOMAIN}`
 const CASHIER = `kasir@${DOMAIN}`
 const mode = process.argv[2]
 if (!PROJECT_REF || !['create', 'revoke'].includes(mode) || (mode === 'create' && !process.env.DEMO_SECRETS)) {
-  console.error('Usage: SUPABASE_PROJECT_REF=<ref> [DEMO_SECRETS=<file>] node scripts/client-demo-tenant.mjs create|revoke')
+  console.error(
+    'Usage: SUPABASE_PROJECT_REF=<ref> [DEMO_SECRETS=<file>] node scripts/client-demo-tenant.mjs create|revoke',
+  )
   process.exit(2)
 }
 
@@ -38,7 +40,8 @@ function sql(q) {
   writeFileSync(file, q, { mode: 0o600 })
   try {
     const out = execFileSync('supabase', ['db', 'query', '--linked', '--project-ref', PROJECT_REF, '-f', file], {
-      encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
     })
     return JSON.parse(out.slice(out.indexOf('{'))).rows
   } finally {
@@ -48,36 +51,58 @@ function sql(q) {
 const quote = (s) => `'${s.replaceAll("'", "''")}'`
 
 class Client {
-  constructor() { this.cookies = {} }
-  cookieHeader() { return Object.entries(this.cookies).map(([k, v]) => `${k}=${v}`).join('; ') }
+  constructor() {
+    this.cookies = {}
+  }
+  cookieHeader() {
+    return Object.entries(this.cookies)
+      .map(([k, v]) => `${k}=${v}`)
+      .join('; ')
+  }
   store(res) {
     for (const c of res.headers.getSetCookie?.() ?? []) {
-      const [pair] = c.split(';'); const i = pair.indexOf('=')
+      const [pair] = c.split(';')
+      const i = pair.indexOf('=')
       this.cookies[pair.slice(0, i)] = pair.slice(i + 1)
     }
   }
   async call(path, input, kind = 'mutation') {
     const headers = { 'content-type': 'application/json', cookie: this.cookieHeader() }
-    const res = kind === 'query'
-      ? await fetch(`${BASE}/api/trpc/${path}${input === undefined ? '' : `?input=${encodeURIComponent(JSON.stringify({ json: input }))}`}`, { headers })
-      : await fetch(`${BASE}/api/trpc/${path}`, { method: 'POST', headers, body: JSON.stringify({ json: input ?? null }) })
+    const res =
+      kind === 'query'
+        ? await fetch(
+            `${BASE}/api/trpc/${path}${input === undefined ? '' : `?input=${encodeURIComponent(JSON.stringify({ json: input }))}`}`,
+            { headers },
+          )
+        : await fetch(`${BASE}/api/trpc/${path}`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ json: input ?? null }),
+          })
     this.store(res)
     const body = await res.json().catch(() => ({}))
     if (body.error) throw new Error(`${path}: ${body.error.json?.message ?? JSON.stringify(body.error)}`)
     return body.result?.data?.json
   }
-  q(path, input) { return this.call(path, input, 'query') }
+  q(path, input) {
+    return this.call(path, input, 'query')
+  }
 }
 
 const log = (msg) => console.log(`  ✅ ${msg}`)
 
 if (mode === 'revoke') {
   const users = sql(`select id, email from users where email in (${quote(OWNER)}, ${quote(CASHIER)})`)
-  if (!users.length) { console.log('No demo users found.'); process.exit(0) }
+  if (!users.length) {
+    console.log('No demo users found.')
+    process.exit(0)
+  }
   const ids = users.map((u) => quote(u.id)).join(',')
   // A hash of a random secret nobody keeps: no password matches it any more.
   const { default: bcrypt } = await import('bcryptjs')
-  sql(`update users set password_hash = ${quote(await bcrypt.hash(randomUUID(), 8))}, pin_code_hash = null, is_suspended = true where id in (${ids})`)
+  sql(
+    `update users set password_hash = ${quote(await bcrypt.hash(randomUUID(), 8))}, pin_code_hash = null, is_suspended = true where id in (${ids})`,
+  )
   sql(`update refresh_tokens set revoked_at = now() where user_id in (${ids}) and revoked_at is null`)
   for (const u of users) log(`${u.email}: password unusable, refresh tokens revoked, suspended`)
   console.log('\nOpen sessions end within 15 minutes. The tenant and its data are kept.')
@@ -97,8 +122,12 @@ console.log(`\nTenant uji klien: ${STORE} on ${BASE}`)
 let ownerRow = sql(`select id, email_verified_at from users where email=${quote(OWNER)}`)[0]
 if (!ownerRow) {
   await owner.call('auth.register', {
-    email: OWNER, password: ownerPassword, name: 'Pemilik (uji coba)', storeName: STORE,
-    whatsappNumber: '081200000000', businessType: 'HYBRID',
+    email: OWNER,
+    password: ownerPassword,
+    name: 'Pemilik (uji coba)',
+    storeName: STORE,
+    whatsappNumber: '081200000000',
+    businessType: 'HYBRID',
   })
   ownerRow = sql(`select id, email_verified_at from users where email=${quote(OWNER)}`)[0]
   log('pemilik didaftarkan (HYBRID)')
@@ -110,7 +139,9 @@ if (!ownerRow.email_verified_at) {
 }
 // A rerun (or a run after `revoke`) sets a fresh password through the same bcrypt the app uses.
 const { default: bcrypt } = await import('bcryptjs')
-sql(`update users set password_hash = ${quote(await bcrypt.hash(ownerPassword, 8))}, is_suspended = false where id = ${quote(ownerRow.id)}`)
+sql(
+  `update users set password_hash = ${quote(await bcrypt.hash(ownerPassword, 8))}, is_suspended = false where id = ${quote(ownerRow.id)}`,
+)
 await owner.call('auth.login', { email: OWNER, password: ownerPassword })
 log('login pemilik')
 
@@ -149,11 +180,19 @@ const imported = await owner.call('products.importCatalog', {
   outletId: outlet.id,
   existing: 'skip',
   rows: CATALOG.map(([name, kind, category, price, costPrice, initialStock], i) => ({
-    row: i + 1, name, kind, category, price, costPrice, initialStock: initialStock ?? null,
+    row: i + 1,
+    name,
+    kind,
+    category,
+    price,
+    costPrice,
+    initialStock: initialStock ?? null,
   })),
 })
 if (imported.failed.length) throw new Error(`impor gagal: ${JSON.stringify(imported.failed)}`)
-log(`katalog: ${imported.created.length} baru, ${imported.skipped.length} sudah ada, stok awal ${imported.stocked} barang`)
+log(
+  `katalog: ${imported.created.length} baru, ${imported.skipped.length} sudah ada, stok awal ${imported.stocked} barang`,
+)
 await owner.call('products.assignMissingBarcodes', {})
 log('barcode sparepart dibuat')
 
@@ -165,7 +204,8 @@ for (const name of ['Rudi (contoh)', 'Agus (contoh)']) {
 }
 
 await owner.call('workshop.loyalty.saveStampProgram', {
-  name: 'Kartu Servis', isActive: true,
+  name: 'Kartu Servis',
+  isActive: true,
   config: { requiredStamps: 10, minSpend: 0, reward: { type: 'free_service', maxValue: 50000 }, voucherValidDays: 90 },
 })
 log('kartu servis: 10 stempel → 1 jasa servis gratis (maks Rp50.000)')
@@ -185,10 +225,31 @@ for (const m of MEMBERS) {
 // Two notes waiting in the queue, ready to pay: one member, one walk-in.
 const { products } = await owner.q('products.getAll', { all: true })
 const byName = Object.fromEntries(products.map((p) => [p.name, p.id]))
-const [rudi] = (await owner.q('workshop.mechanics.list', { includeInactive: false })).filter((m) => m.name.startsWith('Rudi'))
+const [rudi] = (await owner.q('workshop.mechanics.list', { includeInactive: false })).filter((m) =>
+  m.name.startsWith('Rudi'),
+)
 const QUEUE = [
-  { plate: 'B1234ABC', complaint: 'Servis rutin, rem depan bunyi', km: 18250, items: [['Jasa Servis Ringan', 1], ['Oli AHM MPX1 0.8L', 1], ['Kampas Rem Depan Beat/Vario', 1]] },
-  { plate: 'B9012DEF', brand: 'Honda', model: 'Vario 125', complaint: 'Ganti oli', km: 32100, items: [['Jasa Ganti Oli', 1], ['Oli AHM MPX1 0.8L', 1]] },
+  {
+    plate: 'B1234ABC',
+    complaint: 'Servis rutin, rem depan bunyi',
+    km: 18250,
+    items: [
+      ['Jasa Servis Ringan', 1],
+      ['Oli AHM MPX1 0.8L', 1],
+      ['Kampas Rem Depan Beat/Vario', 1],
+    ],
+  },
+  {
+    plate: 'B9012DEF',
+    brand: 'Honda',
+    model: 'Vario 125',
+    complaint: 'Ganti oli',
+    km: 32100,
+    items: [
+      ['Jasa Ganti Oli', 1],
+      ['Oli AHM MPX1 0.8L', 1],
+    ],
+  },
 ]
 const open = await owner.q('workshop.notes.listOpen', { outletId: outlet.id })
 const openPlates = new Set(open.map((n) => n.plateNumber))
@@ -196,8 +257,14 @@ for (const n of QUEUE) {
   if (openPlates.has(n.plate)) continue
   const lookup = await owner.q('workshop.vehicles.lookup', { plate: n.plate })
   const { id } = await owner.call('workshop.notes.open', {
-    outletId: outlet.id, plate: n.plate, brand: n.brand, model: n.model,
-    customerId: lookup.owner?.id ?? null, mechanicId: rudi?.id ?? null, complaint: n.complaint, odometerKm: n.km,
+    outletId: outlet.id,
+    plate: n.plate,
+    brand: n.brand,
+    model: n.model,
+    customerId: lookup.owner?.id ?? null,
+    mechanicId: rudi?.id ?? null,
+    complaint: n.complaint,
+    odometerKm: n.km,
   })
   for (const [name, quantity] of n.items) {
     if (!byName[name]) throw new Error(`produk ${name} tidak ditemukan`)
@@ -209,21 +276,37 @@ for (const n of QUEUE) {
 const cashierRow = sql(`select id from users where email=${quote(CASHIER)}`)[0]
 if (!cashierRow) {
   await owner.call('users.create', {
-    name: 'Kasir (uji coba)', email: CASHIER, password: cashierPassword, sendInvite: false,
-    roleKey: 'CASHIER', scopeType: 'OUTLET', outletId: outlet.id,
+    name: 'Kasir (uji coba)',
+    email: CASHIER,
+    password: cashierPassword,
+    sendInvite: false,
+    roleKey: 'CASHIER',
+    scopeType: 'OUTLET',
+    outletId: outlet.id,
   })
   log('akun kasir dibuat')
 } else {
-  sql(`update users set password_hash = ${quote(await bcrypt.hash(cashierPassword, 8))}, is_suspended = false where id = ${quote(cashierRow.id)}`)
+  sql(
+    `update users set password_hash = ${quote(await bcrypt.hash(cashierPassword, 8))}, is_suspended = false where id = ${quote(cashierRow.id)}`,
+  )
   log('password kasir diganti')
 }
 const cashier = new Client()
 await cashier.call('auth.login', { email: CASHIER, password: cashierPassword })
 log('login kasir')
 
-writeFileSync(process.env.DEMO_SECRETS, JSON.stringify({
-  url: `${BASE}/login`, store: STORE,
-  owner: { email: OWNER, password: ownerPassword, pin },
-  cashier: { email: CASHIER, password: cashierPassword },
-}, null, 2), { mode: 0o600 })
+writeFileSync(
+  process.env.DEMO_SECRETS,
+  JSON.stringify(
+    {
+      url: `${BASE}/login`,
+      store: STORE,
+      owner: { email: OWNER, password: ownerPassword, pin },
+      cashier: { email: CASHIER, password: cashierPassword },
+    },
+    null,
+    2,
+  ),
+  { mode: 0o600 },
+)
 console.log(`\nSelesai. Akun dan password ada di ${process.env.DEMO_SECRETS}.`)

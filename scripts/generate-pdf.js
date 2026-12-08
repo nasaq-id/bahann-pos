@@ -1,16 +1,16 @@
-const fs = require('fs');
-const path = require('path');
-const { marked } = require('marked');
-const puppeteer = require('puppeteer');
+const fs = require('fs')
+const path = require('path')
+const { marked } = require('marked')
+const puppeteer = require('puppeteer')
 
 async function generatePDF() {
   try {
-    console.log('📄 Reading markdown file...');
-    const markdownPath = path.join(__dirname, '..', 'CUSTOMER_DOCUMENTATION.md');
-    const markdown = fs.readFileSync(markdownPath, 'utf-8');
+    console.log('📄 Reading markdown file...')
+    const markdownPath = path.join(__dirname, '..', 'CUSTOMER_DOCUMENTATION.md')
+    const markdown = fs.readFileSync(markdownPath, 'utf-8')
 
-    console.log('🔄 Converting markdown to HTML...');
-    const html = marked.parse(markdown);
+    console.log('🔄 Converting markdown to HTML...')
+    const html = marked.parse(markdown)
 
     const styledHTML = `
 <!DOCTYPE html>
@@ -227,24 +227,24 @@ async function generatePDF() {
       weekday: 'long',
       year: 'numeric',
       month: 'long',
-      day: 'numeric'
+      day: 'numeric',
     })}</p>
   </div>
 </body>
 </html>
-    `;
+    `
 
-    console.log('🚀 Launching browser...');
+    console.log('🚀 Launching browser...')
     const browser = await puppeteer.launch({
       headless: 'new',
-      args: ['--no-sandbox', '--disable-setuid-sandbox']
-    });
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    })
 
-    const page = await browser.newPage();
-    await page.setContent(styledHTML, { waitUntil: 'networkidle0' });
+    const page = await browser.newPage()
+    await page.setContent(styledHTML, { waitUntil: 'networkidle0' })
 
-    console.log('📄 Generating PDF...');
-    const pdfPath = path.join(__dirname, '..', 'CUSTOMER_DOCUMENTATION.pdf');
+    console.log('📄 Generating PDF...')
+    const pdfPath = path.join(__dirname, '..', 'CUSTOMER_DOCUMENTATION.pdf')
 
     await page.pdf({
       path: pdfPath,
@@ -253,27 +253,26 @@ async function generatePDF() {
         top: '20mm',
         right: '15mm',
         bottom: '20mm',
-        left: '15mm'
+        left: '15mm',
       },
       printBackground: true,
-      preferCSSPageSize: true
-    });
+      preferCSSPageSize: true,
+    })
 
-    await browser.close();
+    await browser.close()
 
-    const stats = fs.statSync(pdfPath);
-    const fileSizeInMB = (stats.size / (1024 * 1024)).toFixed(2);
+    const stats = fs.statSync(pdfPath)
+    const fileSizeInMB = (stats.size / (1024 * 1024)).toFixed(2)
 
-    console.log('✅ PDF generated successfully!');
-    console.log(`📁 Location: ${pdfPath}`);
-    console.log(`📊 File size: ${fileSizeInMB} MB`);
-    console.log('');
-    console.log('🎉 Documentation ready for customer!');
-
+    console.log('✅ PDF generated successfully!')
+    console.log(`📁 Location: ${pdfPath}`)
+    console.log(`📊 File size: ${fileSizeInMB} MB`)
+    console.log('')
+    console.log('🎉 Documentation ready for customer!')
   } catch (error) {
-    console.error('❌ Error generating PDF:', error);
-    process.exit(1);
+    console.error('❌ Error generating PDF:', error)
+    process.exit(1)
   }
 }
 
-generatePDF();
+generatePDF()

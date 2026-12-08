@@ -5,22 +5,38 @@ import { container } from '@/infra/container'
 import { createAuditLog, retryFailedAuditLogs } from '@/lib/audit'
 import { AppError } from '@/shared/exceptions/AppError'
 import { normalizeDomain, storeDomain } from '@/lib/business/storeHosts'
-import { attachDomain, detachDomain, domainStatus, recommendedRecords, vercelAutomation } from '@/server/lib/storeDomains'
+import {
+  attachDomain,
+  detachDomain,
+  domainStatus,
+  recommendedRecords,
+  vercelAutomation,
+} from '@/server/lib/storeDomains'
 
 const optionalTextSetting = (max: number) => z.string().trim().max(max)
 const optionalUrlSetting = (max: number) => z.union([z.literal(''), z.string().trim().url().max(max)])
 const optionalPhoneSetting = (max: number) =>
-  z.string().trim().max(max).regex(/^[0-9+\-\s()]*$/, 'Format nomor tidak valid')
+  z
+    .string()
+    .trim()
+    .max(max)
+    .regex(/^[0-9+\-\s()]*$/, 'Format nomor tidak valid')
 
-const platformSettingsSchema = z.object({
-  solana_wallet_address: optionalTextSetting(120),
-  solana_rpc_url: optionalUrlSetting(500),
-  bank_name: optionalTextSetting(120),
-  bank_account: z.string().trim().max(64).regex(/^[0-9\s-]*$/, 'Nomor rekening tidak valid'),
-  bank_holder: optionalTextSetting(120),
-  support_wa: optionalPhoneSetting(32),
-  qris_image_url: optionalUrlSetting(1000),
-}).strict()
+const platformSettingsSchema = z
+  .object({
+    solana_wallet_address: optionalTextSetting(120),
+    solana_rpc_url: optionalUrlSetting(500),
+    bank_name: optionalTextSetting(120),
+    bank_account: z
+      .string()
+      .trim()
+      .max(64)
+      .regex(/^[0-9\s-]*$/, 'Nomor rekening tidak valid'),
+    bank_holder: optionalTextSetting(120),
+    support_wa: optionalPhoneSetting(32),
+    qris_image_url: optionalUrlSetting(1000),
+  })
+  .strict()
 
 export const superAdminRouter = router({
   globalStats: superAdminProcedure.query(async () => {
@@ -29,13 +45,17 @@ export const superAdminRouter = router({
   }),
 
   listTenants: superAdminProcedure
-    .input(z.object({
-      search: z.string().optional(),
-      plan: z.string().optional(),
-      suspended: z.boolean().optional(),
-      limit: z.number().default(50),
-      offset: z.number().default(0),
-    }).optional())
+    .input(
+      z
+        .object({
+          search: z.string().optional(),
+          plan: z.string().optional(),
+          suspended: z.boolean().optional(),
+          limit: z.number().default(50),
+          offset: z.number().default(0),
+        })
+        .optional(),
+    )
     .query(async ({ input }) => {
       const platformUseCase = container.platformUseCase()
       return platformUseCase.listTenants({
@@ -47,19 +67,19 @@ export const superAdminRouter = router({
       })
     }),
 
-  getTenantDetail: superAdminProcedure
-    .input(z.object({ tenantId: z.string().uuid() }))
-    .query(async ({ input }) => {
-      const platformUseCase = container.platformUseCase()
-      return platformUseCase.getTenantDetail(input.tenantId)
-    }),
+  getTenantDetail: superAdminProcedure.input(z.object({ tenantId: z.string().uuid() })).query(async ({ input }) => {
+    const platformUseCase = container.platformUseCase()
+    return platformUseCase.getTenantDetail(input.tenantId)
+  }),
 
   suspendTenant: superAdminProcedure
-    .input(z.object({
-      tenantId: z.string().uuid(),
-      suspend: z.boolean(),
-      reason: z.string().max(500).optional(),
-    }))
+    .input(
+      z.object({
+        tenantId: z.string().uuid(),
+        suspend: z.boolean(),
+        reason: z.string().max(500).optional(),
+      }),
+    )
     .mutation(async ({ input, ctx }) => {
       const platformUseCase = container.platformUseCase()
 
@@ -89,34 +109,46 @@ export const superAdminRouter = router({
    * and whether the public internet already reaches Laku POS through it. tenantId is the owner's user id, as on
    * this page.
    */
-  storeDomain: superAdminProcedure
-    .input(z.object({ tenantId: z.string().uuid() }))
-    .query(async ({ input }) => {
-      const { supabaseAdmin } = await import('@/infra/supabase/server')
-      const { data, error } = await supabaseAdmin.from('tenants').select('custom_domain, store_home_enabled').eq('owner_user_id', input.tenantId).maybeSingle()
-      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
-      const domain = (data?.custom_domain as string | null) ?? null
-      const homeEnabled = !!data?.store_home_enabled
-      if (!domain) return { domain: null, homeEnabled, automation: vercelAutomation(), records: [], status: null }
-      const [records, status] = await Promise.all([recommendedRecords(domain), domainStatus(domain)])
-      return { domain, homeEnabled, automation: vercelAutomation(), records, status }
-    }),
+  storeDomain: superAdminProcedure.input(z.object({ tenantId: z.string().uuid() })).query(async ({ input }) => {
+    const { supabaseAdmin } = await import('@/infra/supabase/server')
+    const { data, error } = await supabaseAdmin
+      .from('tenants')
+      .select('custom_domain, store_home_enabled')
+      .eq('owner_user_id', input.tenantId)
+      .maybeSingle()
+    if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
+    const domain = (data?.custom_domain as string | null) ?? null
+    const homeEnabled = !!data?.store_home_enabled
+    if (!domain) return { domain: null, homeEnabled, automation: vercelAutomation(), records: [], status: null }
+    const [records, status] = await Promise.all([recommendedRecords(domain), domainStatus(domain)])
+    return { domain, homeEnabled, automation: vercelAutomation(), records, status }
+  }),
 
   /** Sets (attaching it to the Vercel project when the server has a token) or clears a store's own domain. */
   setStoreDomain: superAdminProcedure
     .input(z.object({ tenantId: z.string().uuid(), domain: z.string().max(253).nullable() }))
     .mutation(async ({ input, ctx }) => {
       const { supabaseAdmin } = await import('@/infra/supabase/server')
-      const { data: tenant, error: readError } = await supabaseAdmin.from('tenants').select('id, custom_domain').eq('owner_user_id', input.tenantId).maybeSingle()
+      const { data: tenant, error: readError } = await supabaseAdmin
+        .from('tenants')
+        .select('id, custom_domain')
+        .eq('owner_user_id', input.tenantId)
+        .maybeSingle()
       if (readError) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: readError.message })
       if (!tenant) throw new TRPCError({ code: 'NOT_FOUND', message: 'Tenant not found' })
       const before = (tenant.custom_domain as string | null) ?? null
 
       const domain = input.domain ? normalizeDomain(input.domain) : null
       if (domain !== null) {
-        if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(domain)) throw new TRPCError({ code: 'BAD_REQUEST', message: 'DOMAIN_FORMAT' })
+        if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(domain))
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'DOMAIN_FORMAT' })
         if (!storeDomain(domain)) throw new TRPCError({ code: 'BAD_REQUEST', message: 'DOMAIN_PLATFORM' })
-        const { data: taken } = await supabaseAdmin.from('tenants').select('id').eq('custom_domain', domain).neq('id', tenant.id).maybeSingle()
+        const { data: taken } = await supabaseAdmin
+          .from('tenants')
+          .select('id')
+          .eq('custom_domain', domain)
+          .neq('id', tenant.id)
+          .maybeSingle()
         if (taken) throw new TRPCError({ code: 'CONFLICT', message: 'DOMAIN_TAKEN' })
       }
 
@@ -170,21 +202,23 @@ export const superAdminRouter = router({
     }),
 
   /** The store behind a domain, for the superadmin's preview of its home page at /beranda?toko=<domain>. */
-  storeHomePreview: superAdminProcedure
-    .input(z.object({ domain: z.string().max(253) }))
-    .query(async ({ input }) => {
-      const { supabaseAdmin } = await import('@/infra/supabase/server')
-      const domain = normalizeDomain(input.domain)
-      const { data, error } = await supabaseAdmin.from('tenants').select('name, display_name, logo_url, store_home_enabled').eq('custom_domain', domain).maybeSingle()
-      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
-      if (!data) return null
-      return {
-        domain,
-        name: (data.display_name as string | null) || (data.name as string),
-        logoUrl: (data.logo_url as string | null) ?? null,
-        enabled: !!data.store_home_enabled,
-      }
-    }),
+  storeHomePreview: superAdminProcedure.input(z.object({ domain: z.string().max(253) })).query(async ({ input }) => {
+    const { supabaseAdmin } = await import('@/infra/supabase/server')
+    const domain = normalizeDomain(input.domain)
+    const { data, error } = await supabaseAdmin
+      .from('tenants')
+      .select('name, display_name, logo_url, store_home_enabled')
+      .eq('custom_domain', domain)
+      .maybeSingle()
+    if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
+    if (!data) return null
+    return {
+      domain,
+      name: (data.display_name as string | null) || (data.name as string),
+      logoUrl: (data.logo_url as string | null) ?? null,
+      enabled: !!data.store_home_enabled,
+    }
+  }),
 
   setTrialStore: superAdminProcedure
     .input(z.object({ tenantId: z.string().uuid(), trialStore: z.boolean() }))
@@ -221,11 +255,18 @@ export const superAdminRouter = router({
         throw new TRPCError({ code: 'BAD_REQUEST', message: 'Type the owner email to confirm' })
       }
       const { supabaseAdmin } = await import('@/infra/supabase/server')
-      const { data: store } = await supabaseAdmin.from('tenants').select('id').eq('owner_user_id', input.tenantId).maybeSingle()
+      const { data: store } = await supabaseAdmin
+        .from('tenants')
+        .select('id')
+        .eq('owner_user_id', input.tenantId)
+        .maybeSingle()
       if (!store) throw new TRPCError({ code: 'NOT_FOUND', message: 'Tenant not found' })
       const { data: counts, error } = await supabaseAdmin.rpc('pos_reset_trial_tenant', { p_tenant_id: store.id })
       if (error) {
-        throw new TRPCError({ code: error.message === 'TENANT_NOT_TRIAL' ? 'BAD_REQUEST' : 'INTERNAL_SERVER_ERROR', message: error.message })
+        throw new TRPCError({
+          code: error.message === 'TENANT_NOT_TRIAL' ? 'BAD_REQUEST' : 'INTERNAL_SERVER_ERROR',
+          message: error.message,
+        })
       }
       await createAuditLog({
         userId: ctx.userId,
@@ -308,29 +349,29 @@ export const superAdminRouter = router({
     return platformUseCase.getSettings()
   }),
 
-  updateSettings: superAdminProcedure
-    .input(platformSettingsSchema)
-    .mutation(async ({ input, ctx }) => {
-      const platformUseCase = container.platformUseCase()
-      await platformUseCase.updateSettings(input, ctx.userId)
+  updateSettings: superAdminProcedure.input(platformSettingsSchema).mutation(async ({ input, ctx }) => {
+    const platformUseCase = container.platformUseCase()
+    await platformUseCase.updateSettings(input, ctx.userId)
 
-      await createAuditLog({
-        userId: ctx.userId,
-        userEmail: ctx.session?.email || 'unknown',
-        action: 'UPDATE',
-        entityType: 'tenant',
-        changes: input,
-        metadata: { scope: 'platform_settings' },
-      })
+    await createAuditLog({
+      userId: ctx.userId,
+      userEmail: ctx.session?.email || 'unknown',
+      action: 'UPDATE',
+      entityType: 'tenant',
+      changes: input,
+      metadata: { scope: 'platform_settings' },
+    })
 
-      return { success: true }
-    }),
+    return { success: true }
+  }),
 
   uploadQris: superAdminProcedure
-    .input(z.object({
-      base64: z.string(),
-      fileName: z.string(),
-    }))
+    .input(
+      z.object({
+        base64: z.string(),
+        fileName: z.string(),
+      }),
+    )
     .mutation(async ({ input, ctx }) => {
       try {
         const platformUseCase = container.platformUseCase()
@@ -351,22 +392,28 @@ export const superAdminRouter = router({
    * List all users across all tenants (superadmin only)
    */
   listAllUsers: superAdminProcedure
-    .input(z.object({
-      search: z.string().optional(),
-      role: z.enum(['admin', 'super_admin', 'user', 'manager', 'owner']).optional(),
-      limit: z.number().default(50),
-      offset: z.number().default(0),
-    }).optional())
+    .input(
+      z
+        .object({
+          search: z.string().optional(),
+          role: z.enum(['admin', 'super_admin', 'user', 'manager', 'owner']).optional(),
+          limit: z.number().default(50),
+          offset: z.number().default(0),
+        })
+        .optional(),
+    )
     .query(async ({ input }) => {
       const { supabaseAdmin } = await import('@/infra/supabase/server')
 
       let query = supabaseAdmin
         .from('users')
-        .select(`
+        .select(
+          `
           id, name, email, role, outlet_id, is_suspended, created_at,
           outlet:outlets!outlet_id(id, name, owner_id),
           owner:outlets!outlet_id(owner_id)
-        `)
+        `,
+        )
         .order('created_at', { ascending: false })
         .range(input?.offset ?? 0, (input?.offset ?? 0) + (input?.limit ?? 50) - 1)
 
@@ -382,9 +429,7 @@ export const superAdminRouter = router({
       if (error) throw new Error(error.message)
 
       // Get total count
-      let countQuery = supabaseAdmin
-        .from('users')
-        .select('*', { count: 'exact', head: true })
+      let countQuery = supabaseAdmin.from('users').select('*', { count: 'exact', head: true })
 
       if (input?.search) {
         countQuery = countQuery.or(`name.ilike.%${input.search}%,email.ilike.%${input.search}%`)
@@ -406,10 +451,12 @@ export const superAdminRouter = router({
    * Update any user's role (superadmin only)
    */
   updateUserRole: superAdminProcedure
-    .input(z.object({
-      userId: z.string().uuid(),
-      role: z.enum(['admin', 'super_admin', 'user', 'manager', 'owner']),
-    }))
+    .input(
+      z.object({
+        userId: z.string().uuid(),
+        role: z.enum(['admin', 'super_admin', 'user', 'manager', 'owner']),
+      }),
+    )
     .mutation(async ({ input, ctx }) => {
       const { supabaseAdmin } = await import('@/infra/supabase/server')
 

@@ -8,7 +8,12 @@ import { flush, stationOwner } from './workshop/station'
  */
 export async function unsentOfflineWork(): Promise<number> {
   const waitingSales = () => offlineDb.transactions.where('synced').equals(0).count()
-  const waitingOps = () => offlineDb.wsOutbox.where('status').equals('pending').filter((o) => o.owner === stationOwner()).count()
+  const waitingOps = () =>
+    offlineDb.wsOutbox
+      .where('status')
+      .equals('pending')
+      .filter((o) => o.owner === stationOwner())
+      .count()
 
   if (await waitingSales()) await syncManager.forceSync().catch(() => undefined)
   if (await waitingOps()) await flush().catch(() => false)

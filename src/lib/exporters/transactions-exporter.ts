@@ -5,7 +5,14 @@
 
 import { formatCurrency } from '@/lib/utils'
 import { businessDate } from '@/lib/business/timezone'
-import { downloadPdf, downloadXlsx, type ExportColumn, type ExportHeader, type ExportSheet, type ExportWords } from './sheet'
+import {
+  downloadPdf,
+  downloadXlsx,
+  type ExportColumn,
+  type ExportHeader,
+  type ExportSheet,
+  type ExportWords,
+} from './sheet'
 
 export interface ExportTransaction {
   transactionId: string
@@ -54,11 +61,18 @@ function saleColumns(t: Translate): ExportColumn<ExportTransaction>[] {
     { header: c('total'), kind: 'money', value: (tx) => tx.totalAmount },
     { header: c('refund'), kind: 'money', value: (tx) => tx.refundAmount || null },
     { header: c('net'), kind: 'money', value: netAmount, total: true },
-    { header: c('items'), value: (tx) => tx.items.map((i) => `${i.productName} x${i.quantity}`).join(', '), pdfWidth: 62 },
+    {
+      header: c('items'),
+      value: (tx) => tx.items.map((i) => `${i.productName} x${i.quantity}`).join(', '),
+      pdfWidth: 62,
+    },
   ]
 }
 
-interface ItemRow { tx: ExportTransaction; item: ExportTransaction['items'][number] }
+interface ItemRow {
+  tx: ExportTransaction
+  item: ExportTransaction['items'][number]
+}
 
 function itemColumns(t: Translate): ExportColumn<ItemRow>[] {
   const c = (key: string) => t(`transactions.export.col.${key}`)
@@ -70,14 +84,22 @@ function itemColumns(t: Translate): ExportColumn<ItemRow>[] {
     { header: c('product'), value: (r) => r.item.productName },
     { header: c('qty'), kind: 'number', value: (r) => r.item.quantity },
     { header: c('price'), kind: 'money', value: (r) => r.item.unitPrice },
-    { header: c('lineTotal'), kind: 'money', value: (r) => r.item.lineTotal ?? (r.item.unitPrice ?? 0) * r.item.quantity },
+    {
+      header: c('lineTotal'),
+      kind: 'money',
+      value: (r) => r.item.lineTotal ?? (r.item.unitPrice ?? 0) * r.item.quantity,
+    },
   ]
 }
 
 const fileName = (ext: string) => `transaksi-${businessDate()}.${ext}`
 
 export async function exportTransactionsXlsx(transactions: ExportTransaction[], header: ExportHeader, t: Translate) {
-  const sales: ExportSheet<ExportTransaction> = { name: t('transactions.export.sheet.sales'), columns: saleColumns(t), rows: transactions }
+  const sales: ExportSheet<ExportTransaction> = {
+    name: t('transactions.export.sheet.sales'),
+    columns: saleColumns(t),
+    rows: transactions,
+  }
   const items: ExportSheet<ItemRow> = {
     name: t('transactions.export.sheet.items'),
     columns: itemColumns(t),
@@ -89,12 +111,18 @@ export async function exportTransactionsXlsx(transactions: ExportTransaction[], 
 export async function exportTransactionsPDF(transactions: ExportTransaction[], header: ExportHeader, t: Translate) {
   const counted = transactions.filter((tx) => tx.status === 'completed' || tx.status === 'refunded')
   const refunds = transactions.reduce((sum, tx) => sum + (tx.refundAmount ?? 0), 0)
-  await downloadPdf(fileName('pdf'), header, [{ name: '', columns: saleColumns(t), rows: transactions }], exportWords(t), {
-    summary: [
-      [t('transactions.export.count'), transactions.length.toLocaleString('id-ID')],
-      [t('transactions.export.paidCount'), counted.length.toLocaleString('id-ID')],
-      [t('transactions.export.refunds'), formatCurrency(refunds)],
-      [t('transactions.export.totalRevenue'), formatCurrency(counted.reduce((sum, tx) => sum + netAmount(tx), 0))],
-    ],
-  })
+  await downloadPdf(
+    fileName('pdf'),
+    header,
+    [{ name: '', columns: saleColumns(t), rows: transactions }],
+    exportWords(t),
+    {
+      summary: [
+        [t('transactions.export.count'), transactions.length.toLocaleString('id-ID')],
+        [t('transactions.export.paidCount'), counted.length.toLocaleString('id-ID')],
+        [t('transactions.export.refunds'), formatCurrency(refunds)],
+        [t('transactions.export.totalRevenue'), formatCurrency(counted.reduce((sum, tx) => sum + netAmount(tx), 0))],
+      ],
+    },
+  )
 }

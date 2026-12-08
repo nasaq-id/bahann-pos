@@ -1,39 +1,39 @@
-import { DailyStock } from '../entities/DailyStock';
+import { DailyStock } from '../entities/DailyStock'
 
 export interface DailyStockWithOutlet extends DailyStock {
-  outletName?: string;
+  outletName?: string
 }
 
 export interface DailyStockRepository {
-  save(stock: DailyStock): Promise<void>;
+  save(stock: DailyStock): Promise<void>
   /**
    * Stock in or out at an outlet today, applied to the current level under the stock lock in one database
    * transaction with its stock_movements row. Throws InsufficientStockError rather than go below zero.
    */
   recordMovement(input: {
-    tenantId: string;
-    outletId: string;
-    productId: string;
-    stockIn: number;
-    stockOut: number;
-    userId: string;
+    tenantId: string
+    outletId: string
+    productId: string
+    stockIn: number
+    stockOut: number
+    userId: string
     /** 'receive' (goods in) or 'adjustment' (taken out by hand), kept on the stock movement. */
-    kind?: 'receive' | 'adjustment';
+    kind?: 'receive' | 'adjustment'
     /** Why, or a note (supplier, invoice, "rusak"), kept on the stock movement. */
-    reason?: string | null;
-  }): Promise<{ previousStock: number; newStock: number }>;
-  getLatestByProduct(outletId: string, productId: string): Promise<DailyStock | null>;
-  getByDate(outletId: string, productId: string, date: Date): Promise<DailyStock | null>;
-  getStockByProduct(productId: string, outletId?: string, tenantId?: string): Promise<DailyStockWithOutlet[]>;
+    reason?: string | null
+  }): Promise<{ previousStock: number; newStock: number }>
+  getLatestByProduct(outletId: string, productId: string): Promise<DailyStock | null>
+  getByDate(outletId: string, productId: string, date: Date): Promise<DailyStock | null>
+  getStockByProduct(productId: string, outletId?: string, tenantId?: string): Promise<DailyStockWithOutlet[]>
   /** The current level of every product at every outlet of a tenant (its latest daily_stock row), in one read. */
-  currentLevels(tenantId: string): Promise<StockLevel[]>;
+  currentLevels(tenantId: string): Promise<StockLevel[]>
 }
 
 export interface StockLevel {
-  productId: string;
-  outletId: string;
-  outletName: string;
-  stock: number;
+  productId: string
+  outletId: string
+  outletName: string
+  stock: number
   /** Business date of the row the level comes from, YYYY-MM-DD. */
-  stockDate: string;
+  stockDate: string
 }

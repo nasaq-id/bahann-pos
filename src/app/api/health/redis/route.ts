@@ -15,16 +15,19 @@ export async function GET() {
   const redis = getRedisClient()
 
   if (!redis) {
-    return NextResponse.json({
-      status: 'not_configured',
-      message: 'Redis not configured. Session management will use JWT only.',
-      timestamp: new Date().toISOString(),
-    }, {
-      status: 200,
-      headers: {
-        'Cache-Control': 'no-store, max-age=0',
+    return NextResponse.json(
+      {
+        status: 'not_configured',
+        message: 'Redis not configured. Session management will use JWT only.',
+        timestamp: new Date().toISOString(),
       },
-    })
+      {
+        status: 200,
+        headers: {
+          'Cache-Control': 'no-store, max-age=0',
+        },
+      },
+    )
   }
 
   try {
@@ -68,35 +71,40 @@ export async function GET() {
       // Info command might not be available
     }
 
-    return NextResponse.json({
-      status: 'healthy',
-      message: 'Redis connection successful',
-      timestamp: new Date().toISOString(),
-      performance: {
-        ping: `${pingTime}ms`,
-        write: `${writeTime}ms`,
-        read: `${readTime}ms`,
-        delete: `${deleteTime}ms`,
-        total: `${totalTime}ms`,
+    return NextResponse.json(
+      {
+        status: 'healthy',
+        message: 'Redis connection successful',
+        timestamp: new Date().toISOString(),
+        performance: {
+          ping: `${pingTime}ms`,
+          write: `${writeTime}ms`,
+          read: `${readTime}ms`,
+          delete: `${deleteTime}ms`,
+          total: `${totalTime}ms`,
+        },
+        info,
       },
-      info,
-    }, {
-      headers: {
-        'Cache-Control': 'no-store, max-age=0',
+      {
+        headers: {
+          'Cache-Control': 'no-store, max-age=0',
+        },
       },
-    })
-
+    )
   } catch (error) {
-    return NextResponse.json({
-      status: 'unhealthy',
-      message: 'Redis connection failed',
-      error: error instanceof Error ? error.message : 'Unknown error',
-      timestamp: new Date().toISOString(),
-    }, {
-      status: 503,
-      headers: {
-        'Cache-Control': 'no-store, max-age=0',
+    return NextResponse.json(
+      {
+        status: 'unhealthy',
+        message: 'Redis connection failed',
+        error: error instanceof Error ? error.message : 'Unknown error',
+        timestamp: new Date().toISOString(),
       },
-    })
+      {
+        status: 503,
+        headers: {
+          'Cache-Control': 'no-store, max-age=0',
+        },
+      },
+    )
   }
 }

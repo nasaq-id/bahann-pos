@@ -2,7 +2,12 @@ import { z } from 'zod'
 import { TRPCError } from '@trpc/server'
 import { router, protectedProcedure } from '../trpc'
 import { container } from '@/infra/container'
-import { assertOutletAccessible, assertProductsInTenant, getUserOutletIds, requirePermission } from '@/server/lib/tenant'
+import {
+  assertOutletAccessible,
+  assertProductsInTenant,
+  getUserOutletIds,
+  requirePermission,
+} from '@/server/lib/tenant'
 
 export const stockRouter = router({
   record: protectedProcedure
@@ -20,7 +25,7 @@ export const stockRouter = router({
         stockDate: z.string().optional(),
         stockAwal: z.number().optional(),
         stockAkhir: z.number().optional(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
@@ -48,7 +53,7 @@ export const stockRouter = router({
       z.object({
         productId: z.string().uuid(),
         outletId: z.string().uuid(),
-      })
+      }),
     )
     .query(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
@@ -61,9 +66,11 @@ export const stockRouter = router({
 
   getInventoryList: protectedProcedure
     .input(
-      z.object({
-        outletId: z.string().uuid().optional(),
-      }).optional()
+      z
+        .object({
+          outletId: z.string().uuid().optional(),
+        })
+        .optional(),
     )
     .query(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
@@ -81,14 +88,16 @@ export const stockRouter = router({
 
   getMovements: protectedProcedure
     .input(
-      z.object({
-        outletId: z.string().uuid().optional(),
-        productId: z.string().uuid().optional(),
-        limit: z.number().min(1).max(200).default(50),
-        offset: z.number().min(0).default(0),
-        source: z.enum(['sales', 'warehouse']).optional(),
-        search: z.string().trim().max(100).optional(),
-      }).optional()
+      z
+        .object({
+          outletId: z.string().uuid().optional(),
+          productId: z.string().uuid().optional(),
+          limit: z.number().min(1).max(200).default(50),
+          offset: z.number().min(0).default(0),
+          source: z.enum(['sales', 'warehouse']).optional(),
+          search: z.string().trim().max(100).optional(),
+        })
+        .optional(),
     )
     .query(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!

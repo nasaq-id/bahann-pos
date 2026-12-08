@@ -6,22 +6,37 @@ describe('checkOfflineSaleTime', () => {
   const at = (iso: string) => new Date(iso)
 
   it('accepts a recent sale inside its shift', () => {
-    expect(() => checkOfflineSaleTime(at('2026-11-30T10:00:00Z'), now, { openedAt: at('2026-11-30T08:00:00Z'), closedAt: null })).not.toThrow()
+    expect(() =>
+      checkOfflineSaleTime(at('2026-11-30T10:00:00Z'), now, { openedAt: at('2026-11-30T08:00:00Z'), closedAt: null }),
+    ).not.toThrow()
   })
 
   it('allows a few minutes of clock difference', () => {
     expect(() => checkOfflineSaleTime(at('2026-11-30T12:05:00Z'), now)).not.toThrow()
-    expect(() => checkOfflineSaleTime(at('2026-11-30T07:55:00Z'), now, { openedAt: at('2026-11-30T08:00:00Z'), closedAt: null })).not.toThrow()
+    expect(() =>
+      checkOfflineSaleTime(at('2026-11-30T07:55:00Z'), now, { openedAt: at('2026-11-30T08:00:00Z'), closedAt: null }),
+    ).not.toThrow()
   })
 
   it('refuses a future, too old, or out-of-shift time', () => {
-    expect(() => checkOfflineSaleTime(at('2026-11-30T13:00:00Z'), now)).toThrow(expect.objectContaining({ code: 'OFFLINE_SALE_TIME_INVALID' }))
-    expect(() => checkOfflineSaleTime(at('2026-11-20T12:00:00Z'), now)).toThrow(expect.objectContaining({ code: 'OFFLINE_SALE_TIME_INVALID' }))
-    expect(() => checkOfflineSaleTime(at('2026-11-30T06:00:00Z'), now, { openedAt: at('2026-11-30T08:00:00Z'), closedAt: null }))
-      .toThrow(expect.objectContaining({ code: 'OFFLINE_SALE_TIME_INVALID' }))
-    expect(() => checkOfflineSaleTime(at('2026-11-30T11:00:00Z'), now, { openedAt: at('2026-11-30T08:00:00Z'), closedAt: at('2026-11-30T10:00:00Z') }))
-      .toThrow(expect.objectContaining({ code: 'OFFLINE_SALE_TIME_INVALID' }))
-    expect(() => checkOfflineSaleTime(new Date('not a date'), now)).toThrow(expect.objectContaining({ code: 'OFFLINE_SALE_TIME_INVALID' }))
+    expect(() => checkOfflineSaleTime(at('2026-11-30T13:00:00Z'), now)).toThrow(
+      expect.objectContaining({ code: 'OFFLINE_SALE_TIME_INVALID' }),
+    )
+    expect(() => checkOfflineSaleTime(at('2026-11-20T12:00:00Z'), now)).toThrow(
+      expect.objectContaining({ code: 'OFFLINE_SALE_TIME_INVALID' }),
+    )
+    expect(() =>
+      checkOfflineSaleTime(at('2026-11-30T06:00:00Z'), now, { openedAt: at('2026-11-30T08:00:00Z'), closedAt: null }),
+    ).toThrow(expect.objectContaining({ code: 'OFFLINE_SALE_TIME_INVALID' }))
+    expect(() =>
+      checkOfflineSaleTime(at('2026-11-30T11:00:00Z'), now, {
+        openedAt: at('2026-11-30T08:00:00Z'),
+        closedAt: at('2026-11-30T10:00:00Z'),
+      }),
+    ).toThrow(expect.objectContaining({ code: 'OFFLINE_SALE_TIME_INVALID' }))
+    expect(() => checkOfflineSaleTime(new Date('not a date'), now)).toThrow(
+      expect.objectContaining({ code: 'OFFLINE_SALE_TIME_INVALID' }),
+    )
   })
 })
 

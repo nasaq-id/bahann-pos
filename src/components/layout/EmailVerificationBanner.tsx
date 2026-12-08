@@ -32,9 +32,7 @@ export function EmailVerificationBanner() {
             <Mail className="w-4 h-4 text-blue-600" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-gray-900">
-              Verifikasi email untuk aktivasi trial Starter
-            </p>
+            <p className="text-sm font-semibold text-gray-900">Verifikasi email untuk aktivasi trial Starter</p>
             <p className="text-xs text-gray-500 hidden sm:block">
               Cek inbox kamu dan klik link verifikasi — trial 14 hari langsung aktif.
             </p>

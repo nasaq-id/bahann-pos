@@ -4,10 +4,30 @@ import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import {
-  BarChart3, Package, ShoppingCart, TrendingUp, Tag, Users,
-  Smartphone, Palette, Settings, Lock, Radio, Wifi,
-  Telescope, Building, Rocket, ScrollText, Heart,
-  Handshake, MessageCircle, Star, ExternalLink, Mail, Phone, Check
+  BarChart3,
+  Package,
+  ShoppingCart,
+  TrendingUp,
+  Tag,
+  Users,
+  Smartphone,
+  Palette,
+  Settings,
+  Lock,
+  Radio,
+  Wifi,
+  Telescope,
+  Building,
+  Rocket,
+  ScrollText,
+  Heart,
+  Handshake,
+  MessageCircle,
+  Star,
+  ExternalLink,
+  Mail,
+  Phone,
+  Check,
 } from 'lucide-react'
 import { SUPPORT_WHATSAPP_DISPLAY, supportWhatsAppLink } from '@/lib/contact'
 
@@ -180,10 +200,22 @@ export default function AboutPage() {
   ]
 
   const credits = [
-    'Next.js', 'React', 'TypeScript', 'Tailwind CSS',
-    'tRPC', 'Supabase', 'TanStack Query', 'Recharts',
-    'Nivo', 'Dexie', 'Sentry', 'Puppeteer',
-    'Zod', 'Resend', 'ioredis', 'Vercel',
+    'Next.js',
+    'React',
+    'TypeScript',
+    'Tailwind CSS',
+    'tRPC',
+    'Supabase',
+    'TanStack Query',
+    'Recharts',
+    'Nivo',
+    'Dexie',
+    'Sentry',
+    'Puppeteer',
+    'Zod',
+    'Resend',
+    'ioredis',
+    'Vercel',
   ]
 
   return (
@@ -211,9 +243,7 @@ export default function AboutPage() {
           <CardTitle>{t('about.featuresOverview')}</CardTitle>
         </CardHeader>
         <CardBody>
-          <p className="text-gray-600 dark:text-gray-400 mb-3 md:mb-6">
-            {t('about.featuresDesc')}
-          </p>
+          <p className="text-gray-600 dark:text-gray-400 mb-3 md:mb-6">{t('about.featuresDesc')}</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
             {features.map((feature, index) => (
               <div key={index} className="space-y-2">
@@ -247,7 +277,10 @@ export default function AboutPage() {
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 md:gap-3">
                   {category.technologies.map((tech, idx) => (
-                    <div key={idx} className="p-2.5 md:p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl border-2 border-gray-200 dark:border-gray-600 hover:border-blue-300 dark:hover:border-blue-500 transition-colors">
+                    <div
+                      key={idx}
+                      className="p-2.5 md:p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl border-2 border-gray-200 dark:border-gray-600 hover:border-blue-300 dark:hover:border-blue-500 transition-colors"
+                    >
                       <p className="font-semibold text-gray-900 dark:text-gray-100 mb-1">{tech.name}</p>
                       <p className="text-xs text-gray-500 dark:text-gray-400">{tech.description}</p>
                     </div>
@@ -267,7 +300,10 @@ export default function AboutPage() {
         <CardBody>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-3">
             {stack.map((item, index) => (
-              <div key={index} className="flex items-center justify-between p-2.5 md:p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
+              <div
+                key={index}
+                className="flex items-center justify-between p-2.5 md:p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl"
+              >
                 <span className="font-semibold text-gray-700 dark:text-gray-300 text-sm">{item.label}</span>
                 <span className={`px-3 py-1 ${item.color} text-white text-xs font-semibold rounded-full`}>
                   {item.value}
@@ -293,13 +329,36 @@ export default function AboutPage() {
               <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">{t('about.developer.fullTitle')}</p>
               <div className="space-y-2">
                 {[
-                  { icon: <Mail className="w-4 h-4" />, href: 'mailto:agdscid@gmail.com', label: 'agdscid@gmail.com', color: 'text-blue-600 dark:text-blue-400' },
-                  { icon: <Phone className="w-4 h-4" />, href: supportWhatsAppLink(), label: SUPPORT_WHATSAPP_DISPLAY, color: 'text-emerald-600 dark:text-emerald-400' },
-                  { icon: <ExternalLink className="w-4 h-4" />, href: 'https://github.com/agds-alt', label: 'github.com/agds-alt', color: 'text-gray-900 dark:text-gray-100' },
+                  {
+                    icon: <Mail className="w-4 h-4" />,
+                    href: 'mailto:agdscid@gmail.com',
+                    label: 'agdscid@gmail.com',
+                    color: 'text-blue-600 dark:text-blue-400',
+                  },
+                  {
+                    icon: <Phone className="w-4 h-4" />,
+                    href: supportWhatsAppLink(),
+                    label: SUPPORT_WHATSAPP_DISPLAY,
+                    color: 'text-emerald-600 dark:text-emerald-400',
+                  },
+                  {
+                    icon: <ExternalLink className="w-4 h-4" />,
+                    href: 'https://github.com/agds-alt',
+                    label: 'github.com/agds-alt',
+                    color: 'text-gray-900 dark:text-gray-100',
+                  },
                 ].map((contact) => (
-                  <div key={contact.label} className="flex items-center justify-center md:justify-start gap-3 p-2.5 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
+                  <div
+                    key={contact.label}
+                    className="flex items-center justify-center md:justify-start gap-3 p-2.5 bg-gray-50 dark:bg-gray-700/50 rounded-xl"
+                  >
                     <span>{contact.icon}</span>
-                    <a href={contact.href} target="_blank" rel="noopener noreferrer" className={`${contact.color} hover:underline font-semibold text-sm`}>
+                    <a
+                      href={contact.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`${contact.color} hover:underline font-semibold text-sm`}
+                    >
                       {contact.label}
                     </a>
                   </div>
@@ -307,10 +366,14 @@ export default function AboutPage() {
               </div>
               <div className="mt-4 flex flex-wrap gap-3 justify-center md:justify-start">
                 <a href={supportWhatsAppLink()} target="_blank" rel="noopener noreferrer">
-                  <Button variant="primary"><MessageCircle className="w-4 h-4 mr-1" /> WhatsApp</Button>
+                  <Button variant="primary">
+                    <MessageCircle className="w-4 h-4 mr-1" /> WhatsApp
+                  </Button>
                 </a>
                 <a href="https://github.com/agds-alt" target="_blank" rel="noopener noreferrer">
-                  <Button variant="secondary"><Star className="w-4 h-4 mr-1" /> GitHub</Button>
+                  <Button variant="secondary">
+                    <Star className="w-4 h-4 mr-1" /> GitHub
+                  </Button>
                 </a>
               </div>
             </div>
@@ -322,16 +385,14 @@ export default function AboutPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-6">
         <Card variant="default" padding="sm">
           <CardHeader>
-            <CardTitle><ScrollText className="w-5 h-5 inline-block mr-1" /> {t('about.license.title')}</CardTitle>
+            <CardTitle>
+              <ScrollText className="w-5 h-5 inline-block mr-1" /> {t('about.license.title')}
+            </CardTitle>
           </CardHeader>
           <CardBody>
             <div className="space-y-3">
-              <p className="text-sm text-gray-700 dark:text-gray-300">
-                {t('about.license.text1')}
-              </p>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                {t('about.license.text2')}
-              </p>
+              <p className="text-sm text-gray-700 dark:text-gray-300">{t('about.license.text1')}</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">{t('about.license.text2')}</p>
               <div className="p-3 bg-blue-50 dark:bg-blue-950/40 rounded-lg border border-blue-200 dark:border-blue-800">
                 <p className="text-xs text-blue-900 dark:text-blue-300 font-mono">
                   Copyright © {new Date().getFullYear()} Laku POS. {t('about.footer.copyright')}
@@ -343,7 +404,9 @@ export default function AboutPage() {
 
         <Card variant="default" padding="sm">
           <CardHeader>
-            <CardTitle><Rocket className="w-5 h-5 inline-block mr-1" /> {t('about.versionInfo')}</CardTitle>
+            <CardTitle>
+              <Rocket className="w-5 h-5 inline-block mr-1" /> {t('about.versionInfo')}
+            </CardTitle>
           </CardHeader>
           <CardBody>
             <div className="space-y-3">
@@ -371,16 +434,19 @@ export default function AboutPage() {
       {/* Credits */}
       <Card variant="elevated" padding="sm">
         <CardHeader>
-          <CardTitle><Heart className="w-5 h-5 inline-block mr-1" /> {t('about.credits.title')}</CardTitle>
+          <CardTitle>
+            <Heart className="w-5 h-5 inline-block mr-1" /> {t('about.credits.title')}
+          </CardTitle>
         </CardHeader>
         <CardBody>
           <div className="space-y-3">
-            <p className="text-sm text-gray-700 dark:text-gray-300">
-              {t('about.credits.thanks')}
-            </p>
+            <p className="text-sm text-gray-700 dark:text-gray-300">{t('about.credits.thanks')}</p>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
               {credits.map((tech) => (
-                <div key={tech} className="p-2.5 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-center border border-gray-200 dark:border-gray-600">
+                <div
+                  key={tech}
+                  className="p-2.5 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-center border border-gray-200 dark:border-gray-600"
+                >
                   <p className="font-semibold text-gray-900 dark:text-gray-100 text-xs md:text-sm">{tech}</p>
                 </div>
               ))}
@@ -392,13 +458,13 @@ export default function AboutPage() {
       {/* Contributing */}
       <Card variant="default" padding="sm">
         <CardHeader>
-          <CardTitle><Handshake className="w-5 h-5 inline-block mr-1" /> {t('about.contributing.title')}</CardTitle>
+          <CardTitle>
+            <Handshake className="w-5 h-5 inline-block mr-1" /> {t('about.contributing.title')}
+          </CardTitle>
         </CardHeader>
         <CardBody>
           <div className="space-y-3">
-            <p className="text-sm text-gray-700 dark:text-gray-300">
-              {t('about.contributing.desc')}
-            </p>
+            <p className="text-sm text-gray-700 dark:text-gray-300">{t('about.contributing.desc')}</p>
             <ul className="space-y-1 text-sm text-gray-700 dark:text-gray-300 list-disc list-inside ml-2">
               <li>{t('about.contributing.item1')}</li>
               <li>{t('about.contributing.item2')}</li>
@@ -406,11 +472,16 @@ export default function AboutPage() {
               <li>{t('about.contributing.item4')}</li>
             </ul>
             <div className="p-3 bg-blue-50 dark:bg-blue-950/40 rounded-xl border-2 border-blue-200 dark:border-blue-800">
-              <p className="text-xs font-semibold text-blue-900 dark:text-blue-300 mb-2">{t('about.contributing.getStarted')}</p>
+              <p className="text-xs font-semibold text-blue-900 dark:text-blue-300 mb-2">
+                {t('about.contributing.getStarted')}
+              </p>
               <code className="block p-3 bg-white dark:bg-gray-900 rounded text-xs font-mono text-gray-800 dark:text-gray-200">
-                git clone https://github.com/agds-alt/bahann-pos.git<br />
-                cd bahann-pos<br />
-                pnpm install<br />
+                git clone https://github.com/agds-alt/bahann-pos.git
+                <br />
+                cd bahann-pos
+                <br />
+                pnpm install
+                <br />
                 pnpm dev
               </code>
             </div>
@@ -421,22 +492,24 @@ export default function AboutPage() {
       {/* Support */}
       <Card variant="elevated" padding="sm">
         <CardHeader>
-          <CardTitle><MessageCircle className="w-5 h-5 inline-block mr-1" /> {t('about.support.title')}</CardTitle>
+          <CardTitle>
+            <MessageCircle className="w-5 h-5 inline-block mr-1" /> {t('about.support.title')}
+          </CardTitle>
         </CardHeader>
         <CardBody>
           <div className="text-center space-y-3">
-            <p className="text-sm text-gray-700 dark:text-gray-300">
-              {t('about.support.text1')}
-            </p>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              {t('about.support.text2')}
-            </p>
+            <p className="text-sm text-gray-700 dark:text-gray-300">{t('about.support.text1')}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">{t('about.support.text2')}</p>
             <div className="flex flex-wrap gap-3 justify-center">
               <a href={supportWhatsAppLink()} target="_blank" rel="noopener noreferrer">
-                <Button variant="primary" size="lg"><MessageCircle className="w-4 h-4 mr-1" /> WhatsApp: {SUPPORT_WHATSAPP_DISPLAY}</Button>
+                <Button variant="primary" size="lg">
+                  <MessageCircle className="w-4 h-4 mr-1" /> WhatsApp: {SUPPORT_WHATSAPP_DISPLAY}
+                </Button>
               </a>
               <a href="mailto:agdscid@gmail.com">
-                <Button variant="secondary" size="lg"><Mail className="w-4 h-4 mr-1" /> Email: agdscid@gmail.com</Button>
+                <Button variant="secondary" size="lg">
+                  <Mail className="w-4 h-4 mr-1" /> Email: agdscid@gmail.com
+                </Button>
               </a>
             </div>
           </div>
@@ -446,7 +519,9 @@ export default function AboutPage() {
       {/* Footer */}
       <div className="text-center py-4 md:py-8 border-t-2 border-gray-200 dark:border-gray-700">
         <p className="text-gray-600 dark:text-gray-400 mb-1 text-sm">
-          {t('about.footer.builtWith')} <Heart className="inline-block h-3.5 w-3.5 align-[-2px] text-red-500" aria-hidden="true" /> {t('about.footer.by')} <strong className="text-gray-900 dark:text-gray-100">Laku POS</strong>
+          {t('about.footer.builtWith')}{' '}
+          <Heart className="inline-block h-3.5 w-3.5 align-[-2px] text-red-500" aria-hidden="true" />{' '}
+          {t('about.footer.by')} <strong className="text-gray-900 dark:text-gray-100">Laku POS</strong>
         </p>
         <p className="text-xs text-gray-500 dark:text-gray-500">
           © {new Date().getFullYear()} Laku POS. {t('about.footer.copyright')}

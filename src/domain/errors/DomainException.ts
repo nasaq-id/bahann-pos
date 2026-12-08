@@ -10,8 +10,8 @@ export class DomainException extends Error {
     message: string,
     public readonly statusCode: number = 400,
   ) {
-    super(message);
-    Object.setPrototypeOf(this, DomainException.prototype);
+    super(message)
+    Object.setPrototypeOf(this, DomainException.prototype)
   }
 }
 
@@ -23,8 +23,11 @@ export class InsufficientStockError extends DomainException {
     public readonly requested: number,
     productName?: string,
   ) {
-    super('INSUFFICIENT_STOCK', `Insufficient stock for "${productName ?? productId}": ${available} available, ${requested} requested`);
-    Object.setPrototypeOf(this, InsufficientStockError.prototype);
+    super(
+      'INSUFFICIENT_STOCK',
+      `Insufficient stock for "${productName ?? productId}": ${available} available, ${requested} requested`,
+    )
+    Object.setPrototypeOf(this, InsufficientStockError.prototype)
   }
 }
 
@@ -81,9 +84,9 @@ export const DomainErrorCode = {
 
   // Sales made offline
   OFFLINE_SALE_TIME_INVALID: 'OFFLINE_SALE_TIME_INVALID',
-} as const;
+} as const
 
-export type DomainErrorCode = (typeof DomainErrorCode)[keyof typeof DomainErrorCode];
+export type DomainErrorCode = (typeof DomainErrorCode)[keyof typeof DomainErrorCode]
 
 /**
  * Map DomainErrorCode to user-friendly Indonesian message.
@@ -126,7 +129,7 @@ export const DOMAIN_ERROR_MESSAGES_ID: Record<DomainErrorCode, string> = {
   DISCOUNT_NOT_ALLOWED: 'Diskon sebesar ini butuh izin manajer',
   PROMOTION_NOT_APPLICABLE: 'Promo tidak berlaku untuk penjualan ini',
   OFFLINE_SALE_TIME_INVALID: 'Waktu penjualan offline tidak valid',
-};
+}
 
 export const DOMAIN_ERROR_MESSAGES_EN: Record<DomainErrorCode, string> = {
   INSUFFICIENT_STOCK: 'Insufficient stock',
@@ -165,4 +168,4 @@ export const DOMAIN_ERROR_MESSAGES_EN: Record<DomainErrorCode, string> = {
   DISCOUNT_NOT_ALLOWED: 'A discount this large needs a manager',
   PROMOTION_NOT_APPLICABLE: 'The promotion does not apply to this sale',
   OFFLINE_SALE_TIME_INVALID: 'The time of this offline sale is not valid',
-};
+}

@@ -16,7 +16,11 @@ import { formatWaNumber, normalizeWaNumber, waMeLink } from '@/lib/business/what
  * Sends a paid sale's receipt to a customer's WhatsApp as text (migration 073). With the store's WhatsApp Business
  * number connected it goes from there; without it, the cashier's own WhatsApp opens with the receipt typed in.
  */
-export function SendReceiptModal({ transactionId, onClose, onSent }: {
+export function SendReceiptModal({
+  transactionId,
+  onClose,
+  onSent,
+}: {
   transactionId: string
   onClose: () => void
   onSent: () => void
@@ -35,7 +39,10 @@ export function SendReceiptModal({ transactionId, onClose, onSent }: {
 
   const submit = async () => {
     setError('')
-    if (!number) { setError(t('settings.whatsapp.badNumber')); return }
+    if (!number) {
+      setError(t('settings.whatsapp.badNumber'))
+      return
+    }
     // WhatsApp opens first, while the click still counts, or the browser blocks the new tab.
     if (!data?.configured) window.open(waMeLink(number, data?.text ?? ''), '_blank', 'noopener,noreferrer')
     if (offerKeep && keepNumber) await savePhone.mutateAsync({ transactionId, phone: number }).catch(() => undefined)
@@ -58,16 +65,31 @@ export function SendReceiptModal({ transactionId, onClose, onSent }: {
       isOpen
       onClose={onClose}
       title={t('transactions.sendReceipt.title')}
-      description={ready ? (data.configured ? t('transactions.sendReceipt.fromStore') : t('transactions.sendReceipt.fromOwnWa')) : undefined}
+      description={
+        ready
+          ? data.configured
+            ? t('transactions.sendReceipt.fromStore')
+            : t('transactions.sendReceipt.fromOwnWa')
+          : undefined
+      }
       size="md"
-      footer={ready ? (
-        <ModalFooter>
-          <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
-          <Button variant="primary" onClick={submit} loading={send.isPending} iconLeft={<MessageCircle className="h-4 w-4" aria-hidden />}>
-            {data.configured ? t('transactions.sendReceipt.send') : t('transactions.sendReceipt.openWa')}
-          </Button>
-        </ModalFooter>
-      ) : undefined}
+      footer={
+        ready ? (
+          <ModalFooter>
+            <Button variant="outline" onClick={onClose}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              variant="primary"
+              onClick={submit}
+              loading={send.isPending}
+              iconLeft={<MessageCircle className="h-4 w-4" aria-hidden />}
+            >
+              {data.configured ? t('transactions.sendReceipt.send') : t('transactions.sendReceipt.openWa')}
+            </Button>
+          </ModalFooter>
+        ) : undefined
+      }
     >
       {isLoading ? (
         <p className="text-sm text-muted">{t('common.loading')}</p>
@@ -85,13 +107,20 @@ export function SendReceiptModal({ transactionId, onClose, onSent }: {
           />
           {offerKeep && (
             <label className="flex items-start gap-2 text-sm text-fg">
-              <input type="checkbox" checked={keepNumber} onChange={(e) => setKeepNumber(e.target.checked)} className="mt-0.5 h-4 w-4 accent-primary" />
+              <input
+                type="checkbox"
+                checked={keepNumber}
+                onChange={(e) => setKeepNumber(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-primary"
+              />
               <span>{t('transactions.sendReceipt.keepNumber').replace('{name}', data!.customer!.name)}</span>
             </label>
           )}
           <div>
             <p className="mb-1.5 text-xs font-semibold text-muted">{t('transactions.sendReceipt.preview')}</p>
-            <pre className="max-h-56 overflow-y-auto whitespace-pre-wrap rounded-xl bg-primary-soft p-3 font-sans text-xs leading-relaxed text-fg">{data.text}</pre>
+            <pre className="max-h-56 overflow-y-auto whitespace-pre-wrap rounded-xl bg-primary-soft p-3 font-sans text-xs leading-relaxed text-fg">
+              {data.text}
+            </pre>
           </div>
           {error && <Banner tone="danger">{error}</Banner>}
         </div>

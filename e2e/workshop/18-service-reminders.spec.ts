@@ -12,12 +12,15 @@ type Result = { opId: string; status: 'done' | 'failed' | 'retry'; error?: strin
  */
 function backdateNote(tenantId: string, noteId: string, days: number) {
   const ref = JSON.parse(readFileSync('supabase/.temp/linked-project.json', 'utf8')).ref as string
-  const sql = `update service_orders set closed_at = closed_at - interval '${days} days', opened_at = opened_at - interval '${days} days' `
-    + `where id = '${noteId}' and tenant_id = '${tenantId}' and status = 'paid'`
+  const sql =
+    `update service_orders set closed_at = closed_at - interval '${days} days', opened_at = opened_at - interval '${days} days' ` +
+    `where id = '${noteId}' and tenant_id = '${tenantId}' and status = 'paid'`
   execFileSync('supabase', ['db', 'query', '--linked', '--project-ref', ref, sql], { stdio: 'pipe' })
 }
 
-test('service reminders: a motor due for service is listed with its WhatsApp message, then marked sent', async ({ page }) => {
+test('service reminders: a motor due for service is listed with its WhatsApp message, then marked sent', async ({
+  page,
+}) => {
   test.setTimeout(180_000)
   const a = api(page)
   const { session } = await a.q<{ session: { tenantId: string } }>('auth.me')
@@ -25,8 +28,14 @@ test('service reminders: a motor due for service is listed with its WhatsApp mes
 
   // A customer with a WhatsApp number and a motor serviced 70 days ago (the store's interval is 60 days).
   const plate = freshPlate('R')
-  const customer = await a.m<{ id: string }>('workshop.customers.create', { name: `Pengingat ${plate}`, phone: '081234567890', enrollAsMember: false })
-  const snapshot = await a.q<{ shifts: { id: string; outletId: string; deviceId: string | null }[] }>('workshop.offline.snapshot')
+  const customer = await a.m<{ id: string }>('workshop.customers.create', {
+    name: `Pengingat ${plate}`,
+    phone: '081234567890',
+    enrollAsMember: false,
+  })
+  const snapshot = await a.q<{ shifts: { id: string; outletId: string; deviceId: string | null }[] }>(
+    'workshop.offline.snapshot',
+  )
   const shift = snapshot.shifts.find((s) => s.outletId === outletId)!
   const labour = await a.productId(ITEMS.lightService.sku)
   const noteId = randomUUID()
@@ -34,16 +43,32 @@ test('service reminders: a motor due for service is listed with its WhatsApp mes
   const { results } = await a.m<{ results: Result[] }>('workshop.offline.push', {
     deviceId: 'e2e-reminders',
     ops: [
-      { kind: 'note.open', opId: randomUUID(), at, note: { id: noteId, outletId, plate, brand: 'Honda', model: 'Beat', customerId: customer.id } },
+      {
+        kind: 'note.open',
+        opId: randomUUID(),
+        at,
+        note: { id: noteId, outletId, plate, brand: 'Honda', model: 'Beat', customerId: customer.id },
+      },
       { kind: 'note.setItem', opId: randomUUID(), at, noteId, productId: labour, quantity: 1, unitPrice: null },
       {
-        kind: 'note.payCash', opId: randomUUID(), at, noteId, outletId, shiftId: shift.id, deviceId: shift.deviceId,
-        transactionNumber: `E2E-REM-${Date.now()}`, amountPaid: ITEMS.lightService.price, total: ITEMS.lightService.price,
+        kind: 'note.payCash',
+        opId: randomUUID(),
+        at,
+        noteId,
+        outletId,
+        shiftId: shift.id,
+        deviceId: shift.deviceId,
+        transactionNumber: `E2E-REM-${Date.now()}`,
+        amountPaid: ITEMS.lightService.price,
+        total: ITEMS.lightService.price,
         lines: [{ productId: labour, quantity: 1, unitPrice: ITEMS.lightService.price }],
       },
     ],
   })
-  expect(results.map((r) => r.status), JSON.stringify(results)).toEqual(['done', 'done', 'done'])
+  expect(
+    results.map((r) => r.status),
+    JSON.stringify(results),
+  ).toEqual(['done', 'done', 'done'])
   await a.m('workshop.reminders.saveSettings', { days: 60, km: 2000, message: null })
   backdateNote(session.tenantId, noteId, 70)
 

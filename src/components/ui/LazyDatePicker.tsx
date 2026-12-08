@@ -95,11 +95,12 @@ export default function LazyDatePicker({
 
   const inputClasses = `
     w-full px-2 py-2 md:px-4 md:py-3 rounded-lg border-2 transition-all
-    ${error
-      ? 'border-red-300 focus:border-red-500'
-      : isFocused
-        ? 'border-blue-500 ring-2 ring-blue-200'
-        : 'border-gray-300 hover:border-gray-400'
+    ${
+      error
+        ? 'border-red-300 focus:border-red-500'
+        : isFocused
+          ? 'border-blue-500 ring-2 ring-blue-200'
+          : 'border-gray-300 hover:border-gray-400'
     }
     ${disabled ? 'bg-gray-100 cursor-not-allowed' : 'bg-white'}
     focus:outline-none text-gray-900
@@ -131,12 +132,7 @@ export default function LazyDatePicker({
 
         {/* Calendar icon */}
         <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
-          <svg
-            className="w-5 h-5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -147,10 +143,7 @@ export default function LazyDatePicker({
         </div>
       </div>
 
-      {error && (
-        <p className="mt-1 text-sm text-red-600">{error}</p>
-      )}
-
+      {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
     </div>
   )
 }

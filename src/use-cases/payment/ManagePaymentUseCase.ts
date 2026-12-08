@@ -5,12 +5,18 @@ import type {
 } from '@/domain/repositories/PaymentRequestRepository'
 import type { UserRepository } from '@/domain/repositories/UserRepository'
 import {
-  CRYPTO_PRICES_USD, generateUniqueAmount, fetchSolPriceUsd,
-  getRecentTransfers, getRecentSolTransfers, matchTransferToAmount,
+  CRYPTO_PRICES_USD,
+  generateUniqueAmount,
+  fetchSolPriceUsd,
+  getRecentTransfers,
+  getRecentSolTransfers,
+  matchTransferToAmount,
 } from '@/lib/solana'
 import {
-  PLAN_PRICES_IDR, generateUniqueAmountIDR,
-  formatWaPaymentNotif, buildWaDeepLink,
+  PLAN_PRICES_IDR,
+  generateUniqueAmountIDR,
+  formatWaPaymentNotif,
+  buildWaDeepLink,
 } from '@/lib/payment/unique-amount'
 import { sendPlanUpgradeEmail } from '@/lib/email'
 import { logger } from '@/lib/logger'
@@ -64,10 +70,7 @@ export class ManagePaymentUseCase {
     return { uniqueAmount, basePrice }
   }
 
-  async previewCryptoAmount(
-    plan: string,
-    token: string,
-  ): Promise<{ cryptoAmount: number; token: string }> {
+  async previewCryptoAmount(plan: string, token: string): Promise<{ cryptoAmount: number; token: string }> {
     const basePrice = await cryptoBasePrice(plan, token)
     const cryptoAmount = generateUniqueAmount(basePrice)
     return { cryptoAmount, token }
@@ -97,9 +100,10 @@ export class ManagePaymentUseCase {
       // The amount shown in the preview is kept only if it really pays for the
       // plan; otherwise a client could ask to pay any amount it likes.
       const basePrice = await cryptoBasePrice(params.plan, cryptoToken)
-      cryptoAmount = params.cryptoAmount && cryptoAmountCoversPlan(params.cryptoAmount, basePrice, cryptoToken)
-        ? params.cryptoAmount
-        : generateUniqueAmount(basePrice)
+      cryptoAmount =
+        params.cryptoAmount && cryptoAmountCoversPlan(params.cryptoAmount, basePrice, cryptoToken)
+          ? params.cryptoAmount
+          : generateUniqueAmount(basePrice)
     } else {
       const basePrice = PLAN_PRICES_IDR[params.plan]
       if (basePrice) {
@@ -170,11 +174,7 @@ export class ManagePaymentUseCase {
       maxBytes: 5 * 1024 * 1024,
     })
 
-    const url = await this.paymentRequestRepo.uploadProof(
-      params.userId,
-      params.requestId,
-      proofImage,
-    )
+    const url = await this.paymentRequestRepo.uploadProof(params.userId, params.requestId, proofImage)
 
     await this.paymentRequestRepo.updateProofUrl(params.requestId, url)
 
@@ -261,9 +261,13 @@ export class ManagePaymentUseCase {
     supportWa: string
   }> {
     const settings = await this.paymentRequestRepo.getPlatformSettings([
-      'solana_wallet_address', 'solana_rpc_url',
-      'bank_name', 'bank_account', 'bank_holder',
-      'qris_image_url', 'support_wa',
+      'solana_wallet_address',
+      'solana_rpc_url',
+      'bank_name',
+      'bank_account',
+      'bank_holder',
+      'qris_image_url',
+      'support_wa',
     ])
 
     const get = (key: string, envFallback?: string) => settings[key] || envFallback || ''
@@ -272,7 +276,11 @@ export class ManagePaymentUseCase {
 
     let solPrice = 0
     if (walletAddress) {
-      try { solPrice = await fetchSolPriceUsd() } catch { /* fallback 0 */ }
+      try {
+        solPrice = await fetchSolPriceUsd()
+      } catch {
+        /* fallback 0 */
+      }
     }
 
     return {
@@ -304,11 +312,7 @@ export class ManagePaymentUseCase {
     })
   }
 
-  async approve(params: {
-    requestId: string
-    reviewedBy: string
-    note?: string
-  }): Promise<{ success: boolean }> {
+  async approve(params: { requestId: string; reviewedBy: string; note?: string }): Promise<{ success: boolean }> {
     const req = await this.paymentRequestRepo.findById(params.requestId)
     if (!req) throw new AppError('Request not found', 404)
     if (req.status !== 'pending') throw new AppError('Request sudah diproses', 400)
@@ -342,11 +346,7 @@ export class ManagePaymentUseCase {
     return { success: true }
   }
 
-  async reject(params: {
-    requestId: string
-    reviewedBy: string
-    note: string
-  }): Promise<{ success: boolean }> {
+  async reject(params: { requestId: string; reviewedBy: string; note: string }): Promise<{ success: boolean }> {
     const req = await this.paymentRequestRepo.findById(params.requestId)
     if (!req) throw new AppError('Request not found', 404)
     if (req.status !== 'pending') throw new AppError('Request sudah diproses', 400)

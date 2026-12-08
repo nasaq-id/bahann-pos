@@ -7,8 +7,20 @@ import { testAccount, trpcMutation, trpcQuery } from './trpc'
 // - store manager (Kepala Toko) `<local>+bengkel-kepala@<domain>`, password WORKSHOP_MANAGER_PASSWORD.
 // Both passwords are in e2e/.env.workshop.
 const STAFF = {
-  cashier: { tag: 'kasir', name: 'Kasir Uji E2E', roleKey: 'CASHIER', legacyRole: 'user', env: 'WORKSHOP_CASHIER_PASSWORD' },
-  manager: { tag: 'kepala', name: 'Kepala Toko Uji E2E', roleKey: 'STORE_MANAGER', legacyRole: 'manager', env: 'WORKSHOP_MANAGER_PASSWORD' },
+  cashier: {
+    tag: 'kasir',
+    name: 'Kasir Uji E2E',
+    roleKey: 'CASHIER',
+    legacyRole: 'user',
+    env: 'WORKSHOP_CASHIER_PASSWORD',
+  },
+  manager: {
+    tag: 'kepala',
+    name: 'Kepala Toko Uji E2E',
+    roleKey: 'STORE_MANAGER',
+    legacyRole: 'manager',
+    env: 'WORKSHOP_MANAGER_PASSWORD',
+  },
 } as const
 type Staff = keyof typeof STAFF
 
@@ -32,11 +44,25 @@ export async function ensureStaff(owner: Page, kind: Staff) {
 /** A browser of its own signed in as that staff member, as at the counter PC. */
 export async function staffPage(browser: Browser, baseURL: string, kind: Staff) {
   const { email, password } = staffAccount(kind)
-  const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] }, serviceWorkers: 'block', locale: 'id-ID', timezoneId: 'Asia/Jakarta' })
+  const context = await browser.newContext({
+    baseURL,
+    storageState: { cookies: [], origins: [] },
+    serviceWorkers: 'block',
+    locale: 'id-ID',
+    timezoneId: 'Asia/Jakarta',
+  })
   const page = await context.newPage()
-  const { user } = await trpcMutation<{ user: { name: string; email: string; role: string } }>(context.request, 'auth.login', { email, password })
+  const { user } = await trpcMutation<{ user: { name: string; email: string; role: string } }>(
+    context.request,
+    'auth.login',
+    { email, password },
+  )
   expect(user.role).toBe(STAFF[kind].legacyRole)
-  await context.addInitScript((u) => localStorage.setItem('user', JSON.stringify(u)), { name: user.name, email: user.email, role: user.role })
+  await context.addInitScript((u) => localStorage.setItem('user', JSON.stringify(u)), {
+    name: user.name,
+    email: user.email,
+    role: user.role,
+  })
   const { userId } = await trpcQuery<{ userId: string }>(context.request, 'auth.me')
   return { context, page, userId }
 }

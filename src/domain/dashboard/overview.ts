@@ -61,7 +61,16 @@ export interface DashboardOverview {
   topCustomers: { customerId: string; name: string; memberCode: string | null; visits: number; spent: number }[]
   mechanicsToday: { mechanicId: string; name: string; paidToday: number; openNotes: number }[]
   /** Latest sales of the period, newest first. */
-  recent: { id: string; number: string; createdAt: string; total: number; paymentMethod: string; items: number; serviceNote: boolean; customerName: string | null }[]
+  recent: {
+    id: string
+    number: string
+    createdAt: string
+    total: number
+    paymentMethod: string
+    items: number
+    serviceNote: boolean
+    customerName: string | null
+  }[]
   /** Goods lines in the period without a cost price, so gross profit is overstated. */
   uncostedLines: number
 }
@@ -145,7 +154,7 @@ export function buildOverview(input: {
   const lines = current.flatMap((r) => r.lines)
   const categoryTotals = new Map<string, number>()
   for (const l of lines) {
-    const category = isServiceLine(l) ? 'Jasa' : (l.category?.trim() || 'Lainnya')
+    const category = isServiceLine(l) ? 'Jasa' : l.category?.trim() || 'Lainnya'
     categoryTotals.set(category, (categoryTotals.get(category) ?? 0) + l.lineTotal)
   }
   const lineRevenue = [...categoryTotals.values()].reduce((s, v) => s + v, 0)
@@ -185,16 +194,20 @@ export function buildOverview(input: {
       .sort((a, b) => b.spent - a.spent)
       .slice(0, 5),
     mechanicsToday: input.mechanics,
-    recent: current.filter((r) => !r.refund).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6).map((r) => ({
-      id: r.id,
-      number: r.number ?? '',
-      createdAt: r.createdAt,
-      total: r.total,
-      paymentMethod: r.paymentMethod || 'cash',
-      items: r.lines.reduce((s, l) => s + l.quantity, 0),
-      serviceNote: !!r.serviceOrderId,
-      customerName: r.customerId ? input.customers.get(r.customerId)?.name ?? null : null,
-    })),
+    recent: current
+      .filter((r) => !r.refund)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, 6)
+      .map((r) => ({
+        id: r.id,
+        number: r.number ?? '',
+        createdAt: r.createdAt,
+        total: r.total,
+        paymentMethod: r.paymentMethod || 'cash',
+        items: r.lines.reduce((s, l) => s + l.quantity, 0),
+        serviceNote: !!r.serviceOrderId,
+        customerName: r.customerId ? (input.customers.get(r.customerId)?.name ?? null) : null,
+      })),
     uncostedLines: lines.filter((l) => !isServiceLine(l) && l.unitCost === null).length,
   }
 }

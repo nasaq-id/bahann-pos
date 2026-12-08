@@ -94,7 +94,9 @@ export type AuditRow = {
  * entity_id is a uuid column: a reference that is not one ('bulk', 'all', a device name) moves to
  * metadata.entityRef instead of making the database refuse the whole entry.
  */
-export function withUuidEntity<T extends { entity_id: string | null; metadata: Record<string, any> | null }>(row: T): T {
+export function withUuidEntity<T extends { entity_id: string | null; metadata: Record<string, any> | null }>(
+  row: T,
+): T {
   if (row.entity_id === null || UUID.test(row.entity_id)) return row
   return { ...row, entity_id: null, metadata: { ...(row.metadata ?? {}), entityRef: row.entity_id } }
 }
@@ -182,11 +184,14 @@ export async function createAuditLog(data: AuditLogData): Promise<void> {
     })
     if (keepError) {
       logger.error('AUDIT WRITE FAILED — the entry could not be kept either; it exists only in this report', error, {
-        auditRow: row, keepError,
+        auditRow: row,
+        keepError,
       })
     } else {
       logger.error('AUDIT WRITE FAILED — kept in audit_log_failures, written again by the nightly retry', error, {
-        auditId: row.id, action: row.action, entityType: row.entity_type,
+        auditId: row.id,
+        action: row.action,
+        entityType: row.entity_type,
       })
     }
   } catch (error) {
@@ -198,7 +203,9 @@ export async function createAuditLog(data: AuditLogData): Promise<void> {
  * Writes the entries waiting in audit_log_failures into audit_logs again (nightly cron and the superadmin
  * panel). Written ones get written_at; the rest keep their latest error and another attempt counted.
  */
-export async function retryFailedAuditLogs(limit = 200): Promise<{ written: number; stillFailing: number; waiting: number }> {
+export async function retryFailedAuditLogs(
+  limit = 200,
+): Promise<{ written: number; stillFailing: number; waiting: number }> {
   const { data, error } = await supabase
     .from('audit_log_failures')
     .select('audit_id, entry, attempts')
@@ -216,12 +223,21 @@ export async function retryFailedAuditLogs(limit = 200): Promise<{ written: numb
     const now = new Date().toISOString()
     if (!writeError) {
       written++
-      await supabase.from('audit_log_failures').update({ written_at: now, last_tried_at: now }).eq('audit_id', kept.audit_id)
+      await supabase
+        .from('audit_log_failures')
+        .update({ written_at: now, last_tried_at: now })
+        .eq('audit_id', kept.audit_id)
     } else {
       stillFailing++
-      await supabase.from('audit_log_failures').update({
-        attempts: kept.attempts + 1, last_tried_at: now, error_code: writeError.code ?? null, error_message: writeError.message ?? null,
-      }).eq('audit_id', kept.audit_id)
+      await supabase
+        .from('audit_log_failures')
+        .update({
+          attempts: kept.attempts + 1,
+          last_tried_at: now,
+          error_code: writeError.code ?? null,
+          error_message: writeError.message ?? null,
+        })
+        .eq('audit_id', kept.audit_id)
     }
   }
 
@@ -247,10 +263,7 @@ export async function getAuditLogs(filters?: {
   limit?: number
   offset?: number
 }) {
-  let query = supabase
-    .from('audit_logs')
-    .select('*')
-    .order('created_at', { ascending: false })
+  let query = supabase.from('audit_logs').select('*').order('created_at', { ascending: false })
 
   if (filters?.userId) {
     query = query.eq('user_id', filters.userId)
@@ -303,9 +316,7 @@ export async function getAuditLogsCount(filters?: {
   startDate?: string
   endDate?: string
 }): Promise<number> {
-  let query = supabase
-    .from('audit_logs')
-    .select('*', { count: 'exact', head: true })
+  let query = supabase.from('audit_logs').select('*', { count: 'exact', head: true })
 
   if (filters?.userId) {
     query = query.eq('user_id', filters.userId)
@@ -345,10 +356,7 @@ export function extractRequestMetadata(headers: Headers): {
   userAgent?: string
 } {
   return {
-    ipAddress:
-      headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-      headers.get('x-real-ip') ||
-      undefined,
+    ipAddress: headers.get('x-forwarded-for')?.split(',')[0]?.trim() || headers.get('x-real-ip') || undefined,
     userAgent: headers.get('user-agent') || undefined,
   }
 }

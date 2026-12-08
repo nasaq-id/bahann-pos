@@ -9,23 +9,23 @@ export const StockBehavior = {
   UNTRACKED: 'UNTRACKED',
   /** Mengurangi stok bahan baku via resep — advanced FNB */
   CONSUMED: 'CONSUMED',
-} as const;
+} as const
 
-export type StockBehavior = (typeof StockBehavior)[keyof typeof StockBehavior];
+export type StockBehavior = (typeof StockBehavior)[keyof typeof StockBehavior]
 
 /** Ordered list for UI selectors */
-export const STOCK_BEHAVIORS = Object.values(StockBehavior);
+export const STOCK_BEHAVIORS = Object.values(StockBehavior)
 
 /** Human-readable labels (Indonesian) */
 export const STOCK_BEHAVIOR_LABELS: Record<StockBehavior, string> = {
   [StockBehavior.TRACKED]: 'Stok Terlacak',
   [StockBehavior.UNTRACKED]: 'Tanpa Stok',
   [StockBehavior.CONSUMED]: 'Stok Bahan Baku (Resep)',
-};
+}
 
 /** Human-readable labels (English) */
 export const STOCK_BEHAVIOR_LABELS_EN: Record<StockBehavior, string> = {
   [StockBehavior.TRACKED]: 'Tracked Stock',
   [StockBehavior.UNTRACKED]: 'No Stock Tracking',
   [StockBehavior.CONSUMED]: 'Recipe-Based Stock',
-};
+}

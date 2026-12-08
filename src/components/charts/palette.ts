@@ -19,5 +19,11 @@ export const CHART_PALETTE = {
 
 /** One colour per category or series, in order. */
 export const CHART_SERIES = [
-  CHART_PALETTE.primary, CHART_PALETTE.amber, CHART_PALETTE.teal, CHART_PALETTE.coral, CHART_PALETTE.slate, '#9A5B05', '#5F675F',
+  CHART_PALETTE.primary,
+  CHART_PALETTE.amber,
+  CHART_PALETTE.teal,
+  CHART_PALETTE.coral,
+  CHART_PALETTE.slate,
+  '#9A5B05',
+  '#5F675F',
 ]

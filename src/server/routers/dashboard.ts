@@ -18,7 +18,10 @@ const DASHBOARD_CACHE_TTL = 120 // 2 minutes
  * the admin's entry with their own.
  */
 function dashKey(type: string, tenantId: string, outletIds: string[], suffix: string) {
-  const scope = createHash('sha1').update([...outletIds].sort().join(',')).digest('hex').slice(0, 16)
+  const scope = createHash('sha1')
+    .update([...outletIds].sort().join(','))
+    .digest('hex')
+    .slice(0, 16)
   return `dash:${type}:${tenantId}:${scope}:${suffix}`
 }
 
@@ -28,11 +31,17 @@ async function withCache<T>(key: string, ttl: number, fetcher: () => Promise<T>)
     try {
       const cached = await redis.get<string>(key)
       if (cached != null) return (typeof cached === 'string' ? JSON.parse(cached) : cached) as T
-    } catch { /* cache miss — fall through */ }
+    } catch {
+      /* cache miss — fall through */
+    }
   }
   const result = await fetcher()
   if (redis) {
-    try { await redis.setex(key, ttl, JSON.stringify(result)) } catch { /* non-fatal */ }
+    try {
+      await redis.setex(key, ttl, JSON.stringify(result))
+    } catch {
+      /* non-fatal */
+    }
   }
   return result
 }
@@ -84,11 +93,13 @@ export const dashboardRouter = router({
 
   getStats: protectedProcedure
     .input(
-      z.object({
-        outletId: z.string().uuid().optional(),
-        days: z.number().optional(),
-        ...span,
-      }).optional()
+      z
+        .object({
+          outletId: z.string().uuid().optional(),
+          days: z.number().optional(),
+          ...span,
+        })
+        .optional(),
     )
     .query(async ({ input, ctx }) => {
       await assertCanViewReports(ctx.userId, ctx.session)
@@ -104,11 +115,13 @@ export const dashboardRouter = router({
 
   getSalesTrend: protectedProcedure
     .input(
-      z.object({
-        outletId: z.string().uuid().optional(),
-        days: z.number().default(7),
-        ...span,
-      }).optional()
+      z
+        .object({
+          outletId: z.string().uuid().optional(),
+          days: z.number().default(7),
+          ...span,
+        })
+        .optional(),
     )
     .query(async ({ input, ctx }) => {
       await assertCanViewReports(ctx.userId, ctx.session)
@@ -124,12 +137,14 @@ export const dashboardRouter = router({
 
   getTopProducts: protectedProcedure
     .input(
-      z.object({
-        outletId: z.string().uuid().optional(),
-        limit: z.number().int().min(1).max(1000).default(5),
-        days: z.number().default(7),
-        ...span,
-      }).optional()
+      z
+        .object({
+          outletId: z.string().uuid().optional(),
+          limit: z.number().int().min(1).max(1000).default(5),
+          days: z.number().default(7),
+          ...span,
+        })
+        .optional(),
     )
     .query(async ({ input, ctx }) => {
       const period = periodOf(input, 7)
@@ -146,10 +161,12 @@ export const dashboardRouter = router({
 
   getLowStock: protectedProcedure
     .input(
-      z.object({
-        outletId: z.string().uuid().optional(),
-        threshold: z.number().default(10),
-      }).optional()
+      z
+        .object({
+          outletId: z.string().uuid().optional(),
+          threshold: z.number().default(10),
+        })
+        .optional(),
     )
     .query(async ({ input, ctx }) => {
       const threshold = input?.threshold || 10
@@ -165,14 +182,16 @@ export const dashboardRouter = router({
 
   getRecentTransactions: protectedProcedure
     .input(
-      z.object({
-        outletId: z.string().uuid().optional(),
-        limit: z.number().int().min(1).max(500).default(10),
-        days: z.number().optional(),
-        ...span,
-        /** Only these statuses, e.g. ['completed'] for a list of money taken; every status when left out. */
-        statuses: z.array(z.enum(['pending', 'completed', 'voided', 'refunded'])).optional(),
-      }).optional()
+      z
+        .object({
+          outletId: z.string().uuid().optional(),
+          limit: z.number().int().min(1).max(500).default(10),
+          days: z.number().optional(),
+          ...span,
+          /** Only these statuses, e.g. ['completed'] for a list of money taken; every status when left out. */
+          statuses: z.array(z.enum(['pending', 'completed', 'voided', 'refunded'])).optional(),
+        })
+        .optional(),
     )
     .query(async ({ input, ctx }) => {
       const asked = input?.limit || 10
@@ -182,18 +201,25 @@ export const dashboardRouter = router({
       const tenantId = ctx.session.tenantId!
       const useCase = container.dashboardUseCase()
       const outletIds = await resolveOutletIds(ctx.userId, tenantId, input?.outletId)
-      const cacheKey = dashKey('recent', tenantId, outletIds, `${limit}:${periodKey(period)}:${statuses?.join(',') ?? 'any'}`)
+      const cacheKey = dashKey(
+        'recent',
+        tenantId,
+        outletIds,
+        `${limit}:${periodKey(period)}:${statuses?.join(',') ?? 'any'}`,
+      )
       return withCache(cacheKey, 30, async () => {
         return useCase.getRecentTransactions(outletIds, limit, period, statuses)
       })
     }),
 
   exportReport: protectedProcedure
-    .input(z.object({
-      outletId: z.string().uuid().optional(),
-      days: z.number().int().min(0).max(3660).default(30),
-      ...span,
-    }))
+    .input(
+      z.object({
+        outletId: z.string().uuid().optional(),
+        days: z.number().int().min(0).max(3660).default(30),
+        ...span,
+      }),
+    )
     .query(async ({ input, ctx }) => {
       await assertCanViewReports(ctx.userId, ctx.session)
       const tenantId = ctx.session.tenantId!

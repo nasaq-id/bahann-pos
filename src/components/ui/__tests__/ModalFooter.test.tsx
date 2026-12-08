@@ -25,7 +25,16 @@ describe('ConfirmModal', () => {
     const onClose = jest.fn()
     render(
       <LanguageProvider>
-        <ConfirmModal isOpen onClose={onClose} onConfirm={onConfirm} title="Hapus produk?" message="Tidak bisa dibatalkan." confirmLabel="Hapus" danger {...props} />
+        <ConfirmModal
+          isOpen
+          onClose={onClose}
+          onConfirm={onConfirm}
+          title="Hapus produk?"
+          message="Tidak bisa dibatalkan."
+          confirmLabel="Hapus"
+          danger
+          {...props}
+        />
       </LanguageProvider>,
     )
     return { onConfirm, onClose }

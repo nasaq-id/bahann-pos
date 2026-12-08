@@ -9,10 +9,13 @@ export default function MembersLayout({ children }: { children: React.ReactNode 
   const { t } = useLanguage()
   return (
     <>
-      <PageTabs label={t('reminders.tabsLabel')} tabs={[
-        { href: '/members', label: t('reminders.membersTab'), icon: IdCard },
-        { href: '/members/reminders', label: t('reminders.tab'), icon: BellRing },
-      ]} />
+      <PageTabs
+        label={t('reminders.tabsLabel')}
+        tabs={[
+          { href: '/members', label: t('reminders.membersTab'), icon: IdCard },
+          { href: '/members/reminders', label: t('reminders.tab'), icon: BellRing },
+        ]}
+      />
       {children}
     </>
   )

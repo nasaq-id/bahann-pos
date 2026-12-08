@@ -14,9 +14,20 @@ export default async function StoreHomePage({ searchParams }: { searchParams: Pr
   const h = await headers()
   const domain = storeDomain(h.get('x-forwarded-host') ?? h.get('host'))
   if (domain) {
-    const { data } = await supabaseAdmin.from('tenants').select('name, display_name, logo_url, store_home_enabled').eq('custom_domain', domain).maybeSingle()
+    const { data } = await supabaseAdmin
+      .from('tenants')
+      .select('name, display_name, logo_url, store_home_enabled')
+      .eq('custom_domain', domain)
+      .maybeSingle()
     if (!data?.store_home_enabled) redirect('/login')
-    return <StoreHome store={{ name: (data.display_name as string | null) || (data.name as string), logoUrl: (data.logo_url as string | null) ?? null }} />
+    return (
+      <StoreHome
+        store={{
+          name: (data.display_name as string | null) || (data.name as string),
+          logoUrl: (data.logo_url as string | null) ?? null,
+        }}
+      />
+    )
   }
   const { toko } = await searchParams
   if (!toko) notFound()

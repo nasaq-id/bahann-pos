@@ -30,10 +30,7 @@ export function ImpersonationHistory({ tenantId }: { tenantId: string }) {
   const { t } = useLanguage()
   const [open, setOpen] = useState(false)
 
-  const { data, isLoading } = trpc.impersonation.history.useQuery(
-    { tenantId, limit: 20, offset: 0 },
-    { enabled: open },
-  )
+  const { data, isLoading } = trpc.impersonation.history.useQuery({ tenantId, limit: 20, offset: 0 }, { enabled: open })
 
   return (
     <div className="glass-surface rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
@@ -44,32 +41,22 @@ export function ImpersonationHistory({ tenantId }: { tenantId: string }) {
       >
         <span className="flex items-center gap-2">
           <History className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-          <span className="text-sm font-bold text-gray-900 dark:text-white">
-            {t('impersonation.history.title')}
-          </span>
+          <span className="text-sm font-bold text-gray-900 dark:text-white">{t('impersonation.history.title')}</span>
           {typeof data?.total === 'number' && data.total > 0 && (
             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
               {data.total}
             </span>
           )}
         </span>
-        {open ? (
-          <ChevronUp className="h-4 w-4 text-gray-400" />
-        ) : (
-          <ChevronDown className="h-4 w-4 text-gray-400" />
-        )}
+        {open ? <ChevronUp className="h-4 w-4 text-gray-400" /> : <ChevronDown className="h-4 w-4 text-gray-400" />}
       </button>
 
       {open && (
         <div className="border-t border-gray-100 dark:border-gray-700">
-          {isLoading && (
-            <p className="px-4 py-6 text-center text-xs text-gray-400">{t('common.loading')}</p>
-          )}
+          {isLoading && <p className="px-4 py-6 text-center text-xs text-gray-400">{t('common.loading')}</p>}
 
           {!isLoading && (data?.sessions.length ?? 0) === 0 && (
-            <p className="px-4 py-6 text-center text-xs text-gray-400">
-              {t('impersonation.history.empty')}
-            </p>
+            <p className="px-4 py-6 text-center text-xs text-gray-400">{t('impersonation.history.empty')}</p>
           )}
 
           {(data?.sessions ?? []).map((session) => (
@@ -104,16 +91,12 @@ export function ImpersonationHistory({ tenantId }: { tenantId: string }) {
                   {formatDuration(session.startedAt, session.endedAt)}
                 </span>
                 <span>
-                  <span className="font-semibold">{t('impersonation.history.actions')}:</span>{' '}
-                  {session.actionCount}
+                  <span className="font-semibold">{t('impersonation.history.actions')}:</span> {session.actionCount}
                 </span>
               </div>
 
               <p className="text-[11px] italic text-gray-500 dark:text-gray-400">
-                <span className="font-semibold not-italic">
-                  {t('impersonation.history.reason')}:
-                </span>{' '}
-                {session.reason}
+                <span className="font-semibold not-italic">{t('impersonation.history.reason')}:</span> {session.reason}
               </p>
             </div>
           ))}

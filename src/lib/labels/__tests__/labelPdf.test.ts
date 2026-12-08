@@ -19,10 +19,17 @@ describe('barcodeModules', () => {
 })
 
 describe('buildLabelPdf', () => {
-  const label = (n: number) => ({ name: `Barang uji ${n} dengan nama yang cukup panjang untuk dua baris`, code: '2000000000039', price: 'Rp 25.000' })
+  const label = (n: number) => ({
+    name: `Barang uji ${n} dengan nama yang cukup panjang untuk dua baris`,
+    code: '2000000000039',
+    price: 'Rp 25.000',
+  })
 
   it('starts a new A4 page when a sheet is full', () => {
-    const doc = buildLabelPdf(Array.from({ length: 25 }, (_, i) => label(i)), sheet3x8)
+    const doc = buildLabelPdf(
+      Array.from({ length: 25 }, (_, i) => label(i)),
+      sheet3x8,
+    )
     expect(doc.getNumberOfPages()).toBe(2)
     const size = doc.internal.pageSize
     expect(Math.round(size.getWidth())).toBe(210)
@@ -30,7 +37,13 @@ describe('buildLabelPdf', () => {
   })
 
   it('counts skipped positions on a partly used sheet', () => {
-    expect(buildLabelPdf(Array.from({ length: 4 }, (_, i) => label(i)), sheet3x8, { skip: 22 }).getNumberOfPages()).toBe(2)
+    expect(
+      buildLabelPdf(
+        Array.from({ length: 4 }, (_, i) => label(i)),
+        sheet3x8,
+        { skip: 22 },
+      ).getNumberOfPages(),
+    ).toBe(2)
   })
 
   it('lays out every preset sheet, with and without price and guides', () => {

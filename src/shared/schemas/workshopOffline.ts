@@ -91,19 +91,26 @@ export const offlineOpSchema = z.discriminatedUnion('kind', [
      * them before recording the sale, so a price changed meanwhile does not change
      * what this sale says was paid.
      */
-    lines: z.array(z.object({
-      productId: uuid,
-      quantity: z.number().int().min(1).max(9999),
-      unitPrice: z.number().min(0).max(1_000_000_000),
-      priceReason: reason.nullish(),
-      priceNote: text(DISCOUNT_NOTE_MAX),
-    })).min(1).max(500),
+    lines: z
+      .array(
+        z.object({
+          productId: uuid,
+          quantity: z.number().int().min(1).max(9999),
+          unitPrice: z.number().min(0).max(1_000_000_000),
+          priceReason: reason.nullish(),
+          priceNote: text(DISCOUNT_NOTE_MAX),
+        }),
+      )
+      .min(1)
+      .max(500),
     /** The amount off the whole note that was charged, if any. */
-    discount: z.object({
-      amount: z.number().min(0).max(1_000_000_000),
-      reason,
-      note: text(DISCOUNT_NOTE_MAX),
-    }).nullish(),
+    discount: z
+      .object({
+        amount: z.number().min(0).max(1_000_000_000),
+        reason,
+        note: text(DISCOUNT_NOTE_MAX),
+      })
+      .nullish(),
     total: z.number().min(0),
   }),
 ])

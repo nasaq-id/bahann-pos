@@ -17,7 +17,11 @@ type Mode = 'items' | 'amount'
  * Asks for a refund: chosen items (each back to stock or not) or an amount only. A manager approves it with
  * their PIN; the server works out the final amount (pos_refund_plan) and may refund a sale more than once.
  */
-export function RefundModal({ transactionId, onClose, onRequested }: {
+export function RefundModal({
+  transactionId,
+  onClose,
+  onRequested,
+}: {
   transactionId: string
   onClose: () => void
   onRequested: (applied: boolean) => void
@@ -37,7 +41,7 @@ export function RefundModal({ transactionId, onClose, onRequested }: {
 
   const lines = (sale?.items ?? [])
     .filter((i) => (quantities[i.id] ?? 0) > 0)
-    .map((i) => ({ itemId: i.id, quantity: quantities[i.id], restock: i.tracked ? restock[i.id] ?? true : false }))
+    .map((i) => ({ itemId: i.id, quantity: quantities[i.id], restock: i.tracked ? (restock[i.id] ?? true) : false }))
   const estimate = Math.min(
     sale?.left ?? 0,
     (sale?.items ?? []).reduce((sum, i) => sum + (quantities[i.id] ?? 0) * i.unitAmount, 0),
@@ -47,18 +51,22 @@ export function RefundModal({ transactionId, onClose, onRequested }: {
 
   const send = async () => {
     setError('')
-    if (reason.trim().length < 10) { setError(t('transactions.refund.reasonShort')); return }
+    if (reason.trim().length < 10) {
+      setError(t('transactions.refund.reasonShort'))
+      return
+    }
     try {
-      const out = await refund.mutateAsync(mode === 'items'
-        ? { transactionId, reason, lines }
-        : { transactionId, reason, refundAmount: amountValue })
+      const out = await refund.mutateAsync(
+        mode === 'items' ? { transactionId, reason, lines } : { transactionId, reason, refundAmount: amountValue },
+      )
       onRequested(out.applied)
     } catch (err) {
       setError(friendlyError(err, t('transactions.refund.failed')))
     }
   }
 
-  const field = 'w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm text-fg placeholder:text-muted-soft focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring/35'
+  const field =
+    'w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm text-fg placeholder:text-muted-soft focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring/35'
 
   return (
     <Modal
@@ -66,14 +74,29 @@ export function RefundModal({ transactionId, onClose, onRequested }: {
       onClose={onClose}
       title={t('transactions.refund.title')}
       size="lg"
-      footer={sale ? (
-        <ModalFooter left={<>{t('transactions.refund.total')} <strong className="tabular-nums text-fg">{formatCurrency(mode === 'items' ? estimate : amountValue)}</strong></>}>
-          <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
-          <Button variant="primary" onClick={send} disabled={!canSend} loading={refund.isPending}>
-            {refund.isPending ? t('transactions.refund.sending') : t(direct ? 'transactions.refund.sendDirect' : 'transactions.refund.send')}
-          </Button>
-        </ModalFooter>
-      ) : undefined}
+      footer={
+        sale ? (
+          <ModalFooter
+            left={
+              <>
+                {t('transactions.refund.total')}{' '}
+                <strong className="tabular-nums text-fg">
+                  {formatCurrency(mode === 'items' ? estimate : amountValue)}
+                </strong>
+              </>
+            }
+          >
+            <Button variant="outline" onClick={onClose}>
+              {t('common.cancel')}
+            </Button>
+            <Button variant="primary" onClick={send} disabled={!canSend} loading={refund.isPending}>
+              {refund.isPending
+                ? t('transactions.refund.sending')
+                : t(direct ? 'transactions.refund.sendDirect' : 'transactions.refund.send')}
+            </Button>
+          </ModalFooter>
+        ) : undefined
+      }
     >
       {isLoading || !sale ? (
         <p className="text-sm text-muted">{t('common.loading')}</p>
@@ -82,13 +105,27 @@ export function RefundModal({ transactionId, onClose, onRequested }: {
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
             <span className="font-mono text-xs text-muted">{sale.number}</span>
             <span className="text-muted">
-              {t('transactions.refund.left')} <strong className="tabular-nums text-fg">{formatCurrency(sale.left)}</strong>
-              {sale.refunded > 0 && <span> · {t('transactions.refund.already')} {formatCurrency(sale.refunded)}</span>}
+              {t('transactions.refund.left')}{' '}
+              <strong className="tabular-nums text-fg">{formatCurrency(sale.left)}</strong>
+              {sale.refunded > 0 && (
+                <span>
+                  {' '}
+                  · {t('transactions.refund.already')} {formatCurrency(sale.refunded)}
+                </span>
+              )}
             </span>
           </div>
 
-          <SegmentedControl<Mode> label={t('transactions.refund.mode')} value={mode} onChange={setMode} className="w-full [&>button]:flex-1 [&>button]:justify-center"
-            options={(['items', 'amount'] as const).map((m) => ({ value: m, label: t(`transactions.refund.mode.${m}`) }))} />
+          <SegmentedControl<Mode>
+            label={t('transactions.refund.mode')}
+            value={mode}
+            onChange={setMode}
+            className="w-full [&>button]:flex-1 [&>button]:justify-center"
+            options={(['items', 'amount'] as const).map((m) => ({
+              value: m,
+              label: t(`transactions.refund.mode.${m}`),
+            }))}
+          />
 
           {mode === 'items' ? (
             <ul className="divide-y divide-border rounded-lg border border-border">
@@ -97,7 +134,10 @@ export function RefundModal({ transactionId, onClose, onRequested }: {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-fg">{item.name}</p>
                     <p className="text-xs text-muted">
-                      {formatCurrency(item.unitAmount)} · {t('transactions.refund.itemLeft').replace('{left}', String(item.left)).replace('{sold}', String(item.sold))}
+                      {formatCurrency(item.unitAmount)} ·{' '}
+                      {t('transactions.refund.itemLeft')
+                        .replace('{left}', String(item.left))
+                        .replace('{sold}', String(item.sold))}
                     </p>
                   </div>
                   {item.tracked && (
@@ -119,7 +159,12 @@ export function RefundModal({ transactionId, onClose, onRequested }: {
                     value={quantities[item.id] ?? 0}
                     disabled={item.left === 0}
                     aria-label={t('transactions.refund.quantityOf').replace('{name}', item.name)}
-                    onChange={(e) => setQuantities((q) => ({ ...q, [item.id]: Math.max(0, Math.min(item.left, Math.floor(Number(e.target.value) || 0))) }))}
+                    onChange={(e) =>
+                      setQuantities((q) => ({
+                        ...q,
+                        [item.id]: Math.max(0, Math.min(item.left, Math.floor(Number(e.target.value) || 0))),
+                      }))
+                    }
                     className="h-10 w-16 rounded-lg border border-border px-2 text-right text-sm text-fg focus:border-primary focus:outline-none disabled:bg-surface-soft disabled:text-muted"
                   />
                 </li>
@@ -127,7 +172,9 @@ export function RefundModal({ transactionId, onClose, onRequested }: {
             </ul>
           ) : (
             <label className="block">
-              <span className="mb-1.5 block text-xs font-semibold text-muted">{t('transactions.refund.amountLabel')}</span>
+              <span className="mb-1.5 block text-xs font-semibold text-muted">
+                {t('transactions.refund.amountLabel')}
+              </span>
               <input
                 type="text"
                 inputMode="numeric"
@@ -153,7 +200,9 @@ export function RefundModal({ transactionId, onClose, onRequested }: {
 
           {error && <Banner tone="danger">{error}</Banner>}
 
-          <p className="text-xs text-muted">{t(direct ? 'transactions.refund.directNote' : 'transactions.refund.approvalNote')}</p>
+          <p className="text-xs text-muted">
+            {t(direct ? 'transactions.refund.directNote' : 'transactions.refund.approvalNote')}
+          </p>
         </div>
       )}
     </Modal>

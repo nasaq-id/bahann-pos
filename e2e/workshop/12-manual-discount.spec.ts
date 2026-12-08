@@ -1,12 +1,36 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
-  addItem, api, evidence, freshPlate, ITEMS, itemRow, openNoteViaDialog, payCash, receiptDialog, requireStock, rupiah, t,
+  addItem,
+  api,
+  evidence,
+  freshPlate,
+  ITEMS,
+  itemRow,
+  openNoteViaDialog,
+  payCash,
+  receiptDialog,
+  requireStock,
+  rupiah,
+  t,
 } from './helpers'
 
-type TxItem = { productSku: string; unitPrice: number; listPrice: number | null; discountReason: string | null; discountNote: string | null }
+type TxItem = {
+  productSku: string
+  unitPrice: number
+  listPrice: number | null
+  discountReason: string | null
+  discountNote: string | null
+}
 type Tx = {
-  id: string; transactionId: string; status: string; totalAmount: number; discountAmount: number
-  manualDiscount: number; discountReason: string | null; discountNote: string | null; items: TxItem[]
+  id: string
+  transactionId: string
+  status: string
+  totalAmount: number
+  discountAmount: number
+  manualDiscount: number
+  discountReason: string | null
+  discountNote: string | null
+  items: TxItem[]
 }
 type Report = {
   total: { amount: number; count: number }
@@ -22,7 +46,10 @@ const findSale = async (page: Page, number: string) => {
 
 /** The price dialog: a lower price is refused until a reason is chosen. */
 async function lowerPrice(page: Page, price: number, why: string) {
-  const dialog = page.getByRole('dialog').filter({ hasText: t('discount.line.newPrice') }).last()
+  const dialog = page
+    .getByRole('dialog')
+    .filter({ hasText: t('discount.line.newPrice') })
+    .last()
   await dialog.getByLabel(t('discount.line.newPrice')).fill(String(price))
   await dialog.getByRole('button', { name: t('common.save') }).click()
   await expect(dialog.getByRole('alert')).toHaveText(t('discount.reasonRequired'))
@@ -31,7 +58,9 @@ async function lowerPrice(page: Page, price: number, why: string) {
   await expect(dialog).toBeHidden()
 }
 
-test('service note: a lowered price and a discount on the note need a reason, print on the receipt and reach the report', async ({ page }) => {
+test('service note: a lowered price and a discount on the note need a reason, print on the receipt and reach the report', async ({
+  page,
+}) => {
   await requireStock(page, ITEMS.sparkPlug.sku, 1)
   const a = api(page)
   const plate = freshPlate('DSC')
@@ -40,13 +69,20 @@ test('service note: a lowered price and a discount on the note need a reason, pr
   await addItem(page, ITEMS.sparkPlug)
 
   // Spark plug 25.000 → 20.000: damaged box.
-  await itemRow(page, ITEMS.sparkPlug.name).getByRole('button', { name: `${t('discount.line.button')} ${ITEMS.sparkPlug.name}` }).click()
+  await itemRow(page, ITEMS.sparkPlug.name)
+    .getByRole('button', { name: `${t('discount.line.button')} ${ITEMS.sparkPlug.name}` })
+    .click()
   await lowerPrice(page, 20_000, 'DAMAGED')
-  await expect(page.getByText(`${t('discount.line.from').replace('{price}', 'Rp 25.000')} · ${reason('DAMAGED')}`)).toBeVisible()
+  await expect(
+    page.getByText(`${t('discount.line.from').replace('{price}', 'Rp 25.000')} · ${reason('DAMAGED')}`),
+  ).toBeVisible()
 
   // Rp5.000 off the note: "Other" needs a note.
   await page.getByRole('button', { name: t('discount.total.button'), exact: true }).click()
-  const dialog = page.getByRole('dialog').filter({ hasText: t('discount.total.due') }).last()
+  const dialog = page
+    .getByRole('dialog')
+    .filter({ hasText: t('discount.total.due') })
+    .last()
   await dialog.getByLabel(t('discount.total.amount')).fill('5000')
   await dialog.getByRole('radio', { name: reason('OTHER') }).click()
   await dialog.getByRole('button', { name: t('common.save') }).click()
@@ -54,7 +90,9 @@ test('service note: a lowered price and a discount on the note need a reason, pr
   await dialog.getByLabel(t('discount.noteRequiredLabel')).fill('pelanggan tetap')
   await dialog.getByRole('button', { name: t('common.save') }).click()
   await expect(dialog).toBeHidden()
-  await expect(page.getByText(t('discount.applied').replace('{amount}', 'Rp 5.000').replace('{reason}', reason('OTHER')))).toBeVisible()
+  await expect(
+    page.getByText(t('discount.applied').replace('{amount}', 'Rp 5.000').replace('{reason}', reason('OTHER'))),
+  ).toBeVisible()
   await expect(page.getByText(rupiah(65_000)).first()).toBeVisible()
 
   // Escape closes the payment dialog only; the note stays open under it.
@@ -79,16 +117,52 @@ test('service note: a lowered price and a discount on the note need a reason, pr
 
   const lookup = await a.lookup(plate)
   expect(lookup.openServiceOrderId).toBeNull()
-  await expect.poll(async () => (await findSale(page, (await receipt.locator('.receipt-row', { hasText: 'No. Transaksi:' }).locator('.receipt-value').textContent())!.trim()))?.status).toBe('completed')
-  const number = (await receipt.locator('.receipt-row', { hasText: 'No. Transaksi:' }).locator('.receipt-value').textContent())!.trim()
+  await expect
+    .poll(
+      async () =>
+        (
+          await findSale(
+            page,
+            (await receipt
+              .locator('.receipt-row', { hasText: 'No. Transaksi:' })
+              .locator('.receipt-value')
+              .textContent())!.trim(),
+          )
+        )?.status,
+    )
+    .toBe('completed')
+  const number = (await receipt
+    .locator('.receipt-row', { hasText: 'No. Transaksi:' })
+    .locator('.receipt-value')
+    .textContent())!.trim()
   const sale = (await findSale(page, number))!
-  expect(sale).toMatchObject({ totalAmount: 65_000, discountAmount: 5_000, manualDiscount: 5_000, discountReason: 'OTHER', discountNote: 'pelanggan tetap' })
-  expect(sale.items.find((i) => i.productSku === ITEMS.sparkPlug.sku)).toMatchObject({ unitPrice: 20_000, listPrice: 25_000, discountReason: 'DAMAGED' })
-  expect(sale.items.find((i) => i.productSku === ITEMS.lightService.sku)).toMatchObject({ unitPrice: 50_000, discountReason: null })
+  expect(sale).toMatchObject({
+    totalAmount: 65_000,
+    discountAmount: 5_000,
+    manualDiscount: 5_000,
+    discountReason: 'OTHER',
+    discountNote: 'pelanggan tetap',
+  })
+  expect(sale.items.find((i) => i.productSku === ITEMS.sparkPlug.sku)).toMatchObject({
+    unitPrice: 20_000,
+    listPrice: 25_000,
+    discountReason: 'DAMAGED',
+  })
+  expect(sale.items.find((i) => i.productSku === ITEMS.lightService.sku)).toMatchObject({
+    unitPrice: 50_000,
+    discountReason: null,
+  })
 
   const report = await a.q<Report>('transactions.manualDiscounts', { days: 1 })
-  expect(report.rows.filter((r) => r.transactionId === sale.id).map((r) => [r.kind, r.amount, r.reason]).sort())
-    .toEqual([['line', 5_000, 'DAMAGED'], ['sale', 5_000, 'OTHER']])
+  expect(
+    report.rows
+      .filter((r) => r.transactionId === sale.id)
+      .map((r) => [r.kind, r.amount, r.reason])
+      .sort(),
+  ).toEqual([
+    ['line', 5_000, 'DAMAGED'],
+    ['sale', 5_000, 'OTHER'],
+  ])
 
   await receipt.getByRole('button', { name: 'Batal' }).click()
   await page.goto('/warehouse/reports')
@@ -97,7 +171,9 @@ test('service note: a lowered price and a discount on the note need a reason, pr
   evidence('note-discount', { plate, number, total: sale.totalAmount, reportTotal: report.total.amount })
 })
 
-test('quick cashier: price change and percent discount with reasons; void needs the cashier reason and only a PIN to approve', async ({ page }) => {
+test('quick cashier: price change and percent discount with reasons; void needs the cashier reason and only a PIN to approve', async ({
+  page,
+}) => {
   const a = api(page)
   const outletId = await a.outletId()
   const stockBefore = await requireStock(page, ITEMS.sparkPlug.sku, 1)
@@ -105,27 +181,44 @@ test('quick cashier: price change and percent discount with reasons; void needs 
   // The server refuses a discount without a proper reason or larger than the sale.
   const productId = await a.productId(ITEMS.sparkPlug.sku)
   const base = { outletId, status: 'pending', paymentMethod: 'cash', items: [{ productId, quantity: 1 }] }
-  await expect(a.m('transactions.create', { ...base, items: [{ productId, quantity: 1, priceOverride: { unitPrice: 1000, reason: 'OTHER' } }] }))
-    .rejects.toThrow(/Describe the reason/)
-  await expect(a.m('transactions.create', { ...base, manualDiscount: { amount: 999_999, reason: 'ROUNDING' } }))
-    .rejects.toThrow(/larger than the amount due/)
+  await expect(
+    a.m('transactions.create', {
+      ...base,
+      items: [{ productId, quantity: 1, priceOverride: { unitPrice: 1000, reason: 'OTHER' } }],
+    }),
+  ).rejects.toThrow(/Describe the reason/)
+  await expect(
+    a.m('transactions.create', { ...base, manualDiscount: { amount: 999_999, reason: 'ROUNDING' } }),
+  ).rejects.toThrow(/larger than the amount due/)
 
   await page.goto('/pos/sales')
-  await page.getByRole('button', { name: new RegExp(ITEMS.sparkPlug.name) }).first().click()
-  await page.getByRole('button', { name: /^Keranjang/ }).first().click()
+  await page
+    .getByRole('button', { name: new RegExp(ITEMS.sparkPlug.name) })
+    .first()
+    .click()
+  await page
+    .getByRole('button', { name: /^Keranjang/ })
+    .first()
+    .click()
   // The innermost panel holding both the cart heading and its pay button.
-  const drawer = page.locator('div')
+  const drawer = page
+    .locator('div')
     .filter({ has: page.getByRole('heading', { name: /Keranjang/ }) })
     .filter({ has: page.getByRole('button', { name: /^Bayar/ }) })
     .last()
 
   await drawer.getByRole('button', { name: `${t('discount.line.button')} ${ITEMS.sparkPlug.name}` }).click()
   await lowerPrice(page, 22_000, 'ROUNDING')
-  await expect(drawer.getByText(`${t('discount.line.from').replace('{price}', 'Rp 25.000')} · ${reason('ROUNDING')}`)).toBeVisible()
+  await expect(
+    drawer.getByText(`${t('discount.line.from').replace('{price}', 'Rp 25.000')} · ${reason('ROUNDING')}`),
+  ).toBeVisible()
 
   // 10% of 22.000 off the sale.
   await drawer.getByRole('button', { name: new RegExp(`^${t('discount.total.button')}`) }).click()
-  const dialog = page.getByRole('dialog').filter({ hasText: t('discount.total.due') }).last()
+  const dialog = page
+    .getByRole('dialog')
+    .filter({ hasText: t('discount.total.due') })
+    .last()
   await dialog.getByRole('button', { name: '%' }).click()
   await dialog.getByLabel(t('discount.total.percent')).fill('10')
   await expect(dialog.getByText(rupiah(19_800))).toBeVisible()
@@ -140,11 +233,20 @@ test('quick cashier: price change and percent discount with reasons; void needs 
   const receipt = receiptDialog(page)
   await expect(receipt).toBeVisible()
   await expect(receipt.getByText('Normal Rp 25.000, hemat Rp 3.000')).toBeVisible()
-  const number = (await receipt.locator('.receipt-row', { hasText: 'No. Transaksi:' }).locator('.receipt-value').textContent())!.trim()
+  const number = (await receipt
+    .locator('.receipt-row', { hasText: 'No. Transaksi:' })
+    .locator('.receipt-value')
+    .textContent())!.trim()
   await receipt.getByRole('button', { name: 'Batal' }).click()
 
   const sale = (await findSale(page, number))!
-  expect(sale).toMatchObject({ status: 'completed', totalAmount: 19_800, discountAmount: 2_200, manualDiscount: 2_200, discountReason: 'OWNER_POLICY' })
+  expect(sale).toMatchObject({
+    status: 'completed',
+    totalAmount: 19_800,
+    discountAmount: 2_200,
+    manualDiscount: 2_200,
+    discountReason: 'OWNER_POLICY',
+  })
   expect(sale.items[0]).toMatchObject({ unitPrice: 22_000, listPrice: 25_000, discountReason: 'ROUNDING' })
   expect(await a.stock(ITEMS.sparkPlug.sku, outletId)).toBe(stockBefore - 1)
 
@@ -169,9 +271,16 @@ test('quick cashier: price change and percent discount with reasons; void needs 
 
   // Approvers reach the waiting request from the count in the top bar.
   await page.reload()
-  await page.locator('header').getByRole('link', { name: new RegExp(`^${t('sidebar.operations.approvals')}: \\d+$`) }).click()
+  await page
+    .locator('header')
+    .getByRole('link', { name: new RegExp(`^${t('sidebar.operations.approvals')}: \\d+$`) })
+    .click()
   await expect(page).toHaveURL(/\/approvals/)
-  const card = page.locator('div').filter({ hasText: why }).filter({ has: page.getByRole('button', { name: 'Setuju', exact: true }) }).last()
+  const card = page
+    .locator('div')
+    .filter({ hasText: why })
+    .filter({ has: page.getByRole('button', { name: 'Setuju', exact: true }) })
+    .last()
   await card.getByRole('button', { name: 'Setuju', exact: true }).click()
   const pinDialog = page.getByRole('dialog')
   await pinDialog.locator('input').first().click()

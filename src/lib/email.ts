@@ -194,10 +194,14 @@ function box(tone: Tone, title: string | null, body: string | string[]): string 
 /** Label/value rows, e.g. plan limits or a sign-up's details. */
 function rows(items: [string, string][]): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px 0;border:1px solid ${C.line};border-radius:18px;border-collapse:separate;overflow:hidden;">
-    ${items.map(([k, v], i) => `<tr>
+    ${items
+      .map(
+        ([k, v], i) => `<tr>
       <td style="padding:12px 16px;${i ? `border-top:1px solid ${C.line};` : ''}color:${C.muted};font-size:14px;">${k}</td>
       <td style="padding:12px 16px;${i ? `border-top:1px solid ${C.line};` : ''}color:${C.ink};font-size:14px;font-weight:700;text-align:right;">${v}</td>
-    </tr>`).join('')}
+    </tr>`,
+      )
+      .join('')}
   </table>`
 }
 
@@ -212,11 +216,7 @@ export interface SendPasswordResetEmailParams {
 /**
  * Password reset link; also the invite a new staff member gets to set a password.
  */
-export async function sendPasswordResetEmail({
-  to,
-  name,
-  resetToken,
-}: SendPasswordResetEmailParams) {
+export async function sendPasswordResetEmail({ to, name, resetToken }: SendPasswordResetEmailParams) {
   const resetLink = `${APP_URL}/reset-password?token=${resetToken}`
 
   try {
@@ -287,7 +287,10 @@ export async function sendNewUserNotification({
             'Ubah perannya ke <strong>admin</strong> di panel pengguna.',
           ]),
           button(waLink, 'Chat lewat WhatsApp'),
-          p(`Atau <a href="${usersUrl}" style="color:${C.green};font-weight:700;">buka panel pengguna</a>.`, 'margin-bottom:0;'),
+          p(
+            `Atau <a href="${usersUrl}" style="color:${C.green};font-weight:700;">buka panel pengguna</a>.`,
+            'margin-bottom:0;',
+          ),
         ].join(''),
       }),
     })
@@ -325,7 +328,9 @@ export async function sendWelcomeEmail({ to, name, storeName }: SendWelcomeEmail
         heading: `Halo, ${esc(name)}!`,
         noReply: false,
         content: [
-          p(`Selamat datang di <strong>Laku POS</strong>. Toko <strong>${esc(storeName)}</strong> sudah terdaftar dan siap dipakai.`),
+          p(
+            `Selamat datang di <strong>Laku POS</strong>. Toko <strong>${esc(storeName)}</strong> sudah terdaftar dan siap dipakai.`,
+          ),
           `<div style="margin:0 0 4px 0;padding:16px 18px;background-color:${C.greenTint};border:1px solid ${C.greenLine};border-radius:18px;">
             <p style="margin:0 0 8px 0;color:${C.greenDark};font-size:14px;font-weight:700;">Mulai dalam 3 langkah</p>
             <table role="presentation" cellpadding="0" cellspacing="0">
@@ -335,9 +340,15 @@ export async function sendWelcomeEmail({ to, name, storeName }: SendWelcomeEmail
             </table>
           </div>`,
           button(dashboardUrl, 'Buka dashboard'),
-          box('amber', 'Kamu mulai dengan plan Free',
-            `1 outlet, 50 produk, dan 1 kasir. Upgrade kapan saja untuk fitur lebih lengkap. <a href="${APP_URL}/settings/subscriptions" style="color:${C.amber};font-weight:700;">Lihat pilihan plan</a>`),
-          p('Butuh bantuan? Hubungi kami lewat WhatsApp atau balas email ini.', `color:${C.muted};font-size:14px;margin-bottom:0;`),
+          box(
+            'amber',
+            'Kamu mulai dengan plan Free',
+            `1 outlet, 50 produk, dan 1 kasir. Upgrade kapan saja untuk fitur lebih lengkap. <a href="${APP_URL}/settings/subscriptions" style="color:${C.amber};font-weight:700;">Lihat pilihan plan</a>`,
+          ),
+          p(
+            'Butuh bantuan? Hubungi kami lewat WhatsApp atau balas email ini.',
+            `color:${C.muted};font-size:14px;margin-bottom:0;`,
+          ),
         ].join(''),
       }),
     })
@@ -399,7 +410,9 @@ export async function sendPlanUpgradeEmail({ to, name, oldPlan, newPlan }: SendP
         heading: `Halo, ${esc(name)}!`,
         noReply: false,
         content: [
-          p(`Plan Laku POS kamu berhasil ${action} dari <strong>${oldLabel}</strong> ke <strong>${newLabel}</strong>.${isUpgrade ? ' Selamat menikmati fitur barunya!' : ''}`),
+          p(
+            `Plan Laku POS kamu berhasil ${action} dari <strong>${oldLabel}</strong> ke <strong>${newLabel}</strong>.${isUpgrade ? ' Selamat menikmati fitur barunya!' : ''}`,
+          ),
           `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px 0;">
             <tr>
               <td align="center" style="padding:18px;background-color:${C.greenTint};border:1px solid ${C.greenLine};border-radius:18px;">
@@ -416,7 +429,10 @@ export async function sendPlanUpgradeEmail({ to, name, oldPlan, newPlan }: SendP
             ['Export laporan', limits.canExport ? 'Tersedia' : 'Tidak tersedia'],
           ]),
           button(`${APP_URL}/dashboard`, 'Buka dashboard'),
-          p('Ada pertanyaan tentang perubahan ini? Hubungi kami lewat WhatsApp atau balas email ini.', `color:${C.muted};font-size:14px;margin-bottom:0;`),
+          p(
+            'Ada pertanyaan tentang perubahan ini? Hubungi kami lewat WhatsApp atau balas email ini.',
+            `color:${C.muted};font-size:14px;margin-bottom:0;`,
+          ),
         ].join(''),
       }),
     })
@@ -439,9 +455,16 @@ export interface SendTrialExpiredEmailParams {
 /**
  * Sent when a user's 14-day trial expires and plan is downgraded to Free
  */
-export async function sendTrialExpiredEmail({ to, name, plan = 'starter', isTrial = true }: SendTrialExpiredEmailParams) {
+export async function sendTrialExpiredEmail({
+  to,
+  name,
+  plan = 'starter',
+  isTrial = true,
+}: SendTrialExpiredEmailParams) {
   const planName = plan.charAt(0).toUpperCase() + plan.slice(1)
-  const what = isTrial ? `Trial 14 hari plan <strong>${planName}</strong>` : `Langganan plan <strong>${planName}</strong>`
+  const what = isTrial
+    ? `Trial 14 hari plan <strong>${planName}</strong>`
+    : `Langganan plan <strong>${planName}</strong>`
   try {
     await sendMail({
       to,
@@ -459,9 +482,16 @@ export async function sendTrialExpiredEmail({ to, name, plan = 'starter', isTria
             'Maksimal 1 kasir',
             'Export laporan tidak tersedia',
           ]),
-          box('green', null, 'Data dan riwayat transaksimu <strong>aman dan tidak terhapus</strong>. Upgrade kapan saja untuk memakai semua fitur lagi.'),
+          box(
+            'green',
+            null,
+            'Data dan riwayat transaksimu <strong>aman dan tidak terhapus</strong>. Upgrade kapan saja untuk memakai semua fitur lagi.',
+          ),
           button(`${APP_URL}/settings/subscriptions`, 'Upgrade sekarang'),
-          p('Ada pertanyaan? Hubungi kami lewat WhatsApp atau balas email ini.', `color:${C.muted};font-size:14px;margin-bottom:0;`),
+          p(
+            'Ada pertanyaan? Hubungi kami lewat WhatsApp atau balas email ini.',
+            `color:${C.muted};font-size:14px;margin-bottom:0;`,
+          ),
         ].join(''),
       }),
     })
@@ -489,7 +519,9 @@ export async function sendVerificationEmail({ to, name, token }: SendVerificatio
         preheader: 'Satu langkah lagi untuk mengaktifkan akun Laku POS kamu.',
         heading: `Halo, ${esc(name)}!`,
         content: [
-          p('Satu langkah lagi. Verifikasi emailmu untuk mengaktifkan <strong>trial 14 hari plan Starter gratis</strong>.'),
+          p(
+            'Satu langkah lagi. Verifikasi emailmu untuk mengaktifkan <strong>trial 14 hari plan Starter gratis</strong>.',
+          ),
           box('green', 'Setelah verifikasi', '14 hari gratis plan Starter (senilai Rp 299.000).'),
           button(verifyUrl, 'Verifikasi email saya'),
           linkFallback(verifyUrl),

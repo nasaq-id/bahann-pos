@@ -14,7 +14,10 @@ const receipt: ReceiptData = {
   store: 'Mr Bengkel',
   saleNumber: 'TRX-001',
   at: '2026-11-30T07:05:00Z',
-  items: [{ name: 'Oli', quantity: 2, lineTotal: 20000 }, { name: 'Jasa servis', quantity: 1, lineTotal: 50000 }],
+  items: [
+    { name: 'Oli', quantity: 2, lineTotal: 20000 },
+    { name: 'Jasa servis', quantity: 1, lineTotal: 50000 },
+  ],
   discount: 5000,
   total: 65000,
   paymentMethod: 'cash',
@@ -43,16 +46,42 @@ describe('whatsappText', () => {
   })
 
   it('fills the correction template: a direct void', () => {
-    expect(correctionParams({
-      store: 'Mr Bengkel', action: 'void', saleNumber: 'TRX-9', amount: 150000, reason: 'salah\ninput', at: '2026-11-30T07:05:00Z',
-      actor: 'Andi', outlet: 'Cabang 1', direct: true,
-    })).toEqual(['Mr Bengkel', 'VOID', 'TRX-9', 'Rp 150.000', 'Andi (langsung, tanpa PIN)', 'Cabang 1', '30 Nov 2026 14.05 WIB', 'salah input'])
+    expect(
+      correctionParams({
+        store: 'Mr Bengkel',
+        action: 'void',
+        saleNumber: 'TRX-9',
+        amount: 150000,
+        reason: 'salah\ninput',
+        at: '2026-11-30T07:05:00Z',
+        actor: 'Andi',
+        outlet: 'Cabang 1',
+        direct: true,
+      }),
+    ).toEqual([
+      'Mr Bengkel',
+      'VOID',
+      'TRX-9',
+      'Rp 150.000',
+      'Andi (langsung, tanpa PIN)',
+      'Cabang 1',
+      '30 Nov 2026 14.05 WIB',
+      'salah input',
+    ])
   })
 
   it('fills the correction template: an exchange approved with a PIN', () => {
     const p = correctionParams({
-      store: 'Mr Bengkel', action: 'exchange', saleNumber: 'TRX-9', amount: 20000, at: '2026-11-30T07:05:00Z', actor: 'Andi',
-      approvedBy: 'Bu Mayang', returned: 50000, newTotal: 70000, newNumber: 'TRX-10',
+      store: 'Mr Bengkel',
+      action: 'exchange',
+      saleNumber: 'TRX-9',
+      amount: 20000,
+      at: '2026-11-30T07:05:00Z',
+      actor: 'Andi',
+      approvedBy: 'Bu Mayang',
+      returned: 50000,
+      newTotal: 70000,
+      newNumber: 'TRX-10',
     })
     expect(p[1]).toBe('TUKAR BARANG')
     expect(p[3]).toBe('selisih Rp 20.000 (barang kembali Rp 50.000, barang baru Rp 70.000, nota baru TRX-10)')
@@ -62,12 +91,21 @@ describe('whatsappText', () => {
 
   it('fills the receipt template', () => {
     expect(receiptParams(receipt)).toEqual([
-      'Mr Bengkel', 'TRX-001', '30 Nov 2026 14.05 WIB', 'Oli 2x Rp 20.000; Jasa servis 1x Rp 50.000; diskon Rp 5.000', 'Rp 65.000', 'tunai',
+      'Mr Bengkel',
+      'TRX-001',
+      '30 Nov 2026 14.05 WIB',
+      'Oli 2x Rp 20.000; Jasa servis 1x Rp 50.000; diskon Rp 5.000',
+      'Rp 65.000',
+      'tunai',
     ])
   })
 
   it('shortens a long item list', () => {
-    const many = { ...receipt, discount: 0, items: Array.from({ length: 40 }, (_, i) => ({ name: `Barang nomor ${i}`, quantity: 1, lineTotal: 10000 })) }
+    const many = {
+      ...receipt,
+      discount: 0,
+      items: Array.from({ length: 40 }, (_, i) => ({ name: `Barang nomor ${i}`, quantity: 1, lineTotal: 10000 })),
+    }
     const line = receiptItemsLine(many)
     expect(line.length).toBeLessThanOrEqual(600)
     expect(line).toMatch(/; dan \d+ item lain$/)

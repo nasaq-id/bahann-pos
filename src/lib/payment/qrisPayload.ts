@@ -36,7 +36,8 @@ export function parseQrisTags(payload: string): QrisTag[] | null {
   return tags
 }
 
-const encode = (tags: QrisTag[]) => tags.map((t) => `${t.id}${String(t.value.length).padStart(2, '0')}${t.value}`).join('')
+const encode = (tags: QrisTag[]) =>
+  tags.map((t) => `${t.id}${String(t.value.length).padStart(2, '0')}${t.value}`).join('')
 
 /** A QRIS this app can use: Indonesian, in rupiah, with a merchant account and a correct checksum. */
 export function isValidQris(payload: string): boolean {
@@ -55,7 +56,7 @@ export function qrisMerchant(payload: string): { name: string | null; city: stri
   const tags = parseQrisTags(payload.trim()) ?? []
   const get = (id: string) => tags.find((t) => t.id === id)?.value ?? null
   const t51 = get('51')
-  const nmid = t51 ? (parseQrisTags(t51) ?? []).find((t) => t.id === '02')?.value ?? null : null
+  const nmid = t51 ? ((parseQrisTags(t51) ?? []).find((t) => t.id === '02')?.value ?? null) : null
   return { name: get('59'), city: get('60'), nmid }
 }
 

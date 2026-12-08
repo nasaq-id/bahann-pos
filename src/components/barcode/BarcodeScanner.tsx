@@ -23,7 +23,9 @@ export function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps) {
 
   useEffect(() => {
     requestCameraPermission()
-    return () => { stopScanning() }
+    return () => {
+      stopScanning()
+    }
   }, [])
 
   const requestCameraPermission = async () => {
@@ -35,9 +37,9 @@ export function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps) {
       }
 
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' }
+        video: { facingMode: 'environment' },
       })
-      stream.getTracks().forEach(track => track.stop())
+      stream.getTracks().forEach((track) => track.stop())
       setPermissionGranted(true)
       setError(null)
       await getCameraList()
@@ -88,7 +90,7 @@ export function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps) {
           onScan(decodedText)
           stopScanning()
         },
-        () => {}
+        () => {},
       )
 
       setIsScanning(true)
@@ -105,7 +107,9 @@ export function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps) {
         scannerRef.current.clear()
         scannerRef.current = null
         setIsScanning(false)
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
     }
   }
 
@@ -115,7 +119,11 @@ export function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps) {
   }
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 bg-black/75 flex items-center justify-center z-[80] p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 bg-black/75 flex items-center justify-center z-[80] p-4"
+    >
       <div className="bg-white dark:bg-gray-900 rounded-xl max-w-lg w-full p-3 md:p-6 space-y-4 border border-gray-200 dark:border-gray-700">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -134,7 +142,9 @@ export function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps) {
         {/* Permission: requesting */}
         {permissionGranted === null && (
           <div className="p-4 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-xl">
-            <p className="text-sm font-semibold text-blue-900 dark:text-blue-200">{t('scanner.requestingPermission')}</p>
+            <p className="text-sm font-semibold text-blue-900 dark:text-blue-200">
+              {t('scanner.requestingPermission')}
+            </p>
             <p className="text-xs text-blue-700 dark:text-blue-300 mt-1">{t('scanner.allowPrompt')}</p>
           </div>
         )}

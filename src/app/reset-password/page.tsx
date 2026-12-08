@@ -27,7 +27,7 @@ function ResetPasswordContent() {
   // Verify token on mount
   const { data: tokenVerification, isLoading: isVerifying } = trpc.auth.verifyResetToken.useQuery(
     { token: token || '' },
-    { enabled: !!token }
+    { enabled: !!token },
   )
 
   useEffect(() => {
@@ -96,7 +96,9 @@ function ResetPasswordContent() {
           <Card variant="elevated" padding="lg">
             <CardBody>
               <div className="text-center py-8">
-                <div className="mb-4 flex justify-center"><XCircle className="w-12 h-12 text-red-500" /></div>
+                <div className="mb-4 flex justify-center">
+                  <XCircle className="w-12 h-12 text-red-500" />
+                </div>
                 <h3 className="text-2xl font-bold text-red-600 mb-2">Link Tidak Valid</h3>
                 <p className="text-gray-600 mb-6">
                   Link reset password tidak valid. Silakan request ulang reset password.
@@ -137,7 +139,9 @@ function ResetPasswordContent() {
           <Card variant="elevated" padding="lg">
             <CardBody>
               <div className="text-center py-8">
-                <div className="mb-4 flex justify-center"><Clock className="w-12 h-12 text-red-500" /></div>
+                <div className="mb-4 flex justify-center">
+                  <Clock className="w-12 h-12 text-red-500" />
+                </div>
                 <h3 className="text-2xl font-bold text-red-600 mb-2">Token Tidak Valid</h3>
                 <p className="text-gray-600 mb-6">{error}</p>
                 <a href="/forgot-password" className="text-blue-600 hover:underline font-semibold">
@@ -169,7 +173,9 @@ function ResetPasswordContent() {
           <CardBody>
             {success ? (
               <div className="text-center py-8">
-                <div className="mb-4 flex justify-center"><CheckCircle2 className="w-12 h-12 text-green-500" /></div>
+                <div className="mb-4 flex justify-center">
+                  <CheckCircle2 className="w-12 h-12 text-green-500" />
+                </div>
                 <h3 className="text-2xl font-bold text-green-600 mb-2">Password Berhasil Direset!</h3>
                 <p className="text-gray-600 mb-4">
                   Password Anda telah berhasil diubah. Anda akan dialihkan ke halaman login...
@@ -184,7 +190,14 @@ function ResetPasswordContent() {
                     <p className="break-all text-base font-bold text-gray-900">{tokenVerification.email}</p>
                     <p className="mt-1 text-xs text-amber-800">{t('resetPassword.checkAccount')}</p>
                     {/* Lets the browser save the new password under this account, not another one it knows. */}
-                    <input type="email" name="username" autoComplete="username" value={tokenVerification.email} readOnly hidden />
+                    <input
+                      type="email"
+                      name="username"
+                      autoComplete="username"
+                      value={tokenVerification.email}
+                      readOnly
+                      hidden
+                    />
                   </div>
                 )}
                 <div className="p-4 bg-blue-50 border-2 border-blue-200 rounded-xl">
@@ -196,7 +209,9 @@ function ResetPasswordContent() {
 
                 {error && (
                   <div className="p-4 bg-red-50 border-2 border-red-200 rounded-xl">
-                    <p className="flex items-center gap-2 text-sm font-semibold text-red-600"><XCircle className="w-4 h-4 shrink-0" /> {error}</p>
+                    <p className="flex items-center gap-2 text-sm font-semibold text-red-600">
+                      <XCircle className="w-4 h-4 shrink-0" /> {error}
+                    </p>
                   </div>
                 )}
 
@@ -248,7 +263,13 @@ function ResetPasswordContent() {
                 </div>
 
                 <Button type="submit" variant="primary" size="lg" fullWidth disabled={isLoading}>
-                  {isLoading ? 'Memproses...' : <><KeyRound className="w-4 h-4 mr-2" /> Reset Password</>}
+                  {isLoading ? (
+                    'Memproses...'
+                  ) : (
+                    <>
+                      <KeyRound className="w-4 h-4 mr-2" /> Reset Password
+                    </>
+                  )}
                 </Button>
 
                 <div className="text-center">
@@ -264,7 +285,9 @@ function ResetPasswordContent() {
         {/* Info Box */}
         {!success && (
           <div className="mt-6 p-4 bg-yellow-50 border-2 border-yellow-200 rounded-xl">
-            <p className="flex items-center gap-1.5 text-sm text-yellow-900 font-semibold mb-2"><Lock className="w-4 h-4 shrink-0" /> Keamanan:</p>
+            <p className="flex items-center gap-1.5 text-sm text-yellow-900 font-semibold mb-2">
+              <Lock className="w-4 h-4 shrink-0" /> Keamanan:
+            </p>
             <ul className="text-xs text-yellow-800 space-y-1">
               <li>• Password minimal 8 karakter</li>
               <li>• Gunakan kombinasi huruf besar, kecil, angka, dan simbol</li>

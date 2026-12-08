@@ -39,7 +39,11 @@ export function WhatsAppSettingsCard() {
 
   const saved: string[] = settings?.ownerNumbers ?? []
   const form: Form = draft ?? {
-    numbers: saved.length ? saved.map(formatWaNumber) : settings?.suggestedNumber ? [formatWaNumber(settings.suggestedNumber)] : [''],
+    numbers: saved.length
+      ? saved.map(formatWaNumber)
+      : settings?.suggestedNumber
+        ? [formatWaNumber(settings.suggestedNumber)]
+        : [''],
     corrections: settings?.notifyCorrections ?? false,
     receipts: settings?.sendReceipts ?? false,
   }
@@ -66,7 +70,10 @@ export function WhatsAppSettingsCard() {
   const test = trpc.whatsapp.sendTest.useMutation({
     onSuccess: async (r) => {
       await utils.whatsapp.recent.invalidate()
-      showToast(r.sent > 0 ? t('settings.whatsapp.testSent') : t('settings.whatsapp.testFailed'), r.sent > 0 ? 'success' : 'error')
+      showToast(
+        r.sent > 0 ? t('settings.whatsapp.testSent') : t('settings.whatsapp.testFailed'),
+        r.sent > 0 ? 'success' : 'error',
+      )
     },
     onError: (err) => showToast(errorText(err), 'error'),
   })
@@ -77,13 +84,19 @@ export function WhatsAppSettingsCard() {
   return (
     <SectionCard
       title={t('settings.whatsapp.title')}
-      description={settings?.configured ? t('settings.whatsapp.connectedBody') : t('settings.whatsapp.notConnectedBody')}
-      action={settings && (
-        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${settings.configured ? 'bg-success-bg text-success' : 'bg-surface-soft text-muted'}`}>
-          <MessageCircle className="h-3.5 w-3.5" aria-hidden />
-          {settings.configured ? t('settings.whatsapp.connected') : t('settings.whatsapp.notConnectedBadge')}
-        </span>
-      )}
+      description={
+        settings?.configured ? t('settings.whatsapp.connectedBody') : t('settings.whatsapp.notConnectedBody')
+      }
+      action={
+        settings && (
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${settings.configured ? 'bg-success-bg text-success' : 'bg-surface-soft text-muted'}`}
+          >
+            <MessageCircle className="h-3.5 w-3.5" aria-hidden />
+            {settings.configured ? t('settings.whatsapp.connected') : t('settings.whatsapp.notConnectedBadge')}
+          </span>
+        )
+      }
     >
       <div className="space-y-5">
         <div>
@@ -100,8 +113,12 @@ export function WhatsAppSettingsCard() {
                   fullWidth
                 />
                 {form.numbers.length > 1 && (
-                  <Button variant="ghost" size="icon" aria-label={t('settings.whatsapp.removeNumber')}
-                    onClick={() => edit({ numbers: form.numbers.filter((_, j) => j !== i) })}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t('settings.whatsapp.removeNumber')}
+                    onClick={() => edit({ numbers: form.numbers.filter((_, j) => j !== i) })}
+                  >
                     <X className="h-4 w-4" aria-hidden />
                   </Button>
                 )}
@@ -110,22 +127,37 @@ export function WhatsAppSettingsCard() {
           </div>
           {suggested && <p className="mt-1.5 text-xs text-muted">{t('settings.whatsapp.suggested')}</p>}
           {form.numbers.length < 3 && (
-            <Button variant="ghost" size="sm" className="mt-2 -ml-3" onClick={() => edit({ numbers: [...form.numbers, ''] })}
-              iconLeft={<Plus className="h-4 w-4" aria-hidden />}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="mt-2 -ml-3"
+              onClick={() => edit({ numbers: [...form.numbers, ''] })}
+              iconLeft={<Plus className="h-4 w-4" aria-hidden />}
+            >
               {t('settings.whatsapp.addNumber')}
             </Button>
           )}
         </div>
 
         <label className="flex cursor-pointer items-start gap-3">
-          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={form.corrections} onChange={(e) => edit({ corrections: e.target.checked })} />
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 accent-primary"
+            checked={form.corrections}
+            onChange={(e) => edit({ corrections: e.target.checked })}
+          />
           <span>
             <span className="block text-sm font-semibold text-fg">{t('settings.whatsapp.corrections')}</span>
             <span className="block text-xs text-muted">{t('settings.whatsapp.correctionsBody')}</span>
           </span>
         </label>
         <label className="flex cursor-pointer items-start gap-3">
-          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={form.receipts} onChange={(e) => edit({ receipts: e.target.checked })} />
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 accent-primary"
+            checked={form.receipts}
+            onChange={(e) => edit({ receipts: e.target.checked })}
+          />
           <span>
             <span className="block text-sm font-semibold text-fg">{t('settings.whatsapp.receipts')}</span>
             <span className="block text-xs text-muted">{t('settings.whatsapp.receiptsBody')}</span>
@@ -141,9 +173,15 @@ export function WhatsAppSettingsCard() {
                   <span className="text-fg">
                     <span className="font-semibold">{kindLabel(m.kind, m.action)}</span>
                     {m.saleNumber && <span className="font-mono"> · {m.saleNumber}</span>}
-                    <span className="text-muted"> · {formatWaNumber(m.to)} · {formatDateTime(m.createdAt)}</span>
+                    <span className="text-muted">
+                      {' '}
+                      · {formatWaNumber(m.to)} · {formatDateTime(m.createdAt)}
+                    </span>
                   </span>
-                  <span className={`rounded-full px-2 py-0.5 font-semibold ${STATUS_CLASS[m.status] ?? ''}`} title={m.error ?? undefined}>
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-semibold ${STATUS_CLASS[m.status] ?? ''}`}
+                    title={m.error ?? undefined}
+                  >
                     {t(`settings.whatsapp.status.${m.status}`)}
                   </span>
                 </li>
@@ -154,8 +192,14 @@ export function WhatsAppSettingsCard() {
 
         {/* The test first, the save last: the card's one primary sits bottom right */}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" size="sm" disabled={!settings?.configured || dirty || test.isPending} loading={test.isPending}
-            onClick={() => test.mutate()} iconLeft={<Send className="h-4 w-4" aria-hidden />}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!settings?.configured || dirty || test.isPending}
+            loading={test.isPending}
+            onClick={() => test.mutate()}
+            iconLeft={<Send className="h-4 w-4" aria-hidden />}
+          >
             {t('settings.whatsapp.test')}
           </Button>
           <Button
@@ -163,7 +207,13 @@ export function WhatsAppSettingsCard() {
             size="sm"
             disabled={!settings || !dirty || save.isPending}
             loading={save.isPending}
-            onClick={() => save.mutate({ ownerNumbers: form.numbers, notifyCorrections: form.corrections, sendReceipts: form.receipts })}
+            onClick={() =>
+              save.mutate({
+                ownerNumbers: form.numbers,
+                notifyCorrections: form.corrections,
+                sendReceipts: form.receipts,
+              })
+            }
           >
             {t('common.save')}
           </Button>

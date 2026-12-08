@@ -47,10 +47,7 @@ export async function GET() {
   // Check database connection
   try {
     const dbStart = Date.now()
-    const { error } = await supabase
-      .from('products')
-      .select('id')
-      .limit(1)
+    const { error } = await supabase.from('products').select('id').limit(1)
 
     checks.database = {
       status: error ? 'unhealthy' : 'healthy',

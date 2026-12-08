@@ -9,7 +9,9 @@ export function useSavedRole(): string | null {
     let saved = ''
     try {
       saved = JSON.parse(localStorage.getItem('user') ?? '{}').role ?? ''
-    } catch { /* no saved login */ }
+    } catch {
+      /* no saved login */
+    }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the saved login exists only in the browser
     setRole(saved)
   }, [])

@@ -29,13 +29,23 @@ export function approvalError(error: { message: string }): TRPCError {
     return new TRPCError({ code: 'NOT_FOUND', message })
   }
   if (message.startsWith('A pending approval request already exists')) {
-    return new TRPCError({ code: 'CONFLICT', message: 'A pending approval request already exists for this transaction' })
+    return new TRPCError({
+      code: 'CONFLICT',
+      message: 'A pending approval request already exists for this transaction',
+    })
   }
   if (
-    message === 'Approval request is not pending' || message === 'VOID_WINDOW_CLOSED' || message === 'VOID_AFTER_REFUND'
-    || message === 'VOID_EXCHANGE_SALE' || message.startsWith('EXCHANGE_') || message === 'Insufficient payment amount'
-    || message.startsWith('REFUND_') || message.startsWith('Can only ') || message.startsWith('Reason must be')
-    || message === 'Transaction ID conflict' || message === 'APPROVAL_REQUIRED'
+    message === 'Approval request is not pending' ||
+    message === 'VOID_WINDOW_CLOSED' ||
+    message === 'VOID_AFTER_REFUND' ||
+    message === 'VOID_EXCHANGE_SALE' ||
+    message.startsWith('EXCHANGE_') ||
+    message === 'Insufficient payment amount' ||
+    message.startsWith('REFUND_') ||
+    message.startsWith('Can only ') ||
+    message.startsWith('Reason must be') ||
+    message === 'Transaction ID conflict' ||
+    message === 'APPROVAL_REQUIRED'
   ) {
     return new TRPCError({ code: 'BAD_REQUEST', message })
   }
@@ -110,9 +120,20 @@ export async function createApprovalRequest(input: {
       entityType: 'transaction_approval',
       entityId: outcome.approvalId,
       changes: { after: { status: 'approved', direct: true } },
-      metadata: { actionType: input.actionType, transactionId: input.transactionId, direct: true, refund: outcome.refund, exchange: outcome.exchange },
+      metadata: {
+        actionType: input.actionType,
+        transactionId: input.transactionId,
+        direct: true,
+        refund: outcome.refund,
+        exchange: outcome.exchange,
+      },
     })
-    return { success: true, applied: true as const, approval: { id: outcome.approvalId, amount: null, details: null }, outcome }
+    return {
+      success: true,
+      applied: true as const,
+      approval: { id: outcome.approvalId, amount: null, details: null },
+      outcome,
+    }
   }
 
   const { data, error } = await supabaseAdmin.rpc('pos_request_approval', {
@@ -143,14 +164,28 @@ export async function createApprovalRequest(input: {
 
 /** Whether the store's voids, refunds and exchanges wait for a manager's PIN (tenants.corrections_need_approval). */
 export async function correctionsNeedApproval(tenantId: string): Promise<boolean> {
-  const { data } = await supabaseAdmin.from('tenants').select('corrections_need_approval').eq('id', tenantId).maybeSingle()
+  const { data } = await supabaseAdmin
+    .from('tenants')
+    .select('corrections_need_approval')
+    .eq('id', tenantId)
+    .maybeSingle()
   return (data as { corrections_need_approval?: boolean } | null)?.corrections_need_approval ?? true
 }
 
 type ApprovalOutcome = {
-  status: 'approved' | 'rejected'; action: string
+  status: 'approved' | 'rejected'
+  action: string
   refund?: { refundId: string; amount: number }
-  exchange?: { exchangeId: string; newSaleId: string; newNumber: string; returned: number; newTotal: number; difference: number; change: number; replayed: boolean }
+  exchange?: {
+    exchangeId: string
+    newSaleId: string
+    newNumber: string
+    returned: number
+    newTotal: number
+    difference: number
+    change: number
+    replayed: boolean
+  }
 }
 
 /**
@@ -176,8 +211,12 @@ export async function decideApproval(input: {
   }
 
   await assertOutletAccessible(input.userId, input.tenantId, approval.outlet_id)
-  const permission = approval.action_type === 'void' ? 'pos.transaction.void.approve'
-    : approval.action_type === 'refund' || approval.action_type === 'exchange' ? 'pos.refund.approve' : null
+  const permission =
+    approval.action_type === 'void'
+      ? 'pos.transaction.void.approve'
+      : approval.action_type === 'refund' || approval.action_type === 'exchange'
+        ? 'pos.refund.approve'
+        : null
   if (!permission) {
     throw new TRPCError({ code: 'BAD_REQUEST', message: `Unsupported approval action: ${approval.action_type}` })
   }
@@ -200,7 +239,13 @@ export async function decideApproval(input: {
     entityType: 'transaction_approval',
     entityId: input.approvalId,
     changes: { before: { status: 'pending' }, after: { status: outcome.status } },
-    metadata: { actionType: approval.action_type, transactionId: approval.transaction_id, note: input.note ?? undefined, refund: outcome.refund, exchange: outcome.exchange },
+    metadata: {
+      actionType: approval.action_type,
+      transactionId: approval.transaction_id,
+      note: input.note ?? undefined,
+      refund: outcome.refund,
+      exchange: outcome.exchange,
+    },
   })
 
   return outcome

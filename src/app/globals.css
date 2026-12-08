@@ -1,42 +1,48 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 :root {
   /* Cashier-comfort light theme: warm, low-glare, high readability */
-  --background: #FFFFFF;
-  --foreground: #17201D;
+  --background: #ffffff;
+  --foreground: #17201d;
 
   /* Brand (navigation, non-critical surfaces only) */
-  --axi-blue: #0F5F56;
-  --axi-gold: #C98A16;
+  --axi-blue: #0f5f56;
+  --axi-gold: #c98a16;
 
   /* Surface & Border */
-  --surface: #FFFFFF;
-  --surface-soft: #F4F5F5;
-  --surface-muted: #EDEEEE;
-  --border: #E4E6E7;
-  --border-strong: #CDD1D3;
-  --text-muted: #5F675F;
-  --primary: #0F5F56;
-  --primary-hover: #0B4E48;
-  --primary-soft: #E5F3EF;
-  --focus-ring: #8ECFC2;
+  --surface: #ffffff;
+  --surface-soft: #f4f5f5;
+  --surface-muted: #edeeee;
+  --border: #e4e6e7;
+  --border-strong: #cdd1d3;
+  --text-muted: #5f675f;
+  --primary: #0f5f56;
+  --primary-hover: #0b4e48;
+  --primary-soft: #e5f3ef;
+  --focus-ring: #8ecfc2;
 
   /* Status colors (meaning-driven, not decorative) */
-  --success: #15803D;
-  --success-bg: #EFFAF1;
-  --warning: #B45309;
-  --warning-bg: #FFF8EC;
-  --danger: #B91C1C;
-  --danger-bg: #FEF1F1;
-  --info: #1D4ED8;
-  --info-bg: #EFF5FF;
+  --success: #15803d;
+  --success-bg: #effaf1;
+  --warning: #b45309;
+  --warning-bg: #fff8ec;
+  --danger: #b91c1c;
+  --danger-bg: #fef1f1;
+  --info: #1d4ed8;
+  --info-bg: #eff5ff;
 
   /* Chart color palette */
   --chart-1: #10b981;
@@ -58,8 +64,8 @@ html {
    reach about 3.9:1 on white. Used for helper text, SKUs, timestamps and placeholders across the app.
    Set on :root, outside any layer, so it wins over Tailwind's theme layer (an @theme block here was ignored). */
 :root {
-  --color-gray-400: #7A8380;
-  --color-neutral-400: #7D7D7D;
+  --color-gray-400: #7a8380;
+  --color-neutral-400: #7d7d7d;
 }
 
 @theme inline {
@@ -72,32 +78,32 @@ html {
   --color-border-strong: var(--border-strong);
   --color-text-muted: var(--text-muted);
   --color-muted: var(--text-muted);
-  --color-muted-soft: #6F776F;
+  --color-muted-soft: #6f776f;
   --color-accent: var(--axi-gold);
-  --color-fg-strong: #0B1F1A;
+  --color-fg-strong: #0b1f1a;
   --color-primary: var(--primary);
   /* Status borders and text on their soft backgrounds (all ≥ 4.5:1 on the -bg colour). */
-  --color-success-border: #BFE3D0;
-  --color-success-fg: #14532D;
-  --color-warning-border: #F4D7A1;
-  --color-warning-fg: #7A3E06;
-  --color-danger-border: #F5C2C0;
-  --color-danger-fg: #8A1C14;
-  --color-danger-hover: #981B12;
-  --color-info-border: #BFD3F7;
-  --color-info-fg: #1E3A8A;
-  --color-hover-border: #B9CBBF;
+  --color-success-border: #bfe3d0;
+  --color-success-fg: #14532d;
+  --color-warning-border: #f4d7a1;
+  --color-warning-fg: #7a3e06;
+  --color-danger-border: #f5c2c0;
+  --color-danger-fg: #8a1c14;
+  --color-danger-hover: #981b12;
+  --color-info-border: #bfd3f7;
+  --color-info-fg: #1e3a8a;
+  --color-hover-border: #b9cbbf;
   /* Categorical accents (stat icons, avatars, quick picks) and the glass backdrop's glows. */
-  --color-cat-teal: #3FB3A3;
-  --color-cat-teal-fg: #0E6B60;
-  --color-cat-coral: #E3734B;
-  --color-cat-coral-fg: #A3401C;
-  --color-cat-slate: #3B5FB0;
-  --color-cat-gold: #E9A23B;
-  --color-cat-gold-fg: #8A4B02;
-  --color-glow-teal: #5FB3A6;
-  --color-glow-mint: #BFE3DA;
-  --color-glow-gold: #F6C979;
+  --color-cat-teal: #3fb3a3;
+  --color-cat-teal-fg: #0e6b60;
+  --color-cat-coral: #e3734b;
+  --color-cat-coral-fg: #a3401c;
+  --color-cat-slate: #3b5fb0;
+  --color-cat-gold: #e9a23b;
+  --color-cat-gold-fg: #8a4b02;
+  --color-glow-teal: #5fb3a6;
+  --color-glow-mint: #bfe3da;
+  --color-glow-gold: #f6c979;
   --color-primary-hover: var(--primary-hover);
   --color-primary-soft: var(--primary-soft);
   --color-focus-ring: var(--focus-ring);
@@ -125,14 +131,14 @@ html {
   --font-mono: var(--font-geist-mono);
 
   /* Mobile-first Typography - Optimized for POS */
-  --font-size-xs: 0.6875rem;   /* 11px - labels, captions */
-  --font-size-sm: 0.75rem;     /* 12px - secondary text */
-  --font-size-base: 0.875rem;  /* 14px - body text (mobile baseline) */
-  --font-size-lg: 1rem;        /* 16px - emphasized text */
-  --font-size-xl: 1.125rem;    /* 18px - section headers */
-  --font-size-2xl: 1.25rem;    /* 20px - page titles */
-  --font-size-3xl: 1.5rem;     /* 24px - hero text (mobile only) */
-  --font-size-4xl: 1.5rem;     /* 24px - same as 3xl on mobile */
+  --font-size-xs: 0.6875rem; /* 11px - labels, captions */
+  --font-size-sm: 0.75rem; /* 12px - secondary text */
+  --font-size-base: 0.875rem; /* 14px - body text (mobile baseline) */
+  --font-size-lg: 1rem; /* 16px - emphasized text */
+  --font-size-xl: 1.125rem; /* 18px - section headers */
+  --font-size-2xl: 1.25rem; /* 20px - page titles */
+  --font-size-3xl: 1.5rem; /* 24px - hero text (mobile only) */
+  --font-size-4xl: 1.5rem; /* 24px - same as 3xl on mobile */
 
   /* Line heights optimized for POS readability */
   --line-height-tight: 1.3;
@@ -140,12 +146,12 @@ html {
   --line-height-relaxed: 1.6;
 
   /* Mobile spacing */
-  --space-xs: 0.25rem;    /* 4px */
-  --space-sm: 0.5rem;     /* 8px */
-  --space-md: 0.75rem;    /* 12px */
-  --space-lg: 1rem;       /* 16px */
-  --space-xl: 1.5rem;     /* 24px */
-  --space-2xl: 2rem;      /* 32px */
+  --space-xs: 0.25rem; /* 4px */
+  --space-sm: 0.5rem; /* 8px */
+  --space-md: 0.75rem; /* 12px */
+  --space-lg: 1rem; /* 16px */
+  --space-xl: 1.5rem; /* 24px */
+  --space-2xl: 2rem; /* 32px */
 
   /* Container sizes */
   --container-mobile: 100%;
@@ -153,11 +159,11 @@ html {
   --container-desktop: 1024px;
 
   /* Component sizing - Mobile */
-  --card-padding: 1rem;           /* 16px */
-  --card-radius: 12px;            /* Card corners: controls 8px, cards 12px, dialogs 16px */
-  --input-height: 2.75rem;        /* 44px - iOS touch standard */
-  --button-height: 2.75rem;       /* 44px - iOS touch standard */
-  --touch-target-min: 2.75rem;    /* 44px minimum */
+  --card-padding: 1rem; /* 16px */
+  --card-radius: 12px; /* Card corners: controls 8px, cards 12px, dialogs 16px */
+  --input-height: 2.75rem; /* 44px - iOS touch standard */
+  --button-height: 2.75rem; /* 44px - iOS touch standard */
+  --touch-target-min: 2.75rem; /* 44px minimum */
 }
 
 body {
@@ -169,7 +175,9 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-button:not(:disabled) { cursor: pointer; }
+button:not(:disabled) {
+  cursor: pointer;
+}
 
 /* In the components layer so a padding utility passed to <Input> (room for a leading icon) wins. */
 @layer components {
@@ -189,29 +197,29 @@ button:not(:disabled) { cursor: pointer; }
 @media (min-width: 1025px) {
   :root {
     /* Desktop Typography - SPACIOUS */
-    --font-size-xs: 0.75rem;     /* 12px */
-    --font-size-sm: 0.875rem;    /* 14px */
-    --font-size-base: 1rem;      /* 16px - standard */
-    --font-size-lg: 1.125rem;    /* 18px */
-    --font-size-xl: 1.25rem;     /* 20px */
-    --font-size-2xl: 1.5rem;     /* 24px */
-    --font-size-3xl: 1.875rem;   /* 30px */
-    --font-size-4xl: 2.25rem;    /* 36px */
+    --font-size-xs: 0.75rem; /* 12px */
+    --font-size-sm: 0.875rem; /* 14px */
+    --font-size-base: 1rem; /* 16px - standard */
+    --font-size-lg: 1.125rem; /* 18px */
+    --font-size-xl: 1.25rem; /* 20px */
+    --font-size-2xl: 1.5rem; /* 24px */
+    --font-size-3xl: 1.875rem; /* 30px */
+    --font-size-4xl: 2.25rem; /* 36px */
 
     /* Desktop Spacing - GENEROUS */
-    --space-xs: 0.25rem;    /* 4px */
-    --space-sm: 0.5rem;     /* 8px */
-    --space-md: 1rem;       /* 16px */
-    --space-lg: 1.5rem;     /* 24px */
-    --space-xl: 2rem;       /* 32px */
-    --space-2xl: 3rem;      /* 48px */
+    --space-xs: 0.25rem; /* 4px */
+    --space-sm: 0.5rem; /* 8px */
+    --space-md: 1rem; /* 16px */
+    --space-lg: 1.5rem; /* 24px */
+    --space-xl: 2rem; /* 32px */
+    --space-2xl: 3rem; /* 48px */
 
     /* Desktop Component Sizing */
-    --card-padding: 1.5rem;      /* 24px */
+    --card-padding: 1.5rem; /* 24px */
     --card-radius: 12px;
-    --input-height: 2.5rem;      /* 40px */
-    --button-height: 2.5rem;     /* 40px */
-    --touch-target-min: 2.5rem;  /* 40px */
+    --input-height: 2.5rem; /* 40px */
+    --button-height: 2.5rem; /* 40px */
+    --touch-target-min: 2.5rem; /* 40px */
   }
 
   body {
@@ -307,7 +315,7 @@ button:not(:disabled) { cursor: pointer; }
 .glass-panel,
 .glass-scope .glass-surface {
   background: rgba(255, 255, 255, 0.92);
-  border: 1px solid #E4E6E7;
+  border: 1px solid #e4e6e7;
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass-panel,
@@ -316,19 +324,25 @@ button:not(:disabled) { cursor: pointer; }
     border-color: rgba(255, 255, 255, 0.75);
     -webkit-backdrop-filter: blur(14px) saturate(150%);
     backdrop-filter: blur(14px) saturate(150%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 10px 30px -18px rgba(15, 95, 86, 0.35);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.7),
+      0 10px 30px -18px rgba(15, 95, 86, 0.35);
   }
   .glass-panel-dark {
     background: rgba(15, 95, 86, 0.82);
     -webkit-backdrop-filter: blur(14px) saturate(140%);
     backdrop-filter: blur(14px) saturate(140%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 30px -18px rgba(15, 95, 86, 0.6);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      0 10px 30px -18px rgba(15, 95, 86, 0.6);
   }
   /* Tinted cards (StatCard): keep their own translucent colour, add the blur. */
   .glass-scope .glass-tint {
     -webkit-backdrop-filter: blur(14px) saturate(150%);
     backdrop-filter: blur(14px) saturate(150%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 10px 30px -20px rgba(15, 95, 86, 0.3);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.6),
+      0 10px 30px -20px rgba(15, 95, 86, 0.3);
   }
   /* Secondary and outline buttons. Primary and danger buttons stay solid so the main action stands out. */
   .glass-scope .glass-button {
@@ -349,24 +363,50 @@ button:not(:disabled) { cursor: pointer; }
 }
 @media (prefers-reduced-transparency: reduce) {
   .glass-panel,
-  .glass-scope .glass-surface { background: #FFFFFF; border-color: #E4E6E7; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
-  .glass-panel-dark { background: #0F5F56; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
-  .glass-bar { background: #FFFFFF; backdrop-filter: none; -webkit-backdrop-filter: none; }
-  .glass-scope .glass-button { background: #FFFFFF; border-color: #E4E6E7; backdrop-filter: none; -webkit-backdrop-filter: none; }
-  .glass-scope .glass-tint { backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
-  .glass-backdrop { display: none; }
+  .glass-scope .glass-surface {
+    background: #ffffff;
+    border-color: #e4e6e7;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+  .glass-panel-dark {
+    background: #0f5f56;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+  .glass-bar {
+    background: #ffffff;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .glass-scope .glass-button {
+    background: #ffffff;
+    border-color: #e4e6e7;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .glass-scope .glass-tint {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+  .glass-backdrop {
+    display: none;
+  }
 }
 /* Inside a white dialog there is nothing to see through: cards and buttons stay plain there. */
-.glass-scope [role="dialog"] .glass-surface {
-  background: #FFFFFF;
-  border-color: #E4E6E7;
+.glass-scope [role='dialog'] .glass-surface {
+  background: #ffffff;
+  border-color: #e4e6e7;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   box-shadow: none;
 }
-.glass-scope [role="dialog"] .glass-button {
-  background: #FFFFFF;
-  border-color: #E4E6E7;
+.glass-scope [role='dialog'] .glass-button {
+  background: #ffffff;
+  border-color: #e4e6e7;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -377,9 +417,9 @@ button:not(:disabled) { cursor: pointer; }
   .auth-field:-webkit-autofill,
   .auth-field:-webkit-autofill:hover,
   .auth-field:-webkit-autofill:focus {
-    -webkit-text-fill-color: #FFFFFF;
-    caret-color: #FFFFFF;
-    box-shadow: 0 0 0 1000px #12332F inset;
+    -webkit-text-fill-color: #ffffff;
+    caret-color: #ffffff;
+    box-shadow: 0 0 0 1000px #12332f inset;
     transition: background-color 9999s ease-out 0s;
   }
 }
@@ -412,31 +452,35 @@ select {
     flex-shrink: 0;
     vertical-align: middle;
     cursor: pointer;
-    border: 1.5px solid #8A9188;
+    border: 1.5px solid #8a9188;
     border-radius: 5px;
-    background-color: #FFFFFF;
+    background-color: #ffffff;
     background-position: center;
     background-repeat: no-repeat;
     background-size: 0% 0%;
     box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
-    transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, background-size 160ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
+    transition:
+      background-color 140ms ease,
+      border-color 140ms ease,
+      box-shadow 140ms ease,
+      background-size 160ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
   }
   input[type='checkbox']:hover:not(:disabled):not(:checked):not(:indeterminate) {
-    border-color: #0F5F56;
-    background-color: #E8F3F0;
-    box-shadow: 0 0 0 4px rgba(15, 95, 86, 0.10);
+    border-color: #0f5f56;
+    background-color: #e8f3f0;
+    box-shadow: 0 0 0 4px rgba(15, 95, 86, 0.1);
   }
   input[type='checkbox']:checked,
   input[type='checkbox']:indeterminate {
-    border-color: #0F5F56;
-    background-color: #0F5F56;
+    border-color: #0f5f56;
+    background-color: #0f5f56;
     background-size: 78% 78%;
     box-shadow: 0 1px 2px rgba(15, 95, 86, 0.25);
   }
   input[type='checkbox']:checked:hover:not(:disabled),
   input[type='checkbox']:indeterminate:hover:not(:disabled) {
-    border-color: #0B4E48;
-    background-color: #0B4E48;
+    border-color: #0b4e48;
+    background-color: #0b4e48;
   }
   input[type='checkbox']:checked {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
@@ -445,7 +489,7 @@ select {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath stroke='%23fff' stroke-width='2.2' stroke-linecap='round' d='M4 8h8'/%3E%3C/svg%3E");
   }
   input[type='checkbox']:focus-visible {
-    outline: 2px solid #0F5F56;
+    outline: 2px solid #0f5f56;
     outline-offset: 2px;
   }
   input[type='checkbox']:disabled {
@@ -453,8 +497,8 @@ select {
     opacity: 0.45;
   }
   .dark input[type='checkbox']:not(:checked):not(:indeterminate) {
-    border-color: #9CA3AF;
-    background-color: #1F2937;
+    border-color: #9ca3af;
+    background-color: #1f2937;
   }
 }
 

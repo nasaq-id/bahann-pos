@@ -40,12 +40,7 @@ export class CreatePaymentUseCase {
   }
 
   async updateEWallet(tenantId: string, input: EWalletInput): Promise<{ success: boolean }> {
-    await this.paymentRepo.saveForTenant(
-      tenantId,
-      'ewallet_manual',
-      { phone: input.phone },
-      input.isActive ?? true,
-    )
+    await this.paymentRepo.saveForTenant(tenantId, 'ewallet_manual', { phone: input.phone }, input.isActive ?? true)
     return { success: true }
   }
 

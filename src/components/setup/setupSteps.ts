@@ -1,4 +1,14 @@
-import { Banknote, ClipboardCheck, PackagePlus, QrCode, ShoppingCart, Store, UserPlus, Warehouse, Wrench } from 'lucide-react'
+import {
+  Banknote,
+  ClipboardCheck,
+  PackagePlus,
+  QrCode,
+  ShoppingCart,
+  Store,
+  UserPlus,
+  Warehouse,
+  Wrench,
+} from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { SetupGuide, SetupStep, SetupStepKey } from '@/domain/services/SetupGuide'
 

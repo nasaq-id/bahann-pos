@@ -31,7 +31,10 @@ describe('withUuidEntity', () => {
   })
 
   it("moves a reference that is not a uuid ('bulk', 'all') to metadata", () => {
-    expect(withUuidEntity({ entity_id: 'bulk', metadata: { count: 3 } })).toEqual({ entity_id: null, metadata: { count: 3, entityRef: 'bulk' } })
+    expect(withUuidEntity({ entity_id: 'bulk', metadata: { count: 3 } })).toEqual({
+      entity_id: null,
+      metadata: { count: 3, entityRef: 'bulk' },
+    })
   })
 })
 
@@ -52,14 +55,16 @@ describe('insertAuditRow', () => {
   const row = { id: ENTITY } as AuditRow
 
   it('tries a transient failure again until it is written', async () => {
-    const insert = jest.fn()
+    const insert = jest
+      .fn()
       .mockResolvedValueOnce({ error: { message: 'fetch failed' } })
       .mockResolvedValueOnce({ error: null })
     await expect(insertAuditRow(row, insert, [0, 0])).resolves.toEqual({ error: null, attempts: 2 })
   })
 
   it('counts a duplicate id as written: an earlier try got through though its answer was lost', async () => {
-    const insert = jest.fn()
+    const insert = jest
+      .fn()
       .mockResolvedValueOnce({ error: { message: 'fetch failed' } })
       .mockResolvedValueOnce({ error: { code: '23505', message: 'duplicate key' } })
     await expect(insertAuditRow(row, insert, [0, 0])).resolves.toEqual({ error: null, attempts: 2 })
@@ -94,16 +99,28 @@ describe('createAuditLog', () => {
     answers.audit_logs = [{ error: { code: '23503', message: 'violates foreign key constraint' } }]
     await createAuditLog({ ...data, entityId: ENTITY })
     const [tried] = inserts.audit_logs as AuditRow[]
-    const [kept] = inserts.audit_log_failures as { audit_id: string; entry: AuditRow; error_code: string; attempts: number }[]
+    const [kept] = inserts.audit_log_failures as {
+      audit_id: string
+      entry: AuditRow
+      error_code: string
+      attempts: number
+    }[]
     expect(kept).toMatchObject({ audit_id: tried.id, entry: tried, error_code: '23503', attempts: 1 })
-    expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('kept in audit_log_failures'), expect.anything(), expect.anything())
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.stringContaining('kept in audit_log_failures'),
+      expect.anything(),
+      expect.anything(),
+    )
   })
 
   it('reports the whole entry when it cannot be kept either, and never throws', async () => {
     answers.audit_logs = [{ error: { code: '23503', message: 'foreign key' } }]
     answers.audit_log_failures = [{ error: { message: 'down' } }]
     await expect(createAuditLog({ ...data, entityId: ENTITY })).resolves.toBeUndefined()
-    expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('exists only in this report'), expect.anything(),
-      expect.objectContaining({ auditRow: expect.objectContaining({ entity_id: ENTITY }) }))
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.stringContaining('exists only in this report'),
+      expect.anything(),
+      expect.objectContaining({ auditRow: expect.objectContaining({ entity_id: ENTITY }) }),
+    )
   })
 })

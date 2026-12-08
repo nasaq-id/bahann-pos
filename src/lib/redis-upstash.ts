@@ -35,7 +35,9 @@ export function getRedisClient(): Redis | null {
       const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.REDIS_TOKEN
 
       if (!url || !token) {
-        logger.warn('Redis credentials not configured — dashboard caching is disabled. Authentication is stateless (JWT) and does not require Redis.')
+        logger.warn(
+          'Redis credentials not configured — dashboard caching is disabled. Authentication is stateless (JWT) and does not require Redis.',
+        )
         redisAvailable = false
         return null
       }
@@ -87,7 +89,7 @@ export interface SessionData {
  */
 export async function createSession(
   userId: string,
-  data: Omit<SessionData, 'userId' | 'createdAt' | 'lastAccessedAt'>
+  data: Omit<SessionData, 'userId' | 'createdAt' | 'lastAccessedAt'>,
 ): Promise<void> {
   const redis = getRedisClient()
   if (!redis) {
@@ -120,7 +122,7 @@ export async function getSession(userId: string): Promise<SessionData | null> {
     const data = await redis.get<string>(`session:${userId}`)
     if (!data) return null
 
-    const session = typeof data === 'string' ? JSON.parse(data) : data as SessionData
+    const session = typeof data === 'string' ? JSON.parse(data) : (data as SessionData)
 
     // Update last accessed time
     session.lastAccessedAt = Date.now()

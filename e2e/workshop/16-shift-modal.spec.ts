@@ -3,7 +3,11 @@ import { cashierAccount, cashierPage, ensureCashier } from './cashier'
 import { evidence, t } from './helpers'
 import { trpcMutation, trpcQuery } from './trpc'
 
-test('shift: opened and closed from the top bar, a blind count shows the difference afterwards', async ({ page, browser, baseURL }) => {
+test('shift: opened and closed from the top bar, a blind count shows the difference afterwards', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
   test.setTimeout(180_000)
   test.skip(!cashierAccount().password, 'Set WORKSHOP_CASHIER_PASSWORD in e2e/.env.workshop')
   await ensureCashier(page)
@@ -23,7 +27,10 @@ test('shift: opened and closed from the top bar, a blind count shows the differe
 
   // Open with Rp50.000 in the drawer, one tap on the store's amounts; a cashier cannot change those amounts.
   await expect(modal.getByTestId('shift-presets-edit')).toHaveCount(0)
-  await modal.getByRole('group', { name: t('shift.presets') }).getByRole('button', { name: '50rb', exact: true }).click()
+  await modal
+    .getByRole('group', { name: t('shift.presets') })
+    .getByRole('button', { name: '50rb', exact: true })
+    .click()
   await expect(modal.getByLabel(t('shift.openingCash'))).toHaveValue('50.000')
   await modal.getByRole('button', { name: t('shift.open') }).click()
   await expect(modal.getByLabel(t('shift.counted'))).toBeVisible()
@@ -41,19 +48,27 @@ test('shift: opened and closed from the top bar, a blind count shows the differe
   await expect(cashier.getByTestId('shift-button')).toHaveAttribute('aria-label', t('shift.buttonClosed'))
 
   // The owner sees it waiting for approval, with the counted and expected cash.
-  const { shifts } = await trpcQuery<{ shifts: { status: string; actual_cash: number; expected_cash: number; cashier: { email: string } }[] }>(
-    page.request, 'shifts.list', { status: 'pending_approval', limit: 5 })
-  const mine = shifts.find((s) => s.cashier?.email === cashierAccount().email) as (typeof shifts)[number] & { id: string } | undefined
+  const { shifts } = await trpcQuery<{
+    shifts: { status: string; actual_cash: number; expected_cash: number; cashier: { email: string } }[]
+  }>(page.request, 'shifts.list', { status: 'pending_approval', limit: 5 })
+  const mine = shifts.find((s) => s.cashier?.email === cashierAccount().email) as
+    ((typeof shifts)[number] & { id: string }) | undefined
   expect(mine).toMatchObject({ actual_cash: 45000, expected_cash: 50000 })
   evidence('shift modal', { status: mine?.status, counted: mine?.actual_cash, expected: mine?.expected_cash })
 
   // The cashier can open the next shift straight away (migration 076), and the owner marks the difference checked.
-  await trpcMutation(context.request, 'shifts.open', { outletId: (await trpcQuery<{ outlets: { id: string }[] }>(context.request, 'outlets.getAll')).outlets[0].id, openingCash: 0 })
+  await trpcMutation(context.request, 'shifts.open', {
+    outletId: (await trpcQuery<{ outlets: { id: string }[] }>(context.request, 'outlets.getAll')).outlets[0].id,
+    openingCash: 0,
+  })
   for (const left of await trpcQuery<{ id: string }[]>(context.request, 'shifts.myOpen')) {
     await trpcMutation(context.request, 'shifts.submit', { shiftId: left.id, actualCash: 0 })
   }
   await trpcMutation(page.request, 'shifts.approve', { shiftId: mine!.id, action: 'approve' })
-  const after = await trpcQuery<{ shifts: { id: string }[] }>(page.request, 'shifts.list', { status: 'pending_approval', limit: 20 })
+  const after = await trpcQuery<{ shifts: { id: string }[] }>(page.request, 'shifts.list', {
+    status: 'pending_approval',
+    limit: 20,
+  })
   expect(after.shifts.map((s) => s.id)).not.toContain(mine!.id)
   await context.close()
 })

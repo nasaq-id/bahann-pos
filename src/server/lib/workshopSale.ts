@@ -44,8 +44,10 @@ function domainError(code: DomainErrorCode): never {
 /** A voucher or note error raised inside pos_checkout, as the screens expect it. */
 export function workshopCheckoutError(message: string): TRPCError | null {
   if (message in VOUCHER_ERRORS) return new TRPCError({ code: 'BAD_REQUEST', message: VOUCHER_ERRORS[message] })
-  if (message === 'SERVICE_ORDER_NOT_FOUND') return new TRPCError({ code: 'BAD_REQUEST', message: DomainErrorCode.SERVICE_ORDER_NOT_FOUND })
-  if (message === 'SERVICE_ORDER_NOT_OPEN') return new TRPCError({ code: 'BAD_REQUEST', message: DomainErrorCode.SERVICE_ORDER_NOT_OPEN })
+  if (message === 'SERVICE_ORDER_NOT_FOUND')
+    return new TRPCError({ code: 'BAD_REQUEST', message: DomainErrorCode.SERVICE_ORDER_NOT_FOUND })
+  if (message === 'SERVICE_ORDER_NOT_OPEN')
+    return new TRPCError({ code: 'BAD_REQUEST', message: DomainErrorCode.SERVICE_ORDER_NOT_OPEN })
   return null
 }
 
@@ -95,10 +97,19 @@ export async function readNoteCheckout(
     if (!found) domainError(DomainErrorCode.VOUCHER_NOT_FOUND)
     if (found.customer_id !== order.customer.id) domainError(DomainErrorCode.VOUCHER_OTHER_CUSTOMER)
     if (found.status !== 'issued') domainError(DomainErrorCode.VOUCHER_NOT_AVAILABLE)
-    if (found.expires_at && new Date(found.expires_at).getTime() < Date.now()) domainError(DomainErrorCode.VOUCHER_EXPIRED)
+    if (found.expires_at && new Date(found.expires_at).getTime() < Date.now())
+      domainError(DomainErrorCode.VOUCHER_EXPIRED)
     try {
-      const lines = order.items.map((i) => ({ itemType: i.itemType, unitPrice: i.unitPrice ?? i.listPrice, quantity: i.quantity }))
-      voucher = { id: found.id, code: found.code, discount: voucherDiscount(found.reward as unknown as VoucherReward, lines) }
+      const lines = order.items.map((i) => ({
+        itemType: i.itemType,
+        unitPrice: i.unitPrice ?? i.listPrice,
+        quantity: i.quantity,
+      }))
+      voucher = {
+        id: found.id,
+        code: found.code,
+        discount: voucherDiscount(found.reward as unknown as VoucherReward, lines),
+      }
     } catch (err) {
       if (err instanceof DomainException) domainError(err.code)
       throw err
@@ -106,7 +117,12 @@ export async function readNoteCheckout(
   }
 
   return {
-    serviceOrderId, customerId: order.customer?.id ?? null, vehicleId: order.vehicle.id, items, subtotal, voucher,
+    serviceOrderId,
+    customerId: order.customer?.id ?? null,
+    vehicleId: order.vehicle.id,
+    items,
+    subtotal,
+    voucher,
     manualDiscount: order.manualDiscount,
   }
 }

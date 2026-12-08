@@ -22,7 +22,10 @@ export interface ManualDiscountRow {
   note: string | null
 }
 
-interface Total { amount: number; count: number }
+interface Total {
+  amount: number
+  count: number
+}
 
 export interface ManualDiscountReport {
   /** Completed sales only: voided and refunded sales gave nothing away in the end. */
@@ -66,13 +69,22 @@ type Row = Record<string, unknown>
 const nameOf = (v: unknown) => ((v as Row | null)?.name as string | undefined) ?? '-'
 
 /** `since`/`until`: the period's first and last instant (until left out: up to now). */
-export async function loadManualDiscounts(tenantId: string, outletIds: string[], since: Date | null, until?: Date | null): Promise<ManualDiscountReport> {
+export async function loadManualDiscounts(
+  tenantId: string,
+  outletIds: string[],
+  since: Date | null,
+  until?: Date | null,
+): Promise<ManualDiscountReport> {
   if (outletIds.length === 0) return summarizeManualDiscounts([])
-  const fail = (message: string) => { throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message }) }
+  const fail = (message: string) => {
+    throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message })
+  }
 
   let sales = supabaseAdmin
     .from('transactions')
-    .select('id, transaction_id, created_at, status, manual_discount, discount_reason, discount_note, cashier:users!cashier_id(name), outlets(name)')
+    .select(
+      'id, transaction_id, created_at, status, manual_discount, discount_reason, discount_note, cashier:users!cashier_id(name), outlets(name)',
+    )
     .eq('tenant_id', tenantId)
     .in('outlet_id', outletIds)
     .gt('manual_discount', 0)
@@ -83,8 +95,10 @@ export async function loadManualDiscounts(tenantId: string, outletIds: string[],
 
   let lines = supabaseAdmin
     .from('transaction_items')
-    .select(`product_name, quantity, unit_price, list_price, discount_reason, discount_note,
-      sale:transactions!inner(id, transaction_id, created_at, status, outlet_id, cashier:users!cashier_id(name), outlets(name))`)
+    .select(
+      `product_name, quantity, unit_price, list_price, discount_reason, discount_note,
+      sale:transactions!inner(id, transaction_id, created_at, status, outlet_id, cashier:users!cashier_id(name), outlets(name))`,
+    )
     .eq('tenant_id', tenantId)
     .not('discount_reason', 'is', null)
     .in('sale.outlet_id', outletIds)
@@ -108,7 +122,10 @@ export async function loadManualDiscounts(tenantId: string, outletIds: string[],
       status: t.status as string,
       cashier: nameOf(t.cashier),
       outlet: nameOf(t.outlets),
-      item: null, quantity: null, listPrice: null, unitPrice: null,
+      item: null,
+      quantity: null,
+      listPrice: null,
+      unitPrice: null,
       amount: Number(t.manual_discount),
       reason: t.discount_reason,
       note: (t.discount_note as string | null) ?? null,
@@ -129,7 +146,9 @@ export async function loadManualDiscounts(tenantId: string, outletIds: string[],
       cashier: nameOf(sale.cashier),
       outlet: nameOf(sale.outlets),
       item: l.product_name as string,
-      quantity, listPrice, unitPrice,
+      quantity,
+      listPrice,
+      unitPrice,
       amount: Math.max(0, (listPrice - unitPrice) * quantity),
       reason: l.discount_reason,
       note: (l.discount_note as string | null) ?? null,

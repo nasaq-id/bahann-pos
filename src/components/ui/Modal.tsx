@@ -55,7 +55,9 @@ export function Modal({
   const { t } = useLanguage()
   const id = useId()
   const closeRef = useRef(onClose)
-  useEffect(() => { closeRef.current = onClose })
+  useEffect(() => {
+    closeRef.current = onClose
+  })
 
   useEffect(() => {
     if (!isOpen) return
@@ -97,7 +99,9 @@ export function Modal({
             <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-4 py-3 md:px-6 md:py-4">
               {title && (
                 <div className="min-w-0 pt-1.5">
-                  <h2 id={titleId} className="text-lg font-bold leading-snug text-fg">{title}</h2>
+                  <h2 id={titleId} className="text-lg font-bold leading-snug text-fg">
+                    {title}
+                  </h2>
                   {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
                 </div>
               )}
@@ -114,9 +118,7 @@ export function Modal({
             </div>
           )}
 
-          <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 md:px-6 md:py-5">
-            {children}
-          </div>
+          <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 md:px-6 md:py-5">{children}</div>
 
           {footer && (
             <div className="shrink-0 border-t border-border bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:rounded-b-2xl md:px-6">

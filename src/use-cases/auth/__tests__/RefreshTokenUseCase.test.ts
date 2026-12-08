@@ -29,7 +29,9 @@ describe('RefreshTokenUseCase', () => {
   })
 
   it('throws and keeps the cookies when the server fails', async () => {
-    const { cookies, useCase } = setup('old', async () => { throw new Error('database down') })
+    const { cookies, useCase } = setup('old', async () => {
+      throw new Error('database down')
+    })
     await expect(useCase.execute()).rejects.toThrow('database down')
     expect(cookies.clearTokens).not.toHaveBeenCalled()
   })

@@ -27,7 +27,15 @@ type ApprovalStatus = 'pending' | 'approved' | 'rejected'
 type FilterTab = 'all' | ApprovalStatus
 
 /** The action types a request can have; each has its label under approvals.action.* */
-const ACTIONS = ['void', 'refund', 'exchange', 'discount_override', 'cash_drawer_open', 'payment_correction', 'shift_close']
+const ACTIONS = [
+  'void',
+  'refund',
+  'exchange',
+  'discount_override',
+  'cash_drawer_open',
+  'payment_correction',
+  'shift_close',
+]
 
 const STATUS_MAP: Record<ApprovalStatus, 'pending' | 'active' | 'rejected'> = {
   pending: 'pending',
@@ -62,12 +70,18 @@ export default function ApprovalsPage() {
     const lines = d?.lines
     if (!lines?.length) return undefined
     return [
-      ...lines.map((l) => `${t('approvals.refundLine').replace('{quantity}', String(l.quantity)).replace('{name}', l.name)} · ${
-        t(l.restock ? 'approvals.refundRestock' : 'approvals.refundNoRestock')}`),
-      ...(d?.newItems ?? []).map((n) => t('approvals.exchangeNewLine').replace('{quantity}', String(n.quantity)).replace('{name}', n.productName)),
+      ...lines.map(
+        (l) =>
+          `${t('approvals.refundLine').replace('{quantity}', String(l.quantity)).replace('{name}', l.name)} · ${t(
+            l.restock ? 'approvals.refundRestock' : 'approvals.refundNoRestock',
+          )}`,
+      ),
+      ...(d?.newItems ?? []).map((n) =>
+        t('approvals.exchangeNewLine').replace('{quantity}', String(n.quantity)).replace('{name}', n.productName),
+      ),
     ]
   }
-  const actionLabel = (type: string) => ACTIONS.includes(type) ? t(`approvals.action.${type}`) : type
+  const actionLabel = (type: string) => (ACTIONS.includes(type) ? t(`approvals.action.${type}`) : type)
   const [activeTab, setActiveTab] = useState<FilterTab>('all')
   const [rejectModal, setRejectModal] = useState<{ open: boolean; approvalId: string | null }>({
     open: false,
@@ -88,10 +102,12 @@ export default function ApprovalsPage() {
   const { data: pinData } = trpc.users.hasPin.useQuery()
 
   // Fetch all approvals (we'll filter client-side for tabs, or use status param)
-  const { data: allData, isLoading: allLoading, error: allError, refetch } = trpc.transactionApprovals.list.useQuery(
-    { limit: 100 },
-    { staleTime: 30_000 },
-  )
+  const {
+    data: allData,
+    isLoading: allLoading,
+    error: allError,
+    refetch,
+  } = trpc.transactionApprovals.list.useQuery({ limit: 100 }, { staleTime: 30_000 })
   const { data: pendingData } = trpc.transactionApprovals.list.useQuery(
     { status: 'pending', limit: 100 },
     { staleTime: 15_000 },
@@ -160,31 +176,56 @@ export default function ApprovalsPage() {
     })
   }
 
-  const decidedAt = (iso: string | null) => iso
-    ? new Date(iso).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-    : '-'
-  const amountOf = (a: Approval) => a.amount ? formatCurrency(Number(a.amount)) : null
+  const decidedAt = (iso: string | null) =>
+    iso
+      ? new Date(iso).toLocaleString('id-ID', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      : '-'
+  const amountOf = (a: Approval) => (a.amount ? formatCurrency(Number(a.amount)) : null)
   const statusBadge = (a: Approval) => (
-    <StatusBadge status={STATUS_MAP[a.status as ApprovalStatus] || 'neutral'}
-      label={a.status === 'approved' ? t('approvals.status.approved') : t('approvals.status.rejected')} />
+    <StatusBadge
+      status={STATUS_MAP[a.status as ApprovalStatus] || 'neutral'}
+      label={a.status === 'approved' ? t('approvals.status.approved') : t('approvals.status.rejected')}
+    />
   )
 
   const columns: DataColumn<Approval>[] = [
-    { key: 'action', header: t('approvals.col.action'), cell: (a) => <span className="font-semibold text-fg">{actionLabel(a.action_type)}</span> },
+    {
+      key: 'action',
+      header: t('approvals.col.action'),
+      cell: (a) => <span className="font-semibold text-fg">{actionLabel(a.action_type)}</span>,
+    },
     { key: 'status', header: t('approvals.col.status'), cell: statusBadge },
     {
-      key: 'request', header: t('approvals.col.request'),
+      key: 'request',
+      header: t('approvals.col.request'),
       cell: (a) => (
         <div className="min-w-0">
-          <p className="text-fg">{a.requester?.name || t('approvals.unknown')} · <span className="font-mono text-xs">{a.transaction?.transaction_id || '-'}</span></p>
+          <p className="text-fg">
+            {a.requester?.name || t('approvals.unknown')} ·{' '}
+            <span className="font-mono text-xs">{a.transaction?.transaction_id || '-'}</span>
+          </p>
           {a.reason && <p className="truncate text-xs italic text-muted">&ldquo;{a.reason}&rdquo;</p>}
         </div>
       ),
       className: 'max-w-[20rem]',
     },
-    { key: 'amount', header: t('approvals.col.amount'), align: 'right', cell: (a) => amountOf(a) ?? '-', className: 'whitespace-nowrap font-semibold text-fg' },
     {
-      key: 'decided', header: t('approvals.col.decided'), from: 'lg',
+      key: 'amount',
+      header: t('approvals.col.amount'),
+      align: 'right',
+      cell: (a) => amountOf(a) ?? '-',
+      className: 'whitespace-nowrap font-semibold text-fg',
+    },
+    {
+      key: 'decided',
+      header: t('approvals.col.decided'),
+      from: 'lg',
       cell: (a) => (
         <div className="text-xs text-muted">
           <p className="whitespace-nowrap">{decidedAt(a.decided_at)}</p>
@@ -202,7 +243,11 @@ export default function ApprovalsPage() {
   ]
   const showPending = activeTab === 'all' || activeTab === 'pending'
   const showHistory = activeTab !== 'pending'
-  const nothing = !allLoading && !allError && (showPending ? pendingApprovals.length === 0 : true) && (showHistory ? history.length === 0 : true)
+  const nothing =
+    !allLoading &&
+    !allError &&
+    (showPending ? pendingApprovals.length === 0 : true) &&
+    (showHistory ? history.length === 0 : true)
 
   return (
     <div className="space-y-4 md:space-y-6">
@@ -213,13 +258,29 @@ export default function ApprovalsPage() {
 
       {/* Approving needs the approver's PIN. */}
       {pinData && !pinData.hasPin && (
-        <Banner tone="warning" title={t('approvals.pinMissing.title')}
-          action={<Link href="/profile" className="inline-flex min-h-10 items-center rounded-full border border-border bg-white px-4 text-sm font-medium text-fg hover:text-primary">{t('approvals.pinMissing.action')}</Link>}>
+        <Banner
+          tone="warning"
+          title={t('approvals.pinMissing.title')}
+          action={
+            <Link
+              href="/profile"
+              className="inline-flex min-h-10 items-center rounded-full border border-border bg-white px-4 text-sm font-medium text-fg hover:text-primary"
+            >
+              {t('approvals.pinMissing.action')}
+            </Link>
+          }
+        >
           {t('approvals.pinMissing.body')}
         </Banner>
       )}
 
-      <SegmentedControl<FilterTab> label={t('approvals.filterLabel')} value={activeTab} onChange={setActiveTab} options={tabs} className="w-fit max-w-full" />
+      <SegmentedControl<FilterTab>
+        label={t('approvals.filterLabel')}
+        value={activeTab}
+        onChange={setActiveTab}
+        options={tabs}
+        className="w-fit max-w-full"
+      />
 
       {allError ? (
         <div className="rounded-xl border border-border bg-white">
@@ -247,7 +308,13 @@ export default function ApprovalsPage() {
                 actionType={actionLabel(approval.action_type)}
                 actorName={approval.requester?.name || t('approvals.unknown')}
                 referenceId={approval.transaction?.transaction_id || approval.transaction_id || '-'}
-                amount={approval.amount ? formatCurrency(Number(approval.amount)) : approval.transaction?.total_amount ? formatCurrency(Number(approval.transaction.total_amount)) : undefined}
+                amount={
+                  approval.amount
+                    ? formatCurrency(Number(approval.amount))
+                    : approval.transaction?.total_amount
+                      ? formatCurrency(Number(approval.transaction.total_amount))
+                      : undefined
+                }
                 details={refundDetails(approval.details)}
                 reason={approval.reason || ''}
                 onApprove={() => handleApprove(approval.id)}
@@ -266,7 +333,12 @@ export default function ApprovalsPage() {
           columns={columns}
           rowKey={(a) => a.id}
           pageSize={25}
-          title={<>{activeTab === 'all' ? t('approvals.historyTitle') : t(`approvals.status.${activeTab}`)} <span className="font-normal text-muted">({history.length})</span></>}
+          title={
+            <>
+              {activeTab === 'all' ? t('approvals.historyTitle') : t(`approvals.status.${activeTab}`)}{' '}
+              <span className="font-normal text-muted">({history.length})</span>
+            </>
+          }
           mobile={(a) => (
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
@@ -275,11 +347,17 @@ export default function ApprovalsPage() {
               </div>
               <p className="text-xs text-muted">
                 {a.requester?.name || t('approvals.unknown')} · {a.transaction?.transaction_id || '-'}
-                {amountOf(a) && <> · <span className="font-semibold text-fg">{amountOf(a)}</span></>}
+                {amountOf(a) && (
+                  <>
+                    {' '}
+                    · <span className="font-semibold text-fg">{amountOf(a)}</span>
+                  </>
+                )}
               </p>
               {a.reason && <p className="text-xs italic text-muted">&ldquo;{a.reason}&rdquo;</p>}
               <p className="text-xs text-muted">
-                {decidedAt(a.decided_at)}{a.approver?.name ? ` · ${t('approvals.by').replace('{name}', a.approver.name)}` : ''}
+                {decidedAt(a.decided_at)}
+                {a.approver?.name ? ` · ${t('approvals.by').replace('{name}', a.approver.name)}` : ''}
               </p>
             </div>
           )}
@@ -294,8 +372,12 @@ export default function ApprovalsPage() {
         size="sm"
         footer={
           <ModalFooter>
-            <Button variant="outline" onClick={() => setRejectModal({ open: false, approvalId: null })}>{t('common.cancel')}</Button>
-            <Button variant="danger" onClick={handleRejectConfirm} loading={rejectMutation.isPending}>{t('approvals.reject')}</Button>
+            <Button variant="outline" onClick={() => setRejectModal({ open: false, approvalId: null })}>
+              {t('common.cancel')}
+            </Button>
+            <Button variant="danger" onClick={handleRejectConfirm} loading={rejectMutation.isPending}>
+              {t('approvals.reject')}
+            </Button>
           </ModalFooter>
         }
       >

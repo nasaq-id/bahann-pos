@@ -9,11 +9,14 @@ export default function SalesReportsLayout({ children }: { children: React.React
   const { t } = useLanguage()
   return (
     <>
-      <PageTabs label={t('reports.tabs.label')} tabs={[
-        { href: '/reports/sales', label: t('reports.tabs.summary'), icon: BarChart3 },
-        { href: '/reports/daily', label: t('reports.tabs.daily'), icon: CalendarDays },
-        { href: '/reports/history', label: t('reports.tabs.history'), icon: ListOrdered },
-      ]} />
+      <PageTabs
+        label={t('reports.tabs.label')}
+        tabs={[
+          { href: '/reports/sales', label: t('reports.tabs.summary'), icon: BarChart3 },
+          { href: '/reports/daily', label: t('reports.tabs.daily'), icon: CalendarDays },
+          { href: '/reports/history', label: t('reports.tabs.history'), icon: ListOrdered },
+        ]}
+      />
       {children}
     </>
   )

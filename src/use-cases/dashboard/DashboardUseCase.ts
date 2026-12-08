@@ -1,11 +1,13 @@
-import type {
-  DashboardRepository,
-  SalesTrendRow,
-} from '@/domain/repositories/DashboardRepository';
-import { getLimits } from '@/lib/plans';
-import { addDays, businessDate, endOfBusinessDay, startOfBusinessDay } from '@/lib/business/timezone';
+import type { DashboardRepository, SalesTrendRow } from '@/domain/repositories/DashboardRepository'
+import { getLimits } from '@/lib/plans'
+import { addDays, businessDate, endOfBusinessDay, startOfBusinessDay } from '@/lib/business/timezone'
 
-interface DateRange { startTs: string; endTs: string; startDate: string; endDate: string }
+interface DateRange {
+  startTs: string
+  endTs: string
+  startDate: string
+  endDate: string
+}
 
 /**
  * A report period: the last N business (WIB) days up to today (0 or undefined: all time), or a span of business
@@ -29,7 +31,11 @@ function buildDateRange(period: Period, now: Date): DateRange {
   }
 }
 
-interface TrendPoint { date: string; revenue: number; itemsSold: number }
+interface TrendPoint {
+  date: string
+  revenue: number
+  itemsSold: number
+}
 
 /** Every day of the period gets a point, sales or not (up to a year of days for a chosen span). */
 function fillTrendGaps(rows: SalesTrendRow[], period: Period, now: Date): TrendPoint[] {
@@ -69,9 +75,7 @@ export class DashboardUseCase {
       outletIds.length > 0
         ? this.repo.getSalesSummary(outletIds, startTs, endTs)
         : Promise.resolve({ totalRevenue: 0, transactionCount: 0, totalItemsSold: 0, totalCogs: 0, uncostedLines: 0 }),
-      outletIds.length > 0
-        ? this.repo.getLowStock(outletIds, 10).then(items => items.length)
-        : Promise.resolve(0),
+      outletIds.length > 0 ? this.repo.getLowStock(outletIds, 10).then((items) => items.length) : Promise.resolve(0),
       outletIds.length > 0
         ? this.repo.getExpenseSummary(outletIds, startDate, endDate)
         : Promise.resolve({ totalExpenses: 0, expenseCount: 0 }),
@@ -133,7 +137,10 @@ export class DashboardUseCase {
   async exportReport(outletIds: string[], tenantId: string, plan: string, days: Period) {
     const limits = getLimits(plan)
     if (!limits.canExport) {
-      return { allowed: false as const, message: 'Fitur export tersedia mulai plan Starter. Upgrade untuk menggunakan fitur ini.' }
+      return {
+        allowed: false as const,
+        message: 'Fitur export tersedia mulai plan Starter. Upgrade untuk menggunakan fitur ini.',
+      }
     }
 
     const now = new Date()
@@ -151,5 +158,4 @@ export class DashboardUseCase {
       topProducts: topRows,
     }
   }
-
 }

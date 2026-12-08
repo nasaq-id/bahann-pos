@@ -2,10 +2,7 @@ import { z } from 'zod'
 import { router, protectedProcedure, superAdminProcedure } from '../trpc'
 import { container } from '@/infra/container'
 import { createAuditLog, extractRequestMetadata } from '@/lib/audit'
-import {
-  setImpersonationCookie,
-  deleteImpersonationCookie,
-} from '@/lib/impersonation/sessionCookie'
+import { setImpersonationCookie, deleteImpersonationCookie } from '@/lib/impersonation/sessionCookie'
 
 /**
  * Superadmin impersonation ("masuk sebagai tenant").

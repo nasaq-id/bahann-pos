@@ -18,7 +18,9 @@ export function OfflineCashModal({ amount, onConfirm, onClose }: Props) {
   return (
     <Modal isOpen onClose={onClose} title={t('workshop.offline.payTitle')} size="xl">
       <Banner tone="warning" className="mb-4">
-        <span className="inline-flex items-center gap-2"><CloudOff className="h-4 w-4 shrink-0" aria-hidden /> {t('workshop.offline.payNotice')}</span>
+        <span className="inline-flex items-center gap-2">
+          <CloudOff className="h-4 w-4 shrink-0" aria-hidden /> {t('workshop.offline.payNotice')}
+        </span>
       </Banner>
       <CashPaymentDisplay amount={amount} onConfirm={onConfirm} onCancel={onClose} />
     </Modal>

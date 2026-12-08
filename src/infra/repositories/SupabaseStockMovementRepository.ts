@@ -1,21 +1,21 @@
-import { supabaseAdmin as supabase } from '../supabase/server';
-import { getOutletTenantId } from './outletTenant';
+import { supabaseAdmin as supabase } from '../supabase/server'
+import { getOutletTenantId } from './outletTenant'
 import {
   type StockMovementRepository,
   type StockMovement,
   type StockMovementFilters,
-} from '@/domain/repositories/StockMovementRepository';
+} from '@/domain/repositories/StockMovementRepository'
 
 export class SupabaseStockMovementRepository implements StockMovementRepository {
   async insert(movement: {
-    product_id: string;
-    outlet_id: string;
-    user_id: string;
-    movement_type: string;
-    quantity: number;
-    previous_stock: number;
-    new_stock: number;
-    reason?: string | null;
+    product_id: string
+    outlet_id: string
+    user_id: string
+    movement_type: string
+    quantity: number
+    previous_stock: number
+    new_stock: number
+    reason?: string | null
   }): Promise<void> {
     const { error } = await supabase.from('stock_movements').insert({
       tenant_id: await getOutletTenantId(movement.outlet_id),
@@ -27,58 +27,70 @@ export class SupabaseStockMovementRepository implements StockMovementRepository 
       previous_stock: movement.previous_stock,
       new_stock: movement.new_stock,
       reason: movement.reason || null,
-    });
+    })
 
-    if (error) throw new Error(`Failed to insert stock movement: ${error.message}`);
+    if (error) throw new Error(`Failed to insert stock movement: ${error.message}`)
   }
 
   async list(filters: StockMovementFilters): Promise<{ data: StockMovement[]; total: number }> {
     let query = supabase
       .from('stock_movements')
-      .select(`
+      .select(
+        `
         id, movement_type, quantity, previous_stock, new_stock, reason, reference_type, created_at,
         product:products(id, name, sku),
         outlet:outlets(id, name),
         user:users(id, name, email)
-      `, { count: 'exact' })
+      `,
+        { count: 'exact' },
+      )
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
-      .range(filters.offset ?? 0, (filters.offset ?? 0) + (filters.limit ?? 50) - 1);
+      .range(filters.offset ?? 0, (filters.offset ?? 0) + (filters.limit ?? 50) - 1)
 
-    if (filters.outletId) query = query.eq('outlet_id', filters.outletId);
-    if (filters.productId) query = query.eq('product_id', filters.productId);
-    if (filters.source === 'sales') query = query.in('reference_type', ['sale', 'void', 'refund']);
+    if (filters.outletId) query = query.eq('outlet_id', filters.outletId)
+    if (filters.productId) query = query.eq('product_id', filters.productId)
+    if (filters.source === 'sales') query = query.in('reference_type', ['sale', 'void', 'refund'])
     // Warehouse: written on the stock page (goods in, adjustments; older rows have no type).
-    if (filters.source === 'warehouse') query = query.or('reference_type.is.null,reference_type.in.(receive,adjustment)');
+    if (filters.source === 'warehouse')
+      query = query.or('reference_type.is.null,reference_type.in.(receive,adjustment)')
 
     // An empty list matches nothing rather than every outlet.
     if (filters.outletIds) {
-      query = query.in('outlet_id', filters.outletIds);
+      query = query.in('outlet_id', filters.outletIds)
     }
 
     // Search over every page, not only the one shown: the reason, or the products and people whose name matches.
     // Characters that are part of the filter syntax are dropped; at most 150 products and 50 people keep the URL short.
-    const term = filters.search?.replace(/[%,()*\\]/g, ' ').replace(/\s+/g, ' ').trim();
+    const term = filters.search
+      ?.replace(/[%,()*\\]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
     if (term && filters.tenantId) {
-      const like = `%${term}%`;
+      const like = `%${term}%`
       const [products, people] = await Promise.all([
-        supabase.from('products').select('id').eq('tenant_id', filters.tenantId).or(`name.ilike.${like},sku.ilike.${like}`).limit(150),
+        supabase
+          .from('products')
+          .select('id')
+          .eq('tenant_id', filters.tenantId)
+          .or(`name.ilike.${like},sku.ilike.${like}`)
+          .limit(150),
         supabase.from('users').select('id').eq('tenant_id', filters.tenantId).ilike('name', like).limit(50),
-      ]);
-      if (products.error) throw new Error(`Failed to search products: ${products.error.message}`);
-      if (people.error) throw new Error(`Failed to search users: ${people.error.message}`);
-      const either = [`reason.ilike.${like}`];
-      if (products.data?.length) either.push(`product_id.in.(${products.data.map((p) => p.id).join(',')})`);
-      if (people.data?.length) either.push(`user_id.in.(${people.data.map((u) => u.id).join(',')})`);
-      query = query.or(either.join(','));
+      ])
+      if (products.error) throw new Error(`Failed to search products: ${products.error.message}`)
+      if (people.error) throw new Error(`Failed to search users: ${people.error.message}`)
+      const either = [`reason.ilike.${like}`]
+      if (products.data?.length) either.push(`product_id.in.(${products.data.map((p) => p.id).join(',')})`)
+      if (people.data?.length) either.push(`user_id.in.(${people.data.map((u) => u.id).join(',')})`)
+      query = query.or(either.join(','))
     }
 
-    const { data, error, count } = await query;
-    if (error) throw new Error(`Failed to fetch movements: ${error.message}`);
+    const { data, error, count } = await query
+    if (error) throw new Error(`Failed to fetch movements: ${error.message}`)
 
     return {
       data: (data || []) as unknown as StockMovement[],
       total: count || 0,
-    };
+    }
   }
 }

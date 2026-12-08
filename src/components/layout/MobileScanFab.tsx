@@ -24,12 +24,7 @@ export function MobileScanFab() {
         <ScanBarcode className="w-6 h-6" />
       </button>
 
-      {scannerOpen && (
-        <BarcodeScanner
-          onScan={handleScan}
-          onClose={() => setScannerOpen(false)}
-        />
-      )}
+      {scannerOpen && <BarcodeScanner onScan={handleScan} onClose={() => setScannerOpen(false)} />}
     </>
   )
 }

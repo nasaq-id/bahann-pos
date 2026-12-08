@@ -21,9 +21,11 @@ function toTRPCError(err: unknown): never {
 
 export const paymentRequestsRouter = router({
   previewBankAmount: adminProcedure
-    .input(z.object({
-      plan: z.enum(['warung', 'starter', 'professional', 'business', 'enterprise']),
-    }))
+    .input(
+      z.object({
+        plan: z.enum(['warung', 'starter', 'professional', 'business', 'enterprise']),
+      }),
+    )
     .mutation(async ({ input }) => {
       try {
         return await managePayment().previewBankAmount(input.plan)
@@ -33,10 +35,12 @@ export const paymentRequestsRouter = router({
     }),
 
   previewCryptoAmount: adminProcedure
-    .input(z.object({
-      plan: z.enum(['warung', 'starter', 'professional', 'business', 'enterprise']),
-      token: z.enum(['usdc', 'usdt', 'sol']),
-    }))
+    .input(
+      z.object({
+        plan: z.enum(['warung', 'starter', 'professional', 'business', 'enterprise']),
+        token: z.enum(['usdc', 'usdt', 'sol']),
+      }),
+    )
     .mutation(async ({ input }) => {
       try {
         return await managePayment().previewCryptoAmount(input.plan, input.token)
@@ -46,13 +50,17 @@ export const paymentRequestsRouter = router({
     }),
 
   create: adminProcedure
-    .input(z.object({
-      plan: z.enum(['warung', 'starter', 'professional', 'business', 'enterprise']),
-      amount: z.number().int().min(0),
-      paymentMethod: z.enum(['bank_transfer', 'qris', 'crypto_usdc', 'crypto_usdt', 'crypto_sol']).default('bank_transfer'),
-      cryptoAmount: z.number().optional(),
-      uniqueAmount: z.number().int().optional(),
-    }))
+    .input(
+      z.object({
+        plan: z.enum(['warung', 'starter', 'professional', 'business', 'enterprise']),
+        amount: z.number().int().min(0),
+        paymentMethod: z
+          .enum(['bank_transfer', 'qris', 'crypto_usdc', 'crypto_usdt', 'crypto_sol'])
+          .default('bank_transfer'),
+        cryptoAmount: z.number().optional(),
+        uniqueAmount: z.number().int().optional(),
+      }),
+    )
     .mutation(async ({ input, ctx }) => {
       try {
         const { request, waNotifLink } = await managePayment().createRequest({
@@ -70,7 +78,14 @@ export const paymentRequestsRouter = router({
           action: 'CREATE',
           entityType: 'payment_request',
           entityId: request.id,
-          changes: { plan: input.plan, amount: request.amount, method: input.paymentMethod, cryptoAmount: request.cryptoAmount, cryptoToken: request.cryptoToken, uniqueAmount: request.uniqueAmount },
+          changes: {
+            plan: input.plan,
+            amount: request.amount,
+            method: input.paymentMethod,
+            cryptoAmount: request.cryptoAmount,
+            cryptoToken: request.cryptoToken,
+            uniqueAmount: request.uniqueAmount,
+          },
         })
 
         return { ...request, waNotifLink }
@@ -80,15 +95,18 @@ export const paymentRequestsRouter = router({
     }),
 
   uploadProof: adminProcedure
-    .input(z.object({
-      requestId: z.string().uuid(),
-      proofBase64: z.string().min(32).max(MAX_PROOF_BASE64_LENGTH),
-      fileName: z.string()
-        .trim()
-        .min(1)
-        .max(MAX_FILENAME_LENGTH)
-        .refine((value) => !value.includes('/') && !value.includes('\\'), 'Nama file tidak valid'),
-    }))
+    .input(
+      z.object({
+        requestId: z.string().uuid(),
+        proofBase64: z.string().min(32).max(MAX_PROOF_BASE64_LENGTH),
+        fileName: z
+          .string()
+          .trim()
+          .min(1)
+          .max(MAX_FILENAME_LENGTH)
+          .refine((value) => !value.includes('/') && !value.includes('\\'), 'Nama file tidak valid'),
+      }),
+    )
     .mutation(async ({ input, ctx }) => {
       try {
         return await managePayment().uploadProof({
@@ -140,11 +158,15 @@ export const paymentRequestsRouter = router({
   }),
 
   listAll: superAdminProcedure
-    .input(z.object({
-      status: z.enum(['pending', 'approved', 'rejected']).optional(),
-      limit: z.number().default(50),
-      offset: z.number().default(0),
-    }).optional())
+    .input(
+      z
+        .object({
+          status: z.enum(['pending', 'approved', 'rejected']).optional(),
+          limit: z.number().default(50),
+          offset: z.number().default(0),
+        })
+        .optional(),
+    )
     .query(async ({ input }) => {
       try {
         return await managePayment().listAll({
@@ -158,10 +180,12 @@ export const paymentRequestsRouter = router({
     }),
 
   approve: superAdminProcedure
-    .input(z.object({
-      requestId: z.string().uuid(),
-      note: z.string().max(500).optional(),
-    }))
+    .input(
+      z.object({
+        requestId: z.string().uuid(),
+        note: z.string().max(500).optional(),
+      }),
+    )
     .mutation(async ({ input, ctx }) => {
       try {
         const result = await managePayment().approve({
@@ -186,10 +210,12 @@ export const paymentRequestsRouter = router({
     }),
 
   reject: superAdminProcedure
-    .input(z.object({
-      requestId: z.string().uuid(),
-      note: z.string().min(1).max(500),
-    }))
+    .input(
+      z.object({
+        requestId: z.string().uuid(),
+        note: z.string().min(1).max(500),
+      }),
+    )
     .mutation(async ({ input, ctx }) => {
       try {
         const result = await managePayment().reject({

@@ -38,9 +38,16 @@ export function OpenShiftModal({ outletId, outletName, onClose, onOpened }: Prop
 
   return (
     <Modal isOpen onClose={onClose} title={t('shift.open.title')} size="sm">
-      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void submit() }}>
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void submit()
+        }}
+      >
         <p className="text-sm text-muted">
-          {t('shift.open.hint')}{outletName ? ` (${outletName})` : ''}
+          {t('shift.open.hint')}
+          {outletName ? ` (${outletName})` : ''}
         </p>
         <Input
           label={t('shift.open.cashLabel')}
@@ -53,7 +60,13 @@ export function OpenShiftModal({ outletId, outletName, onClose, onOpened }: Prop
         />
         {error && <p className="text-sm text-red-600">{error}</p>}
         <Button type="submit" variant="primary" size="lg" fullWidth disabled={open.isPending}>
-          {open.isPending ? t('common.loading') : <><Sunrise className="w-4 h-4 mr-1 inline" /> {t('shift.open.submit')}</>}
+          {open.isPending ? (
+            t('common.loading')
+          ) : (
+            <>
+              <Sunrise className="w-4 h-4 mr-1 inline" /> {t('shift.open.submit')}
+            </>
+          )}
         </Button>
       </form>
     </Modal>

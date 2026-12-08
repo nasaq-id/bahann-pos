@@ -28,16 +28,31 @@ const passwordToggleClass = `absolute right-1.5 top-1/2 flex h-10 w-10 -translat
  * Password field with a show/hide button: a 40px round target inside the pill (the bare 20px icon was hard to hit),
  * and pressing it keeps the cursor in the field.
  */
-export function PasswordInput({ id, label, value, onChange, placeholder, autoComplete, name }: {
-  id: string; label: string; value: string; onChange: (e: ChangeEvent<HTMLInputElement>) => void
-  placeholder?: string; autoComplete: 'current-password' | 'new-password'; name?: string
+export function PasswordInput({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  autoComplete,
+  name,
+}: {
+  id: string
+  label: string
+  value: string
+  onChange: (e: ChangeEvent<HTMLInputElement>) => void
+  placeholder?: string
+  autoComplete: 'current-password' | 'new-password'
+  name?: string
 }) {
   const { language } = useLanguage()
   const isId = language === 'id'
   const [shown, setShown] = useState(false)
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className={authLabelClass}>{label}</label>
+      <label htmlFor={id} className={authLabelClass}>
+        {label}
+      </label>
       <div className="relative">
         <input
           id={id}
@@ -54,7 +69,9 @@ export function PasswordInput({ id, label, value, onChange, placeholder, autoCom
           type="button"
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => setShown((v) => !v)}
-          aria-label={shown ? (isId ? 'Sembunyikan password' : 'Hide password') : (isId ? 'Tampilkan password' : 'Show password')}
+          aria-label={
+            shown ? (isId ? 'Sembunyikan password' : 'Hide password') : isId ? 'Tampilkan password' : 'Show password'
+          }
           aria-pressed={shown}
           className={passwordToggleClass}
         >
@@ -81,9 +98,25 @@ export const authLinkClass = 'font-semibold text-[#0F5F56] hover:underline lg:te
 /** Masuk | Daftar switch shown on phones. */
 export function AuthTabs({ active }: { active: 'login' | 'register' }) {
   const { t } = useLanguage()
-  const tab = (key: 'login' | 'register', href: string, label: string) => key === active
-    ? <span role="tab" aria-selected className="rounded-[32px] bg-[#0F5F56] py-2.5 text-center text-sm font-semibold text-white shadow-sm">{label}</span>
-    : <Link role="tab" aria-selected={false} href={href} className="rounded-[32px] py-2.5 text-center text-sm font-semibold text-[#5F675F] hover:text-[#17201D]">{label}</Link>
+  const tab = (key: 'login' | 'register', href: string, label: string) =>
+    key === active ? (
+      <span
+        role="tab"
+        aria-selected
+        className="rounded-[32px] bg-[#0F5F56] py-2.5 text-center text-sm font-semibold text-white shadow-sm"
+      >
+        {label}
+      </span>
+    ) : (
+      <Link
+        role="tab"
+        aria-selected={false}
+        href={href}
+        className="rounded-[32px] py-2.5 text-center text-sm font-semibold text-[#5F675F] hover:text-[#17201D]"
+      >
+        {label}
+      </Link>
+    )
   return (
     <div className="mb-6 grid grid-cols-2 rounded-[32px] bg-[#F3F4F4] p-1 lg:hidden" role="tablist">
       {tab('login', '/login', t('login.tabLogin'))}
@@ -93,18 +126,27 @@ export function AuthTabs({ active }: { active: 'login' | 'register' }) {
 }
 
 /** A store's own name and logo, on its own domain (migration 072). */
-export interface StoreBrand { name: string; logoUrl: string | null }
+export interface StoreBrand {
+  name: string
+  logoUrl: string | null
+}
 
 /** The store domain this page is open on, or null on Laku POS's own hosts (and while rendering on the server). */
 export function useStoreHost(): string | null {
-  return useSyncExternalStore(() => () => {}, () => storeDomain(window.location.hostname), () => null)
+  return useSyncExternalStore(
+    () => () => {},
+    () => storeDomain(window.location.hostname),
+    () => null,
+  )
 }
 
 /** The store's logo, or the Laku POS mark until the store uploads one (light on the dark card from lg up). */
 function StoreMark({ store, className, onDark = false }: { store: StoreBrand; className: string; onDark?: boolean }) {
   if (store.logoUrl) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={store.logoUrl} alt={store.name} className={`${className} rounded-xl bg-white object-contain p-1`} />
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={store.logoUrl} alt={store.name} className={`${className} rounded-xl bg-white object-contain p-1`} />
+    )
   }
   if (onDark) return <img src="/logo-light.svg" alt="" className={`${className} object-contain`} />
   return (
@@ -115,13 +157,23 @@ function StoreMark({ store, className, onDark = false }: { store: StoreBrand; cl
   )
 }
 
-export function AuthHeading({ title, subtitle, store }: { title: string; subtitle: string; store?: StoreBrand | null }) {
+export function AuthHeading({
+  title,
+  subtitle,
+  store,
+}: {
+  title: string
+  subtitle: string
+  store?: StoreBrand | null
+}) {
   if (store) {
     return (
       <div className="mb-8 flex flex-col items-center text-center lg:items-start lg:text-left">
         <div className="mb-6 flex items-center gap-3 lg:mb-10">
           <StoreMark store={store} className="h-12 w-12" />
-          <span className="text-xl font-bold tracking-tight text-[#17201D] lg:text-2xl lg:text-white">{store.name}</span>
+          <span className="text-xl font-bold tracking-tight text-[#17201D] lg:text-2xl lg:text-white">
+            {store.name}
+          </span>
         </div>
         <h1 className="text-[26px] font-bold tracking-tight text-[#17201D] lg:text-4xl lg:text-white">{title}</h1>
         <p className="mt-1.5 text-sm text-[#5F675F] lg:text-base lg:text-white/70">{subtitle}</p>
@@ -148,11 +200,24 @@ function ProductPanel() {
   ]
   return (
     <div className="relative hidden min-h-[600px] flex-col overflow-hidden rounded-2xl bg-[#04201D]/85 p-10 text-white lg:flex">
-      <div aria-hidden className="absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-[#1E9E8A] opacity-40 blur-[90px]" />
+      <div
+        aria-hidden
+        className="absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-[#1E9E8A] opacity-40 blur-[90px]"
+      />
       <svg aria-hidden viewBox="0 0 200 200" className="absolute -right-6 bottom-24 h-64 w-64 text-[#5FB3A6]/50">
         {Array.from({ length: 12 }, (_, i) => {
           const a = (i * Math.PI) / 6
-          return <line key={i} x1="100" y1="100" x2={100 + Math.cos(a) * 95} y2={100 + Math.sin(a) * 95} stroke="currentColor" strokeWidth="1.2" />
+          return (
+            <line
+              key={i}
+              x1="100"
+              y1="100"
+              x2={100 + Math.cos(a) * 95}
+              y2={100 + Math.sin(a) * 95}
+              stroke="currentColor"
+              strokeWidth="1.2"
+            />
+          )
         })}
         <circle cx="100" cy="100" r="4" fill="currentColor" />
       </svg>
@@ -163,7 +228,9 @@ function ProductPanel() {
       <ul className="relative mt-8 space-y-5">
         {features.map((f) => (
           <li key={f.title} className="flex gap-3.5">
-            <span className="mt-0.5 shrink-0 text-[#F6C979] [&>svg]:h-5 [&>svg]:w-5 [&>svg]:stroke-[1.75]">{f.icon}</span>
+            <span className="mt-0.5 shrink-0 text-[#F6C979] [&>svg]:h-5 [&>svg]:w-5 [&>svg]:stroke-[1.75]">
+              {f.icon}
+            </span>
             <div>
               <p className="text-sm font-semibold">{f.title}</p>
               <p className="text-sm text-white/60">{f.body}</p>
@@ -190,8 +257,13 @@ function ProductPanel() {
         </p>
         <div className="mt-4 flex h-14 items-end gap-1.5">
           {[38, 52, 30, 64, 48, 80, 100].map((h, i) => (
-            <motion.span key={i} className={`flex-1 rounded-[4px] ${i === 6 ? 'bg-[#0F5F56]' : 'bg-[#BFE3DA]'}`}
-              initial={{ height: 0 }} animate={{ height: `${h}%` }} transition={{ duration: 0.5, delay: 0.4 + i * 0.04, ease: 'easeOut' }} />
+            <motion.span
+              key={i}
+              className={`flex-1 rounded-[4px] ${i === 6 ? 'bg-[#0F5F56]' : 'bg-[#BFE3DA]'}`}
+              initial={{ height: 0 }}
+              animate={{ height: `${h}%` }}
+              transition={{ duration: 0.5, delay: 0.4 + i * 0.04, ease: 'easeOut' }}
+            />
           ))}
         </div>
       </motion.div>
@@ -207,8 +279,18 @@ function StorePanel({ store }: { store: StoreBrand | null }) {
   const { t } = useLanguage()
   return (
     <div className="relative hidden min-h-[600px] overflow-hidden rounded-2xl bg-[#04201D] text-white lg:block">
-      <Image src="/landing/login-motor.jpg" alt="" fill priority sizes="(min-width: 1024px) 50vw, 0px" className="object-cover object-center" />
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#04201D] via-[#04201D]/35 via-40% to-transparent" />
+      <Image
+        src="/landing/login-motor.jpg"
+        alt=""
+        fill
+        priority
+        sizes="(min-width: 1024px) 50vw, 0px"
+        className="object-cover object-center"
+      />
+      <div
+        aria-hidden
+        className="absolute inset-0 bg-gradient-to-t from-[#04201D] via-[#04201D]/35 via-40% to-transparent"
+      />
       {store && (
         <div className="absolute inset-x-0 bottom-0 p-10">
           <StoreMark store={store} className="h-16 w-16 rounded-2xl" onDark />
@@ -236,9 +318,16 @@ function AuthFooter() {
       </p>
       <nav className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
         {links.map((l) => (
-          <Link key={l.href} href={l.href} className="hover:text-[#17201D] lg:hover:text-white">{l.label}</Link>
+          <Link key={l.href} href={l.href} className="hover:text-[#17201D] lg:hover:text-white">
+            {l.label}
+          </Link>
         ))}
-        <a href={SUPPORT_WHATSAPP} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-[#0F5F56] hover:underline lg:text-[#F6C979]">
+        <a
+          href={SUPPORT_WHATSAPP}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 font-medium text-[#0F5F56] hover:underline lg:text-[#F6C979]"
+        >
           <MessageCircle className="h-3.5 w-3.5" /> {t('auth.footer.contact')}
         </a>
       </nav>
@@ -252,7 +341,10 @@ export function AuthBackdrop() {
   return (
     <>
       {/* Phone: a faint grid behind the heading */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[linear-gradient(#EEF0F0_1px,transparent_1px),linear-gradient(90deg,#EEF0F0_1px,transparent_1px)] bg-[size:36px_36px] [mask-image:linear-gradient(to_bottom,black,transparent)] lg:hidden" />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[linear-gradient(#EEF0F0_1px,transparent_1px),linear-gradient(90deg,#EEF0F0_1px,transparent_1px)] bg-[size:36px_36px] [mask-image:linear-gradient(to_bottom,black,transparent)] lg:hidden"
+      />
 
       {/* Desktop: soft light in brand colours behind the glass */}
       <div aria-hidden className="pointer-events-none absolute inset-0 hidden lg:block">
@@ -269,8 +361,16 @@ export function AuthBackdrop() {
  * `footer` adds copyright, product links and a WhatsApp contact under the card (login only; sign-up is too tall).
  * `storeMode`: the page is open on a store's own domain; `store` is that store once loaded.
  */
-export function AuthShell({ children, footer = false, storeMode = false, store = null }: {
-  children: ReactNode; footer?: boolean; storeMode?: boolean; store?: StoreBrand | null
+export function AuthShell({
+  children,
+  footer = false,
+  storeMode = false,
+  store = null,
+}: {
+  children: ReactNode
+  footer?: boolean
+  storeMode?: boolean
+  store?: StoreBrand | null
 }) {
   const { t } = useLanguage()
   return (
@@ -279,20 +379,24 @@ export function AuthShell({ children, footer = false, storeMode = false, store =
         <AuthBackdrop />
 
         <div className="relative flex flex-1 items-center justify-center">
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: 'easeOut' }}
-          className="relative w-full max-w-md lg:grid lg:max-w-6xl lg:grid-cols-2 lg:gap-8 lg:rounded-2xl lg:border lg:border-white/15 lg:bg-white/[0.07] lg:p-8 lg:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.5)] lg:backdrop-blur-2xl xl:p-10"
-        >
-          <div className="flex flex-col justify-center lg:px-8 lg:py-6">{children}</div>
-          {storeMode ? <StorePanel store={store} /> : <ProductPanel />}
-        </motion.div>
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: 'easeOut' }}
+            className="relative w-full max-w-md lg:grid lg:max-w-6xl lg:grid-cols-2 lg:gap-8 lg:rounded-2xl lg:border lg:border-white/15 lg:bg-white/[0.07] lg:p-8 lg:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.5)] lg:backdrop-blur-2xl xl:p-10"
+          >
+            <div className="flex flex-col justify-center lg:px-8 lg:py-6">{children}</div>
+            {storeMode ? <StorePanel store={store} /> : <ProductPanel />}
+          </motion.div>
         </div>
 
-        {storeMode
-          ? <p className="relative mt-10 text-center text-xs text-[#8A9188] lg:mt-6 lg:text-white/50">{t('login.store.poweredBy')}</p>
-          : footer && <AuthFooter />}
+        {storeMode ? (
+          <p className="relative mt-10 text-center text-xs text-[#8A9188] lg:mt-6 lg:text-white/50">
+            {t('login.store.poweredBy')}
+          </p>
+        ) : (
+          footer && <AuthFooter />
+        )}
       </div>
     </MotionConfig>
   )

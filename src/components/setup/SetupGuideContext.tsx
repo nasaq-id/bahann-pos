@@ -17,18 +17,28 @@ const seenKey = (account: string) => `lakupos.setup.seen.${account}`
 const hiddenKey = (account: string) => `lakupos.setup.hidden.${account}`
 
 function read(storage: 'localStorage' | 'sessionStorage', key: string): string | null {
-  try { return window[storage].getItem(key) } catch { return null }
+  try {
+    return window[storage].getItem(key)
+  } catch {
+    return null
+  }
 }
 function write(storage: 'localStorage' | 'sessionStorage', key: string, value: string | null) {
   try {
     if (value === null) window[storage].removeItem(key)
     else window[storage].setItem(key, value)
-  } catch { /* storage blocked: the guide still works, it just forgets */ }
+  } catch {
+    /* storage blocked: the guide still works, it just forgets */
+  }
 }
 
 /** The required steps that are done, as one comparable string. */
 const doneSignature = (guide: SetupGuide) =>
-  guide.phases.flatMap((p) => p.steps).filter((s) => s.done && !s.optional).map((s) => s.key).join(',')
+  guide.phases
+    .flatMap((p) => p.steps)
+    .filter((s) => s.done && !s.optional)
+    .map((s) => s.key)
+    .join(',')
 
 interface SetupGuideContextValue {
   guide: SetupGuide | undefined
@@ -66,16 +76,24 @@ export function SetupGuideProvider({ children }: { children: ReactNode }) {
       const u = JSON.parse(localStorage.getItem('user') ?? 'null')
       if (u?.email) setUser({ email: u.email, role: u.role ?? '' })
       if (u?.email) setHidden(read('localStorage', hiddenKey(u.email)) === '1')
-    } catch { /* no user: the layout sends them to login */ }
+    } catch {
+      /* no user: the layout sends them to login */
+    }
     setTour(read('sessionStorage', TOUR_KEY) as SetupStepKey | null)
   }, [])
 
   const { data: impersonation } = trpc.impersonation.current.useQuery(undefined, { staleTime: 15_000, retry: false })
   // Owners and admins set a store up; a superadmin only inside a store they are impersonating.
-  const enabled = !!user && hasPermission(user.role, PERMISSIONS.SETTINGS_MANAGE)
-    && (user.role !== 'super_admin' || impersonation?.impersonating === true)
+  const enabled =
+    !!user &&
+    hasPermission(user.role, PERMISSIONS.SETTINGS_MANAGE) &&
+    (user.role !== 'super_admin' || impersonation?.impersonating === true)
 
-  const { data: guide } = trpc.businessProfile.setupGuide.useQuery(undefined, { enabled, retry: false, staleTime: 20_000 })
+  const { data: guide } = trpc.businessProfile.setupGuide.useQuery(undefined, {
+    enabled,
+    retry: false,
+    staleTime: 20_000,
+  })
   const watching = enabled && (!guide?.ready || tour !== null)
 
   // A step is done by what the store has, so look again after each page change and after anything is saved.
@@ -90,7 +108,10 @@ export function SetupGuideProvider({ children }: { children: ReactNode }) {
       clearTimeout(timer)
       timer = setTimeout(() => void utils.businessProfile.setupGuide.invalidate(), 1200)
     })
-    return () => { unsubscribe(); clearTimeout(timer) }
+    return () => {
+      unsubscribe()
+      clearTimeout(timer)
+    }
   }, [watching, queryClient, utils])
 
   // Open by itself once, to welcome an owner whose store is not ready (first visit on this browser). After that the
@@ -126,7 +147,9 @@ export function SetupGuideProvider({ children }: { children: ReactNode }) {
   const visible = enabled && !!guide && !(hidden && guide.ready)
 
   return (
-    <SetupGuideContext.Provider value={{ guide, visible, open: open && !!guide, setOpen, tour, startStep, endTour, hide }}>
+    <SetupGuideContext.Provider
+      value={{ guide, visible, open: open && !!guide, setOpen, tour, startStep, endTour, hide }}
+    >
       {children}
     </SetupGuideContext.Provider>
   )

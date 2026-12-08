@@ -24,21 +24,24 @@ export const promotionsRouter = router({
             productId: z.string().uuid(),
             quantity: z.number(),
             unitPrice: z.number(),
-          })
+          }),
         ),
         userId: z.string().uuid().optional(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const ownerId = ctx.session.tenantId!
       const uc = container.promotionUseCase()
 
       try {
-        return await uc.validate({
-          code: input.code,
-          cartTotal: input.cartTotal,
-          userId: input.userId,
-        }, ownerId)
+        return await uc.validate(
+          {
+            code: input.code,
+            cartTotal: input.cartTotal,
+            userId: input.userId,
+          },
+          ownerId,
+        )
       } catch (e) {
         const msg = (e as Error).message
         if (msg.includes('Invalid')) throw new TRPCError({ code: 'NOT_FOUND', message: msg })
@@ -56,7 +59,7 @@ export const promotionsRouter = router({
         transactionId: z.string().uuid(),
         discountApplied: z.number(),
         userId: z.string().uuid().optional(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
@@ -97,7 +100,7 @@ export const promotionsRouter = router({
         endDate: z.string().optional(),
         maxUses: z.number().optional(),
         maxUsesPerCustomer: z.number().optional(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const uc = container.promotionUseCase()
@@ -130,7 +133,7 @@ export const promotionsRouter = router({
         isActive: z.boolean().optional(),
         endDate: z.string().optional(),
         maxUses: z.number().optional(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const uc = container.promotionUseCase()
@@ -163,7 +166,7 @@ export const promotionsRouter = router({
     .input(
       z.object({
         activeOnly: z.boolean().default(false),
-      })
+      }),
     )
     .query(async ({ input, ctx }) => {
       const ownerId = ctx.session.tenantId!
@@ -178,17 +181,15 @@ export const promotionsRouter = router({
   /**
    * Get promotion by ID
    */
-  getById: protectedProcedure
-    .input(z.object({ id: z.string().uuid() }))
-    .query(async ({ input, ctx }) => {
-      const ownerId = ctx.session.tenantId!
-      const uc = container.promotionUseCase()
-      try {
-        return await uc.getById(input.id, ownerId)
-      } catch {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Promotion not found' })
-      }
-    }),
+  getById: protectedProcedure.input(z.object({ id: z.string().uuid() })).query(async ({ input, ctx }) => {
+    const ownerId = ctx.session.tenantId!
+    const uc = container.promotionUseCase()
+    try {
+      return await uc.getById(input.id, ownerId)
+    } catch {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'Promotion not found' })
+    }
+  }),
 
   /**
    * Get promotion usage stats

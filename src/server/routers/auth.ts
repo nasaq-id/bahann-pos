@@ -26,11 +26,7 @@ function getRequestIp(req: Request): string {
   return req.headers.get('x-real-ip')?.trim() || 'unknown'
 }
 
-async function cleanupFailedRegistration(params: {
-  tenantId: string
-  userId?: string | null
-  outletIds?: string[]
-}) {
+async function cleanupFailedRegistration(params: { tenantId: string; userId?: string | null; outletIds?: string[] }) {
   const { tenantId, userId, outletIds = [] } = params
 
   if (outletIds.length > 0) {
@@ -58,9 +54,12 @@ export const authRouter = router({
         name: z.string().min(1),
         storeName: z.string().min(1, 'Nama toko wajib diisi'),
         initialOutletNames: z.array(z.string().min(1)).optional(),
-        whatsappNumber: z.string().min(9, 'Nomor WhatsApp tidak valid').regex(/^[0-9+\-\s()]+$/, 'Format nomor tidak valid'),
+        whatsappNumber: z
+          .string()
+          .min(9, 'Nomor WhatsApp tidak valid')
+          .regex(/^[0-9+\-\s()]+$/, 'Format nomor tidak valid'),
         businessType: z.enum(BUSINESS_TYPES as [string, ...string[]]),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const requestIp = getRequestIp(ctx.req)
@@ -78,14 +77,12 @@ export const authRouter = router({
       let createdOutletIds: string[] = []
 
       try {
-        const { error: tenantError } = await supabaseAdmin
-          .from('tenants')
-          .insert({
-            id: userId,
-            name: input.storeName,
-            status: 'active',
-            plan: 'free',
-          })
+        const { error: tenantError } = await supabaseAdmin.from('tenants').insert({
+          id: userId,
+          name: input.storeName,
+          status: 'active',
+          plan: 'free',
+        })
 
         if (tenantError) {
           logger.error('Failed to create tenant:', tenantError)
@@ -99,10 +96,7 @@ export const authRouter = router({
         const result = await useCase.execute({ ...input, id: userId, role: 'admin' })
         createdUserId = result.userId
 
-        await supabaseAdmin
-          .from('tenants')
-          .update({ owner_user_id: userId })
-          .eq('id', userId)
+        await supabaseAdmin.from('tenants').update({ owner_user_id: userId }).eq('id', userId)
 
         await createAuditLog({
           userId: result.userId,
@@ -132,14 +126,12 @@ export const authRouter = router({
           .single()
 
         if (adminRole) {
-          await supabaseAdmin
-            .from('user_role_assignments')
-            .insert({
-              user_id: userId,
-              tenant_id: userId,
-              role_id: adminRole.id,
-              scope_type: 'TENANT',
-            })
+          await supabaseAdmin.from('user_role_assignments').insert({
+            user_id: userId,
+            tenant_id: userId,
+            role_id: adminRole.id,
+            scope_type: 'TENANT',
+          })
         }
 
         const profile = BusinessProfile.createDefaults(
@@ -173,7 +165,7 @@ export const authRouter = router({
                   newUserWhatsapp: input.whatsappNumber,
                 })
               : Promise.resolve(),
-          ])
+          ]),
         )
 
         return {
@@ -219,7 +211,7 @@ export const authRouter = router({
       z.object({
         email: z.string().email(),
         password: z.string().min(1),
-      })
+      }),
     )
     .mutation(async ({ input }) => {
       // Rate limit: 5 login attempts per 15 minutes per email
@@ -240,9 +232,10 @@ export const authRouter = router({
         if (!(error instanceof AccountSuspendedError)) throw error
         throw new TRPCError({
           code: 'FORBIDDEN',
-          message: error.reason === 'USER'
-            ? 'Akun Anda telah dinonaktifkan. Hubungi admin.'
-            : 'Akun bisnis Anda telah dinonaktifkan. Hubungi pemilik.',
+          message:
+            error.reason === 'USER'
+              ? 'Akun Anda telah dinonaktifkan. Hubungi admin.'
+              : 'Akun bisnis Anda telah dinonaktifkan. Hubungi pemilik.',
         })
       })
       await Promise.all([setAuthCookie(accessToken), setRefreshCookie(refreshToken)])
@@ -340,10 +333,15 @@ export const authRouter = router({
    * Update current user's profile (name and whatsapp_number)
    */
   updateProfile: protectedProcedure
-    .input(z.object({
-      name: z.string().min(1),
-      whatsappNumber: z.string().regex(/^[0-9+\-\s()]*$/).optional(),
-    }))
+    .input(
+      z.object({
+        name: z.string().min(1),
+        whatsappNumber: z
+          .string()
+          .regex(/^[0-9+\-\s()]*$/)
+          .optional(),
+      }),
+    )
     .mutation(async ({ input, ctx }) => {
       const useCase = container.updateProfileUseCase()
       await useCase.execute({
@@ -418,11 +416,13 @@ export const authRouter = router({
    */
   getAllUsers: adminProcedure
     .input(
-      z.object({
-        page: z.number().min(1).default(1),
-        limit: z.number().min(1).max(100).default(20),
-        search: z.string().optional(),
-      }).optional()
+      z
+        .object({
+          page: z.number().min(1).default(1),
+          limit: z.number().min(1).max(100).default(20),
+          search: z.string().optional(),
+        })
+        .optional(),
     )
     .query(async ({ input, ctx }) => {
       const page = input?.page || 1
@@ -450,7 +450,7 @@ export const authRouter = router({
     .input(
       z.object({
         email: z.string().email(),
-      })
+      }),
     )
     .mutation(async ({ input }) => {
       const normalizedEmail = input.email.trim().toLowerCase()
@@ -475,7 +475,7 @@ export const authRouter = router({
     .input(
       z.object({
         token: z.string(),
-      })
+      }),
     )
     .query(async ({ input }) => {
       const useCase = container.verifyResetTokenUseCase()
@@ -490,7 +490,7 @@ export const authRouter = router({
       z.object({
         token: z.string(),
         newPassword: z.string().min(8, 'Password minimal 8 karakter'),
-      })
+      }),
     )
     .mutation(async ({ input }) => {
       try {
@@ -507,12 +507,10 @@ export const authRouter = router({
       }
     }),
 
-  verifyEmail: publicProcedure
-    .input(z.object({ token: z.string().min(1) }))
-    .mutation(async ({ input }) => {
-      const useCase = container.verifyEmailUseCase()
-      return await useCase.execute(input.token)
-    }),
+  verifyEmail: publicProcedure.input(z.object({ token: z.string().min(1) })).mutation(async ({ input }) => {
+    const useCase = container.verifyEmailUseCase()
+    return await useCase.execute(input.token)
+  }),
 
   resendVerification: protectedProcedure.mutation(async ({ ctx }) => {
     const useCase = container.resendVerificationUseCase()

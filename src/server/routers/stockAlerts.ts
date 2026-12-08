@@ -18,7 +18,7 @@ export const stockAlertsRouter = router({
     .input(
       z.object({
         outletId: z.string().uuid().optional(),
-      })
+      }),
     )
     .query(async ({ input, ctx }) => {
       const tenantOutlets = await getUserOutletIds(ctx.userId, ctx.session.tenantId!)
@@ -53,29 +53,27 @@ export const stockAlertsRouter = router({
   /**
    * Acknowledge alert
    */
-  acknowledge: protectedProcedure
-    .input(z.object({ alertId: z.string().uuid() }))
-    .mutation(async ({ input, ctx }) => {
-      const tenantOutlets = await getUserOutletIds(ctx.userId, ctx.session.tenantId!)
-      const uc = container.stockAlertUseCase()
+  acknowledge: protectedProcedure.input(z.object({ alertId: z.string().uuid() })).mutation(async ({ input, ctx }) => {
+    const tenantOutlets = await getUserOutletIds(ctx.userId, ctx.session.tenantId!)
+    const uc = container.stockAlertUseCase()
 
-      try {
-        await uc.acknowledge(input.alertId, ctx.userId, tenantOutlets)
-      } catch {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Alert not found' })
-      }
+    try {
+      await uc.acknowledge(input.alertId, ctx.userId, tenantOutlets)
+    } catch {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'Alert not found' })
+    }
 
-      await createAuditLog({
-        userId: ctx.userId,
-        userEmail: ctx.session?.email || 'unknown',
-        action: 'UPDATE',
-        entityType: 'stock_alert',
-        entityId: input.alertId,
-        metadata: { action: 'acknowledge' },
-      })
+    await createAuditLog({
+      userId: ctx.userId,
+      userEmail: ctx.session?.email || 'unknown',
+      action: 'UPDATE',
+      entityType: 'stock_alert',
+      entityId: input.alertId,
+      metadata: { action: 'acknowledge' },
+    })
 
-      return { success: true }
-    }),
+    return { success: true }
+  }),
 
   /**
    * Acknowledge all alerts for a product
@@ -85,7 +83,7 @@ export const stockAlertsRouter = router({
       z.object({
         productId: z.string().uuid(),
         outletId: z.string().uuid().optional(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const tenantOutlets = await getUserOutletIds(ctx.userId, ctx.session.tenantId!)
@@ -106,7 +104,7 @@ export const stockAlertsRouter = router({
         dateTo: z.string().optional(),
         limit: z.number().default(50),
         offset: z.number().default(0),
-      })
+      }),
     )
     .query(async ({ input, ctx }) => {
       const tenantOutlets = await getUserOutletIds(ctx.userId, ctx.session.tenantId!)
@@ -121,7 +119,7 @@ export const stockAlertsRouter = router({
     .input(
       z.object({
         outletId: z.string().uuid().optional(),
-      })
+      }),
     )
     .query(async ({ input, ctx }) => {
       const tenantOutlets = await getUserOutletIds(ctx.userId, ctx.session.tenantId!)
@@ -139,18 +137,22 @@ export const stockAlertsRouter = router({
         reorderPoint: z.number().min(0).optional(),
         reorderQuantity: z.number().min(1).optional(),
         leadTimeDays: z.number().min(0).optional(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
       const uc = container.stockAlertUseCase()
 
       try {
-        await uc.updateReorderSettings(input.productId, {
-          reorderPoint: input.reorderPoint,
-          reorderQuantity: input.reorderQuantity,
-          leadTimeDays: input.leadTimeDays,
-        }, tenantId)
+        await uc.updateReorderSettings(
+          input.productId,
+          {
+            reorderPoint: input.reorderPoint,
+            reorderQuantity: input.reorderQuantity,
+            leadTimeDays: input.leadTimeDays,
+          },
+          tenantId,
+        )
       } catch (e) {
         if ((e as Error).message.includes('Access denied')) {
           throw new TRPCError({ code: 'FORBIDDEN', message: 'Access denied' })
@@ -164,7 +166,13 @@ export const stockAlertsRouter = router({
         action: 'UPDATE',
         entityType: 'product',
         entityId: input.productId,
-        changes: { reorderSettings: { reorderPoint: input.reorderPoint, reorderQuantity: input.reorderQuantity, leadTimeDays: input.leadTimeDays } },
+        changes: {
+          reorderSettings: {
+            reorderPoint: input.reorderPoint,
+            reorderQuantity: input.reorderQuantity,
+            leadTimeDays: input.leadTimeDays,
+          },
+        },
       })
 
       return { success: true }

@@ -19,7 +19,7 @@ export const cashSessionsRouter = router({
       z.object({
         outletId: z.string().uuid(),
         openingCash: z.number().min(0),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
@@ -58,7 +58,7 @@ export const cashSessionsRouter = router({
         sessionId: z.string().uuid(),
         closingCash: z.number().min(0),
         notes: z.string().optional(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const tenantOutlets = await getUserOutletIds(ctx.userId, ctx.session.tenantId!)
@@ -93,48 +93,41 @@ export const cashSessionsRouter = router({
   /**
    * Get current open session for an outlet
    */
-  getCurrent: protectedProcedure
-    .input(z.object({ outletId: z.string().uuid() }))
-    .query(async ({ input, ctx }) => {
-      const tenantId = ctx.session.tenantId!
-      if (tenantId) {
-        const { assertOutletBelongsToTenant } = await import('@/server/lib/tenant')
-        await assertOutletBelongsToTenant(ctx.userId, tenantId, input.outletId)
-      }
+  getCurrent: protectedProcedure.input(z.object({ outletId: z.string().uuid() })).query(async ({ input, ctx }) => {
+    const tenantId = ctx.session.tenantId!
+    if (tenantId) {
+      const { assertOutletBelongsToTenant } = await import('@/server/lib/tenant')
+      await assertOutletBelongsToTenant(ctx.userId, tenantId, input.outletId)
+    }
 
-      const uc = container.cashSessionUseCase()
-      return uc.getCurrent(input.outletId)
-    }),
+    const uc = container.cashSessionUseCase()
+    return uc.getCurrent(input.outletId)
+  }),
 
   /**
    * Get EOD report for a session
    */
-  getReport: protectedProcedure
-    .input(z.object({ sessionId: z.string().uuid() }))
-    .query(async ({ input, ctx }) => {
-      const tenantOutlets = await getUserOutletIds(ctx.userId, ctx.session.tenantId!)
-      const uc = container.cashSessionUseCase()
+  getReport: protectedProcedure.input(z.object({ sessionId: z.string().uuid() })).query(async ({ input, ctx }) => {
+    const tenantOutlets = await getUserOutletIds(ctx.userId, ctx.session.tenantId!)
+    const uc = container.cashSessionUseCase()
 
-      try {
-        const session = await uc.getReport(input.sessionId, tenantOutlets)
-        const txRepo = container.transactionRepo()
-        const { transactions } = await txRepo.findByOutletIds(
-          [session.outlet_id],
-          {
-            dateFrom: session.opened_at,
-            dateTo: session.closed_at || new Date().toISOString(),
-            limit: 1000,
-          },
-        )
+    try {
+      const session = await uc.getReport(input.sessionId, tenantOutlets)
+      const txRepo = container.transactionRepo()
+      const { transactions } = await txRepo.findByOutletIds([session.outlet_id], {
+        dateFrom: session.opened_at,
+        dateTo: session.closed_at || new Date().toISOString(),
+        limit: 1000,
+      })
 
-        return {
-          session,
-          transactions,
-        }
-      } catch {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Session not found' })
+      return {
+        session,
+        transactions,
       }
-    }),
+    } catch {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'Session not found' })
+    }
+  }),
 
   /**
    * List cash sessions with filters
@@ -148,7 +141,7 @@ export const cashSessionsRouter = router({
         dateTo: z.string().optional(),
         limit: z.number().default(50),
         offset: z.number().default(0),
-      })
+      }),
     )
     .query(async ({ input, ctx }) => {
       const tenantOutlets = await getUserOutletIds(ctx.userId, ctx.session.tenantId!)

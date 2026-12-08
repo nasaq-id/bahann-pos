@@ -4,13 +4,23 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { trpc } from '@/lib/trpc/client'
 import { QRCodeSVG } from 'qrcode.react'
-import {
-  Save, Wallet, Building2, MessageCircle, QrCode, CheckCircle, Loader2, Upload,
-} from 'lucide-react'
+import { Save, Wallet, Building2, MessageCircle, QrCode, CheckCircle, Loader2, Upload } from 'lucide-react'
 import { friendlyError } from '@/lib/errors/friendlyError'
 
-function SettingField({ label, value, onChange, placeholder, type = 'text', hint }: {
-  label: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: string; hint?: string
+function SettingField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  type = 'text',
+  hint,
+}: {
+  label: string
+  value: string
+  onChange: (v: string) => void
+  placeholder?: string
+  type?: string
+  hint?: string
 }) {
   return (
     <div>
@@ -18,7 +28,7 @@ function SettingField({ label, value, onChange, placeholder, type = 'text', hint
       <input
         type={type}
         value={value}
-        onChange={e => onChange(e.target.value)}
+        onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         className="w-full px-3 py-2.5 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-shadow"
       />
@@ -36,9 +46,14 @@ export default function AdminSettingsPage() {
     if (user) {
       try {
         const u = JSON.parse(user)
-        if (u.role !== 'super_admin') { router.push('/dashboard'); return }
+        if (u.role !== 'super_admin') {
+          router.push('/dashboard')
+          return
+        }
         setUserRole(u.role)
-      } catch { router.push('/dashboard') }
+      } catch {
+        router.push('/dashboard')
+      }
     }
   }, [router])
 
@@ -79,7 +94,9 @@ export default function AdminSettingsPage() {
       await updateMutation.mutateAsync(form)
       setSaved(true)
       setTimeout(() => setSaved(false), 3000)
-    } catch { /* shown via mutation state */ }
+    } catch {
+      /* shown via mutation state */
+    }
   }
 
   if (userRole !== 'super_admin') return null
@@ -104,7 +121,7 @@ export default function AdminSettingsPage() {
           <SettingField
             label="Wallet Address (SOL)"
             value={form.solana_wallet_address}
-            onChange={v => setForm(f => ({ ...f, solana_wallet_address: v }))}
+            onChange={(v) => setForm((f) => ({ ...f, solana_wallet_address: v }))}
             placeholder="Contoh: 7xKX..."
             hint="Wallet untuk menerima pembayaran USDC/USDT di Solana"
           />
@@ -112,7 +129,7 @@ export default function AdminSettingsPage() {
           <SettingField
             label="RPC URL"
             value={form.solana_rpc_url}
-            onChange={v => setForm(f => ({ ...f, solana_rpc_url: v }))}
+            onChange={(v) => setForm((f) => ({ ...f, solana_rpc_url: v }))}
             placeholder="https://mainnet.helius-rpc.com/?api-key=..."
             hint="Kosongkan untuk pakai default atau env var"
           />
@@ -155,21 +172,21 @@ export default function AdminSettingsPage() {
           <SettingField
             label="Nama Bank"
             value={form.bank_name}
-            onChange={v => setForm(f => ({ ...f, bank_name: v }))}
+            onChange={(v) => setForm((f) => ({ ...f, bank_name: v }))}
             placeholder="BCA, BNI, Mandiri, Jago..."
           />
 
           <SettingField
             label="Nomor Rekening"
             value={form.bank_account}
-            onChange={v => setForm(f => ({ ...f, bank_account: v }))}
+            onChange={(v) => setForm((f) => ({ ...f, bank_account: v }))}
             placeholder="1234567890"
           />
 
           <SettingField
             label="Atas Nama"
             value={form.bank_holder}
-            onChange={v => setForm(f => ({ ...f, bank_holder: v }))}
+            onChange={(v) => setForm((f) => ({ ...f, bank_holder: v }))}
             placeholder="Nama pemilik rekening"
           />
         </div>
@@ -182,24 +199,35 @@ export default function AdminSettingsPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Upload Gambar QRIS</label>
+            <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
+              Upload Gambar QRIS
+            </label>
             <div className="flex items-center gap-3">
-              <input type="file" id="qris-upload" accept="image/*" className="hidden"
+              <input
+                type="file"
+                id="qris-upload"
+                accept="image/*"
+                className="hidden"
                 onChange={async (e) => {
                   const file = e.target.files?.[0]
                   if (!file) return
-                  if (file.size > 5 * 1024 * 1024) { alert('Maksimal 5MB'); return }
+                  if (file.size > 5 * 1024 * 1024) {
+                    alert('Maksimal 5MB')
+                    return
+                  }
                   const reader = new FileReader()
                   reader.onload = async () => {
                     const base64 = (reader.result as string).split(',')[1]
                     const result = await uploadQrisMutation.mutateAsync({ base64, fileName: file.name })
-                    setForm(f => ({ ...f, qris_image_url: result.url }))
+                    setForm((f) => ({ ...f, qris_image_url: result.url }))
                   }
                   reader.readAsDataURL(file)
                 }}
               />
-              <label htmlFor="qris-upload"
-                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800 rounded-xl cursor-pointer hover:bg-green-100 dark:hover:bg-green-900/40 transition-colors">
+              <label
+                htmlFor="qris-upload"
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800 rounded-xl cursor-pointer hover:bg-green-100 dark:hover:bg-green-900/40 transition-colors"
+              >
                 <Upload className="w-4 h-4" />
                 {uploadQrisMutation.isPending ? 'Mengupload...' : 'Pilih Gambar'}
               </label>
@@ -209,13 +237,19 @@ export default function AdminSettingsPage() {
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1.5">Format: JPG/PNG, maks 5MB. Gambar disimpan ke Supabase Storage.</p>
+            <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1.5">
+              Format: JPG/PNG, maks 5MB. Gambar disimpan ke Supabase Storage.
+            </p>
           </div>
 
           {form.qris_image_url && (
             <div className="pt-1">
               <p className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Preview QRIS</p>
-              <img src={form.qris_image_url} alt="QRIS" className="w-48 h-48 object-contain bg-white rounded-xl border border-gray-200 dark:border-gray-600 p-2" />
+              <img
+                src={form.qris_image_url}
+                alt="QRIS"
+                className="w-48 h-48 object-contain bg-white rounded-xl border border-gray-200 dark:border-gray-600 p-2"
+              />
             </div>
           )}
         </div>
@@ -230,7 +264,7 @@ export default function AdminSettingsPage() {
           <SettingField
             label="Nomor WhatsApp"
             value={form.support_wa}
-            onChange={v => setForm(f => ({ ...f, support_wa: v }))}
+            onChange={(v) => setForm((f) => ({ ...f, support_wa: v }))}
             placeholder="628123456789"
             hint="Format internasional tanpa + (contoh: 628123456789)"
           />
@@ -239,20 +273,27 @@ export default function AdminSettingsPage() {
 
       {/* Save Button */}
       <div className="flex items-center gap-3">
-        <button onClick={handleSave} disabled={updateMutation.isPending}
-          className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:opacity-50 shadow-sm">
+        <button
+          onClick={handleSave}
+          disabled={updateMutation.isPending}
+          className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:opacity-50 shadow-sm"
+        >
           {updateMutation.isPending ? (
-            <><Loader2 className="w-4 h-4 animate-spin" /> Menyimpan...</>
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" /> Menyimpan...
+            </>
           ) : saved ? (
-            <><CheckCircle className="w-4 h-4" /> Tersimpan!</>
+            <>
+              <CheckCircle className="w-4 h-4" /> Tersimpan!
+            </>
           ) : (
-            <><Save className="w-4 h-4" /> Simpan Pengaturan</>
+            <>
+              <Save className="w-4 h-4" /> Simpan Pengaturan
+            </>
           )}
         </button>
 
-        {updateMutation.error && (
-          <p className="text-xs text-red-500">{friendlyError(updateMutation.error)}</p>
-        )}
+        {updateMutation.error && <p className="text-xs text-red-500">{friendlyError(updateMutation.error)}</p>}
       </div>
     </div>
   )

@@ -12,24 +12,12 @@ interface ChartContainerProps {
   aspectRatio?: 'video' | 'square' | 'auto'
 }
 
-export function ChartContainer({
-  children,
-  height = 320,
-  className = '',
-  aspectRatio = 'auto',
-}: ChartContainerProps) {
+export function ChartContainer({ children, height = 320, className = '', aspectRatio = 'auto' }: ChartContainerProps) {
   const heightStyle =
-    aspectRatio === 'video'
-      ? { aspectRatio: '16/9' }
-      : aspectRatio === 'square'
-        ? { aspectRatio: '1/1' }
-        : { height }
+    aspectRatio === 'video' ? { aspectRatio: '16/9' } : aspectRatio === 'square' ? { aspectRatio: '1/1' } : { height }
 
   return (
-    <div
-      className={`w-full ${className}`}
-      style={heightStyle}
-    >
+    <div className={`w-full ${className}`} style={heightStyle}>
       <ResponsiveContainer width="100%" height="100%">
         {children}
       </ResponsiveContainer>
@@ -66,11 +54,7 @@ export function ChartTooltipContent({
 }: ChartTooltipContentProps) {
   if (!active || !payload || payload.length === 0) return null
 
-  const displayLabel = label
-    ? labelFormatter
-      ? labelFormatter(label)
-      : label
-    : null
+  const displayLabel = label ? (labelFormatter ? labelFormatter(label) : label) : null
 
   return (
     <div
@@ -83,9 +67,7 @@ export function ChartTooltipContent({
       }}
     >
       {!hideLabel && displayLabel && (
-        <p className="mb-2 font-semibold text-gray-500 text-xs uppercase tracking-wide">
-          {displayLabel}
-        </p>
+        <p className="mb-2 font-semibold text-gray-500 text-xs uppercase tracking-wide">{displayLabel}</p>
       )}
       <div className="space-y-1">
         {payload.map((item, i) => (
@@ -95,14 +77,10 @@ export function ChartTooltipContent({
                 className="inline-block h-2 w-2 rounded-full flex-shrink-0"
                 style={{ backgroundColor: item.color }}
               />
-              <span className="text-gray-500 capitalize">
-                {item.name}
-              </span>
+              <span className="text-gray-500 capitalize">{item.name}</span>
             </div>
             <span className="font-semibold text-gray-900 tabular-nums">
-              {typeof item.value === 'number' && formatter
-                ? formatter(item.value)
-                : item.value}
+              {typeof item.value === 'number' && formatter ? formatter(item.value) : item.value}
             </span>
           </div>
         ))}

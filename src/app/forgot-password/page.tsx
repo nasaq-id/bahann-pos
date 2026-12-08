@@ -50,18 +50,14 @@ export default function ForgotPasswordPage() {
           <CardBody>
             {success ? (
               <div className="text-center py-8">
-                <div className="mb-4 flex justify-center"><Mail className="w-12 h-12 text-green-500" /></div>
-                <h3 className="text-2xl font-bold text-green-600 mb-2">
-                  Email Terkirim!
-                </h3>
+                <div className="mb-4 flex justify-center">
+                  <Mail className="w-12 h-12 text-green-500" />
+                </div>
+                <h3 className="text-2xl font-bold text-green-600 mb-2">Email Terkirim!</h3>
                 <p className="text-gray-600 mb-6">
-                  Kami telah mengirimkan link reset password ke email Anda.
-                  Silakan cek inbox atau folder spam.
+                  Kami telah mengirimkan link reset password ke email Anda. Silakan cek inbox atau folder spam.
                 </p>
-                <a
-                  href="/login"
-                  className="text-blue-600 hover:underline font-semibold"
-                >
+                <a href="/login" className="text-blue-600 hover:underline font-semibold">
                   ← Kembali ke Login
                 </a>
               </div>
@@ -70,16 +66,15 @@ export default function ForgotPasswordPage() {
                 <div className="p-4 bg-blue-50 border-2 border-blue-200 rounded-xl">
                   <p className="flex items-start gap-2 text-sm text-blue-900">
                     <Info className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>
-                      Masukkan email Anda dan kami akan mengirimkan instruksi untuk
-                      mereset password.
-                    </span>
+                    <span>Masukkan email Anda dan kami akan mengirimkan instruksi untuk mereset password.</span>
                   </p>
                 </div>
 
                 {error && (
                   <div className="p-4 bg-red-50 border-2 border-red-200 rounded-xl">
-                    <p className="flex items-center gap-2 text-sm font-semibold text-red-600"><XCircle className="w-4 h-4 shrink-0" /> {error}</p>
+                    <p className="flex items-center gap-2 text-sm font-semibold text-red-600">
+                      <XCircle className="w-4 h-4 shrink-0" /> {error}
+                    </p>
                   </div>
                 )}
 
@@ -93,21 +88,18 @@ export default function ForgotPasswordPage() {
                   required
                 />
 
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  fullWidth
-                  disabled={isLoading}
-                >
-                  {isLoading ? 'Mengirim...' : <><Mail className="w-4 h-4 mr-2" /> Kirim Link Reset</>}
+                <Button type="submit" variant="primary" size="lg" fullWidth disabled={isLoading}>
+                  {isLoading ? (
+                    'Mengirim...'
+                  ) : (
+                    <>
+                      <Mail className="w-4 h-4 mr-2" /> Kirim Link Reset
+                    </>
+                  )}
                 </Button>
 
                 <div className="text-center">
-                  <a
-                    href="/login"
-                    className="text-sm text-gray-600 hover:text-gray-900 hover:underline"
-                  >
+                  <a href="/login" className="text-sm text-gray-600 hover:text-gray-900 hover:underline">
                     ← Kembali ke Login
                   </a>
                 </div>
@@ -118,7 +110,9 @@ export default function ForgotPasswordPage() {
 
         {/* Info Box */}
         <div className="mt-6 p-4 bg-yellow-50 border-2 border-yellow-200 rounded-xl">
-          <p className="flex items-center gap-1.5 text-sm text-yellow-900 font-semibold mb-2"><AlertTriangle className="w-4 h-4 shrink-0" /> Catatan:</p>
+          <p className="flex items-center gap-1.5 text-sm text-yellow-900 font-semibold mb-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" /> Catatan:
+          </p>
           <ul className="text-xs text-yellow-800 space-y-1">
             <li>• Jika email tidak masuk, cek folder spam</li>
             <li>• Link reset berlaku selama 1 jam</li>

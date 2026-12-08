@@ -13,7 +13,13 @@ function requestIp(req: Request): string {
   return req.headers.get('x-real-ip')?.trim() || 'unknown'
 }
 
-const optionalText = (max: number) => z.string().trim().max(max).optional().transform((v) => (v ? v : null))
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .transform((v) => (v ? v : null))
 
 /**
  * Messages from the landing page contact form. Anyone may send one (rate limited per IP,
@@ -21,15 +27,17 @@ const optionalText = (max: number) => z.string().trim().max(max).optional().tran
  */
 export const contactRouter = router({
   submit: publicProcedure
-    .input(z.object({
-      topic: z.enum(TOPICS),
-      name: z.string().trim().min(1).max(100),
-      phone: optionalText(30),
-      businessName: optionalText(120),
-      message: z.string().trim().min(1).max(2000),
-      /** Honeypot: hidden from people, so a value means a bot. */
-      website: z.string().max(200).optional(),
-    }))
+    .input(
+      z.object({
+        topic: z.enum(TOPICS),
+        name: z.string().trim().min(1).max(100),
+        phone: optionalText(30),
+        businessName: optionalText(120),
+        message: z.string().trim().min(1).max(2000),
+        /** Honeypot: hidden from people, so a value means a bot. */
+        website: z.string().max(200).optional(),
+      }),
+    )
     .mutation(async ({ input, ctx }) => {
       // Pretend success to bots so they do not retry with another field layout.
       if (input.website) return { ok: true }
@@ -37,7 +45,10 @@ export const contactRouter = router({
       const ip = requestIp(ctx.req)
       const limit = await checkRateLimit(`contact:${ip}`, RateLimitPresets.CONTACT)
       if (!limit.allowed) {
-        throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'Terlalu banyak pesan terkirim. Coba lagi dalam 15 menit atau hubungi kami lewat WhatsApp.' })
+        throw new TRPCError({
+          code: 'TOO_MANY_REQUESTS',
+          message: 'Terlalu banyak pesan terkirim. Coba lagi dalam 15 menit atau hubungi kami lewat WhatsApp.',
+        })
       }
 
       const { error } = await supabaseAdmin.from('contact_requests').insert({
@@ -49,7 +60,11 @@ export const contactRouter = router({
         ip_address: ip,
         user_agent: ctx.req.headers.get('user-agent')?.slice(0, 300) ?? null,
       })
-      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: `Failed to save contact request: ${error.message}` })
+      if (error)
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: `Failed to save contact request: ${error.message}`,
+        })
       return { ok: true }
     }),
 
@@ -62,11 +77,12 @@ export const contactRouter = router({
         .order('created_at', { ascending: false })
         .limit(input.limit)
       if (input.status) q = q.eq('status', input.status)
-      const [{ data, error }, counts] = await Promise.all([
-        q,
-        supabaseAdmin.from('contact_requests').select('status'),
-      ])
-      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: `Failed to list contact requests: ${error.message}` })
+      const [{ data, error }, counts] = await Promise.all([q, supabaseAdmin.from('contact_requests').select('status')])
+      if (error)
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: `Failed to list contact requests: ${error.message}`,
+        })
       const byStatus = { new: 0, contacted: 0, closed: 0 } as Record<(typeof STATUSES)[number], number>
       for (const r of (counts.data ?? []) as { status: (typeof STATUSES)[number] }[]) byStatus[r.status] += 1
       return { rows: data ?? [], counts: byStatus }
@@ -84,7 +100,11 @@ export const contactRouter = router({
           handled_by: input.status === 'new' ? null : ctx.userId,
         })
         .eq('id', input.id)
-      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: `Failed to update contact request: ${error.message}` })
+      if (error)
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: `Failed to update contact request: ${error.message}`,
+        })
       return { ok: true }
     }),
 })

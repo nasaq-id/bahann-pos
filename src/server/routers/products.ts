@@ -24,16 +24,18 @@ function withoutCost<T extends object>(row: T): T {
 export const productsRouter = router({
   getAll: protectedProcedure
     .input(
-      z.object({
-        search: z.string().optional(),
-        category: z.string().optional(),
-        itemType: z.enum(ITEM_TYPES as [string, ...string[]]).optional(),
-        stockBehavior: z.enum(STOCK_BEHAVIORS as [string, ...string[]]).optional(),
-        page: z.number().min(1).default(1),
-        limit: z.number().min(1).max(100).default(50),
-        /** The whole matching catalogue instead of one page (ignores page and limit). */
-        all: z.boolean().optional(),
-      }).optional()
+      z
+        .object({
+          search: z.string().optional(),
+          category: z.string().optional(),
+          itemType: z.enum(ITEM_TYPES as [string, ...string[]]).optional(),
+          stockBehavior: z.enum(STOCK_BEHAVIORS as [string, ...string[]]).optional(),
+          page: z.number().min(1).default(1),
+          limit: z.number().min(1).max(100).default(50),
+          /** The whole matching catalogue instead of one page (ignores page and limit). */
+          all: z.boolean().optional(),
+        })
+        .optional(),
     )
     .query(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
@@ -53,17 +55,15 @@ export const productsRouter = router({
       return showCost ? result : { ...result, products: result.products.map(withoutCost) }
     }),
 
-  getById: protectedProcedure
-    .input(z.object({ id: z.string().uuid() }))
-    .query(async ({ ctx, input }) => {
-      const ownerId = ctx.session.tenantId!
+  getById: protectedProcedure.input(z.object({ id: z.string().uuid() })).query(async ({ ctx, input }) => {
+    const ownerId = ctx.session.tenantId!
 
-      const productRepo = container.productRepo()
-      const data = await productRepo.getById(input.id, ownerId ?? undefined)
+    const productRepo = container.productRepo()
+    const data = await productRepo.getById(input.id, ownerId ?? undefined)
 
-      if (!data) throw new TRPCError({ code: 'NOT_FOUND', message: 'Produk tidak ditemukan' })
-      return (await canViewReports(ctx.userId, ctx.session)) ? data : withoutCost(data)
-    }),
+    if (!data) throw new TRPCError({ code: 'NOT_FOUND', message: 'Produk tidak ditemukan' })
+    return (await canViewReports(ctx.userId, ctx.session)) ? data : withoutCost(data)
+  }),
 
   /** Whether the user may change the catalogue (the catalogProcedure check), so the UI hides what it would refuse. */
   myActions: protectedProcedure.query(async ({ ctx }) => ({
@@ -82,14 +82,18 @@ export const productsRouter = router({
         itemType: z.enum(ITEM_TYPES as [string, ...string[]]).default('PRODUCT'),
         stockBehavior: z.enum(STOCK_BEHAVIORS as [string, ...string[]]).default('TRACKED'),
         pricingModel: z.enum(PRICING_MODELS as [string, ...string[]]).default('FIXED'),
-        pricingTiers: z.array(z.object({
-          minQuantity: z.number().positive(),
-          pricePerUnit: z.number().positive(),
-        })).optional(),
+        pricingTiers: z
+          .array(
+            z.object({
+              minQuantity: z.number().positive(),
+              pricePerUnit: z.number().positive(),
+            }),
+          )
+          .optional(),
         durationMinutes: z.number().positive().optional(),
         imageUrl: z.string().optional().nullable(),
         image_url: z.string().optional().nullable(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const useCase = container.createProductUseCase()
@@ -126,30 +130,28 @@ export const productsRouter = router({
    * src/server/lib/catalogImport.ts for what happens to existing SKUs, missing
    * SKUs, taken barcodes and initial stock.
    */
-  importCatalog: catalogProcedure
-    .input(catalogImportInput)
-    .mutation(async ({ input, ctx }) => {
-      const tenantId = ctx.session!.tenantId!
-      const result = await importCatalog({ userId: ctx.userId!, tenantId }, input)
+  importCatalog: catalogProcedure.input(catalogImportInput).mutation(async ({ input, ctx }) => {
+    const tenantId = ctx.session!.tenantId!
+    const result = await importCatalog({ userId: ctx.userId!, tenantId }, input)
 
-      await createAuditLog({
-        userId: ctx.userId!,
-        userEmail: ctx.session?.email || 'unknown',
-        action: 'CREATE',
-        entityType: 'product',
-        entityId: 'bulk',
-        changes: { catalog_import: { created: result.created.length, updated: result.updated.length } },
-        metadata: {
-          created: result.created.length,
-          updated: result.updated.length,
-          skipped: result.skipped.length,
-          failed: result.failed.length,
-          stocked: result.stocked,
-          existing: input.existing,
-        },
-      })
-      return result
-    }),
+    await createAuditLog({
+      userId: ctx.userId!,
+      userEmail: ctx.session?.email || 'unknown',
+      action: 'CREATE',
+      entityType: 'product',
+      entityId: 'bulk',
+      changes: { catalog_import: { created: result.created.length, updated: result.updated.length } },
+      metadata: {
+        created: result.created.length,
+        updated: result.updated.length,
+        skipped: result.skipped.length,
+        failed: result.failed.length,
+        stocked: result.stocked,
+        existing: input.existing,
+      },
+    })
+    return result
+  }),
 
   update: catalogProcedure
     .input(
@@ -164,14 +166,18 @@ export const productsRouter = router({
         itemType: z.enum(ITEM_TYPES as [string, ...string[]]).optional(),
         stockBehavior: z.enum(STOCK_BEHAVIORS as [string, ...string[]]).optional(),
         pricingModel: z.enum(PRICING_MODELS as [string, ...string[]]).optional(),
-        pricingTiers: z.array(z.object({
-          minQuantity: z.number().positive(),
-          pricePerUnit: z.number().positive(),
-        })).optional(),
+        pricingTiers: z
+          .array(
+            z.object({
+              minQuantity: z.number().positive(),
+              pricePerUnit: z.number().positive(),
+            }),
+          )
+          .optional(),
         durationMinutes: z.number().positive().optional(),
         imageUrl: z.string().optional().nullable(),
         image_url: z.string().optional().nullable(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       await assertProductBelongsToTenant(input.id, ctx.userId)
@@ -191,7 +197,14 @@ export const productsRouter = router({
           entityId: input.id,
           changes: {
             before: oldData,
-            after: { sku: input.sku, barcode: input.barcode, name: input.name, category: input.category, price: input.price, costPrice: input.costPrice },
+            after: {
+              sku: input.sku,
+              barcode: input.barcode,
+              name: input.name,
+              category: input.category,
+              price: input.price,
+              costPrice: input.costPrice,
+            },
           },
           metadata: { sku: input.sku, name: input.name },
         })
@@ -205,34 +218,32 @@ export const productsRouter = router({
       }
     }),
 
-  delete: catalogProcedure
-    .input(z.object({ id: z.string().uuid() }))
-    .mutation(async ({ input, ctx }) => {
-      await assertProductBelongsToTenant(input.id, ctx.userId)
+  delete: catalogProcedure.input(z.object({ id: z.string().uuid() })).mutation(async ({ input, ctx }) => {
+    await assertProductBelongsToTenant(input.id, ctx.userId)
 
-      const useCase = container.deleteProductUseCase()
+    const useCase = container.deleteProductUseCase()
 
-      try {
-        const productData = await useCase.execute(input)
+    try {
+      const productData = await useCase.execute(input)
 
-        await createAuditLog({
-          userId: ctx.userId,
-          userEmail: ctx.session?.email || 'unknown',
-          action: 'DELETE',
-          entityType: 'product',
-          entityId: input.id,
-          changes: { deleted: productData },
-          metadata: { sku: productData?.sku, name: productData?.name },
-        })
+      await createAuditLog({
+        userId: ctx.userId,
+        userEmail: ctx.session?.email || 'unknown',
+        action: 'DELETE',
+        entityType: 'product',
+        entityId: input.id,
+        changes: { deleted: productData },
+        metadata: { sku: productData?.sku, name: productData?.name },
+      })
 
-        return { success: true }
-      } catch (err) {
-        if (err instanceof Error && err.message.includes('transaction record')) {
-          throw new TRPCError({ code: 'BAD_REQUEST', message: err.message })
-        }
-        throw err
+      return { success: true }
+    } catch (err) {
+      if (err instanceof Error && err.message.includes('transaction record')) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: err.message })
       }
-    }),
+      throw err
+    }
+  }),
 
   getCategories: protectedProcedure.query(async ({ ctx }) => {
     const ownerId = ctx.session.tenantId!
@@ -247,7 +258,7 @@ export const productsRouter = router({
       z.object({
         productIds: z.array(z.string().uuid()).min(1),
         category: z.string(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const { productIds, category } = input
@@ -338,13 +349,19 @@ export const productsRouter = router({
     .mutation(async ({ input, ctx }) => {
       const tenantId = ctx.session!.tenantId!
       for (let attempt = 0; attempt < 10; attempt++) {
-        const { data, error } = await supabaseAdmin.rpc('next_product_codes', { p_tenant_id: tenantId, p_kind: input.kind, p_count: 1 })
+        const { data, error } = await supabaseAdmin.rpc('next_product_codes', {
+          p_tenant_id: tenantId,
+          p_kind: input.kind,
+          p_count: 1,
+        })
         if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
         const n = Number((data as number[])[0])
         const code = input.kind === 'sku' ? formatSku(skuPrefix(input.category), n) : internalBarcode(n)
         const { count } = await supabaseAdmin
-          .from('products').select('id', { count: 'exact', head: true })
-          .eq('tenant_id', tenantId).eq(input.kind, code)
+          .from('products')
+          .select('id', { count: 'exact', head: true })
+          .eq('tenant_id', tenantId)
+          .eq(input.kind, code)
         if (!count) return { code }
       }
       throw new TRPCError({ code: 'CONFLICT', message: 'No free code after 10 attempts' })
@@ -400,6 +417,12 @@ export const productsRouter = router({
         .eq('tenant_id', ctx.session.tenantId!)
         .in('id', input.ids)
       if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
-      return (data ?? []).map((p) => ({ id: p.id as string, name: p.name as string, sku: p.sku as string, barcode: (p.barcode as string | null) ?? null, price: Number(p.price ?? 0) }))
+      return (data ?? []).map((p) => ({
+        id: p.id as string,
+        name: p.name as string,
+        sku: p.sku as string,
+        barcode: (p.barcode as string | null) ?? null,
+        price: Number(p.price ?? 0),
+      }))
     }),
 })

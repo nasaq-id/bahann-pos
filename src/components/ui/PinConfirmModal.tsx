@@ -75,9 +75,13 @@ export function PinConfirmModal({
             className="flex-1 py-2.5 rounded-lg bg-green-600 hover:bg-green-700 text-sm font-semibold text-white transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {isLoading ? (
-              <><Loader2 className="w-4 h-4 animate-spin" /> Memverifikasi...</>
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" /> Memverifikasi...
+              </>
             ) : (
-              <><ShieldCheck className="w-4 h-4" /> Verifikasi & Setujui</>
+              <>
+                <ShieldCheck className="w-4 h-4" /> Verifikasi & Setujui
+              </>
             )}
           </button>
         </div>
@@ -90,9 +94,7 @@ export function PinConfirmModal({
           </div>
         </div>
 
-        <p className="text-sm text-gray-600 text-center">
-          {description}
-        </p>
+        <p className="text-sm text-gray-600 text-center">{description}</p>
 
         <PinInput
           length={6}
@@ -103,9 +105,7 @@ export function PinConfirmModal({
           label="Masukkan PIN"
         />
 
-        <p className="text-xs text-gray-400 text-center">
-          PIN ini milik Anda (Kepala Toko), bukan milik kasir.
-        </p>
+        <p className="text-xs text-gray-400 text-center">PIN ini milik Anda (Kepala Toko), bukan milik kasir.</p>
       </div>
     </Modal>
   )

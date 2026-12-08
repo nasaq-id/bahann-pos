@@ -32,14 +32,18 @@ export default defineConfig({
     navigationTimeout: 60_000,
     actionTimeout: 20_000,
   },
-  projects: [{
-    name: 'chromium',
-    use: {
-      ...devices['Desktop Chrome'],
-      // Optional: a system Chromium instead of Playwright's download (e.g. /usr/bin/chromium).
-      launchOptions: process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {},
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        // Optional: a system Chromium instead of Playwright's download (e.g. /usr/bin/chromium).
+        launchOptions: process.env.PLAYWRIGHT_CHROMIUM_PATH
+          ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH }
+          : {},
+      },
     },
-  }],
+  ],
   webServer: isLocal
     ? {
         command: `node_modules/.bin/next dev -p ${new URL(baseURL).port || 80}`,

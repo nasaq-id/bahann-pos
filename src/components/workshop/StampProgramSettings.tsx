@@ -48,9 +48,11 @@ function toForm(isActive: boolean, name: string, c: StampProgramConfig): FormSta
 function toConfig(f: FormState): StampProgramConfig {
   const cap = f.maxValue.trim() ? num(f.maxValue) : null
   const reward: VoucherReward =
-    f.rewardType === 'fixed' ? { type: 'fixed', amount: num(f.amount) }
-    : f.rewardType === 'percent' ? { type: 'percent', percent: num(f.percent), maxValue: cap }
-    : { type: 'free_service', maxValue: cap }
+    f.rewardType === 'fixed'
+      ? { type: 'fixed', amount: num(f.amount) }
+      : f.rewardType === 'percent'
+        ? { type: 'percent', percent: num(f.percent), maxValue: cap }
+        : { type: 'free_service', maxValue: cap }
   return {
     requiredStamps: num(f.requiredStamps),
     minSpend: num(f.minSpend),
@@ -63,12 +65,22 @@ function toConfig(f: FormState): StampProgramConfig {
 export function StampProgramSettings() {
   const { data: program, isLoading } = trpc.workshop.loyalty.stampProgram.useQuery()
   const { t } = useLanguage()
-  if (isLoading) return <SectionCard title={t('workshop.loyalty.title')}><p className="text-sm text-gray-400">{t('common.loading')}</p></SectionCard>
+  if (isLoading)
+    return (
+      <SectionCard title={t('workshop.loyalty.title')}>
+        <p className="text-sm text-gray-400">{t('common.loading')}</p>
+      </SectionCard>
+    )
   // Remount when the saved program changes, so the form starts from what the server has.
   const initial = program
     ? toForm(program.isActive, program.name, program.config)
     : toForm(false, 'Kartu Servis', DEFAULT_STAMP_CONFIG)
-  return <StampProgramForm key={program ? `${program.id}-${JSON.stringify(program.config)}-${program.isActive}` : 'new'} initial={initial} />
+  return (
+    <StampProgramForm
+      key={program ? `${program.id}-${JSON.stringify(program.config)}-${program.isActive}` : 'new'}
+      initial={initial}
+    />
+  )
 }
 
 function StampProgramForm({ initial }: { initial: FormState }) {
@@ -92,10 +104,14 @@ function StampProgramForm({ initial }: { initial: FormState }) {
   const required = num(f.requiredStamps) || 10
   const summary = t('workshop.loyalty.summary')
     .replace('{n}', String(required))
-    .replace('{reward}',
-      f.rewardType === 'fixed' ? `${t('workshop.loyalty.discountOf')} Rp${num(f.amount).toLocaleString('id-ID')}`
-      : f.rewardType === 'percent' ? `${t('workshop.loyalty.discountOf')} ${num(f.percent)}%`
-      : t('workshop.voucher.freeService'))
+    .replace(
+      '{reward}',
+      f.rewardType === 'fixed'
+        ? `${t('workshop.loyalty.discountOf')} Rp${num(f.amount).toLocaleString('id-ID')}`
+        : f.rewardType === 'percent'
+          ? `${t('workshop.loyalty.discountOf')} ${num(f.percent)}%`
+          : t('workshop.voucher.freeService'),
+    )
 
   return (
     <SectionCard title={t('workshop.loyalty.title')}>
@@ -107,8 +123,21 @@ function StampProgramForm({ initial }: { initial: FormState }) {
         <p className="text-sm text-gray-600 bg-teal-50 rounded-xl px-3 py-2">{summary}</p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Input label={t('workshop.loyalty.requiredStamps')} value={f.requiredStamps} inputMode="numeric" onChange={(e) => set({ requiredStamps: digits(e.target.value) })} fullWidth />
-          <Input label={t('workshop.loyalty.minSpend')} value={f.minSpend} inputMode="numeric" placeholder="0" onChange={(e) => set({ minSpend: digits(e.target.value) })} fullWidth />
+          <Input
+            label={t('workshop.loyalty.requiredStamps')}
+            value={f.requiredStamps}
+            inputMode="numeric"
+            onChange={(e) => set({ requiredStamps: digits(e.target.value) })}
+            fullWidth
+          />
+          <Input
+            label={t('workshop.loyalty.minSpend')}
+            value={f.minSpend}
+            inputMode="numeric"
+            placeholder="0"
+            onChange={(e) => set({ minSpend: digits(e.target.value) })}
+            fullWidth
+          />
           <Select
             label={t('workshop.loyalty.rewardType')}
             value={f.rewardType}
@@ -121,11 +150,23 @@ function StampProgramForm({ initial }: { initial: FormState }) {
             fullWidth
           />
           {f.rewardType === 'fixed' ? (
-            <Input label={t('workshop.loyalty.amount')} value={f.amount} inputMode="numeric" onChange={(e) => set({ amount: digits(e.target.value) })} fullWidth />
+            <Input
+              label={t('workshop.loyalty.amount')}
+              value={f.amount}
+              inputMode="numeric"
+              onChange={(e) => set({ amount: digits(e.target.value) })}
+              fullWidth
+            />
           ) : (
             <div className="grid grid-cols-2 gap-2">
               {f.rewardType === 'percent' && (
-                <Input label={t('workshop.loyalty.percent')} value={f.percent} inputMode="numeric" onChange={(e) => set({ percent: digits(e.target.value) })} fullWidth />
+                <Input
+                  label={t('workshop.loyalty.percent')}
+                  value={f.percent}
+                  inputMode="numeric"
+                  onChange={(e) => set({ percent: digits(e.target.value) })}
+                  fullWidth
+                />
               )}
               <Input
                 label={t('workshop.loyalty.maxValue')}
@@ -148,7 +189,9 @@ function StampProgramForm({ initial }: { initial: FormState }) {
         </div>
         <p className="text-xs text-gray-500">{t('workshop.loyalty.hint')}</p>
         <div className="flex justify-end">
-          <Button onClick={submit} disabled={save.isPending}>{t('common.save')}</Button>
+          <Button onClick={submit} disabled={save.isPending}>
+            {t('common.save')}
+          </Button>
         </div>
       </div>
     </SectionCard>

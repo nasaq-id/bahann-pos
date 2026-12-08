@@ -9,9 +9,7 @@ import { ChartSkeleton } from './ChartSkeleton'
  */
 
 // Lazy load chart component
-const RevenueLineChartLazy = lazy(() =>
-  import('./RevenueLineChart').then((mod) => ({ default: mod.RevenueLineChart }))
-)
+const RevenueLineChartLazy = lazy(() => import('./RevenueLineChart').then((mod) => ({ default: mod.RevenueLineChart })))
 
 // Export wrapped components with Suspense
 export function RevenueLineChart(props: React.ComponentProps<typeof RevenueLineChartLazy>) {

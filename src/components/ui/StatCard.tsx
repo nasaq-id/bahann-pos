@@ -44,7 +44,9 @@ export function StatCard({ icon, label, value, color = 'gray', sub, loading }: S
     <div className="glass-panel flex flex-col justify-between rounded-xl p-3.5 md:p-4">
       <div className="flex items-start justify-between gap-2">
         <p className="min-w-0 text-[13px] font-semibold leading-snug text-muted md:text-sm">{label}</p>
-        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ring-4 md:h-10 md:w-10 ${colorRing[color]} [&>svg]:h-4 [&>svg]:w-4 md:[&>svg]:h-[18px] md:[&>svg]:w-[18px] [&>svg]:stroke-[2]`}>
+        <span
+          className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ring-4 md:h-10 md:w-10 ${colorRing[color]} [&>svg]:h-4 [&>svg]:w-4 md:[&>svg]:h-[18px] md:[&>svg]:w-[18px] [&>svg]:stroke-[2]`}
+        >
           {icon}
         </span>
       </div>

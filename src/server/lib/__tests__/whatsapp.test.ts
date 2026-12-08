@@ -10,7 +10,10 @@ jest.mock('@/infra/supabase/server', () => ({
     rpc: async () => ({ data: claimed.splice(0), error: null }),
     from: () => ({
       update: (values: Record<string, unknown>) => ({
-        eq: async (_column: string, id: string) => { updates.push({ id, values }); return { error: null } },
+        eq: async (_column: string, id: string) => {
+          updates.push({ id, values })
+          return { error: null }
+        },
       }),
     }),
   },
@@ -22,8 +25,22 @@ global.fetch = fetchMock as unknown as typeof fetch
 const reply = (status: number, body: unknown) => ({ ok: status < 300, status, json: async () => body })
 
 const correction = {
-  id: 'row-1', tenant_id: 't1', kind: 'correction', to_number: '6281111111111', transaction_id: 'tx1', attempts: 1,
-  payload: { store: 'Mr Bengkel', action: 'void', saleNumber: 'TRX-9', amount: 150000, reason: 'salah input', at: '2026-11-30T07:05:00Z', actor: 'Andi', direct: true },
+  id: 'row-1',
+  tenant_id: 't1',
+  kind: 'correction',
+  to_number: '6281111111111',
+  transaction_id: 'tx1',
+  attempts: 1,
+  payload: {
+    store: 'Mr Bengkel',
+    action: 'void',
+    saleNumber: 'TRX-9',
+    amount: 150000,
+    reason: 'salah input',
+    at: '2026-11-30T07:05:00Z',
+    actor: 'Andi',
+    direct: true,
+  },
 }
 
 beforeEach(() => {
@@ -47,13 +64,29 @@ describe('WhatsApp sender', () => {
 
   it('posts the template with its variables to the Cloud API', async () => {
     fetchMock.mockResolvedValue(reply(200, { messages: [{ id: 'wamid.1' }] }))
-    await expect(sendTemplate(whatsappConfig()!, '6281111111111', 'lakupos_koreksi', 'id', ['a', 'b'])).resolves.toBe('wamid.1')
+    await expect(sendTemplate(whatsappConfig()!, '6281111111111', 'lakupos_koreksi', 'id', ['a', 'b'])).resolves.toBe(
+      'wamid.1',
+    )
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe('https://graph.facebook.com/v23.0/12345/messages')
     expect(init.headers.Authorization).toBe('Bearer test-token')
     expect(JSON.parse(init.body)).toEqual({
-      messaging_product: 'whatsapp', to: '6281111111111', type: 'template',
-      template: { name: 'lakupos_koreksi', language: { code: 'id' }, components: [{ type: 'body', parameters: [{ type: 'text', text: 'a' }, { type: 'text', text: 'b' }] }] },
+      messaging_product: 'whatsapp',
+      to: '6281111111111',
+      type: 'template',
+      template: {
+        name: 'lakupos_koreksi',
+        language: { code: 'id' },
+        components: [
+          {
+            type: 'body',
+            parameters: [
+              { type: 'text', text: 'a' },
+              { type: 'text', text: 'b' },
+            ],
+          },
+        ],
+      },
     })
   })
 
@@ -72,7 +105,9 @@ describe('WhatsApp sender', () => {
     fetchMock.mockResolvedValue(reply(200, { messages: [{ id: 'wamid.2' }] }))
     await expect(dispatchWhatsApp({ tenantId: 't1' })).resolves.toMatchObject({ sent: 1 })
     expect(updates[0]).toMatchObject({ id: 'row-1', values: { status: 'sent', provider_message_id: 'wamid.2' } })
-    const params = JSON.parse(fetchMock.mock.calls[0][1].body).template.components[0].parameters.map((p: { text: string }) => p.text)
+    const params = JSON.parse(fetchMock.mock.calls[0][1].body).template.components[0].parameters.map(
+      (p: { text: string }) => p.text,
+    )
     expect(params.slice(0, 5)).toEqual(['Mr Bengkel', 'VOID', 'TRX-9', 'Rp 150.000', 'Andi (langsung, tanpa PIN)'])
   })
 
@@ -83,7 +118,11 @@ describe('WhatsApp sender', () => {
       .mockResolvedValueOnce(reply(503, {}))
       .mockResolvedValueOnce(reply(400, { error: { code: 131026, message: 'undeliverable' } }))
     await expect(dispatchWhatsApp()).resolves.toMatchObject({ retrying: 1, failed: 2 })
-    expect(updates.map((u) => [u.id, u.values.status])).toEqual([['row-1', 'pending'], ['row-2', 'failed'], ['row-3', 'failed']])
+    expect(updates.map((u) => [u.id, u.values.status])).toEqual([
+      ['row-1', 'pending'],
+      ['row-2', 'failed'],
+      ['row-3', 'failed'],
+    ])
     expect(new Date(String(updates[0].values.next_attempt_at)).getTime()).toBeGreaterThan(Date.now())
   })
 })

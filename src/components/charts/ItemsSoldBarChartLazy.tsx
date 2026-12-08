@@ -29,11 +29,7 @@ export default function ItemsSoldBarChartLazy({
         barCategoryGap="35%"
       >
         <GradientDef id="barItems" color={CHART_PALETTE.amber} fromOpacity={1} toOpacity={0.75} />
-        <CartesianGrid
-          strokeDasharray="4 4"
-          stroke={CHART_PALETTE.grid}
-          vertical={false}
-        />
+        <CartesianGrid strokeDasharray="4 4" stroke={CHART_PALETTE.grid} vertical={false} />
         <XAxis
           dataKey="date"
           tickFormatter={formatDate}
@@ -53,19 +49,10 @@ export default function ItemsSoldBarChartLazy({
           hide={hideMobileYAxis}
         />
         <Tooltip
-          content={
-            <ChartTooltipContent
-              labelFormatter={formatDate}
-            />
-          }
+          content={<ChartTooltipContent labelFormatter={formatDate} />}
           cursor={{ fill: CHART_PALETTE.grid, radius: 6 }}
         />
-        <Bar
-          dataKey="itemsSold"
-          name="Items Sold"
-          fill="url(#barItems)"
-          radius={[6, 6, 0, 0]}
-        >
+        <Bar dataKey="itemsSold" name="Items Sold" fill="url(#barItems)" radius={[6, 6, 0, 0]}>
           {data.map((entry, index) => (
             <Cell
               key={`cell-${index}`}

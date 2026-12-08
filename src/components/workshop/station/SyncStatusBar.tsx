@@ -30,15 +30,22 @@ export function SyncStatusBar({ status, notes, snapshotAt }: Props) {
   const [showFailed, setShowFailed] = useState(false)
   const offline = status.reachable === 'offline'
   const waiting = notes.pending.length
-  const time = (iso: string | null) => iso
-    ? new Date(iso).toLocaleTimeString(language === 'en' ? 'en-GB' : 'id-ID', { hour: '2-digit', minute: '2-digit' })
-    : '—'
+  const time = (iso: string | null) =>
+    iso
+      ? new Date(iso).toLocaleTimeString(language === 'en' ? 'en-GB' : 'id-ID', { hour: '2-digit', minute: '2-digit' })
+      : '—'
 
   const dataAt = t('workshop.offline.dataAt').replace('{time}', time(snapshotAt))
   const calm = !offline && waiting === 0 && notes.failed.length === 0 && notes.foreign === 0
   const syncButton = (
-    <Button size="icon" variant="ghost" onClick={() => void sync({ snapshot: true })} disabled={status.syncing}
-      aria-label={t('workshop.offline.syncNow')} title={t('workshop.offline.syncNow')}>
+    <Button
+      size="icon"
+      variant="ghost"
+      onClick={() => void sync({ snapshot: true })}
+      disabled={status.syncing}
+      aria-label={t('workshop.offline.syncNow')}
+      title={t('workshop.offline.syncNow')}
+    >
       <RefreshCw className={`h-4 w-4 ${status.syncing ? 'animate-spin' : ''}`} aria-hidden />
     </Button>
   )
@@ -69,17 +76,23 @@ export function SyncStatusBar({ status, notes, snapshotAt }: Props) {
           {offline ? t('workshop.offline.offline') : t('workshop.offline.online')}
         </span>
         <span>
-          {waiting > 0
-            ? t('workshop.offline.waiting').replace('{n}', String(waiting))
-            : t('workshop.offline.allSent')}
+          {waiting > 0 ? t('workshop.offline.waiting').replace('{n}', String(waiting)) : t('workshop.offline.allSent')}
         </span>
         <span className="text-xs opacity-80">{dataAt}</span>
         {notes.failed.length > 0 && (
-          <button onClick={() => setShowFailed(!showFailed)} className="flex items-center gap-1 font-semibold text-danger underline">
-            <AlertTriangle className="h-4 w-4" /> {t('workshop.offline.failedCount').replace('{n}', String(notes.failed.length))}
+          <button
+            onClick={() => setShowFailed(!showFailed)}
+            className="flex items-center gap-1 font-semibold text-danger underline"
+          >
+            <AlertTriangle className="h-4 w-4" />{' '}
+            {t('workshop.offline.failedCount').replace('{n}', String(notes.failed.length))}
           </button>
         )}
-        {notes.foreign > 0 && <span className="text-xs text-danger">{t('workshop.offline.foreign').replace('{n}', String(notes.foreign))}</span>}
+        {notes.foreign > 0 && (
+          <span className="text-xs text-danger">
+            {t('workshop.offline.foreign').replace('{n}', String(notes.foreign))}
+          </span>
+        )}
         <span className="ml-auto">{syncButton}</span>
       </div>
       {offline && <p className="text-xs text-warning-fg">{t('workshop.offline.offlineHelp')}</p>}
@@ -92,8 +105,12 @@ export function SyncStatusBar({ status, notes, snapshotAt }: Props) {
               <span className="font-medium">{t(KIND_LABEL[item.kind] ?? item.kind)}</span>
               <span className="text-danger">{workshopErrorMessage(new Error(item.error ?? ''), language)}</span>
               <span className="ml-auto flex gap-2">
-                <Button size="sm" variant="secondary" onClick={() => void retryFailed(item)}>{t('workshop.offline.retry')}</Button>
-                <Button size="sm" variant="outline" onClick={() => void discardFailed(item.seq!)}>{t('workshop.offline.discard')}</Button>
+                <Button size="sm" variant="secondary" onClick={() => void retryFailed(item)}>
+                  {t('workshop.offline.retry')}
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => void discardFailed(item.seq!)}>
+                  {t('workshop.offline.discard')}
+                </Button>
               </span>
             </div>
           ))}

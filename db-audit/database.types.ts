@@ -1,16 +1,10 @@
-export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | { [key: string]: Json | undefined }
-  | Json[]
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "13.0.5"
+    PostgrestVersion: '13.0.5'
   }
   public: {
     Tables: {
@@ -176,25 +170,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "cash_sessions_closed_by_fkey"
-            columns: ["closed_by"]
+            foreignKeyName: 'cash_sessions_closed_by_fkey'
+            columns: ['closed_by']
             isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
+            referencedRelation: 'users'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "cash_sessions_opened_by_fkey"
-            columns: ["opened_by"]
+            foreignKeyName: 'cash_sessions_opened_by_fkey'
+            columns: ['opened_by']
             isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
+            referencedRelation: 'users'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "cash_sessions_outlet_id_fkey"
-            columns: ["outlet_id"]
+            foreignKeyName: 'cash_sessions_outlet_id_fkey'
+            columns: ['outlet_id']
             isOneToOne: false
-            referencedRelation: "outlets"
-            referencedColumns: ["id"]
+            referencedRelation: 'outlets'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -228,18 +222,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "daily_sales_outlet_id_fkey"
-            columns: ["outlet_id"]
+            foreignKeyName: 'daily_sales_outlet_id_fkey'
+            columns: ['outlet_id']
             isOneToOne: false
-            referencedRelation: "outlets"
-            referencedColumns: ["id"]
+            referencedRelation: 'outlets'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "daily_sales_product_id_fkey"
-            columns: ["product_id"]
+            foreignKeyName: 'daily_sales_product_id_fkey'
+            columns: ['product_id']
             isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
+            referencedRelation: 'products'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -279,18 +273,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "daily_stock_outlet_id_fkey"
-            columns: ["outlet_id"]
+            foreignKeyName: 'daily_stock_outlet_id_fkey'
+            columns: ['outlet_id']
             isOneToOne: false
-            referencedRelation: "outlets"
-            referencedColumns: ["id"]
+            referencedRelation: 'outlets'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "daily_stock_product_id_fkey"
-            columns: ["product_id"]
+            foreignKeyName: 'daily_stock_product_id_fkey'
+            columns: ['product_id']
             isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
+            referencedRelation: 'products'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -342,11 +336,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "password_reset_tokens_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: 'password_reset_tokens_user_id_fkey'
+            columns: ['user_id']
             isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
+            referencedRelation: 'users'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -380,18 +374,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "payment_confirmations_payment_id_fkey"
-            columns: ["payment_id"]
+            foreignKeyName: 'payment_confirmations_payment_id_fkey'
+            columns: ['payment_id']
             isOneToOne: false
-            referencedRelation: "payments"
-            referencedColumns: ["id"]
+            referencedRelation: 'payments'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "payment_confirmations_performed_by_fkey"
-            columns: ["performed_by"]
+            foreignKeyName: 'payment_confirmations_performed_by_fkey'
+            columns: ['performed_by']
             isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
+            referencedRelation: 'users'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -518,25 +512,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "payments_confirmed_by_fkey"
-            columns: ["confirmed_by"]
+            foreignKeyName: 'payments_confirmed_by_fkey'
+            columns: ['confirmed_by']
             isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
+            referencedRelation: 'users'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "payments_payment_method_id_fkey"
-            columns: ["payment_method_id"]
+            foreignKeyName: 'payments_payment_method_id_fkey'
+            columns: ['payment_method_id']
             isOneToOne: false
-            referencedRelation: "payment_methods"
-            referencedColumns: ["id"]
+            referencedRelation: 'payment_methods'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "payments_transaction_id_fkey"
-            columns: ["transaction_id"]
+            foreignKeyName: 'payments_transaction_id_fkey'
+            columns: ['transaction_id']
             isOneToOne: false
-            referencedRelation: "transactions"
-            referencedColumns: ["id"]
+            referencedRelation: 'transactions'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -654,18 +648,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "promotions_created_by_fkey"
-            columns: ["created_by"]
+            foreignKeyName: 'promotions_created_by_fkey'
+            columns: ['created_by']
             isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
+            referencedRelation: 'users'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "promotions_get_product_id_fkey"
-            columns: ["get_product_id"]
+            foreignKeyName: 'promotions_get_product_id_fkey'
+            columns: ['get_product_id']
             isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
+            referencedRelation: 'products'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -747,11 +741,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "refresh_tokens_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: 'refresh_tokens_user_id_fkey'
+            columns: ['user_id']
             isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
+            referencedRelation: 'users'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -794,25 +788,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "stock_alerts_acknowledged_by_fkey"
-            columns: ["acknowledged_by"]
+            foreignKeyName: 'stock_alerts_acknowledged_by_fkey'
+            columns: ['acknowledged_by']
             isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
+            referencedRelation: 'users'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "stock_alerts_outlet_id_fkey"
-            columns: ["outlet_id"]
+            foreignKeyName: 'stock_alerts_outlet_id_fkey'
+            columns: ['outlet_id']
             isOneToOne: false
-            referencedRelation: "outlets"
-            referencedColumns: ["id"]
+            referencedRelation: 'outlets'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "stock_alerts_product_id_fkey"
-            columns: ["product_id"]
+            foreignKeyName: 'stock_alerts_product_id_fkey'
+            columns: ['product_id']
             isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
+            referencedRelation: 'products'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -852,18 +846,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "transaction_items_product_id_fkey"
-            columns: ["product_id"]
+            foreignKeyName: 'transaction_items_product_id_fkey'
+            columns: ['product_id']
             isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
+            referencedRelation: 'products'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "transaction_items_transaction_id_fkey"
-            columns: ["transaction_id"]
+            foreignKeyName: 'transaction_items_transaction_id_fkey'
+            columns: ['transaction_id']
             isOneToOne: false
-            referencedRelation: "transactions"
-            referencedColumns: ["id"]
+            referencedRelation: 'transactions'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -942,32 +936,32 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "transactions_cashier_id_fkey"
-            columns: ["cashier_id"]
+            foreignKeyName: 'transactions_cashier_id_fkey'
+            columns: ['cashier_id']
             isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
+            referencedRelation: 'users'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "transactions_outlet_id_fkey"
-            columns: ["outlet_id"]
+            foreignKeyName: 'transactions_outlet_id_fkey'
+            columns: ['outlet_id']
             isOneToOne: false
-            referencedRelation: "outlets"
-            referencedColumns: ["id"]
+            referencedRelation: 'outlets'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "transactions_refunded_by_fkey"
-            columns: ["refunded_by"]
+            foreignKeyName: 'transactions_refunded_by_fkey'
+            columns: ['refunded_by']
             isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
+            referencedRelation: 'users'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "transactions_voided_by_fkey"
-            columns: ["voided_by"]
+            foreignKeyName: 'transactions_voided_by_fkey'
+            columns: ['voided_by']
             isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
+            referencedRelation: 'users'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -1004,11 +998,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "users_outlet_id_fkey"
-            columns: ["outlet_id"]
+            foreignKeyName: 'users_outlet_id_fkey'
+            columns: ['outlet_id']
             isOneToOne: false
-            referencedRelation: "outlets"
-            referencedColumns: ["id"]
+            referencedRelation: 'outlets'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -1071,33 +1065,30 @@ export type Database = {
   }
 }
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, 'public'>]
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
-    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+    keyof (DefaultSchema['Tables'] & DefaultSchema['Views']) | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
       Row: infer R
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    ? (DefaultSchema['Tables'] & DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R
       }
       ? R
@@ -1105,24 +1096,22 @@ export type Tables<
     : never
 
 export type TablesInsert<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Insert: infer I
     }
     ? I
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
         Insert: infer I
       }
       ? I
@@ -1130,24 +1119,22 @@ export type TablesInsert<
     : never
 
 export type TablesUpdate<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Update: infer U
     }
     ? U
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
         Update: infer U
       }
       ? U
@@ -1155,37 +1142,34 @@ export type TablesUpdate<
     : never
 
 export type Enums<
-  DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums'] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
-  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
-    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
+    ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
     : never
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    keyof DefaultSchema['CompositeTypes'] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
-  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
-    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
+    ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
     : never
 
 export const Constants = {

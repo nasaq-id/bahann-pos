@@ -11,15 +11,15 @@ const UNLIMITED = 999_999
 
 // Source of truth — aligned with homepage pricing section
 export const PLAN_LIMITS: Record<PlanId, PlanLimits> = {
-  free:         { maxOutlets: 1, maxCashiers: 1,        canExport: false, canInstallPWA: true  },
-  warung:       { maxOutlets: 1, maxCashiers: 2,        canExport: false, canInstallPWA: true  },
-  starter:      { maxOutlets: 1, maxCashiers: 3,        canExport: true,  canInstallPWA: true  },
-  professional: { maxOutlets: 3, maxCashiers: 10,       canExport: true,  canInstallPWA: true  },
-  business:     { maxOutlets: UNLIMITED, maxCashiers: UNLIMITED, canExport: true, canInstallPWA: true },
-  enterprise:   { maxOutlets: UNLIMITED, maxCashiers: UNLIMITED, canExport: true, canInstallPWA: true },
+  free: { maxOutlets: 1, maxCashiers: 1, canExport: false, canInstallPWA: true },
+  warung: { maxOutlets: 1, maxCashiers: 2, canExport: false, canInstallPWA: true },
+  starter: { maxOutlets: 1, maxCashiers: 3, canExport: true, canInstallPWA: true },
+  professional: { maxOutlets: 3, maxCashiers: 10, canExport: true, canInstallPWA: true },
+  business: { maxOutlets: UNLIMITED, maxCashiers: UNLIMITED, canExport: true, canInstallPWA: true },
+  enterprise: { maxOutlets: UNLIMITED, maxCashiers: UNLIMITED, canExport: true, canInstallPWA: true },
   // Contract clients. Their terms live in a signed contract, not in these limits,
   // and the plan never lapses on its own (see migration 053).
-  custom:       { maxOutlets: UNLIMITED, maxCashiers: UNLIMITED, canExport: true, canInstallPWA: true },
+  custom: { maxOutlets: UNLIMITED, maxCashiers: UNLIMITED, canExport: true, canInstallPWA: true },
 }
 
 /**

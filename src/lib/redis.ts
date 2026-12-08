@@ -97,7 +97,7 @@ export interface SessionData {
  */
 export async function createSession(
   userId: string,
-  data: Omit<SessionData, 'userId' | 'createdAt' | 'lastAccessedAt'>
+  data: Omit<SessionData, 'userId' | 'createdAt' | 'lastAccessedAt'>,
 ): Promise<void> {
   const redis = getRedisClient()
   if (!redis) {

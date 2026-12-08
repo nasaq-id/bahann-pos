@@ -1,9 +1,14 @@
 import {
-  CashSessionRepository, CashSession, CashSessionWithJoins,
-  Transaction, CloseSessionData, SalesSummary, CashSessionFilters,
-} from '@/domain/repositories/CashSessionRepository';
-import { supabaseAdmin } from '../supabase/server';
-import { getOutletTenantId } from './outletTenant';
+  CashSessionRepository,
+  CashSession,
+  CashSessionWithJoins,
+  Transaction,
+  CloseSessionData,
+  SalesSummary,
+  CashSessionFilters,
+} from '@/domain/repositories/CashSessionRepository'
+import { supabaseAdmin } from '../supabase/server'
+import { getOutletTenantId } from './outletTenant'
 
 export class SupabaseCashSessionRepository implements CashSessionRepository {
   async findOpenByOutletId(outletId: string): Promise<CashSessionWithJoins | null> {
@@ -12,9 +17,9 @@ export class SupabaseCashSessionRepository implements CashSessionRepository {
       .select('*, outlet:outlets (id, name, address), opened_by_user:users!opened_by (id, name)')
       .eq('outlet_id', outletId)
       .eq('status', 'open')
-      .maybeSingle();
+      .maybeSingle()
 
-    return (data as CashSessionWithJoins) ?? null;
+    return (data as CashSessionWithJoins) ?? null
   }
 
   async create(data: { outletId: string; openedBy: string; openingCash: number }): Promise<CashSession> {
@@ -29,40 +34,41 @@ export class SupabaseCashSessionRepository implements CashSessionRepository {
         status: 'open',
       })
       .select()
-      .single();
+      .single()
 
-    if (error) throw new Error(`Failed to open cash session: ${error.message}`);
-    return session as CashSession;
+    if (error) throw new Error(`Failed to open cash session: ${error.message}`)
+    return session as CashSession
   }
 
   async findById(id: string): Promise<CashSession | null> {
-    const { data, error } = await supabaseAdmin
-      .from('cash_sessions')
-      .select('*')
-      .eq('id', id)
-      .single();
+    const { data, error } = await supabaseAdmin.from('cash_sessions').select('*').eq('id', id).single()
 
-    if (error || !data) return null;
-    return data as CashSession;
+    if (error || !data) return null
+    return data as CashSession
   }
 
   async findWithJoins(id: string): Promise<CashSessionWithJoins | null> {
     const { data, error } = await supabaseAdmin
       .from('cash_sessions')
-      .select(`
+      .select(
+        `
         *,
         outlet:outlets (id, name, address),
         opened_by_user:users!opened_by (id, name),
         closed_by_user:users!closed_by (id, name)
-      `)
+      `,
+      )
       .eq('id', id)
-      .single();
+      .single()
 
-    if (error || !data) return null;
-    return data as CashSessionWithJoins;
+    if (error || !data) return null
+    return data as CashSessionWithJoins
   }
 
-  async close(id: string, data: CloseSessionData & SalesSummary & { expectedCash: number; actualCash: number; difference: number }): Promise<void> {
+  async close(
+    id: string,
+    data: CloseSessionData & SalesSummary & { expectedCash: number; actualCash: number; difference: number },
+  ): Promise<void> {
     const { error } = await supabaseAdmin
       .from('cash_sessions')
       .update({
@@ -82,31 +88,34 @@ export class SupabaseCashSessionRepository implements CashSessionRepository {
         notes: data.notes,
         status: 'closed',
       })
-      .eq('id', id);
+      .eq('id', id)
 
-    if (error) throw new Error(`Failed to close session: ${error.message}`);
+    if (error) throw new Error(`Failed to close session: ${error.message}`)
   }
 
-  async findByOutletIds(outletIds: string[], filters?: CashSessionFilters): Promise<{ sessions: CashSessionWithJoins[]; total: number }> {
+  async findByOutletIds(
+    outletIds: string[],
+    filters?: CashSessionFilters,
+  ): Promise<{ sessions: CashSessionWithJoins[]; total: number }> {
     let query = supabaseAdmin
       .from('cash_sessions')
       .select('*, outlet:outlets (id, name), opened_by_user:users!opened_by (id, name)', { count: 'estimated' })
       .in('outlet_id', outletIds)
-      .order('opened_at', { ascending: false });
+      .order('opened_at', { ascending: false })
 
-    if (filters?.outletId) query = query.eq('outlet_id', filters.outletId);
-    if (filters?.status) query = query.eq('status', filters.status);
-    if (filters?.dateFrom) query = query.gte('opened_at', filters.dateFrom);
-    if (filters?.dateTo) query = query.lte('opened_at', filters.dateTo);
+    if (filters?.outletId) query = query.eq('outlet_id', filters.outletId)
+    if (filters?.status) query = query.eq('status', filters.status)
+    if (filters?.dateFrom) query = query.gte('opened_at', filters.dateFrom)
+    if (filters?.dateTo) query = query.lte('opened_at', filters.dateTo)
 
-    const limit = filters?.limit ?? 50;
-    const offset = filters?.offset ?? 0;
-    query = query.range(offset, offset + limit - 1);
+    const limit = filters?.limit ?? 50
+    const offset = filters?.offset ?? 0
+    query = query.range(offset, offset + limit - 1)
 
-    const { data, count, error } = await query;
-    if (error) throw new Error(`Failed to fetch cash sessions: ${error.message}`);
+    const { data, count, error } = await query
+    if (error) throw new Error(`Failed to fetch cash sessions: ${error.message}`)
 
-    return { sessions: (data as CashSessionWithJoins[]) ?? [], total: count ?? 0 };
+    return { sessions: (data as CashSessionWithJoins[]) ?? [], total: count ?? 0 }
   }
 
   async getTransactionsForPeriod(outletId: string, openedAt: string, closedAt?: string): Promise<Transaction[]> {
@@ -115,16 +124,16 @@ export class SupabaseCashSessionRepository implements CashSessionRepository {
       .select('*')
       .eq('outlet_id', outletId)
       .eq('status', 'completed')
-      .gte('created_at', openedAt);
+      .gte('created_at', openedAt)
 
     if (closedAt) {
-      query = query.lte('created_at', closedAt);
+      query = query.lte('created_at', closedAt)
     } else {
-      query = query.lte('created_at', new Date().toISOString());
+      query = query.lte('created_at', new Date().toISOString())
     }
 
-    const { data, error } = await query;
-    if (error) throw new Error(`Failed to fetch transactions: ${error.message}`);
-    return (data as Transaction[]) ?? [];
+    const { data, error } = await query
+    if (error) throw new Error(`Failed to fetch transactions: ${error.message}`)
+    return (data as Transaction[]) ?? []
   }
 }

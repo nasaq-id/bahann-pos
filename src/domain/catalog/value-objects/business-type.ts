@@ -11,12 +11,12 @@ export const BusinessType = {
   SERVICE: 'SERVICE',
   /** Campuran ritel, makanan, dan jasa */
   HYBRID: 'HYBRID',
-} as const;
+} as const
 
-export type BusinessType = (typeof BusinessType)[keyof typeof BusinessType];
+export type BusinessType = (typeof BusinessType)[keyof typeof BusinessType]
 
 /** Ordered list for UI selectors */
-export const BUSINESS_TYPES = Object.values(BusinessType);
+export const BUSINESS_TYPES = Object.values(BusinessType)
 
 /** Human-readable labels (Indonesian) */
 export const BUSINESS_TYPE_LABELS: Record<BusinessType, string> = {
@@ -24,7 +24,7 @@ export const BUSINESS_TYPE_LABELS: Record<BusinessType, string> = {
   [BusinessType.RETAIL]: 'Toko & Retail',
   [BusinessType.SERVICE]: 'Jasa & Layanan',
   [BusinessType.HYBRID]: 'Campuran (Hybrid)',
-};
+}
 
 /** Human-readable labels (English) */
 export const BUSINESS_TYPE_LABELS_EN: Record<BusinessType, string> = {
@@ -32,4 +32,4 @@ export const BUSINESS_TYPE_LABELS_EN: Record<BusinessType, string> = {
   [BusinessType.RETAIL]: 'Retail & Store',
   [BusinessType.SERVICE]: 'Service & Professional',
   [BusinessType.HYBRID]: 'Hybrid (Mixed)',
-};
+}

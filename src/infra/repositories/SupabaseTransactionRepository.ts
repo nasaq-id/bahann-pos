@@ -1,9 +1,6 @@
 import { supabaseAdmin as supabase } from '../supabase/server'
 import type { Database } from '../database.types'
-import type {
-  Transaction,
-  TransactionItem,
-} from '@/domain/entities/Transaction'
+import type { Transaction, TransactionItem } from '@/domain/entities/Transaction'
 import { InsufficientStockError } from '@/domain/errors/DomainException'
 import type {
   CheckoutWrite,
@@ -137,10 +134,20 @@ function toTransactionItem(row: TransactionItemRow): TransactionItem {
 
 // Messages the sale functions raise (061_atomic_sales.sql) that callers act on; anything else is a server fault.
 const PASS_THROUGH = [
-  'Transaction not found', 'Insufficient payment amount', 'Cannot finalize transaction',
-  'Payment not found', 'Payment has expired', 'Payment is not pending', 'Payment is not linked to a transaction',
-  'Promotion usage limit reached', 'SERVICE_ORDER_NOT_FOUND', 'SERVICE_ORDER_NOT_OPEN',
-  'VOUCHER_NOT_FOUND', 'VOUCHER_OTHER_CUSTOMER', 'VOUCHER_NOT_AVAILABLE', 'VOUCHER_EXPIRED',
+  'Transaction not found',
+  'Insufficient payment amount',
+  'Cannot finalize transaction',
+  'Payment not found',
+  'Payment has expired',
+  'Payment is not pending',
+  'Payment is not linked to a transaction',
+  'Promotion usage limit reached',
+  'SERVICE_ORDER_NOT_FOUND',
+  'SERVICE_ORDER_NOT_OPEN',
+  'VOUCHER_NOT_FOUND',
+  'VOUCHER_OTHER_CUSTOMER',
+  'VOUCHER_NOT_AVAILABLE',
+  'VOUCHER_EXPIRED',
 ]
 
 function saleError(message: string, action: string): Error {
@@ -211,7 +218,11 @@ export class SupabaseTransactionRepository implements TransactionRepository {
           }
         : null,
       p_promo: input.promotion
-        ? { promotion_id: input.promotion.promotionId, discount: input.promotion.discount, enforce_limit: input.promotion.enforceLimit }
+        ? {
+            promotion_id: input.promotion.promotionId,
+            discount: input.promotion.discount,
+            enforce_limit: input.promotion.enforceLimit,
+          }
         : null,
       p_allow_short: input.allowShortStock,
       p_actor_id: input.actorId,
@@ -229,28 +240,46 @@ export class SupabaseTransactionRepository implements TransactionRepository {
     return { ...result, amount: Number(result.amount) }
   }
 
-  async confirmPayment(tenantId: string, paymentId: string, actorId: string, proofUrl: string | null, notes: string | null, reference?: string | null) {
-    const { data, error } = reference !== undefined && reference !== null
-      ? await supabase.rpc('pos_confirm_qris', {
-          p_tenant_id: tenantId,
-          p_payment_id: paymentId,
-          p_actor_id: actorId,
-          p_reference: reference,
-          p_notes: notes as string,
-        })
-      : await supabase.rpc('pos_confirm_payment', {
-          p_tenant_id: tenantId,
-          p_payment_id: paymentId,
-          p_actor_id: actorId,
-          p_proof_url: proofUrl as string,
-          p_notes: notes as string,
-        })
+  async confirmPayment(
+    tenantId: string,
+    paymentId: string,
+    actorId: string,
+    proofUrl: string | null,
+    notes: string | null,
+    reference?: string | null,
+  ) {
+    const { data, error } =
+      reference !== undefined && reference !== null
+        ? await supabase.rpc('pos_confirm_qris', {
+            p_tenant_id: tenantId,
+            p_payment_id: paymentId,
+            p_actor_id: actorId,
+            p_reference: reference,
+            p_notes: notes as string,
+          })
+        : await supabase.rpc('pos_confirm_payment', {
+            p_tenant_id: tenantId,
+            p_payment_id: paymentId,
+            p_actor_id: actorId,
+            p_proof_url: proofUrl as string,
+            p_notes: notes as string,
+          })
 
     if (error) throw saleError(error.message, 'confirm payment')
-    return data as unknown as { alreadyPaid: boolean; transactionId: string; shortages: StockShortage[]; loyalty: LoyaltyOutcome | null }
+    return data as unknown as {
+      alreadyPaid: boolean
+      transactionId: string
+      shortages: StockShortage[]
+      loyalty: LoyaltyOutcome | null
+    }
   }
 
-  async cancelNoteCheckouts(tenantId: string, serviceOrderId: string, onlyPaymentId: string | null, actorId: string): Promise<number> {
+  async cancelNoteCheckouts(
+    tenantId: string,
+    serviceOrderId: string,
+    onlyPaymentId: string | null,
+    actorId: string,
+  ): Promise<number> {
     const { data, error } = await supabase.rpc('pos_cancel_note_checkouts', {
       p_tenant_id: tenantId,
       p_service_order_id: serviceOrderId,
@@ -263,7 +292,13 @@ export class SupabaseTransactionRepository implements TransactionRepository {
     return (data as number | null) ?? 0
   }
 
-  async voidSale(tenantId: string, id: string, reason: string, voidedBy: string, operationId?: string): Promise<string> {
+  async voidSale(
+    tenantId: string,
+    id: string,
+    reason: string,
+    voidedBy: string,
+    operationId?: string,
+  ): Promise<string> {
     const { data, error } = await supabase.rpc('pos_void_sale', {
       p_tenant_id: tenantId,
       p_id: id,
@@ -279,7 +314,9 @@ export class SupabaseTransactionRepository implements TransactionRepository {
   async findEvents(tenantId: string, id: string): Promise<TransactionEvent[]> {
     const { data, error } = await supabase
       .from('transaction_events')
-      .select('seq, event_type, actor_id, occurred_at, recorded_at, reason, changes, snapshot, actor:users!transaction_events_actor_id_fkey(name)')
+      .select(
+        'seq, event_type, actor_id, occurred_at, recorded_at, reason, changes, snapshot, actor:users!transaction_events_actor_id_fkey(name)',
+      )
       .eq('tenant_id', tenantId)
       .eq('transaction_id', id)
       .order('seq', { ascending: true })
@@ -394,14 +431,18 @@ export class SupabaseTransactionRepository implements TransactionRepository {
   }
 
   async findRefundsForSummary(outletIds: string[], outletId: string | undefined, dateFrom: string, dateTo: string) {
-    const rows = await readAllRows<{ amount: number | string; payment_method: string }>((from, to) => supabase
-      .from('transaction_refunds')
-      .select('amount, payment_method, sale:transactions!transaction_id!inner(outlet_id)')
-      .in('sale.outlet_id', outletId ? [outletId] : outletIds)
-      .gte('created_at', dateFrom)
-      .lte('created_at', dateTo)
-      .order('id')
-      .range(from, to), 'refunds for the summary')
+    const rows = await readAllRows<{ amount: number | string; payment_method: string }>(
+      (from, to) =>
+        supabase
+          .from('transaction_refunds')
+          .select('amount, payment_method, sale:transactions!transaction_id!inner(outlet_id)')
+          .in('sale.outlet_id', outletId ? [outletId] : outletIds)
+          .gte('created_at', dateFrom)
+          .lte('created_at', dateTo)
+          .order('id')
+          .range(from, to),
+      'refunds for the summary',
+    )
     return rows.map((r) => ({ amount: Number(r.amount), paymentMethod: r.payment_method }))
   }
 
@@ -435,5 +476,4 @@ export class SupabaseTransactionRepository implements TransactionRepository {
 
     return count ?? 0
   }
-
 }

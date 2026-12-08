@@ -21,10 +21,17 @@ export function ErrorState({ icon, title, description, onRetry }: ErrorStateProp
         {icon ?? <AlertTriangle />}
       </div>
       <p className="mb-1 text-sm font-semibold text-fg md:text-base">{title ?? t('common.loadFailed')}</p>
-      <p className="max-w-xs text-xs leading-relaxed text-muted md:text-sm">{description ?? t('common.loadFailedBody')}</p>
+      <p className="max-w-xs text-xs leading-relaxed text-muted md:text-sm">
+        {description ?? t('common.loadFailedBody')}
+      </p>
       {onRetry && (
         <div className="mt-4">
-          <Button variant="outline" size="sm" onClick={onRetry} iconLeft={<RefreshCw className="h-4 w-4" aria-hidden />}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onRetry}
+            iconLeft={<RefreshCw className="h-4 w-4" aria-hidden />}
+          >
             {t('common.retry')}
           </Button>
         </div>

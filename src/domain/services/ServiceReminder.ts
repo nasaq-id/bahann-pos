@@ -104,7 +104,12 @@ export function fillReminderMessage(
   values: { name: string; plate: string; motor: string | null; lastDay: string; store: string },
 ): string {
   const [y, m, d] = values.lastDay.split('-').map(Number)
-  const last = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+  const last = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
   return (template?.trim() || DEFAULT_REMINDER_MESSAGE)
     .replaceAll('{nama}', values.name)
     .replaceAll('{plat}', values.plate)

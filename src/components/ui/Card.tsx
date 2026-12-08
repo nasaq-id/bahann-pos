@@ -40,7 +40,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
         {children}
       </div>
     )
-  }
+  },
 )
 
 Card.displayName = 'Card'
@@ -52,7 +52,7 @@ export const CardHeader = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivEleme
         {children}
       </div>
     )
-  }
+  },
 )
 
 CardHeader.displayName = 'CardHeader'
@@ -64,7 +64,7 @@ export const CardTitle = forwardRef<HTMLHeadingElement, HTMLAttributes<HTMLHeadi
         {children}
       </h3>
     )
-  }
+  },
 )
 
 CardTitle.displayName = 'CardTitle'
@@ -76,7 +76,7 @@ export const CardBody = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement
         {children}
       </div>
     )
-  }
+  },
 )
 
 CardBody.displayName = 'CardBody'

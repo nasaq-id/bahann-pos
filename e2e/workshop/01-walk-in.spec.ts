@@ -1,5 +1,18 @@
 import { expect, test } from '@playwright/test'
-import { addItem, api, evidence, freshPlate, ITEMS, itemRow, openNoteViaDialog, payCash, receiptDialog, requireStock, rupiah, t } from './helpers'
+import {
+  addItem,
+  api,
+  evidence,
+  freshPlate,
+  ITEMS,
+  itemRow,
+  openNoteViaDialog,
+  payCash,
+  receiptDialog,
+  requireStock,
+  rupiah,
+  t,
+} from './helpers'
 
 test('walk-in customer on a new motor: open a note, agree a price, pay cash', async ({ page }) => {
   const a = api(page)
@@ -8,7 +21,12 @@ test('walk-in customer on a new motor: open a note, agree a price, pay cash', as
   const plugsBefore = await requireStock(page, ITEMS.sparkPlug.sku, 2)
   const plate = freshPlate('W')
 
-  const noteId = await openNoteViaDialog(page, plate, { brand: 'Yamaha', model: 'NMAX', odometer: '15200', complaint: 'Servis rutin, busi' })
+  const noteId = await openNoteViaDialog(page, plate, {
+    brand: 'Yamaha',
+    model: 'NMAX',
+    odometer: '15200',
+    complaint: 'Servis rutin, busi',
+  })
   // The note opens in a modal over the list, whose card shows the plate too.
   await expect(page.getByTestId('note-modal').getByText(plate, { exact: true })).toBeVisible()
   await expect(page.getByTestId('note-modal').getByText(t('workshop.walkIn'))).toBeVisible()
@@ -44,5 +62,11 @@ test('walk-in customer on a new motor: open a note, agree a price, pay cash', as
   const found = await a.lookup(plate)
   expect(found.openServiceOrderId).toBeNull()
   expect(found.owner).toBeNull()
-  evidence('walk-in', { plate, noteId, transactionId: note.transactionId, paidTotal: note.paidTotal, plugs: [plugsBefore, plugsBefore - 2] })
+  evidence('walk-in', {
+    plate,
+    noteId,
+    transactionId: note.transactionId,
+    paidTotal: note.paidTotal,
+    plugs: [plugsBefore, plugsBefore - 2],
+  })
 })

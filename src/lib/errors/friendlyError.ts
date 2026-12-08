@@ -1,15 +1,21 @@
 import idText from '@/locales/id.json'
 import enText from '@/locales/en.json'
-import { DOMAIN_ERROR_MESSAGES_EN, DOMAIN_ERROR_MESSAGES_ID, type DomainErrorCode } from '@/domain/errors/DomainException'
+import {
+  DOMAIN_ERROR_MESSAGES_EN,
+  DOMAIN_ERROR_MESSAGES_ID,
+  type DomainErrorCode,
+} from '@/domain/errors/DomainException'
 
 type Language = 'id' | 'en'
-type ErrorKey = 'noPermission' | 'sessionExpired' | 'offline' | 'tooManyRequests' | 'invalidInput' | 'notFound' | 'generic'
+type ErrorKey =
+  'noPermission' | 'sessionExpired' | 'offline' | 'tooManyRequests' | 'invalidInput' | 'notFound' | 'generic'
 
 const TEXT = { id: idText, en: enText } as const
 
 // Server errors are written in English for developers (guards, Supabase, Zod). These words mark such a message;
 // the Indonesian words mark one already written for the user, which is shown as it is.
-const ENGLISH = /\b(you|your|the|not|must|is|are|failed|invalid|error|permission|required|cannot|unable|denied|found|only|already|unexpected|violates|duplicate)\b/i
+const ENGLISH =
+  /\b(you|your|the|not|must|is|are|failed|invalid|error|permission|required|cannot|unable|denied|found|only|already|unexpected|violates|duplicate)\b/i
 const INDONESIAN = /\b(tidak|gagal|silakan|belum|sudah|anda|kamu|dengan|untuk|yang|akun|harus|masih|coba)\b/i
 
 // English server messages that say something specific, in plain Indonesian.
@@ -21,19 +27,26 @@ const SERVER_MESSAGES_ID: Record<string, string> = {
   'Shift does not belong to this device': 'Shift ini dibuka di perangkat lain. Buka shift di perangkat ini.',
   'Shift is not pending approval': 'Shift ini tidak sedang menunggu persetujuan.',
   'Only the shift cashier can submit this shift': 'Hanya kasir pemilik shift yang bisa menutup shift ini.',
-  'Only the active shift cashier can checkout this sale': 'Hanya kasir yang membuka shift ini yang bisa menerima pembayaran.',
-  'Can only request approval for completed transactions': 'Hanya transaksi yang sudah selesai yang bisa dibatalkan atau di-refund.',
-  'A pending approval request already exists for this transaction': 'Permintaan untuk transaksi ini sudah dikirim dan masih menunggu persetujuan.',
+  'Only the active shift cashier can checkout this sale':
+    'Hanya kasir yang membuka shift ini yang bisa menerima pembayaran.',
+  'Can only request approval for completed transactions':
+    'Hanya transaksi yang sudah selesai yang bisa dibatalkan atau di-refund.',
+  'A pending approval request already exists for this transaction':
+    'Permintaan untuk transaksi ini sudah dikirim dan masih menunggu persetujuan.',
   'Approval request is not pending': 'Permintaan ini sudah diproses sebelumnya.',
-  'Refund amount must be positive and cannot exceed transaction total': 'Jumlah refund harus lebih dari 0 dan tidak boleh melebihi total transaksi.',
+  'Refund amount must be positive and cannot exceed transaction total':
+    'Jumlah refund harus lebih dari 0 dan tidak boleh melebihi total transaksi.',
   'Refund amount cannot exceed transaction total': 'Jumlah refund tidak boleh melebihi total transaksi.',
   'Payment method is not active': 'Metode pembayaran ini sedang tidak aktif. Pilih metode lain.',
   'Vouchers are redeemed on service notes': 'Voucher dipakai di Nota Servis, bukan di Kasir.',
   'Outlet is already a member of this group': 'Outlet ini sudah ada di grup tersebut.',
   'A device with this code already exists': 'Kode perangkat ini sudah dipakai. Gunakan kode lain.',
-  'Business profile not found. Complete the setup first.': 'Profil usaha belum dibuat. Selesaikan pengaturan awal dulu.',
-  'A business profile already exists. Use update to change it.': 'Profil usaha sudah ada. Ubah lewat Pengaturan → Usaha.',
-  'Not available while impersonating a tenant. Exit impersonation first.': 'Tidak bisa saat sedang masuk sebagai tenant. Keluar dari mode tenant dulu.',
+  'Business profile not found. Complete the setup first.':
+    'Profil usaha belum dibuat. Selesaikan pengaturan awal dulu.',
+  'A business profile already exists. Use update to change it.':
+    'Profil usaha sudah ada. Ubah lewat Pengaturan → Usaha.',
+  'Not available while impersonating a tenant. Exit impersonation first.':
+    'Tidak bisa saat sedang masuk sebagai tenant. Keluar dari mode tenant dulu.',
   'A promo discount needs its promo code': 'Diskon promo harus memakai kode promo. Terapkan ulang kodenya lalu bayar.',
   'Promotion usage limit reached': 'Kuota promo ini sudah habis. Hapus promonya lalu bayar.',
   'Payment has expired': 'Waktu pembayaran ini sudah habis. Buat pembayaran baru.',
@@ -76,7 +89,8 @@ function approvalCode(message: string, language: Language): string | null {
   if (m === 'VOID_WINDOW_CLOSED') return word('errors.voidWindowClosed', language)
   if (m === 'VOID_AFTER_REFUND') return word('errors.voidAfterRefund', language)
   if (m === 'VOID_EXCHANGE_SALE') return word('errors.voidExchangeSale', language)
-  if (m === 'EXCHANGE_NEEDS_APPROVAL' || m === 'EXCHANGE_NO_APPROVAL_NEEDED') return word('errors.exchangeChanged', language)
+  if (m === 'EXCHANGE_NEEDS_APPROVAL' || m === 'EXCHANGE_NO_APPROVAL_NEEDED')
+    return word('errors.exchangeChanged', language)
   if (m === 'EXCHANGE_SALE_NOT_COMPLETED') return word('errors.exchangeSaleNotCompleted', language)
   if (m === 'EXCHANGE_NOTHING_RETURNED') return word('errors.exchangeNothingReturned', language)
   if (m === 'EXCHANGE_NOTHING_NEW') return word('errors.exchangeNothingNew', language)
@@ -96,7 +110,9 @@ function insufficientStock(message: string, language: Language): string | null {
   const match = /^Insufficient stock for "(.+)": (-?\d+) available, (\d+) requested$/.exec(message.trim())
   if (!match) return null
   return (TEXT[language]['errors.insufficientStock' as keyof (typeof TEXT)[Language]] as string)
-    .replace('{name}', match[1]).replace('{available}', match[2]).replace('{requested}', match[3])
+    .replace('{name}', match[1])
+    .replace('{available}', match[2])
+    .replace('{requested}', match[3])
 }
 
 function isNetworkFailure(message: string): boolean {
@@ -136,7 +152,8 @@ export function friendlyError(err: unknown, fallback?: string, language: Languag
   const key = code ? CODE_TO_KEY[code] : undefined
   if (key) return text(key, language)
   // English readers get the server's own words when no code explains it better.
-  if (language === 'en' && message && !/^[[{]/.test(message.trim()) && !/^[A-Z0-9_]+$/.test(message.trim())) return message
+  if (language === 'en' && message && !/^[[{]/.test(message.trim()) && !/^[A-Z0-9_]+$/.test(message.trim()))
+    return message
   return fallback && !isDeveloperMessage(fallback) ? fallback : text('generic', language)
 }
 
@@ -151,6 +168,7 @@ export function friendlyMessage(message: string, language: Language = currentLan
   if (/logged in|login required|unauthori[sz]ed|session/i.test(message)) return text('sessionExpired', language)
   if (/too many/i.test(message)) return text('tooManyRequests', language)
   if (/not found/i.test(message)) return text('notFound', language)
-  if (message.trim().startsWith('[') || /invalid|required|expected/i.test(message)) return text('invalidInput', language)
+  if (message.trim().startsWith('[') || /invalid|required|expected/i.test(message))
+    return text('invalidInput', language)
   return text('generic', language)
 }

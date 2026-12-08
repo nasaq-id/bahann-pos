@@ -41,7 +41,10 @@ async function isUnauthorized(res: Response): Promise<boolean> {
   if (res.status === 401) return true
   // A batch mixing calls answers 207; look inside for an UNAUTHORIZED result.
   if (res.status !== 207) return false
-  const text = await res.clone().text().catch(() => '')
+  const text = await res
+    .clone()
+    .text()
+    .catch(() => '')
   return text.includes('"UNAUTHORIZED"')
 }
 

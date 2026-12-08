@@ -44,8 +44,8 @@ export function generateQRISString(config: QRISConfig): string {
       id: '26',
       value: formatSubfield([
         { id: '00', value: 'ID.CO.QRIS.WWW' }, // Global ID
-        { id: '01', value: config.merchantPAN } // Merchant PAN/NMID
-      ])
+        { id: '01', value: config.merchantPAN }, // Merchant PAN/NMID
+      ]),
     })
   }
 
@@ -74,13 +74,13 @@ export function generateQRISString(config: QRISConfig): string {
     fields.push({
       id: '62',
       value: formatSubfield([
-        { id: '01', value: config.transactionId } // Bill Number
-      ])
+        { id: '01', value: config.transactionId }, // Bill Number
+      ]),
     })
   }
 
   // Build QRIS string (without CRC yet)
-  let qrisString = fields.map(field => formatField(field)).join('')
+  let qrisString = fields.map((field) => formatField(field)).join('')
 
   // 63: CRC (must be last field) - calculated over all previous fields + '6304'
   const crc = calculateCRC16(qrisString + '6304')
@@ -101,7 +101,7 @@ function formatField(field: QRISDataField): string {
  * Format subfields (nested fields)
  */
 function formatSubfield(subfields: QRISDataField[]): string {
-  return subfields.map(field => formatField(field)).join('')
+  return subfields.map((field) => formatField(field)).join('')
 }
 
 /**
@@ -109,7 +109,7 @@ function formatSubfield(subfields: QRISDataField[]): string {
  * Polynomial: 0x1021, Initial: 0xFFFF
  */
 function calculateCRC16(data: string): string {
-  let crc = 0xFFFF
+  let crc = 0xffff
   const polynomial = 0x1021
 
   for (let i = 0; i < data.length; i++) {
@@ -124,7 +124,7 @@ function calculateCRC16(data: string): string {
     }
   }
 
-  crc = crc & 0xFFFF
+  crc = crc & 0xffff
   return crc.toString(16).toUpperCase().padStart(4, '0')
 }
 
@@ -137,7 +137,7 @@ export async function generateQRISImage(
     width?: number
     errorCorrectionLevel?: 'L' | 'M' | 'Q' | 'H'
     margin?: number
-  }
+  },
 ): Promise<string> {
   const qrisString = generateQRISString(config)
 
@@ -147,8 +147,8 @@ export async function generateQRISImage(
     margin: options?.margin || 2,
     color: {
       dark: '#000000',
-      light: '#FFFFFF'
-    }
+      light: '#FFFFFF',
+    },
   })
 }
 
@@ -161,7 +161,7 @@ export async function generateQRISSVG(config: QRISConfig): Promise<string> {
   return await QRCode.toString(qrisString, {
     type: 'svg',
     errorCorrectionLevel: 'M',
-    margin: 2
+    margin: 2,
   })
 }
 
@@ -214,7 +214,7 @@ export function parseQRIS(qrisString: string): Record<string, any> {
       '59': 'merchantName',
       '60': 'merchantCity',
       '62': 'additionalData',
-      '63': 'crc'
+      '63': 'crc',
     }
 
     const fieldName = fieldNames[id] || `field_${id}`

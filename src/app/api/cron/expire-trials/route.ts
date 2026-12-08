@@ -46,8 +46,13 @@ export async function GET(request: Request) {
 
   await Promise.allSettled(
     downgraded.map((u) =>
-      sendTrialExpiredEmail({ to: u.email, name: u.name ?? 'Pengguna', plan: u.plan ?? 'starter', isTrial: !!u.is_trial })
-    )
+      sendTrialExpiredEmail({
+        to: u.email,
+        name: u.name ?? 'Pengguna',
+        plan: u.plan ?? 'starter',
+        isTrial: !!u.is_trial,
+      }),
+    ),
   )
 
   logger.success(`expire-plans cron: downgraded ${downgraded.length} user(s)`)

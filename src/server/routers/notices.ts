@@ -9,8 +9,16 @@ import { userHasPermission } from '@/server/lib/tenant'
 export type NoticeKind = 'void' | 'refund' | 'exchange' | 'discount' | 'qris'
 
 interface NoticeRow {
-  at: string; kind: string; transaction_id: string; sale_number: string; outlet_name: string | null
-  actor_id: string | null; actor_name: string | null; amount: number | null; reason: string | null; details: unknown
+  at: string
+  kind: string
+  transaction_id: string
+  sale_number: string
+  outlet_name: string | null
+  actor_id: string | null
+  actor_name: string | null
+  amount: number | null
+  reason: string | null
+  details: unknown
 }
 
 /** The people who would approve these corrections see them: owner, admin, area and store managers. */
@@ -25,13 +33,30 @@ async function canSeeNotices(userId: string, tenantId: string): Promise<boolean>
 export const noticesRouter = router({
   /** Newest first; pass the oldest `at` shown as `before` for the next page. */
   list: protectedProcedure
-    .input(z.object({ before: z.string().datetime({ offset: true }).optional(), limit: z.number().int().min(1).max(100).default(50) }).optional())
+    .input(
+      z
+        .object({
+          before: z.string().datetime({ offset: true }).optional(),
+          limit: z.number().int().min(1).max(100).default(50),
+        })
+        .optional(),
+    )
     .query(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
-      if (!(await canSeeNotices(ctx.userId, tenantId))) throw new TRPCError({ code: 'FORBIDDEN', message: 'Not allowed to see notices' })
+      if (!(await canSeeNotices(ctx.userId, tenantId)))
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Not allowed to see notices' })
       const [{ data, error }, { data: read }] = await Promise.all([
-        supabaseAdmin.rpc('owner_notices', { p_tenant_id: tenantId, p_before: input?.before, p_limit: input?.limit ?? 50 }),
-        supabaseAdmin.from('owner_notice_reads').select('seen_at').eq('tenant_id', tenantId).eq('user_id', ctx.userId).maybeSingle(),
+        supabaseAdmin.rpc('owner_notices', {
+          p_tenant_id: tenantId,
+          p_before: input?.before,
+          p_limit: input?.limit ?? 50,
+        }),
+        supabaseAdmin
+          .from('owner_notice_reads')
+          .select('seen_at')
+          .eq('tenant_id', tenantId)
+          .eq('user_id', ctx.userId)
+          .maybeSingle(),
       ])
       if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
       const seenAt = read?.seen_at ?? null
@@ -45,7 +70,16 @@ export const noticesRouter = router({
           actorName: n.actor_name,
           amount: Number(n.amount ?? 0),
           reason: n.reason,
-          details: (n.details ?? {}) as { direct?: boolean; approvedBy?: string | null; newNumber?: string; reasons?: string[]; returned?: number; newTotal?: number; reference?: string; uniqueCode?: number },
+          details: (n.details ?? {}) as {
+            direct?: boolean
+            approvedBy?: string | null
+            newNumber?: string
+            reasons?: string[]
+            returned?: number
+            newTotal?: number
+            reference?: string
+            uniqueCode?: number
+          },
           // QRIS confirmations are listed for the record but never counted as unread (migration 074).
           unread: n.kind !== 'qris' && n.actor_id !== ctx.userId && (!seenAt || n.at > seenAt),
         })),
@@ -56,7 +90,10 @@ export const noticesRouter = router({
   unread: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = ctx.session.tenantId!
     if (!(await canSeeNotices(ctx.userId, tenantId))) return { count: 0, canSee: false }
-    const { data, error } = await supabaseAdmin.rpc('owner_notices_unread', { p_tenant_id: tenantId, p_user_id: ctx.userId })
+    const { data, error } = await supabaseAdmin.rpc('owner_notices_unread', {
+      p_tenant_id: tenantId,
+      p_user_id: ctx.userId,
+    })
     if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
     return { count: Number(data ?? 0), canSee: true }
   }),
@@ -64,8 +101,12 @@ export const noticesRouter = router({
   markSeen: protectedProcedure.mutation(async ({ ctx }) => {
     const tenantId = ctx.session.tenantId!
     if (!(await canSeeNotices(ctx.userId, tenantId))) return { success: false }
-    const { error } = await supabaseAdmin.from('owner_notice_reads')
-      .upsert({ tenant_id: tenantId, user_id: ctx.userId, seen_at: new Date().toISOString() }, { onConflict: 'tenant_id,user_id' })
+    const { error } = await supabaseAdmin
+      .from('owner_notice_reads')
+      .upsert(
+        { tenant_id: tenantId, user_id: ctx.userId, seen_at: new Date().toISOString() },
+        { onConflict: 'tenant_id,user_id' },
+      )
     if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
     return { success: true }
   }),

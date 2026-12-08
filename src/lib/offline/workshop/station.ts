@@ -26,11 +26,15 @@ let rerun: { snapshot?: boolean } | null = null
 let started = false
 let lastSyncError: string | null = null
 
-function notify() { listeners.forEach((l) => l()) }
+function notify() {
+  listeners.forEach((l) => l())
+}
 
 export function subscribeStation(listener: Listener) {
   listeners.add(listener)
-  return () => { listeners.delete(listener) }
+  return () => {
+    listeners.delete(listener)
+  }
 }
 
 export function stationStatus() {
@@ -38,7 +42,10 @@ export function stationStatus() {
 }
 
 function setReachable(next: Reachability) {
-  if (reachable !== next) { reachable = next; notify() }
+  if (reachable !== next) {
+    reachable = next
+    notify()
+  }
 }
 
 /** No HTTP response at all: the network or the server is down. */
@@ -49,7 +56,11 @@ export function isNetworkError(err: unknown): boolean {
 
 /** The signed-in user's email: outbox items are sent only by the user who made them. */
 export function stationOwner(): string {
-  try { return JSON.parse(localStorage.getItem('user') ?? '{}').email ?? 'unknown' } catch { return 'unknown' }
+  try {
+    return JSON.parse(localStorage.getItem('user') ?? '{}').email ?? 'unknown'
+  } catch {
+    return 'unknown'
+  }
 }
 
 export async function stationId(): Promise<string> {
@@ -68,13 +79,27 @@ export const newId = () => crypto.randomUUID()
 export async function refreshSnapshot(): Promise<void> {
   const snap = await vanillaTrpc.workshop.offline.snapshot.query()
   const owner = stationOwner()
-  await offlineDb.transaction('rw',
-    [offlineDb.wsProducts, offlineDb.wsStock, offlineDb.wsCustomers, offlineDb.wsVehicles,
-      offlineDb.wsMechanics, offlineDb.wsOutlets, offlineDb.wsShifts, offlineDb.wsMeta],
+  await offlineDb.transaction(
+    'rw',
+    [
+      offlineDb.wsProducts,
+      offlineDb.wsStock,
+      offlineDb.wsCustomers,
+      offlineDb.wsVehicles,
+      offlineDb.wsMechanics,
+      offlineDb.wsOutlets,
+      offlineDb.wsShifts,
+      offlineDb.wsMeta,
+    ],
     async () => {
       await Promise.all([
-        offlineDb.wsProducts.clear(), offlineDb.wsStock.clear(), offlineDb.wsCustomers.clear(),
-        offlineDb.wsVehicles.clear(), offlineDb.wsMechanics.clear(), offlineDb.wsOutlets.clear(), offlineDb.wsShifts.clear(),
+        offlineDb.wsProducts.clear(),
+        offlineDb.wsStock.clear(),
+        offlineDb.wsCustomers.clear(),
+        offlineDb.wsVehicles.clear(),
+        offlineDb.wsMechanics.clear(),
+        offlineDb.wsOutlets.clear(),
+        offlineDb.wsShifts.clear(),
       ])
       await Promise.all([
         offlineDb.wsProducts.bulkPut(snap.products),
@@ -89,7 +114,8 @@ export async function refreshSnapshot(): Promise<void> {
           { key: 'owner', value: owner },
         ]),
       ])
-    })
+    },
+  )
 }
 
 /** Replaces the cached copy of the server's open notes. */
@@ -99,17 +125,36 @@ export async function refreshNotes(): Promise<void> {
     id: n.id,
     outletId: n.outletId,
     status: n.status,
-    vehicle: { id: n.vehicle.id, plateNumber: n.vehicle.plateNumber, brand: n.vehicle.brand, model: n.vehicle.model, customerId: n.vehicle.customerId },
+    vehicle: {
+      id: n.vehicle.id,
+      plateNumber: n.vehicle.plateNumber,
+      brand: n.vehicle.brand,
+      model: n.vehicle.model,
+      customerId: n.vehicle.customerId,
+    },
     customer: n.customer
-      ? { id: n.customer.id, name: n.customer.name, phone: n.customer.phone, isMember: n.customer.isMember, memberCode: n.customer.memberCode }
+      ? {
+          id: n.customer.id,
+          name: n.customer.name,
+          phone: n.customer.phone,
+          isMember: n.customer.isMember,
+          memberCode: n.customer.memberCode,
+        }
       : null,
     mechanic: n.mechanic ? { id: n.mechanic.id, name: n.mechanic.name } : null,
     complaint: n.complaint,
     odometerKm: n.odometerKm,
     openedAt: n.openedAt,
     items: n.items.map((i) => ({
-      productId: i.productId, productName: i.productName, productSku: i.productSku, itemType: i.itemType,
-      quantity: i.quantity, unitPrice: i.unitPrice, listPrice: i.listPrice, priceReason: i.priceReason, priceNote: i.priceNote,
+      productId: i.productId,
+      productName: i.productName,
+      productSku: i.productSku,
+      itemType: i.itemType,
+      quantity: i.quantity,
+      unitPrice: i.unitPrice,
+      listPrice: i.listPrice,
+      priceReason: i.priceReason,
+      priceNote: i.priceNote,
     })),
     discount: n.manualDiscount,
   }))
@@ -126,7 +171,14 @@ export async function refreshNotes(): Promise<void> {
 export async function enqueue(op: OfflineOp): Promise<void> {
   const noteId = 'noteId' in op ? op.noteId : op.kind === 'note.open' ? op.note.id : null
   await offlineDb.wsOutbox.add({
-    opId: op.opId, kind: op.kind, noteId, op, owner: stationOwner(), status: 'pending', attempts: 0, createdAt: Date.now(),
+    opId: op.opId,
+    kind: op.kind,
+    noteId,
+    op,
+    owner: stationOwner(),
+    status: 'pending',
+    attempts: 0,
+    createdAt: Date.now(),
   })
   void sync()
 }
@@ -136,10 +188,17 @@ async function pushPending(): Promise<boolean> {
   const device = await stationId()
   let anyDone = false
   for (;;) {
-    const pending = await offlineDb.wsOutbox.where('status').equals('pending').filter((o) => o.owner === owner).sortBy('seq')
+    const pending = await offlineDb.wsOutbox
+      .where('status')
+      .equals('pending')
+      .filter((o) => o.owner === owner)
+      .sortBy('seq')
     if (pending.length === 0) return anyDone
     const batch = pending.slice(0, BATCH)
-    const { results } = await vanillaTrpc.workshop.offline.push.mutate({ deviceId: device, ops: batch.map((b) => b.op as OfflineOp) })
+    const { results } = await vanillaTrpc.workshop.offline.push.mutate({
+      deviceId: device,
+      ops: batch.map((b) => b.op as OfflineOp),
+    })
     const byOp = new Map<string, OfflineOpResult>(results.map((r) => [r.opId, r]))
     let stop = false
     for (const item of batch) {
@@ -191,7 +250,8 @@ async function syncOnce(options: { snapshot?: boolean }): Promise<void> {
     const anyDone = await pushPending()
     const snapshotAt = (await offlineDb.wsMeta.get('snapshotAt'))?.value as string | undefined
     const owner = (await offlineDb.wsMeta.get('owner'))?.value
-    const stale = !snapshotAt || Date.now() - new Date(snapshotAt).getTime() > SNAPSHOT_EVERY_MS || owner !== stationOwner()
+    const stale =
+      !snapshotAt || Date.now() - new Date(snapshotAt).getTime() > SNAPSHOT_EVERY_MS || owner !== stationOwner()
     if (options.snapshot || stale || anyDone) await refreshSnapshot()
     await refreshNotes()
     // The server copy now includes them.
@@ -209,7 +269,11 @@ async function syncOnce(options: { snapshot?: boolean }): Promise<void> {
 export async function flush(): Promise<boolean> {
   await sync()
   const owner = stationOwner()
-  const left = await offlineDb.wsOutbox.where('status').equals('pending').filter((o) => o.owner === owner).count()
+  const left = await offlineDb.wsOutbox
+    .where('status')
+    .equals('pending')
+    .filter((o) => o.owner === owner)
+    .count()
   return left === 0 && reachable === 'online'
 }
 
@@ -221,7 +285,12 @@ export async function discardFailed(seq: number) {
 /** A refused operation sent again under a new id (after fixing its cause). */
 export async function retryFailed(item: WsOutboxItem) {
   const opId = newId()
-  await offlineDb.wsOutbox.update(item.seq!, { status: 'pending', error: undefined, opId, op: { ...(item.op as object), opId } })
+  await offlineDb.wsOutbox.update(item.seq!, {
+    status: 'pending',
+    error: undefined,
+    opId,
+    op: { ...(item.op as object), opId },
+  })
   void sync()
 }
 
@@ -229,9 +298,16 @@ export async function retryFailed(item: WsOutboxItem) {
 export function startStation() {
   if (started || typeof window === 'undefined') return
   started = true
-  window.addEventListener('online', () => { setReachable('online'); void sync() })
+  window.addEventListener('online', () => {
+    setReachable('online')
+    void sync()
+  })
   window.addEventListener('offline', () => setReachable('offline'))
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void sync() })
-  setInterval(() => { if (document.visibilityState === 'visible') void sync() }, NOTES_EVERY_MS)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void sync()
+  })
+  setInterval(() => {
+    if (document.visibilityState === 'visible') void sync()
+  }, NOTES_EVERY_MS)
   void sync()
 }

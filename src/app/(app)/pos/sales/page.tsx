@@ -18,7 +18,35 @@ import { formatCurrency, generateTransactionId } from '@/lib/utils'
 import { offlineDb } from '@/lib/offline/database'
 import { readPosCache, writePosCache } from '@/lib/offline/posCache'
 import { useOffline } from '@/hooks/useOffline'
-import { AlertTriangle, BadgePercent, Ban, ChevronDown, ChevronRight, ClipboardList, IdCard, CloudOff, CreditCard, Eye, Flame, PauseCircle, LayoutGrid, List, MessageCircle, Minus, Package, Pencil, Plus, Printer, RefreshCw, ScanLine, Search, ShoppingCart, Store, Trash2, X } from 'lucide-react'
+import {
+  AlertTriangle,
+  BadgePercent,
+  Ban,
+  ChevronDown,
+  ChevronRight,
+  ClipboardList,
+  IdCard,
+  CloudOff,
+  CreditCard,
+  Eye,
+  Flame,
+  PauseCircle,
+  LayoutGrid,
+  List,
+  MessageCircle,
+  Minus,
+  Package,
+  Pencil,
+  Plus,
+  Printer,
+  RefreshCw,
+  ScanLine,
+  Search,
+  ShoppingCart,
+  Store,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { PriceOverrideModal, type PriceChange } from '@/components/discount/PriceOverrideModal'
 import { ManualDiscountModal } from '@/components/discount/ManualDiscountModal'
 import type { DiscountReason, ManualDiscount } from '@/domain/sales/manualDiscount'
@@ -98,15 +126,24 @@ interface HeldCart {
 const HELD_LIMIT = 10
 const heldKey = (outletId: string) => `lakupos-held-carts:${outletId}`
 function readHeld(outletId: string): HeldCart[] {
-  try { return JSON.parse(localStorage.getItem(heldKey(outletId)) ?? '[]') as HeldCart[] } catch { return [] }
+  try {
+    return JSON.parse(localStorage.getItem(heldKey(outletId)) ?? '[]') as HeldCart[]
+  } catch {
+    return []
+  }
 }
 function writeHeld(outletId: string, carts: HeldCart[]) {
-  try { localStorage.setItem(heldKey(outletId), JSON.stringify(carts)) } catch { /* storage full or blocked */ }
+  try {
+    localStorage.setItem(heldKey(outletId), JSON.stringify(carts))
+  } catch {
+    /* storage full or blocked */
+  }
 }
 
 /** A sale's time in WIB: "14:05" today, "29/11 14:05" on another day. */
 function shortTime(iso: string): string {
-  const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', ...o }).format(new Date(iso))
+  const fmt = (o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', ...o }).format(new Date(iso))
   const day = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(d)
   const time = fmt({ hour: '2-digit', minute: '2-digit' })
   return day(new Date(iso)) === day(new Date()) ? time : `${fmt({ day: '2-digit', month: '2-digit' })} ${time}`
@@ -129,7 +166,11 @@ export default function SalesTransactionPage() {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('lakupos-cart')
       if (saved) {
-        try { return JSON.parse(saved) } catch { /* ignore */ }
+        try {
+          return JSON.parse(saved)
+        } catch {
+          /* ignore */
+        }
       }
     }
     return []
@@ -191,7 +232,9 @@ export default function SalesTransactionPage() {
         localStorage.removeItem('lakupos-cart')
       }
     }, 500)
-    return () => { if (cartDebounceRef.current) clearTimeout(cartDebounceRef.current) }
+    return () => {
+      if (cartDebounceRef.current) clearTimeout(cartDebounceRef.current)
+    }
   }, [cart])
 
   // Persist outlet selection to localStorage
@@ -226,8 +269,12 @@ export default function SalesTransactionPage() {
   const [cachedProducts, setCachedProducts] = useState<Products>([])
   const [cachedOutlets, setCachedOutlets] = useState<Outlets>([])
   useEffect(() => {
-    readPosCache<Products>('products').then((value) => { if (value) setCachedProducts(value) })
-    readPosCache<Outlets>('outlets').then((value) => { if (value) setCachedOutlets(value) })
+    readPosCache<Products>('products').then((value) => {
+      if (value) setCachedProducts(value)
+    })
+    readPosCache<Outlets>('outlets').then((value) => {
+      if (value) setCachedOutlets(value)
+    })
   }, [])
   useEffect(() => {
     if (productsResponse?.products) void writePosCache('products', productsResponse.products)
@@ -255,7 +302,7 @@ export default function SalesTransactionPage() {
     } else if (outlets.length === 1 && !selectedOutletId) {
       setSelectedOutletId(outlets[0].id)
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [outlets, userProfile])
 
   // The outlet (and cart) kept in this browser may be another account's: someone else logged in here before.
@@ -270,7 +317,7 @@ export default function SalesTransactionPage() {
 
   const { data: inventoryList } = trpc.stock.getInventoryList.useQuery(
     { outletId: selectedOutletId || undefined },
-    { enabled: !!selectedOutletId }
+    { enabled: !!selectedOutletId },
   )
   const [cachedInventoryList, setCachedInventoryList] = useState<CachedInventoryItem[]>([])
 
@@ -281,7 +328,9 @@ export default function SalesTransactionPage() {
     readPosCache<CachedInventoryItem[]>(`inventory:${selectedOutletId}`).then((value) => {
       if (current && value) setCachedInventoryList(value)
     })
-    return () => { current = false }
+    return () => {
+      current = false
+    }
   }, [selectedOutletId])
 
   useEffect(() => {
@@ -290,48 +339,57 @@ export default function SalesTransactionPage() {
     setCachedInventoryList(inventoryList as CachedInventoryItem[])
   }, [inventoryList, selectedOutletId])
 
-  const { data: recentTransactions, refetch: refetchTransactions } = trpc.dashboard.getRecentTransactions.useQuery({ limit: 5, statuses: ['completed'] })
+  const { data: recentTransactions, refetch: refetchTransactions } = trpc.dashboard.getRecentTransactions.useQuery({
+    limit: 5,
+    statuses: ['completed'],
+  })
 
   const validatePromoMutation = trpc.promotions.validate.useMutation()
 
   const { data: planUsage, refetch: refetchPlanUsage } = trpc.transactions.getPlanUsage.useQuery(
     { outletId: selectedOutletId },
-    { enabled: !!selectedOutletId }
+    { enabled: !!selectedOutletId },
   )
   const { data: activeShift, isFetched: shiftChecked } = trpc.shifts.getActive.useQuery(
     { outletId: selectedOutletId },
-    { enabled: !!selectedOutletId && !isOffline }
+    { enabled: !!selectedOutletId && !isOffline },
   )
 
-  const selectedOutlet = outlets?.find(o => o.id === selectedOutletId)
+  const selectedOutlet = outlets?.find((o) => o.id === selectedOutletId)
   const effectiveInventoryList = inventoryList ?? cachedInventoryList
 
-  const filteredOutlets = outlets?.filter(o => {
-    const q = outletSearch.toLowerCase()
-    return o.name.toLowerCase().includes(q) || (o.address || '').toLowerCase().includes(q)
-  }) || []
+  const filteredOutlets =
+    outlets?.filter((o) => {
+      const q = outletSearch.toLowerCase()
+      return o.name.toLowerCase().includes(q) || (o.address || '').toLowerCase().includes(q)
+    }) || []
 
-  const filteredProducts = products?.filter(p => {
-    const q = productSearch.toLowerCase()
-    const matchesSearch = p.name.toLowerCase().includes(q)
-      || p.sku.toLowerCase().includes(q)
-      || (p.barcode && p.barcode.toLowerCase().includes(q))
-    const matchesCategory = !selectedCategory || p.category === selectedCategory
-    return matchesSearch && matchesCategory
-  }) || []
+  const filteredProducts =
+    products?.filter((p) => {
+      const q = productSearch.toLowerCase()
+      const matchesSearch =
+        p.name.toLowerCase().includes(q) ||
+        p.sku.toLowerCase().includes(q) ||
+        (p.barcode && p.barcode.toLowerCase().includes(q))
+      const matchesCategory = !selectedCategory || p.category === selectedCategory
+      return matchesSearch && matchesCategory
+    }) || []
 
   // Get unique categories from products
-  const categories = [...new Set(products?.map(p => p.category).filter((c): c is string => !!c))].sort()
+  const categories = [...new Set(products?.map((p) => p.category).filter((c): c is string => !!c))].sort()
 
   const findByCode = (code: string) => {
     const trimmed = code.trim()
-    return products?.find(p => p.barcode && p.barcode === trimmed)
-      ?? products?.find(p => p.sku === trimmed.toUpperCase())
+    return (
+      products?.find((p) => p.barcode && p.barcode === trimmed) ??
+      products?.find((p) => p.sku === trimmed.toUpperCase())
+    )
   }
 
   type Product = NonNullable<typeof products>[number]
-  const stockOf = (productId: string) => effectiveInventoryList?.find(p => p.id === productId)?.currentStock
-  const isUntracked = (product: Product) => product.stock_behavior === 'UNTRACKED' || product.stock_behavior === 'CONSUMED'
+  const stockOf = (productId: string) => effectiveInventoryList?.find((p) => p.id === productId)?.currentStock
+  const isUntracked = (product: Product) =>
+    product.stock_behavior === 'UNTRACKED' || product.stock_behavior === 'CONSUMED'
   const soldOut = (product: Product) => !isUntracked(product) && stockOf(product.id) === 0
 
   // What can be sold first; out-of-stock items last, still listed so the cashier can tell the customer.
@@ -346,34 +404,61 @@ export default function SalesTransactionPage() {
     productListRef.current?.scrollTo({ top: 0 })
   }
 
-  const memberRow = (dark: boolean) => canUseWorkshop && (
-    <div className={`flex items-center justify-between gap-2 text-xs ${dark ? 'text-white/85' : 'text-muted'}`} data-testid="sale-member">
-      <span className="shrink-0">{t('pos.member.customer')}</span>
-      {member ? (
-        <span className={`inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold ${dark ? 'bg-white/15 text-white' : 'bg-primary-soft text-primary-hover'}`}>
-          <IdCard className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">{member.name}{member.memberCode ? ` · ${member.memberCode}` : ''}</span>
-          <button onClick={() => setMember(null)} aria-label={t('pos.member.clear')} className="shrink-0 opacity-80 hover:opacity-100"><X className="h-3.5 w-3.5" /></button>
-        </span>
-      ) : (
-        <button onClick={() => { setMemberQuery(''); setIsMemberOpen(true) }} disabled={isOffline}
-          title={isOffline ? t('pos.member.needsOnline') : undefined}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-semibold transition-colors disabled:opacity-50 ${dark ? 'border-white/20 text-white hover:bg-white/10' : 'border-primary/30 text-primary-hover hover:bg-primary-soft'}`}>
-          <IdCard className="h-3.5 w-3.5" /> {t('pos.member.pick')}
-        </button>
-      )}
-    </div>
-  )
+  const memberRow = (dark: boolean) =>
+    canUseWorkshop && (
+      <div
+        className={`flex items-center justify-between gap-2 text-xs ${dark ? 'text-white/85' : 'text-muted'}`}
+        data-testid="sale-member"
+      >
+        <span className="shrink-0">{t('pos.member.customer')}</span>
+        {member ? (
+          <span
+            className={`inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold ${dark ? 'bg-white/15 text-white' : 'bg-primary-soft text-primary-hover'}`}
+          >
+            <IdCard className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">
+              {member.name}
+              {member.memberCode ? ` · ${member.memberCode}` : ''}
+            </span>
+            <button
+              onClick={() => setMember(null)}
+              aria-label={t('pos.member.clear')}
+              className="shrink-0 opacity-80 hover:opacity-100"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </span>
+        ) : (
+          <button
+            onClick={() => {
+              setMemberQuery('')
+              setIsMemberOpen(true)
+            }}
+            disabled={isOffline}
+            title={isOffline ? t('pos.member.needsOnline') : undefined}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-semibold transition-colors disabled:opacity-50 ${dark ? 'border-white/20 text-white hover:bg-white/10' : 'border-primary/30 text-primary-hover hover:bg-primary-soft'}`}
+          >
+            <IdCard className="h-3.5 w-3.5" /> {t('pos.member.pick')}
+          </button>
+        )}
+      </div>
+    )
 
   // Held carts of this outlet, read when the outlet is chosen.
   useEffect(() => {
     setHeldCarts(selectedOutletId ? readHeld(selectedOutletId) : [])
   }, [selectedOutletId])
-  const saveHeld = (carts: HeldCart[]) => { setHeldCarts(carts); if (selectedOutletId) writeHeld(selectedOutletId, carts) }
+  const saveHeld = (carts: HeldCart[]) => {
+    setHeldCarts(carts)
+    if (selectedOutletId) writeHeld(selectedOutletId, carts)
+  }
   /** Puts the current cart aside; false when nothing was held (empty cart, or the list is full). */
   const holdCart = (list: HeldCart[] = heldCarts): HeldCart[] | null => {
     if (cart.length === 0 || !selectedOutletId) return null
-    if (list.length >= HELD_LIMIT) { setError(t('pos.hold.full').replace('{n}', String(HELD_LIMIT))); return null }
+    if (list.length >= HELD_LIMIT) {
+      setError(t('pos.hold.full').replace('{n}', String(HELD_LIMIT)))
+      return null
+    }
     const held: HeldCart = {
       id: crypto.randomUUID(),
       label: member ? member.name : `${t('pos.hold.label')} ${list.length + 1}`,
@@ -384,7 +469,11 @@ export default function SalesTransactionPage() {
     }
     const next = [...list, held]
     saveHeld(next)
-    setCart([]); setAppliedPromo(null); setPromoCode(''); setManualDiscount(null); setMember(null)
+    setCart([])
+    setAppliedPromo(null)
+    setPromoCode('')
+    setManualDiscount(null)
+    setMember(null)
     return next
   }
   const resumeHeld = (held: HeldCart) => {
@@ -396,7 +485,11 @@ export default function SalesTransactionPage() {
       list = next
     }
     saveHeld(list)
-    setCart(held.items); setManualDiscount(held.manualDiscount); setMember(held.member ?? null); setAppliedPromo(null); setPromoCode('')
+    setCart(held.items)
+    setManualDiscount(held.manualDiscount)
+    setMember(held.member ?? null)
+    setAppliedPromo(null)
+    setPromoCode('')
     setIsHeldOpen(false)
   }
   const [dropping, setDropping] = useState<HeldCart | null>(null)
@@ -422,7 +515,7 @@ export default function SalesTransactionPage() {
   const quickPicks = (topSellers ?? [])
     .map((row) => products.find((p) => p.id === row.productId))
     .filter((p): p is Product => !!p)
-  const inCartQty = new Map(cart.map(item => [item.productId, item.quantity]))
+  const inCartQty = new Map(cart.map((item) => [item.productId, item.quantity]))
 
   /** One more of a product in the cart: a tap on the product, a scan, or Enter in the search all land here. */
   const addProduct = (product: Product) => {
@@ -434,19 +527,41 @@ export default function SalesTransactionPage() {
       return
     }
     const unitPrice = product.price || 0
-    setCart(current => current.some(item => item.productId === product.id)
-      ? current.map(item => item.productId === product.id
-        ? { ...item, quantity: item.quantity + 1, total: (item.quantity + 1) * item.unitPrice }
-        : item)
-      : [...current, { productId: product.id, productName: product.name, productSku: product.sku, quantity: 1, unitPrice, total: unitPrice, listPrice: unitPrice }])
+    setCart((current) =>
+      current.some((item) => item.productId === product.id)
+        ? current.map((item) =>
+            item.productId === product.id
+              ? { ...item, quantity: item.quantity + 1, total: (item.quantity + 1) * item.unitPrice }
+              : item,
+          )
+        : [
+            ...current,
+            {
+              productId: product.id,
+              productName: product.name,
+              productSku: product.sku,
+              quantity: 1,
+              unitPrice,
+              total: unitPrice,
+              listPrice: unitPrice,
+            },
+          ],
+    )
     setLastAddedId(product.id)
     setError('')
   }
 
   /** One less; the last one takes the line out of the cart. */
   const removeOne = (productId: string) => {
-    setCart(current => current.flatMap(item => item.productId !== productId ? [item]
-      : item.quantity > 1 ? [{ ...item, quantity: item.quantity - 1, total: (item.quantity - 1) * item.unitPrice }] : []))
+    setCart((current) =>
+      current.flatMap((item) =>
+        item.productId !== productId
+          ? [item]
+          : item.quantity > 1
+            ? [{ ...item, quantity: item.quantity - 1, total: (item.quantity - 1) * item.unitPrice }]
+            : [],
+      ),
+    )
   }
 
   const handleBarcodeScan = (barcode: string) => {
@@ -470,8 +585,13 @@ export default function SalesTransactionPage() {
   const handleSearchEnter = () => {
     const code = productSearch.trim()
     if (!code) return
-    if (findByCode(code) || /^\d{8,}$/.test(code)) { handleBarcodeScan(code); setProductSearch('') }
-    else if (filteredProducts.length === 1) { addProduct(filteredProducts[0]); setProductSearch('') }
+    if (findByCode(code) || /^\d{8,}$/.test(code)) {
+      handleBarcodeScan(code)
+      setProductSearch('')
+    } else if (filteredProducts.length === 1) {
+      addProduct(filteredProducts[0])
+      setProductSearch('')
+    }
   }
 
   useEffect(() => {
@@ -481,30 +601,34 @@ export default function SalesTransactionPage() {
       handleBarcodeScan(scanParam)
       window.history.replaceState({}, '', '/pos/sales')
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [products])
 
-  const handleRemoveFromCart = (productId: string) => setCart(cart.filter(item => item.productId !== productId))
+  const handleRemoveFromCart = (productId: string) => setCart(cart.filter((item) => item.productId !== productId))
 
   const handleUpdateQuantity = (productId: string, newQuantity: number) => {
     if (newQuantity <= 0) return
-    setCart(cart.map(item => item.productId === productId
-      ? { ...item, quantity: newQuantity, total: newQuantity * item.unitPrice }
-      : item
-    ))
+    setCart(
+      cart.map((item) =>
+        item.productId === productId ? { ...item, quantity: newQuantity, total: newQuantity * item.unitPrice } : item,
+      ),
+    )
   }
 
   const handleChangePrice = (productId: string, change: PriceChange) => {
-    setCart(cart.map(item => item.productId === productId
-      ? {
-          ...item,
-          unitPrice: change.unitPrice,
-          total: item.quantity * change.unitPrice,
-          discountReason: change.justification?.reason,
-          discountNote: change.justification?.note ?? null,
-        }
-      : item
-    ))
+    setCart(
+      cart.map((item) =>
+        item.productId === productId
+          ? {
+              ...item,
+              unitPrice: change.unitPrice,
+              total: item.quantity * change.unitPrice,
+              discountReason: change.justification?.reason,
+              discountNote: change.justification?.note ?? null,
+            }
+          : item,
+      ),
+    )
     setPriceEditId(null)
   }
 
@@ -518,34 +642,46 @@ export default function SalesTransactionPage() {
   const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0)
   // No open shift: the checkout buttons open the shift form instead of staying disabled.
   const needsShift = !!selectedOutletId && !isOffline && shiftChecked && !activeShift
-  const checkoutDisabled = !needsShift && (isPaymentModalOpen || cart.length === 0 || !selectedOutletId || (!isOffline && !activeShift) || discountProblem)
+  const checkoutDisabled =
+    !needsShift &&
+    (isPaymentModalOpen || cart.length === 0 || !selectedOutletId || (!isOffline && !activeShift) || discountProblem)
   const checkoutLabel = !selectedOutletId
     ? t('pos.checkout.pickOutlet')
-    : (!isOffline && !activeShift)
+    : !isOffline && !activeShift
       ? t('shift.open.button')
       : isPaymentModalOpen
         ? t('pos.checkout.processing')
         : t('pos.checkout.pay').replace('{amount}', formatCurrency(cart.length > 0 ? cartTotal : 0))
-  const surfaceClass = 'glass-surface rounded-xl border border-neutral-200 bg-white shadow-[0_1px_0_rgba(28,25,23,0.04)]'
+  const surfaceClass =
+    'glass-surface rounded-xl border border-neutral-200 bg-white shadow-[0_1px_0_rgba(28,25,23,0.04)]'
 
   useEffect(() => {
     const handleKeyPress = (e: KeyboardEvent) => {
-      if (e.key === 'F2') { e.preventDefault(); productSelectRef.current?.focus() }
-      if (e.key === 'F8') { e.preventDefault(); if (!checkoutDisabled) handleCompleteSale() }
+      if (e.key === 'F2') {
+        e.preventDefault()
+        productSelectRef.current?.focus()
+      }
+      if (e.key === 'F8') {
+        e.preventDefault()
+        if (!checkoutDisabled) handleCompleteSale()
+      }
       if (e.key === 'Escape') setError('')
     }
     window.addEventListener('keydown', handleKeyPress)
     return () => window.removeEventListener('keydown', handleKeyPress)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [checkoutDisabled])
 
   const handleApplyPromo = async () => {
-    if (!promoCode) { setError('Masukkan kode promo'); return }
+    if (!promoCode) {
+      setError('Masukkan kode promo')
+      return
+    }
     try {
       const result = await validatePromoMutation.mutateAsync({
         code: promoCode,
         cartTotal: cartSubtotal,
-        items: cart.map(item => ({ productId: item.productId, quantity: item.quantity, unitPrice: item.unitPrice })),
+        items: cart.map((item) => ({ productId: item.productId, quantity: item.quantity, unitPrice: item.unitPrice })),
       })
       setAppliedPromo(result)
       setError('')
@@ -555,35 +691,55 @@ export default function SalesTransactionPage() {
     }
   }
 
-  const handleRemovePromo = () => { setAppliedPromo(null); setPromoCode('') }
+  const handleRemovePromo = () => {
+    setAppliedPromo(null)
+    setPromoCode('')
+  }
 
   const handleCompleteSale = async () => {
     setError('')
     setShowSuccess(false)
-    if (needsShift) { setIsShiftModalOpen(true); return }
-    if (cart.length === 0) { setError(t('pos.checkout.emptyCart')); return }
-    if (!selectedOutletId) { setError('Silakan pilih outlet'); return }
-    if (!isOffline && !activeShift) { setError(t('pos.checkout.noShift')); return }
+    if (needsShift) {
+      setIsShiftModalOpen(true)
+      return
+    }
+    if (cart.length === 0) {
+      setError(t('pos.checkout.emptyCart'))
+      return
+    }
+    if (!selectedOutletId) {
+      setError('Silakan pilih outlet')
+      return
+    }
+    if (!isOffline && !activeShift) {
+      setError(t('pos.checkout.noShift'))
+      return
+    }
     const transactionId = generateTransactionId()
     setPendingTransactionId(transactionId)
     if (isOffline) {
-      await handlePaymentSuccess('offline-cash', 'cash', { id: transactionId, number: transactionId, amountPaid: cartTotal, change: 0 })
+      await handlePaymentSuccess('offline-cash', 'cash', {
+        id: transactionId,
+        number: transactionId,
+        amountPaid: cartTotal,
+        change: 0,
+      })
       return
     }
     setIsPaymentModalOpen(true)
   }
 
-  const handlePaymentSuccess = async (
-    paymentId: string,
-    paymentMethod: string,
-    transaction?: PaidTransaction,
-  ) => {
+  const handlePaymentSuccess = async (paymentId: string, paymentMethod: string, transaction?: PaidTransaction) => {
     try {
       setIsPaymentModalOpen(false)
       const mapToBackendPaymentMethod = (method: string): 'cash' | 'card' | 'transfer' | 'ewallet' => {
         const mapping: Record<string, 'cash' | 'card' | 'transfer' | 'ewallet'> = {
-          'cash': 'cash', 'qris': 'transfer', 'bank_transfer': 'transfer',
-          'debit': 'card', 'credit': 'card', 'ewallet': 'ewallet'
+          cash: 'cash',
+          qris: 'transfer',
+          bank_transfer: 'transfer',
+          debit: 'card',
+          credit: 'card',
+          ewallet: 'ewallet',
         }
         return mapping[method] || 'cash'
       }
@@ -593,14 +749,20 @@ export default function SalesTransactionPage() {
       const transactionPayload = {
         transactionId: stableTransactionId,
         outletId: selectedOutletId,
-        items: cart.map(item => ({
-          productId: item.productId, productName: item.productName, productSku: item.productSku,
-          quantity: item.quantity, unitPrice: item.unitPrice, priceOverride: priceOverrideOf(item),
+        items: cart.map((item) => ({
+          productId: item.productId,
+          productName: item.productName,
+          productSku: item.productSku,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          priceOverride: priceOverrideOf(item),
         })),
         paymentMethod: mapToBackendPaymentMethod(paymentMethod),
         amountPaid: cartTotal,
         discountAmount,
-        notes: appliedPromo ? `Promo applied: ${appliedPromo.promoName} | Payment ID: ${paymentId}` : `Payment ID: ${paymentId}`,
+        notes: appliedPromo
+          ? `Promo applied: ${appliedPromo.promoName} | Payment ID: ${paymentId}`
+          : `Payment ID: ${paymentId}`,
       }
 
       let result: { transactionId: string; transaction: { id: string } }
@@ -611,14 +773,20 @@ export default function SalesTransactionPage() {
           outletId: selectedOutletId,
           userId: getUserId(),
           shiftId: activeShift?.id,
-          items: cart.map(item => ({
+          items: cart.map((item) => ({
             productId: item.productId,
             productName: item.productName,
             productSku: item.productSku,
             quantity: item.quantity,
             unitPrice: item.unitPrice,
             total: item.total,
-            ...(priceOverrideOf(item) ? { listPrice: item.listPrice, discountReason: item.discountReason, discountNote: item.discountNote ?? null } : {}),
+            ...(priceOverrideOf(item)
+              ? {
+                  listPrice: item.listPrice,
+                  discountReason: item.discountReason,
+                  discountNote: item.discountNote ?? null,
+                }
+              : {}),
           })),
           subtotal: cartSubtotal,
           discount: totalDiscount,
@@ -657,10 +825,26 @@ export default function SalesTransactionPage() {
           phone: userProfile?.whatsappNumber || '',
           email: userProfile?.email || '',
         },
-        items: cart.map(item => ({ name: item.productName, sku: item.productSku, quantity: item.quantity, unitPrice: item.unitPrice, total: item.total, listPrice: item.listPrice })),
-        subtotal: cartSubtotal, tax: 0, discount: totalDiscount, total: cartTotal,
-        payment: { method: paymentMethod, amount: transaction?.amountPaid ?? cartTotal, change: transaction?.change ?? 0 },
-        notes: appliedPromo ? `Promo: ${appliedPromo.promoName} • Terima kasih telah berbelanja di ${selectedOutlet?.name || 'Laku POS'}!` : `Terima kasih telah berbelanja di ${selectedOutlet?.name || 'Laku POS'}`,
+        items: cart.map((item) => ({
+          name: item.productName,
+          sku: item.productSku,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          total: item.total,
+          listPrice: item.listPrice,
+        })),
+        subtotal: cartSubtotal,
+        tax: 0,
+        discount: totalDiscount,
+        total: cartTotal,
+        payment: {
+          method: paymentMethod,
+          amount: transaction?.amountPaid ?? cartTotal,
+          change: transaction?.change ?? 0,
+        },
+        notes: appliedPromo
+          ? `Promo: ${appliedPromo.promoName} • Terima kasih telah berbelanja di ${selectedOutlet?.name || 'Laku POS'}!`
+          : `Terima kasih telah berbelanja di ${selectedOutlet?.name || 'Laku POS'}`,
       }
       setReceiptData(receipt)
       setReceiptSaleId(!isOffline && transaction?.id && transaction.id !== stableTransactionId ? transaction.id : null)
@@ -684,30 +868,33 @@ export default function SalesTransactionPage() {
 
   return (
     <div className="flex flex-col rounded-xl border border-white/70 bg-white/25 shadow-[0_20px_45px_-35px_rgba(28,25,23,0.45)] md:h-[calc(100vh-4rem)] md:overflow-hidden">
-
       {(error || showSuccess) && (
-        <div role={error ? 'alert' : 'status'} className={`shrink-0 rounded-t-xl px-4 py-2 text-sm font-semibold ${error ? 'border-b border-danger-border bg-danger-bg text-danger-fg' : 'border-b border-success-border bg-success-bg text-success-fg'}`}>
+        <div
+          role={error ? 'alert' : 'status'}
+          className={`shrink-0 rounded-t-xl px-4 py-2 text-sm font-semibold ${error ? 'border-b border-danger-border bg-danger-bg text-danger-fg' : 'border-b border-success-border bg-success-bg text-success-fg'}`}
+        >
           {error ? error : t('pos.checkout.saved')}
         </div>
       )}
 
       {/* ── Main Content ── */}
       <div className="flex flex-1 flex-col gap-4 p-3 md:flex-row md:overflow-hidden md:p-4">
-
         {/* Left: Outlet picker + Product picker */}
         <div className="flex flex-col gap-3 flex-1 min-w-0 md:overflow-hidden">
-
           {/* The outlet bar only when there is a choice to make: a one-outlet store (Mr Bengkel) never sees it. Online
               and shift state are in the shell (offline banner, top-bar Shift button), held carts in the payment panel. */}
           {selectedOutlet ? (
-            (outlets.length > 1 && !isKasirLocked) && (
+            outlets.length > 1 &&
+            !isKasirLocked && (
               <div className={`${surfaceClass} flex shrink-0 items-center gap-3 px-3.5 py-2.5`}>
                 <Store className="h-4 w-4 shrink-0 text-primary" aria-hidden />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-fg">{selectedOutlet.name}</p>
                   {selectedOutlet.address && <p className="truncate text-xs text-muted">{selectedOutlet.address}</p>}
                 </div>
-                <Button size="sm" variant="outline" onClick={() => setSelectedOutletId('')}>{t('pos.outlet.change')}</Button>
+                <Button size="sm" variant="outline" onClick={() => setSelectedOutletId('')}>
+                  {t('pos.outlet.change')}
+                </Button>
               </div>
             )
           ) : (
@@ -715,21 +902,36 @@ export default function SalesTransactionPage() {
               <p className="text-sm font-semibold text-fg">{t('pos.outlet.pickTitle')}</p>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
-                <input type="text" value={outletSearch} onChange={(e) => setOutletSearch(e.target.value)} placeholder={t('pos.outlet.search')} aria-label={t('pos.outlet.search')}
-                  className="h-11 w-full border border-border bg-surface-soft pl-10 pr-4 text-sm text-fg focus:border-primary focus:outline-none" />
+                <input
+                  type="text"
+                  value={outletSearch}
+                  onChange={(e) => setOutletSearch(e.target.value)}
+                  placeholder={t('pos.outlet.search')}
+                  aria-label={t('pos.outlet.search')}
+                  className="h-11 w-full border border-border bg-surface-soft pl-10 pr-4 text-sm text-fg focus:border-primary focus:outline-none"
+                />
               </div>
               <div className="max-h-40 divide-y divide-border overflow-y-auto rounded-xl border border-border bg-white">
                 {showOutletsLoading ? (
                   <div className="py-4 text-center text-sm text-muted">{t('common.loading')}</div>
-                ) : filteredOutlets.map(outlet => (
-                  <button key={outlet.id} onClick={() => { setSelectedOutletId(outlet.id); setOutletSearch('') }} className="flex min-h-12 w-full items-center justify-between px-3 py-2.5 text-left transition-colors hover:bg-primary-soft">
-                    <div>
-                      <p className="text-sm font-semibold text-fg">{outlet.name}</p>
-                      {outlet.address && <p className="text-xs text-muted">{outlet.address}</p>}
-                    </div>
-                    <ChevronRight className="ml-2 h-4 w-4 text-muted" aria-hidden />
-                  </button>
-                ))}
+                ) : (
+                  filteredOutlets.map((outlet) => (
+                    <button
+                      key={outlet.id}
+                      onClick={() => {
+                        setSelectedOutletId(outlet.id)
+                        setOutletSearch('')
+                      }}
+                      className="flex min-h-12 w-full items-center justify-between px-3 py-2.5 text-left transition-colors hover:bg-primary-soft"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold text-fg">{outlet.name}</p>
+                        {outlet.address && <p className="text-xs text-muted">{outlet.address}</p>}
+                      </div>
+                      <ChevronRight className="ml-2 h-4 w-4 text-muted" aria-hidden />
+                    </button>
+                  ))
+                )}
               </div>
             </div>
           )}
@@ -738,20 +940,32 @@ export default function SalesTransactionPage() {
           {needsShift && (
             <div className="flex shrink-0 items-center gap-3 rounded-xl border border-warning-border bg-warning-bg px-3.5 py-2.5 text-sm text-warning-fg md:hidden">
               <span className="flex-1 font-semibold">{t('pos.checkout.noShift')}</span>
-              <Button size="sm" onClick={() => setIsShiftModalOpen(true)}>{t('shift.open.button')}</Button>
+              <Button size="sm" onClick={() => setIsShiftModalOpen(true)}>
+                {t('shift.open.button')}
+              </Button>
             </div>
           )}
           {heldCarts.length > 0 && (
-            <Button size="sm" variant="outline" className="self-start md:hidden" onClick={() => setIsHeldOpen(true)}
-              iconLeft={<ClipboardList className="h-4 w-4" aria-hidden />}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="self-start md:hidden"
+              onClick={() => setIsHeldOpen(true)}
+              iconLeft={<ClipboardList className="h-4 w-4" aria-hidden />}
+            >
               {t('pos.hold.list').replace('{n}', String(heldCarts.length))}
             </Button>
           )}
           {planUsage && planUsage.limit !== null && !planUsage.isAtLimit && planUsage.count >= 80 && (
-            <button type="button" onClick={() => setShowUpgradeModal(true)}
-              className="flex shrink-0 items-center gap-2 rounded-xl border border-warning-border bg-warning-bg px-3.5 py-2 text-left text-sm text-warning-fg">
+            <button
+              type="button"
+              onClick={() => setShowUpgradeModal(true)}
+              className="flex shrink-0 items-center gap-2 rounded-xl border border-warning-border bg-warning-bg px-3.5 py-2 text-left text-sm text-warning-fg"
+            >
               <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
-              <span>{t('pos.status.quota')}: {planUsage.count}/{planUsage.limit}</span>
+              <span>
+                {t('pos.status.quota')}: {planUsage.count}/{planUsage.limit}
+              </span>
             </button>
           )}
 
@@ -766,26 +980,59 @@ export default function SalesTransactionPage() {
               <div className="flex items-center gap-2">
                 <div className="relative min-w-0 flex-1">
                   <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
-                  <input ref={productSelectRef} type="text" value={productSearch} onChange={(e) => setProductSearch(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleSearchEnter() } }}
-                    placeholder={t('pos.search.placeholder')} disabled={!selectedOutletId} aria-label={t('pos.search.placeholder')}
-                    className="h-12 w-full border border-border bg-surface-soft pl-10 pr-10 text-base text-fg focus:border-primary focus:bg-white focus:outline-none disabled:opacity-50" />
+                  <input
+                    ref={productSelectRef}
+                    type="text"
+                    value={productSearch}
+                    onChange={(e) => setProductSearch(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        handleSearchEnter()
+                      }
+                    }}
+                    placeholder={t('pos.search.placeholder')}
+                    disabled={!selectedOutletId}
+                    aria-label={t('pos.search.placeholder')}
+                    className="h-12 w-full border border-border bg-surface-soft pl-10 pr-10 text-base text-fg focus:border-primary focus:bg-white focus:outline-none disabled:opacity-50"
+                  />
                   {productSearch && (
-                    <button onClick={() => setProductSearch('')} aria-label={t('pos.search.clear')}
-                      className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-fg">
+                    <button
+                      onClick={() => setProductSearch('')}
+                      aria-label={t('pos.search.clear')}
+                      className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-fg"
+                    >
                       <X className="h-4 w-4" />
                     </button>
                   )}
                 </div>
-                <Button size="icon" variant="outline" onClick={() => setIsScannerOpen(true)} disabled={!selectedOutletId}
-                  aria-label={t('pos.search.scan')} title={t('pos.search.scan')} className="!h-12 !w-12">
+                <Button
+                  size="icon"
+                  variant="outline"
+                  onClick={() => setIsScannerOpen(true)}
+                  disabled={!selectedOutletId}
+                  aria-label={t('pos.search.scan')}
+                  title={t('pos.search.scan')}
+                  className="!h-12 !w-12"
+                >
                   <ScanLine className="h-5 w-5" aria-hidden />
                 </Button>
                 <div className="flex h-12 shrink-0 items-center overflow-hidden rounded-full border border-border bg-white p-1">
                   {(['list', 'grid'] as const).map((mode) => (
-                    <button key={mode} onClick={() => { setViewMode(mode); try { localStorage.setItem('lakupos-view-mode', mode) } catch { /* private mode */ } }}
-                      aria-label={mode === 'list' ? t('pos.view.list') : t('pos.view.grid')} aria-pressed={viewMode === mode}
-                      className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${viewMode === mode ? 'bg-primary text-white' : 'text-muted hover:text-fg'}`}>
+                    <button
+                      key={mode}
+                      onClick={() => {
+                        setViewMode(mode)
+                        try {
+                          localStorage.setItem('lakupos-view-mode', mode)
+                        } catch {
+                          /* private mode */
+                        }
+                      }}
+                      aria-label={mode === 'list' ? t('pos.view.list') : t('pos.view.grid')}
+                      aria-pressed={viewMode === mode}
+                      className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${viewMode === mode ? 'bg-primary text-white' : 'text-muted hover:text-fg'}`}
+                    >
                       {mode === 'list' ? <List size={16} /> : <LayoutGrid size={16} />}
                     </button>
                   ))}
@@ -795,8 +1042,12 @@ export default function SalesTransactionPage() {
                 <div className="-mx-3 flex gap-1.5 overflow-x-auto pb-0.5 pl-3 pr-10 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)]">
                   {/* The row scrolls sideways; the fading right edge says more categories follow. */}
                   {['', ...categories].map((cat) => (
-                    <button key={cat || 'all'} onClick={() => setSelectedCategory(cat)} disabled={!selectedOutletId}
-                      className={`min-h-10 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition-colors disabled:opacity-50 ${selectedCategory === cat ? 'border-primary bg-primary text-white' : 'border-border bg-white text-muted hover:border-border-strong hover:text-fg'}`}>
+                    <button
+                      key={cat || 'all'}
+                      onClick={() => setSelectedCategory(cat)}
+                      disabled={!selectedOutletId}
+                      className={`min-h-10 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition-colors disabled:opacity-50 ${selectedCategory === cat ? 'border-primary bg-primary text-white' : 'border-border bg-white text-muted hover:border-border-strong hover:text-fg'}`}
+                    >
                       {cat || t('pos.category.all')}
                     </button>
                   ))}
@@ -809,8 +1060,13 @@ export default function SalesTransactionPage() {
                   </span>
                   <div className="flex min-w-0 gap-1.5 overflow-x-auto pr-10 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)]">
                     {quickPicks.map((product) => (
-                      <button key={product.id} onClick={() => addProduct(product)} disabled={soldOut(product)} title={product.name}
-                        className="min-h-9 max-w-[12rem] shrink-0 truncate rounded-full border border-cat-gold/40 bg-cat-gold/10 px-3 text-xs font-semibold text-warning-fg transition-colors hover:bg-cat-gold/20 disabled:opacity-40">
+                      <button
+                        key={product.id}
+                        onClick={() => addProduct(product)}
+                        disabled={soldOut(product)}
+                        title={product.name}
+                        className="min-h-9 max-w-[12rem] shrink-0 truncate rounded-full border border-cat-gold/40 bg-cat-gold/10 px-3 text-xs font-semibold text-warning-fg transition-colors hover:bg-cat-gold/20 disabled:opacity-40"
+                      >
                         {product.name}
                       </button>
                     ))}
@@ -821,14 +1077,24 @@ export default function SalesTransactionPage() {
 
             <div ref={productListRef} className="max-h-[55dvh] flex-1 overflow-y-auto md:max-h-none">
               {showProductsLoading ? (
-                viewMode === 'list' ? <ProductListSkeleton rows={6} /> : <div className="p-3"><ProductGridSkeleton count={8} /></div>
+                viewMode === 'list' ? (
+                  <ProductListSkeleton rows={6} />
+                ) : (
+                  <div className="p-3">
+                    <ProductGridSkeleton count={8} />
+                  </div>
+                )
               ) : !selectedOutletId ? (
                 <div className="py-10 text-center text-sm text-muted">{t('pos.products.pickOutlet')}</div>
               ) : filteredProducts.length === 0 ? (
                 <div className="py-10 text-center">
                   <Package className="mx-auto mb-3 h-7 w-7 text-muted-soft" aria-hidden="true" />
-                  <p className="mb-1 text-sm font-semibold text-fg">{productSearch ? t('pos.products.notFound').replace('{q}', productSearch) : t('pos.products.none')}</p>
-                  <p className="text-xs text-muted">{productSearch ? t('pos.products.tryOther') : t('pos.products.addFirst')}</p>
+                  <p className="mb-1 text-sm font-semibold text-fg">
+                    {productSearch ? t('pos.products.notFound').replace('{q}', productSearch) : t('pos.products.none')}
+                  </p>
+                  <p className="text-xs text-muted">
+                    {productSearch ? t('pos.products.tryOther') : t('pos.products.addFirst')}
+                  </p>
                 </div>
               ) : viewMode === 'list' ? (
                 <ul className="divide-y divide-border">
@@ -838,39 +1104,88 @@ export default function SalesTransactionPage() {
                     const untracked = isUntracked(product)
                     const outOfStock = !untracked && stock === 0
                     const qty = inCartQty.get(product.id) ?? 0
-                    const typeBadge = product.item_type === 'SERVICE' ? 'Jasa' : product.item_type === 'MENU' ? 'Menu' : product.item_type === 'PACKAGE' ? 'Paket' : null
+                    const typeBadge =
+                      product.item_type === 'SERVICE'
+                        ? 'Jasa'
+                        : product.item_type === 'MENU'
+                          ? 'Menu'
+                          : product.item_type === 'PACKAGE'
+                            ? 'Paket'
+                            : null
                     return (
-                      <li key={product.id} className={`flex min-h-14 items-center gap-2 px-3 transition-colors ${qty > 0 ? 'bg-primary-soft/60' : ''} ${outOfStock ? 'opacity-50' : ''}`}>
-                        <button onClick={() => addProduct(product)} disabled={outOfStock}
-                          className="btn-tile flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-left disabled:cursor-not-allowed">
-                          <span className={`hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br text-xs font-extrabold sm:flex ${getCategoryGradient(product.category)}`}>{getInitials(product.name)}</span>
+                      <li
+                        key={product.id}
+                        className={`flex min-h-14 items-center gap-2 px-3 transition-colors ${qty > 0 ? 'bg-primary-soft/60' : ''} ${outOfStock ? 'opacity-50' : ''}`}
+                      >
+                        <button
+                          onClick={() => addProduct(product)}
+                          disabled={outOfStock}
+                          className="btn-tile flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-left disabled:cursor-not-allowed"
+                        >
+                          <span
+                            className={`hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br text-xs font-extrabold sm:flex ${getCategoryGradient(product.category)}`}
+                          >
+                            {getInitials(product.name)}
+                          </span>
                           <span className="min-w-0 flex-1">
                             <span className="flex items-center gap-1.5">
-                              <span className="truncate text-sm font-semibold text-fg md:text-base">{product.name}</span>
-                              {typeBadge && <span className="shrink-0 rounded-full bg-warning-bg px-1.5 py-0.5 text-xs font-semibold text-warning-fg">{typeBadge}</span>}
+                              <span className="truncate text-sm font-semibold text-fg md:text-base">
+                                {product.name}
+                              </span>
+                              {typeBadge && (
+                                <span className="shrink-0 rounded-full bg-warning-bg px-1.5 py-0.5 text-xs font-semibold text-warning-fg">
+                                  {typeBadge}
+                                </span>
+                              )}
                             </span>
                             <span className="mt-0.5 block truncate text-xs text-muted">
                               {product.sku}
                               {!untracked && stock !== undefined && (
-                                <span className={stock === 0 ? 'font-semibold text-red-700' : stock <= 10 ? 'font-semibold text-amber-800' : ''}>
-                                  {' · '}{stock === 0 ? 'Habis' : stock <= 10 ? `Sisa ${stock}` : `Stok ${stock}`}
+                                <span
+                                  className={
+                                    stock === 0
+                                      ? 'font-semibold text-red-700'
+                                      : stock <= 10
+                                        ? 'font-semibold text-amber-800'
+                                        : ''
+                                  }
+                                >
+                                  {' · '}
+                                  {stock === 0 ? 'Habis' : stock <= 10 ? `Sisa ${stock}` : `Stok ${stock}`}
                                 </span>
                               )}
                             </span>
                           </span>
-                          <span className="shrink-0 text-sm font-bold tabular-nums text-fg md:text-base">{formatCurrency(product.price || 0)}</span>
+                          <span className="shrink-0 text-sm font-bold tabular-nums text-fg md:text-base">
+                            {formatCurrency(product.price || 0)}
+                          </span>
                         </button>
                         {qty > 0 ? (
                           <span className="flex shrink-0 items-center gap-1">
-                            <button onClick={() => removeOne(product.id)} aria-label={`Kurangi ${product.name}`}
-                              className="flex h-10 w-10 items-center justify-center rounded-full border border-border-strong bg-white text-fg hover:border-muted"><Minus className="h-4 w-4" /></button>
+                            <button
+                              onClick={() => removeOne(product.id)}
+                              aria-label={`Kurangi ${product.name}`}
+                              className="flex h-10 w-10 items-center justify-center rounded-full border border-border-strong bg-white text-fg hover:border-muted"
+                            >
+                              <Minus className="h-4 w-4" />
+                            </button>
                             <span className="w-6 text-center text-sm font-bold tabular-nums text-primary">{qty}</span>
-                            <button onClick={() => addProduct(product)} disabled={outOfStock} aria-label={`Tambah ${product.name}`}
-                              className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white hover:bg-primary-hover disabled:opacity-50"><Plus className="h-4 w-4" /></button>
+                            <button
+                              onClick={() => addProduct(product)}
+                              disabled={outOfStock}
+                              aria-label={`Tambah ${product.name}`}
+                              className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white hover:bg-primary-hover disabled:opacity-50"
+                            >
+                              <Plus className="h-4 w-4" />
+                            </button>
                           </span>
                         ) : (
-                          <button onClick={() => addProduct(product)} disabled={outOfStock} aria-label={`Tambah ${product.name}`}
-                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-white text-primary transition-colors hover:bg-primary hover:text-white disabled:opacity-50">
+                          <button
+                            onClick={() => addProduct(product)}
+                            disabled={outOfStock}
+                            aria-label={`Tambah ${product.name}`}
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-white text-primary transition-colors hover:bg-primary hover:text-white disabled:opacity-50"
+                          >
                             <Plus className="h-4 w-4" />
                           </button>
                         )}
@@ -886,32 +1201,69 @@ export default function SalesTransactionPage() {
                     const untracked = isUntracked(product)
                     const outOfStock = !untracked && stock === 0
                     const qty = inCartQty.get(product.id) ?? 0
-                    const typeBadge = product.item_type === 'SERVICE' ? 'Jasa' : product.item_type === 'MENU' ? 'Menu' : product.item_type === 'PACKAGE' ? 'Paket' : null
+                    const typeBadge =
+                      product.item_type === 'SERVICE'
+                        ? 'Jasa'
+                        : product.item_type === 'MENU'
+                          ? 'Menu'
+                          : product.item_type === 'PACKAGE'
+                            ? 'Paket'
+                            : null
                     const imageUrl = product.image_url || (product as { imageUrl?: string }).imageUrl
                     return (
-                      <button key={product.id} onClick={() => addProduct(product)} disabled={outOfStock}
+                      <button
+                        key={product.id}
+                        onClick={() => addProduct(product)}
+                        disabled={outOfStock}
                         className={`btn-tile group relative flex flex-col overflow-hidden rounded-xl border text-left transition-all duration-150 ${
-                          qty > 0 ? 'border-primary bg-primary-soft shadow-sm ring-2 ring-primary/15'
-                          : outOfStock ? 'cursor-not-allowed border-neutral-200 bg-neutral-50 opacity-50'
-                          : 'border-neutral-200 bg-white hover:border-neutral-300 hover:shadow-md active:scale-[0.98]'}`}>
+                          qty > 0
+                            ? 'border-primary bg-primary-soft shadow-sm ring-2 ring-primary/15'
+                            : outOfStock
+                              ? 'cursor-not-allowed border-neutral-200 bg-neutral-50 opacity-50'
+                              : 'border-neutral-200 bg-white hover:border-neutral-300 hover:shadow-md active:scale-[0.98]'
+                        }`}
+                      >
                         <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-neutral-100">
                           {imageUrl ? (
-                            <img src={imageUrl} alt={product.name} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
+                            <img
+                              src={imageUrl}
+                              alt={product.name}
+                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                              loading="lazy"
+                            />
                           ) : (
-                            <div className={`flex h-full w-full items-center justify-center bg-gradient-to-br text-base font-extrabold tracking-wider md:text-lg ${getCategoryGradient(product.category)}`}>{getInitials(product.name)}</div>
+                            <div
+                              className={`flex h-full w-full items-center justify-center bg-gradient-to-br text-base font-extrabold tracking-wider md:text-lg ${getCategoryGradient(product.category)}`}
+                            >
+                              {getInitials(product.name)}
+                            </div>
                           )}
                           {qty > 0 && (
-                            <span className="absolute right-2 top-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-primary px-2 text-xs font-bold text-white shadow-md">×{qty}</span>
+                            <span className="absolute right-2 top-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-primary px-2 text-xs font-bold text-white shadow-md">
+                              ×{qty}
+                            </span>
                           )}
                           {!untracked && stock !== undefined && stock <= 10 && (
-                            <span className={`absolute bottom-1.5 left-1.5 rounded-full px-2 py-0.5 text-xs font-bold text-white ${stock === 0 ? 'bg-red-700' : 'bg-amber-700'}`}>{stock === 0 ? 'Habis' : `Sisa ${stock}`}</span>
+                            <span
+                              className={`absolute bottom-1.5 left-1.5 rounded-full px-2 py-0.5 text-xs font-bold text-white ${stock === 0 ? 'bg-red-700' : 'bg-amber-700'}`}
+                            >
+                              {stock === 0 ? 'Habis' : `Sisa ${stock}`}
+                            </span>
                           )}
                         </div>
                         <div className="flex flex-1 flex-col justify-between gap-1 p-2.5">
-                          <p className="line-clamp-2 text-xs font-semibold leading-snug text-neutral-900 md:text-sm">{product.name}</p>
+                          <p className="line-clamp-2 text-xs font-semibold leading-snug text-neutral-900 md:text-sm">
+                            {product.name}
+                          </p>
                           <div className="flex items-center justify-between gap-1">
-                            <span className="text-xs font-extrabold text-neutral-900 md:text-sm">{formatCurrency(product.price || 0)}</span>
-                            {typeBadge && <span className="rounded-full bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-800">{typeBadge}</span>}
+                            <span className="text-xs font-extrabold text-neutral-900 md:text-sm">
+                              {formatCurrency(product.price || 0)}
+                            </span>
+                            {typeBadge && (
+                              <span className="rounded-full bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-800">
+                                {typeBadge}
+                              </span>
+                            )}
                           </div>
                         </div>
                       </button>
@@ -922,27 +1274,39 @@ export default function SalesTransactionPage() {
             </div>
             {selectedOutletId && filteredProducts.length > 0 && (
               <div className="shrink-0 border-t border-neutral-100 px-3 py-1.5 text-xs text-neutral-500">
-                {filteredProducts.length} produk{productSearch && ` untuk "${productSearch}"`} · ketuk untuk menambah ke keranjang
+                {filteredProducts.length} produk{productSearch && ` untuk "${productSearch}"`} · ketuk untuk menambah ke
+                keranjang
               </div>
             )}
             {selectedOutletId && productPageCount > 1 && (
-              <Pager page={productPage} pageSize={PRODUCTS_PER_PAGE} total={orderedProducts.length} onPageChange={goToProductPage} />
+              <Pager
+                page={productPage}
+                pageSize={PRODUCTS_PER_PAGE}
+                total={orderedProducts.length}
+                onPageChange={goToProductPage}
+              />
             )}
           </div>
         </div>
 
         {/* Right: Payment + Recent Transactions + Receipt — hidden on mobile (handled by sticky bar + cart drawer) */}
         <div className="hidden md:flex flex-col gap-4 w-[22rem] shrink-0 overflow-hidden">
-
           {/* Payment card */}
           <div className="glass-panel-dark shrink-0 rounded-xl bg-primary p-4 text-white shadow-[0_20px_45px_-25px_rgba(28,25,23,0.75)]">
             <div className="flex items-center justify-between gap-3">
               <p className="text-base font-semibold text-white">{t('pos.checkout.title')}</p>
-              <button onClick={() => setIsCartOpen(true)} disabled={cart.length === 0}
-                className="relative inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white/10 px-3 text-sm font-semibold text-white transition-colors hover:bg-white/20 disabled:opacity-60">
+              <button
+                onClick={() => setIsCartOpen(true)}
+                disabled={cart.length === 0}
+                className="relative inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white/10 px-3 text-sm font-semibold text-white transition-colors hover:bg-white/20 disabled:opacity-60"
+              >
                 <ShoppingCart className="h-4 w-4" />
                 {t('pos.checkout.cart')}
-                {cartItemCount > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-xs font-bold text-primary">{cartItemCount}</span>}
+                {cartItemCount > 0 && (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-xs font-bold text-primary">
+                    {cartItemCount}
+                  </span>
+                )}
               </button>
             </div>
 
@@ -963,11 +1327,33 @@ export default function SalesTransactionPage() {
                       {item.productName}
                       {priceOverrideOf(item) && <span className="ml-1 text-amber-300">*</span>}
                     </button>
-                    <button onClick={() => handleUpdateQuantity(item.productId, item.quantity - 1)} aria-label={`Kurangi ${item.productName}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/25 text-white/90 hover:border-emerald-300"><Minus className="h-3.5 w-3.5" /></button>
-                    <span className="w-6 shrink-0 text-center font-semibold tabular-nums text-white">{item.quantity}</span>
-                    <button onClick={() => handleUpdateQuantity(item.productId, item.quantity + 1)} aria-label={`Tambah ${item.productName}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/25 text-white/90 hover:border-emerald-300"><Plus className="h-3.5 w-3.5" /></button>
-                    <span className="w-[5.25rem] shrink-0 text-right font-semibold tabular-nums text-white">{formatCurrency(item.total)}</span>
-                    <button onClick={() => handleRemoveFromCart(item.productId)} aria-label={`Hapus ${item.productName}`} className="flex h-8 w-7 shrink-0 items-center justify-center text-white/70 hover:text-red-300"><X className="h-4 w-4" /></button>
+                    <button
+                      onClick={() => handleUpdateQuantity(item.productId, item.quantity - 1)}
+                      aria-label={`Kurangi ${item.productName}`}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/25 text-white/90 hover:border-emerald-300"
+                    >
+                      <Minus className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="w-6 shrink-0 text-center font-semibold tabular-nums text-white">
+                      {item.quantity}
+                    </span>
+                    <button
+                      onClick={() => handleUpdateQuantity(item.productId, item.quantity + 1)}
+                      aria-label={`Tambah ${item.productName}`}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/25 text-white/90 hover:border-emerald-300"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="w-[5.25rem] shrink-0 text-right font-semibold tabular-nums text-white">
+                      {formatCurrency(item.total)}
+                    </span>
+                    <button
+                      onClick={() => handleRemoveFromCart(item.productId)}
+                      aria-label={`Hapus ${item.productName}`}
+                      className="flex h-8 w-7 shrink-0 items-center justify-center text-white/70 hover:text-red-300"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
                   </div>
                 ))}
               </div>
@@ -980,14 +1366,18 @@ export default function SalesTransactionPage() {
               <div className="flex items-end justify-between gap-3">
                 <div className="shrink-0 pb-1">
                   <p className="text-xs text-white/80">{t('pos.checkout.total')}</p>
-                  <p className="text-xs text-white/75">{t('pos.checkout.items').replace('{n}', String(cartItemCount))}</p>
+                  <p className="text-xs text-white/75">
+                    {t('pos.checkout.items').replace('{n}', String(cartItemCount))}
+                  </p>
                 </div>
                 <p className="truncate text-3xl font-semibold tabular-nums tracking-tight text-white">
                   {cart.length > 0 ? formatCurrency(cartTotal) : 'Rp 0'}
                 </p>
               </div>
               <div className="mt-2 flex items-center justify-between gap-2 border-t border-white/10 pt-2 text-sm text-white/80">
-                <span>{t('pos.checkout.subtotal')} <span className="text-white">{formatCurrency(cartSubtotal)}</span></span>
+                <span>
+                  {t('pos.checkout.subtotal')} <span className="text-white">{formatCurrency(cartSubtotal)}</span>
+                </span>
                 <span>
                   {t('pos.checkout.discount')}{' '}
                   <span className={totalDiscount > 0 ? 'text-emerald-300' : 'text-white'}>
@@ -997,66 +1387,125 @@ export default function SalesTransactionPage() {
               </div>
             </div>
             {cart.length === 0 && (
-              <p className="mt-3 rounded-lg border border-dashed border-white/20 px-3 py-2.5 text-sm text-white/85">{t('pos.cart.emptyHint')}</p>
+              <p className="mt-3 rounded-lg border border-dashed border-white/20 px-3 py-2.5 text-sm text-white/85">
+                {t('pos.cart.emptyHint')}
+              </p>
             )}
 
             {/* Hold the sale / pick a held one up again */}
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => holdCart()} disabled={cart.length === 0} data-testid="hold-cart"
-                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 text-sm font-semibold text-white transition-colors hover:bg-white/15 disabled:opacity-40">
+              <button
+                type="button"
+                onClick={() => holdCart()}
+                disabled={cart.length === 0}
+                data-testid="hold-cart"
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 text-sm font-semibold text-white transition-colors hover:bg-white/15 disabled:opacity-40"
+              >
                 <PauseCircle className="h-4 w-4" /> {t('pos.hold.button')}
               </button>
-              <button type="button" onClick={() => setIsHeldOpen(true)} disabled={heldCarts.length === 0} data-testid="held-list"
-                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 text-sm font-semibold text-white transition-colors hover:bg-white/15 disabled:opacity-40">
+              <button
+                type="button"
+                onClick={() => setIsHeldOpen(true)}
+                disabled={heldCarts.length === 0}
+                data-testid="held-list"
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 text-sm font-semibold text-white transition-colors hover:bg-white/15 disabled:opacity-40"
+              >
                 <ClipboardList className="h-4 w-4" /> {t('pos.hold.list').replace('{n}', String(heldCarts.length))}
               </button>
             </div>
 
             {/* Promo and a discount by hand: only once something is in the cart. */}
-            {cart.length > 0 && (<>
-            <div className="mt-4">
-              <button onClick={() => setIsPromoExpanded(!isPromoExpanded)} aria-expanded={isPromoExpanded} className="-mx-2 flex min-h-10 w-full items-center justify-between rounded-lg px-2 text-left transition-colors hover:bg-white/5">
-                <span className="text-sm font-semibold text-white/90">{t('pos.promo.title')}</span>
-                <ChevronDown className={`h-4 w-4 text-white/70 transition-transform ${isPromoExpanded ? 'rotate-180' : ''}`} aria-hidden />
-              </button>
-              {isPromoExpanded && !appliedPromo && (
-                <div className="flex gap-2 mt-2">
-                  <Input type="text" placeholder={t('pos.promo.title')} value={promoCode} onChange={(e) => setPromoCode(e.target.value.toUpperCase())} fullWidth className="!rounded-lg !border-white/15 !bg-white/10 !text-white !placeholder:text-white/50" />
-                  <Button variant="outline" size="sm" onClick={handleApplyPromo} disabled={!promoCode || validatePromoMutation.isPending} className="!rounded-lg !border-white/15 !bg-white/10 !text-white hover:!bg-white/15">{validatePromoMutation.isPending ? '...' : t('pos.promo.apply')}</Button>
+            {cart.length > 0 && (
+              <>
+                <div className="mt-4">
+                  <button
+                    onClick={() => setIsPromoExpanded(!isPromoExpanded)}
+                    aria-expanded={isPromoExpanded}
+                    className="-mx-2 flex min-h-10 w-full items-center justify-between rounded-lg px-2 text-left transition-colors hover:bg-white/5"
+                  >
+                    <span className="text-sm font-semibold text-white/90">{t('pos.promo.title')}</span>
+                    <ChevronDown
+                      className={`h-4 w-4 text-white/70 transition-transform ${isPromoExpanded ? 'rotate-180' : ''}`}
+                      aria-hidden
+                    />
+                  </button>
+                  {isPromoExpanded && !appliedPromo && (
+                    <div className="flex gap-2 mt-2">
+                      <Input
+                        type="text"
+                        placeholder={t('pos.promo.title')}
+                        value={promoCode}
+                        onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                        fullWidth
+                        className="!rounded-lg !border-white/15 !bg-white/10 !text-white !placeholder:text-white/50"
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleApplyPromo}
+                        disabled={!promoCode || validatePromoMutation.isPending}
+                        className="!rounded-lg !border-white/15 !bg-white/10 !text-white hover:!bg-white/15"
+                      >
+                        {validatePromoMutation.isPending ? '...' : t('pos.promo.apply')}
+                      </Button>
+                    </div>
+                  )}
+                  {appliedPromo && (
+                    <div className="mt-2 flex items-center justify-between rounded-lg border border-white/15 bg-white/10 p-2">
+                      <div>
+                        <p className="text-sm font-semibold text-white">{appliedPromo.promoName}</p>
+                        <p className="text-xs text-emerald-200">
+                          {t('pos.promo.saves').replace('{amount}', formatCurrency(appliedPromo.discountAmount))}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleRemovePromo}
+                        aria-label={t('pos.promo.remove')}
+                        className="flex h-10 w-10 items-center justify-center rounded-full text-white/80 hover:bg-white/10"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  )}
                 </div>
-              )}
-              {appliedPromo && (
-                <div className="mt-2 flex items-center justify-between rounded-lg border border-white/15 bg-white/10 p-2">
-                  <div>
-                    <p className="text-sm font-semibold text-white">{appliedPromo.promoName}</p>
-                    <p className="text-xs text-emerald-200">{t('pos.promo.saves').replace('{amount}', formatCurrency(appliedPromo.discountAmount))}</p>
-                  </div>
-                  <button type="button" onClick={handleRemovePromo} aria-label={t('pos.promo.remove')} className="flex h-10 w-10 items-center justify-center rounded-full text-white/80 hover:bg-white/10"><X className="h-4 w-4" /></button>
-                </div>
-              )}
-            </div>
 
-            {/* Manual discount */}
-            <div className="mt-3">
-              <button
-                onClick={() => setIsDiscountOpen(true)}
-                disabled={cart.length === 0}
-                className="-mx-2 flex min-h-10 w-full items-center justify-between rounded-lg px-2 text-left text-sm font-semibold text-white/90 hover:bg-white/5 disabled:opacity-50"
-              >
-                <span className="inline-flex items-center gap-1.5"><BadgePercent className="h-3.5 w-3.5" /> {t('discount.total.button')}</span>
-                {manualDiscount && <span className="text-emerald-300">-{formatCurrency(manualDiscount.amount)}</span>}
-              </button>
-              {manualDiscount && (
-                <p className={`mt-1 text-xs ${discountProblem ? 'text-red-300' : 'text-white/70'}`}>
-                  {discountProblem ? t('discount.total.tooLarge') : t(`discount.reason.${manualDiscount.reason}`)}
-                </p>
-              )}
-            </div>
-            </>)}
+                {/* Manual discount */}
+                <div className="mt-3">
+                  <button
+                    onClick={() => setIsDiscountOpen(true)}
+                    disabled={cart.length === 0}
+                    className="-mx-2 flex min-h-10 w-full items-center justify-between rounded-lg px-2 text-left text-sm font-semibold text-white/90 hover:bg-white/5 disabled:opacity-50"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <BadgePercent className="h-3.5 w-3.5" /> {t('discount.total.button')}
+                    </span>
+                    {manualDiscount && (
+                      <span className="text-emerald-300">-{formatCurrency(manualDiscount.amount)}</span>
+                    )}
+                  </button>
+                  {manualDiscount && (
+                    <p className={`mt-1 text-xs ${discountProblem ? 'text-red-300' : 'text-white/70'}`}>
+                      {discountProblem ? t('discount.total.tooLarge') : t(`discount.reason.${manualDiscount.reason}`)}
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
 
             {/* The main action of the page: about a fifth bigger than a regular large button */}
-            <Button variant="primary" size="lg" fullWidth onClick={handleCompleteSale} disabled={checkoutDisabled} className="mt-4 !min-h-[56px] !border-white !bg-white !text-lg !font-bold !text-primary hover:!bg-white/90">
-              <span className="inline-flex items-center gap-2"><CreditCard className="h-5 w-5" />{checkoutLabel}</span>
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              onClick={handleCompleteSale}
+              disabled={checkoutDisabled}
+              className="mt-4 !min-h-[56px] !border-white !bg-white !text-lg !font-bold !text-primary hover:!bg-white/90"
+            >
+              <span className="inline-flex items-center gap-2">
+                <CreditCard className="h-5 w-5" />
+                {checkoutLabel}
+              </span>
             </Button>
 
             <p className="mt-3 text-center text-xs text-white/75">{t('pos.checkout.shortcuts')}</p>
@@ -1064,34 +1513,46 @@ export default function SalesTransactionPage() {
 
           {/* Bottom: Recent Transactions, then Receipt below */}
           <div className="flex flex-col flex-1 overflow-hidden min-h-0 gap-2">
-
             {/* Recent Transactions */}
             <div className="flex flex-col flex-1 overflow-hidden min-w-0 min-h-0">
               <div className="mb-1.5 flex shrink-0 items-center justify-between">
                 <p className="text-sm font-semibold text-fg">{t('pos.recent.title')}</p>
-                <Link href="/transactions" className="text-sm font-semibold text-primary hover:underline">{t('pos.recent.all')}</Link>
+                <Link href="/transactions" className="text-sm font-semibold text-primary hover:underline">
+                  {t('pos.recent.all')}
+                </Link>
               </div>
               <div className="overflow-y-auto flex-1 space-y-1.5">
                 {!recentTransactions || recentTransactions.length === 0 ? (
                   <p className="py-4 text-center text-xs text-muted">{t('pos.recent.none')}</p>
-                ) : recentTransactions.slice(0, 3).map((line) => {
-                  // A line of a recent sale: its time, and a tap puts the same item in the cart again.
-                  const again = products.find((p) => p.sku === line.productSku)
-                  return (
-                    <button key={line.id} type="button" onClick={() => again && addProduct(again)} disabled={!again || soldOut(again)}
-                      title={again ? t('pos.recent.addAgain') : undefined}
-                      className="btn-tile glass-tint block w-full rounded-lg border border-white/70 bg-white/55 p-2 text-left transition-colors hover:border-primary/40 hover:bg-white/80 disabled:cursor-default disabled:hover:border-white/70 disabled:hover:bg-white/55">
-                      <div className="flex items-start justify-between gap-1">
-                        <p className="flex-1 truncate text-sm font-semibold text-fg">{line.productName}</p>
-                        <p className="shrink-0 text-sm font-bold tabular-nums text-fg">{formatCurrency(line.revenue)}</p>
-                      </div>
-                      <div className="flex items-center justify-between gap-1 text-xs text-muted">
-                        <span className="truncate">{shortTime(line.createdAt)} · {line.quantity}x</span>
-                        {again && !soldOut(again) && <Plus className="h-3.5 w-3.5 shrink-0 text-primary" />}
-                      </div>
-                    </button>
-                  )
-                })}
+                ) : (
+                  recentTransactions.slice(0, 3).map((line) => {
+                    // A line of a recent sale: its time, and a tap puts the same item in the cart again.
+                    const again = products.find((p) => p.sku === line.productSku)
+                    return (
+                      <button
+                        key={line.id}
+                        type="button"
+                        onClick={() => again && addProduct(again)}
+                        disabled={!again || soldOut(again)}
+                        title={again ? t('pos.recent.addAgain') : undefined}
+                        className="btn-tile glass-tint block w-full rounded-lg border border-white/70 bg-white/55 p-2 text-left transition-colors hover:border-primary/40 hover:bg-white/80 disabled:cursor-default disabled:hover:border-white/70 disabled:hover:bg-white/55"
+                      >
+                        <div className="flex items-start justify-between gap-1">
+                          <p className="flex-1 truncate text-sm font-semibold text-fg">{line.productName}</p>
+                          <p className="shrink-0 text-sm font-bold tabular-nums text-fg">
+                            {formatCurrency(line.revenue)}
+                          </p>
+                        </div>
+                        <div className="flex items-center justify-between gap-1 text-xs text-muted">
+                          <span className="truncate">
+                            {shortTime(line.createdAt)} · {line.quantity}x
+                          </span>
+                          {again && !soldOut(again) && <Plus className="h-3.5 w-3.5 shrink-0 text-primary" />}
+                        </div>
+                      </button>
+                    )
+                  })
+                )}
               </div>
             </div>
 
@@ -1101,10 +1562,21 @@ export default function SalesTransactionPage() {
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-semibold text-fg">{t('pos.receipt.last')}</p>
                   <div className="flex gap-1.5">
-                    <Button size="icon" variant="outline" onClick={() => setIsPrintModalOpen(true)} title={t('pos.receipt.preview')} aria-label={t('pos.receipt.preview')}>
+                    <Button
+                      size="icon"
+                      variant="outline"
+                      onClick={() => setIsPrintModalOpen(true)}
+                      title={t('pos.receipt.preview')}
+                      aria-label={t('pos.receipt.preview')}
+                    >
                       <Eye className="h-4 w-4" aria-hidden />
                     </Button>
-                    <Button size="sm" variant="outline" onClick={handleDirectPrint} iconLeft={<Printer className="h-4 w-4" aria-hidden />}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={handleDirectPrint}
+                      iconLeft={<Printer className="h-4 w-4" aria-hidden />}
+                    >
                       {t('pos.receipt.print')}
                     </Button>
                   </div>
@@ -1112,7 +1584,9 @@ export default function SalesTransactionPage() {
                 <div className="space-y-1 rounded-xl border border-border bg-white p-2 text-xs">
                   {receiptData.items.map((item, i) => (
                     <div key={i} className="flex justify-between gap-2">
-                      <span className="flex-1 truncate text-muted">{item.name} ×{item.quantity}</span>
+                      <span className="flex-1 truncate text-muted">
+                        {item.name} ×{item.quantity}
+                      </span>
                       <span className="shrink-0 font-semibold tabular-nums text-fg">{formatCurrency(item.total)}</span>
                     </div>
                   ))}
@@ -1138,9 +1612,16 @@ export default function SalesTransactionPage() {
           <>
             <div className="flex-1 min-w-0">
               <p className="text-xs text-muted">{t('pos.checkout.done')}</p>
-              <p className="text-base font-bold leading-tight tabular-nums text-success">{formatCurrency(receiptData.total)}</p>
+              <p className="text-base font-bold leading-tight tabular-nums text-success">
+                {formatCurrency(receiptData.total)}
+              </p>
             </div>
-            <Button size="icon" variant="outline" onClick={() => setIsPrintModalOpen(true)} aria-label={t('pos.receipt.preview')}>
+            <Button
+              size="icon"
+              variant="outline"
+              onClick={() => setIsPrintModalOpen(true)}
+              aria-label={t('pos.receipt.preview')}
+            >
               <Eye className="h-5 w-5" aria-hidden />
             </Button>
             <Button size="lg" onClick={handleDirectPrint} iconLeft={<Printer className="h-5 w-5" aria-hidden />}>
@@ -1149,15 +1630,29 @@ export default function SalesTransactionPage() {
           </>
         ) : cart.length > 0 ? (
           <>
-            <button onClick={() => setIsCartOpen(true)} aria-label={`Keranjang, ${cartItemCount} item, ${formatCurrency(cartTotal)}`}
-              className="btn-tile flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1 py-1 text-left hover:bg-surface-soft">
+            <button
+              onClick={() => setIsCartOpen(true)}
+              aria-label={`Keranjang, ${cartItemCount} item, ${formatCurrency(cartTotal)}`}
+              className="btn-tile flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1 py-1 text-left hover:bg-surface-soft"
+            >
               <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <ShoppingCart className="h-5 w-5" />
-                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-white">{cartItemCount}</span>
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-white">
+                  {cartItemCount}
+                </span>
               </span>
               <span className="min-w-0">
-                <span className="block text-xs text-muted">{t('pos.checkout.cart')}{totalDiscount > 0 && <span className="ml-1 text-success">· {t('pos.checkout.discount')} -{formatCurrency(totalDiscount)}</span>}</span>
-                <span className="block text-base font-bold leading-tight tabular-nums text-fg">{formatCurrency(cartTotal)}</span>
+                <span className="block text-xs text-muted">
+                  {t('pos.checkout.cart')}
+                  {totalDiscount > 0 && (
+                    <span className="ml-1 text-success">
+                      · {t('pos.checkout.discount')} -{formatCurrency(totalDiscount)}
+                    </span>
+                  )}
+                </span>
+                <span className="block text-base font-bold leading-tight tabular-nums text-fg">
+                  {formatCurrency(cartTotal)}
+                </span>
               </span>
             </button>
             <button
@@ -1165,7 +1660,15 @@ export default function SalesTransactionPage() {
               disabled={checkoutDisabled}
               className="min-h-14 shrink-0 rounded-full bg-primary px-6 text-base font-bold text-white transition-colors hover:bg-primary-hover disabled:bg-surface-muted disabled:text-muted"
             >
-              {!selectedOutletId ? t('pos.checkout.pickOutlet') : checkoutDisabled || needsShift ? checkoutLabel : <span className="inline-flex items-center gap-2"><CreditCard className="h-5 w-5" /> Bayar</span>}
+              {!selectedOutletId ? (
+                t('pos.checkout.pickOutlet')
+              ) : checkoutDisabled || needsShift ? (
+                checkoutLabel
+              ) : (
+                <span className="inline-flex items-center gap-2">
+                  <CreditCard className="h-5 w-5" /> Bayar
+                </span>
+              )}
             </button>
           </>
         ) : (
@@ -1174,12 +1677,27 @@ export default function SalesTransactionPage() {
       </div>
 
       {/* ── Cart Drawer ── */}
-      <Modal isOpen={isMemberOpen} onClose={() => setIsMemberOpen(false)} title={t('pos.member.title')} size="md" testId="member-modal">
+      <Modal
+        isOpen={isMemberOpen}
+        onClose={() => setIsMemberOpen(false)}
+        title={t('pos.member.title')}
+        size="md"
+        testId="member-modal"
+      >
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
-          <input autoFocus type="text" value={memberQuery} onChange={(e) => setMemberQuery(e.target.value)} placeholder={t('pos.member.search')}
+          <Search
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+            aria-hidden
+          />
+          <input
+            autoFocus
+            type="text"
+            value={memberQuery}
+            onChange={(e) => setMemberQuery(e.target.value)}
+            placeholder={t('pos.member.search')}
             aria-label={t('pos.member.search')}
-            className="h-12 w-full border border-border bg-white pl-10 pr-4 text-base text-fg placeholder:text-muted-soft focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring/35" />
+            className="h-12 w-full border border-border bg-white pl-10 pr-4 text-base text-fg placeholder:text-muted-soft focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring/35"
+          />
         </div>
         <ul className="-mx-4 mt-3 divide-y divide-border md:-mx-6">
           {memberTerm.length < 2 ? (
@@ -1188,25 +1706,48 @@ export default function SalesTransactionPage() {
             <li className="px-4 py-8 text-center text-sm text-muted">{t('common.loading')}</li>
           ) : (memberResults ?? []).length === 0 ? (
             <li className="px-4 py-8 text-center text-sm text-muted">{t('pos.member.none')}</li>
-          ) : (memberResults ?? []).map((c) => (
-            <li key={c.id}>
-              <button type="button" className="btn-tile flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-soft md:px-6"
-                onClick={() => { setMember({ id: c.id, name: c.name, memberCode: c.memberCode ?? null, isMember: !!c.isMember }); setIsMemberOpen(false) }}>
-                <IdCard className="h-5 w-5 shrink-0 text-primary" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-fg">{c.name}</span>
-                  <span className="block truncate text-xs text-muted">{[c.memberCode, c.phone].filter(Boolean).join(' · ') || '—'}</span>
-                </span>
-                {c.isMember && <span className="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary">{t('workshop.member')}</span>}
-              </button>
-            </li>
-          ))}
+          ) : (
+            (memberResults ?? []).map((c) => (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  className="btn-tile flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-soft md:px-6"
+                  onClick={() => {
+                    setMember({ id: c.id, name: c.name, memberCode: c.memberCode ?? null, isMember: !!c.isMember })
+                    setIsMemberOpen(false)
+                  }}
+                >
+                  <IdCard className="h-5 w-5 shrink-0 text-primary" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-fg">{c.name}</span>
+                    <span className="block truncate text-xs text-muted">
+                      {[c.memberCode, c.phone].filter(Boolean).join(' · ') || '—'}
+                    </span>
+                  </span>
+                  {c.isMember && (
+                    <span className="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary">
+                      {t('workshop.member')}
+                    </span>
+                  )}
+                </button>
+              </li>
+            ))
+          )}
         </ul>
       </Modal>
 
-      <Modal isOpen={isHeldOpen} onClose={() => setIsHeldOpen(false)} title={t('pos.hold.title')} description={t('pos.hold.subtitle')} size="md" testId="held-modal">
+      <Modal
+        isOpen={isHeldOpen}
+        onClose={() => setIsHeldOpen(false)}
+        title={t('pos.hold.title')}
+        description={t('pos.hold.subtitle')}
+        size="md"
+        testId="held-modal"
+      >
         <ul className="-mx-4 divide-y divide-border md:-mx-6">
-          {heldCarts.length === 0 && <li className="px-4 py-8 text-center text-sm text-muted">{t('pos.hold.empty')}</li>}
+          {heldCarts.length === 0 && (
+            <li className="px-4 py-8 text-center text-sm text-muted">{t('pos.hold.empty')}</li>
+          )}
           {heldCarts.map((held) => {
             const count = held.items.reduce((n, i) => n + i.quantity, 0)
             const total = held.items.reduce((n, i) => n + i.total, 0) - (held.manualDiscount?.amount ?? 0)
@@ -1214,40 +1755,84 @@ export default function SalesTransactionPage() {
               <li key={held.id} className="flex items-center gap-3 px-4 py-3 md:px-6">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-fg">{held.label}</p>
-                  <p className="truncate text-xs text-muted">{shortTime(held.heldAt)} · {count} item · {held.items.map((i) => i.productName).join(', ')}</p>
+                  <p className="truncate text-xs text-muted">
+                    {shortTime(held.heldAt)} · {count} item · {held.items.map((i) => i.productName).join(', ')}
+                  </p>
                   <p className="text-sm font-bold tabular-nums text-fg">{formatCurrency(Math.max(0, total))}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <Button size="icon" variant="outline" onClick={() => dropHeld(held)} aria-label={`${t('pos.hold.drop')} ${held.label}`} className="text-danger">
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    onClick={() => dropHeld(held)}
+                    aria-label={`${t('pos.hold.drop')} ${held.label}`}
+                    className="text-danger"
+                  >
                     <Trash2 className="h-4 w-4" aria-hidden />
                   </Button>
-                  <Button size="sm" onClick={() => resumeHeld(held)}>{t('pos.hold.resume')}</Button>
+                  <Button size="sm" onClick={() => resumeHeld(held)}>
+                    {t('pos.hold.resume')}
+                  </Button>
                 </div>
               </li>
             )
           })}
         </ul>
       </Modal>
-      <ConfirmModal isOpen={!!dropping} onClose={() => setDropping(null)} onConfirm={confirmDrop} danger
-        title={t('pos.hold.dropTitle')} message={dropping ? t('pos.hold.dropConfirm').replace('{label}', dropping.label) : ''}
-        confirmLabel={t('pos.hold.drop')} />
+      <ConfirmModal
+        isOpen={!!dropping}
+        onClose={() => setDropping(null)}
+        onConfirm={confirmDrop}
+        danger
+        title={t('pos.hold.dropTitle')}
+        message={dropping ? t('pos.hold.dropConfirm').replace('{label}', dropping.label) : ''}
+        confirmLabel={t('pos.hold.drop')}
+      />
 
       {isCartOpen && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <div className="absolute inset-0 cursor-pointer bg-black/40" onClick={() => setIsCartOpen(false)} />
-          <div role="dialog" aria-modal="true" aria-label={t('pos.sales.cart')} className="relative flex h-full w-full max-w-96 flex-col bg-white shadow-2xl">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('pos.sales.cart')}
+            className="relative flex h-full w-full max-w-96 flex-col bg-white shadow-2xl"
+          >
             <div className="flex shrink-0 items-center justify-between border-b border-border px-3 py-2">
-              <h2 className="flex items-center gap-2 text-lg font-bold text-fg"><ShoppingCart className="h-5 w-5" /> {t('pos.checkout.cart')}</h2>
+              <h2 className="flex items-center gap-2 text-lg font-bold text-fg">
+                <ShoppingCart className="h-5 w-5" /> {t('pos.checkout.cart')}
+              </h2>
               <div className="flex items-center gap-1">
                 {cart.length > 0 && (
-                  <Button size="sm" variant="ghost" onClick={() => { holdCart(); setIsCartOpen(false) }} iconLeft={<PauseCircle className="h-4 w-4" aria-hidden />}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      holdCart()
+                      setIsCartOpen(false)
+                    }}
+                    iconLeft={<PauseCircle className="h-4 w-4" aria-hidden />}
+                  >
                     {t('pos.hold.button')}
                   </Button>
                 )}
                 {cart.length > 0 && (
-                  <Button size="sm" variant="ghost" className="!text-danger hover:!bg-danger-bg" onClick={() => setCart([])}>{t('pos.checkout.clear')}</Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="!text-danger hover:!bg-danger-bg"
+                    onClick={() => setCart([])}
+                  >
+                    {t('pos.checkout.clear')}
+                  </Button>
                 )}
-                <button onClick={() => setIsCartOpen(false)} aria-label={t('common.close')} className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-surface-soft"><X className="h-5 w-5" /></button>
+                <button
+                  onClick={() => setIsCartOpen(false)}
+                  aria-label={t('common.close')}
+                  className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-surface-soft"
+                >
+                  <X className="h-5 w-5" />
+                </button>
               </div>
             </div>
 
@@ -1260,55 +1845,90 @@ export default function SalesTransactionPage() {
                   </div>
                   <p className="text-sm text-muted">{t('pos.cart.emptyHint')}</p>
                 </div>
-              ) : cart.map((item) => (
-                <div key={item.productId} className="rounded-xl border border-border bg-surface-soft p-3">
-                  <div className="flex items-start justify-between mb-2">
-                    <div className="flex-1 min-w-0">
-                      <p className="truncate text-sm font-semibold text-fg">{item.productName}</p>
-                      <p className="text-xs text-muted">{item.productSku} · {formatCurrency(item.unitPrice)}/unit</p>
-                      {priceOverrideOf(item) && (
-                        <p className="text-xs text-amber-700">
-                          {t('discount.line.from').replace('{price}', formatCurrency(item.listPrice!))} · {t(`discount.reason.${item.discountReason}`)}
-                          {item.discountNote ? ` — ${item.discountNote}` : ''}
+              ) : (
+                cart.map((item) => (
+                  <div key={item.productId} className="rounded-xl border border-border bg-surface-soft p-3">
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex-1 min-w-0">
+                        <p className="truncate text-sm font-semibold text-fg">{item.productName}</p>
+                        <p className="text-xs text-muted">
+                          {item.productSku} · {formatCurrency(item.unitPrice)}/unit
                         </p>
-                      )}
+                        {priceOverrideOf(item) && (
+                          <p className="text-xs text-amber-700">
+                            {t('discount.line.from').replace('{price}', formatCurrency(item.listPrice!))} ·{' '}
+                            {t(`discount.reason.${item.discountReason}`)}
+                            {item.discountNote ? ` — ${item.discountNote}` : ''}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        onClick={() => setPriceEditId(item.productId)}
+                        aria-label={`${t('discount.line.button')} ${item.productName}`}
+                        title={t('discount.line.button')}
+                        className="ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-white hover:text-primary"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => handleRemoveFromCart(item.productId)}
+                        aria-label={`Hapus ${item.productName}`}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-white hover:text-danger"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
-                    <button
-                      onClick={() => setPriceEditId(item.productId)}
-                      aria-label={`${t('discount.line.button')} ${item.productName}`}
-                      title={t('discount.line.button')}
-                      className="ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-white hover:text-primary"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                    <button onClick={() => handleRemoveFromCart(item.productId)} aria-label={`Hapus ${item.productName}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-white hover:text-danger"><Trash2 className="h-4 w-4" /></button>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <button onClick={() => handleUpdateQuantity(item.productId, item.quantity - 1)} className="flex min-h-11 min-w-11 items-center justify-center rounded-full border border-border-strong bg-white text-sm font-bold text-fg hover:border-primary hover:text-primary">-</button>
-                      <span className="w-8 text-center text-sm font-bold tabular-nums text-fg">{item.quantity}</span>
-                      <button onClick={() => handleUpdateQuantity(item.productId, item.quantity + 1)} className="flex min-h-11 min-w-11 items-center justify-center rounded-full border border-border-strong bg-white text-sm font-bold text-fg hover:border-primary hover:text-primary">+</button>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => handleUpdateQuantity(item.productId, item.quantity - 1)}
+                          className="flex min-h-11 min-w-11 items-center justify-center rounded-full border border-border-strong bg-white text-sm font-bold text-fg hover:border-primary hover:text-primary"
+                        >
+                          -
+                        </button>
+                        <span className="w-8 text-center text-sm font-bold tabular-nums text-fg">{item.quantity}</span>
+                        <button
+                          onClick={() => handleUpdateQuantity(item.productId, item.quantity + 1)}
+                          className="flex min-h-11 min-w-11 items-center justify-center rounded-full border border-border-strong bg-white text-sm font-bold text-fg hover:border-primary hover:text-primary"
+                        >
+                          +
+                        </button>
+                      </div>
+                      <p className="text-sm font-bold tabular-nums text-fg">{formatCurrency(item.total)}</p>
                     </div>
-                    <p className="text-sm font-bold tabular-nums text-fg">{formatCurrency(item.total)}</p>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
 
             {cart.length > 0 && (
               <div className="shrink-0 space-y-2 border-t border-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted">{t('pos.checkout.items').replace('{n}', String(cartItemCount))}</span>
-                  {totalDiscount > 0 && <span className="text-sm font-semibold text-success">{t('pos.checkout.discount')} -{formatCurrency(totalDiscount)}</span>}
+                  <span className="text-sm text-muted">
+                    {t('pos.checkout.items').replace('{n}', String(cartItemCount))}
+                  </span>
+                  {totalDiscount > 0 && (
+                    <span className="text-sm font-semibold text-success">
+                      {t('pos.checkout.discount')} -{formatCurrency(totalDiscount)}
+                    </span>
+                  )}
                 </div>
                 {/* Promo code: on phones the checkout card with this field is hidden, so it lives here too */}
                 {appliedPromo ? (
                   <div className="flex items-center justify-between rounded-lg border border-success-border bg-success-bg px-3 py-2">
                     <div>
                       <p className="text-xs font-semibold text-success-fg">{appliedPromo.promoName}</p>
-                      <p className="text-xs text-success-fg">{t('pos.sales.promo.saved').replace('{amount}', formatCurrency(appliedPromo.discountAmount))}</p>
+                      <p className="text-xs text-success-fg">
+                        {t('pos.sales.promo.saved').replace('{amount}', formatCurrency(appliedPromo.discountAmount))}
+                      </p>
                     </div>
-                    <button onClick={handleRemovePromo} aria-label={t('pos.sales.promo.remove')} className="flex h-10 w-10 items-center justify-center rounded-lg text-success-fg hover:text-danger"><X className="h-4 w-4" /></button>
+                    <button
+                      onClick={handleRemovePromo}
+                      aria-label={t('pos.sales.promo.remove')}
+                      className="flex h-10 w-10 items-center justify-center rounded-lg text-success-fg hover:text-danger"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
                   </div>
                 ) : (
                   <div className="flex gap-2">
@@ -1320,7 +1940,13 @@ export default function SalesTransactionPage() {
                       aria-label={t('pos.sales.promo.label')}
                       className="h-11 min-w-0 flex-1 border border-border bg-white px-3 text-sm focus:border-primary focus:outline-none"
                     />
-                    <Button variant="outline" size="sm" className="!min-h-11" onClick={handleApplyPromo} disabled={!promoCode || validatePromoMutation.isPending}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="!min-h-11"
+                      onClick={handleApplyPromo}
+                      disabled={!promoCode || validatePromoMutation.isPending}
+                    >
                       {validatePromoMutation.isPending ? '...' : t('pos.sales.promo.apply')}
                     </Button>
                   </div>
@@ -1329,10 +1955,14 @@ export default function SalesTransactionPage() {
                   onClick={() => setIsDiscountOpen(true)}
                   className="flex min-h-11 w-full items-center justify-between rounded-lg border border-border px-3 text-sm text-fg"
                 >
-                  <span className="inline-flex items-center gap-1.5 font-semibold"><BadgePercent className="h-4 w-4" /> {t('discount.total.button')}</span>
+                  <span className="inline-flex items-center gap-1.5 font-semibold">
+                    <BadgePercent className="h-4 w-4" /> {t('discount.total.button')}
+                  </span>
                   <span className={discountProblem ? 'text-xs text-danger' : 'text-xs text-primary'}>
                     {manualDiscount
-                      ? (discountProblem ? t('discount.total.tooLarge') : `-${formatCurrency(manualDiscount.amount)} · ${t(`discount.reason.${manualDiscount.reason}`)}`)
+                      ? discountProblem
+                        ? t('discount.total.tooLarge')
+                        : `-${formatCurrency(manualDiscount.amount)} · ${t(`discount.reason.${manualDiscount.reason}`)}`
                       : ''}
                   </span>
                 </button>
@@ -1340,7 +1970,16 @@ export default function SalesTransactionPage() {
                   <span className="text-base font-bold text-fg">Total</span>
                   <span className="text-xl font-bold tabular-nums text-primary">{formatCurrency(cartTotal)}</span>
                 </div>
-                <Button variant="primary" size="xl" fullWidth onClick={() => { setIsCartOpen(false); handleCompleteSale() }} disabled={checkoutDisabled}>
+                <Button
+                  variant="primary"
+                  size="xl"
+                  fullWidth
+                  onClick={() => {
+                    setIsCartOpen(false)
+                    handleCompleteSale()
+                  }}
+                  disabled={checkoutDisabled}
+                >
                   {checkoutLabel}
                 </Button>
               </div>
@@ -1350,16 +1989,27 @@ export default function SalesTransactionPage() {
       )}
 
       {/* ── Modals ── */}
-      <Modal isOpen={showUpgradeModal} onClose={() => setShowUpgradeModal(false)} title={t('pos.limit.title')} size="sm"
+      <Modal
+        isOpen={showUpgradeModal}
+        onClose={() => setShowUpgradeModal(false)}
+        title={t('pos.limit.title')}
+        size="sm"
         footer={
           <ModalFooter>
-            <Button variant="outline" onClick={() => setShowUpgradeModal(false)}>{t('common.close')}</Button>
-            <a href={`https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodeURIComponent(t('pos.limit.waText'))}`} target="_blank" rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover">
+            <Button variant="outline" onClick={() => setShowUpgradeModal(false)}>
+              {t('common.close')}
+            </Button>
+            <a
+              href={`https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodeURIComponent(t('pos.limit.waText'))}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover"
+            >
               <MessageCircle className="h-4 w-4" aria-hidden /> {t('pos.limit.upgrade')}
             </a>
           </ModalFooter>
-        }>
+        }
+      >
         <div className="flex gap-3">
           <Ban className="h-6 w-6 shrink-0 text-danger" aria-hidden />
           <p className="text-sm text-muted">{t('pos.limit.body')}</p>
@@ -1367,44 +2017,62 @@ export default function SalesTransactionPage() {
       </Modal>
 
       {isShiftModalOpen && selectedOutletId && (
-        <OpenShiftModal outletId={selectedOutletId} outletName={selectedOutlet?.name} onClose={() => setIsShiftModalOpen(false)} />
+        <OpenShiftModal
+          outletId={selectedOutletId}
+          outletName={selectedOutlet?.name}
+          onClose={() => setIsShiftModalOpen(false)}
+        />
       )}
 
-      {receiptData && <PrintPreviewModal isOpen={isPrintModalOpen} onClose={() => setIsPrintModalOpen(false)} receiptData={receiptData} saleId={receiptSaleId} />}
+      {receiptData && (
+        <PrintPreviewModal
+          isOpen={isPrintModalOpen}
+          onClose={() => setIsPrintModalOpen(false)}
+          receiptData={receiptData}
+          saleId={receiptSaleId}
+        />
+      )}
 
-      {priceEditId && (() => {
-        const item = cart.find(i => i.productId === priceEditId)
-        if (!item) return null
-        return (
-          <PriceOverrideModal
-            itemName={item.productName}
-            listPrice={item.listPrice ?? item.unitPrice}
-            currentPrice={item.unitPrice}
-            current={{ reason: item.discountReason, note: item.discountNote }}
-            onSave={(change) => handleChangePrice(item.productId, change)}
-            onClose={() => setPriceEditId(null)}
-          />
-        )
-      })()}
+      {priceEditId &&
+        (() => {
+          const item = cart.find((i) => i.productId === priceEditId)
+          if (!item) return null
+          return (
+            <PriceOverrideModal
+              itemName={item.productName}
+              listPrice={item.listPrice ?? item.unitPrice}
+              currentPrice={item.unitPrice}
+              current={{ reason: item.discountReason, note: item.discountNote }}
+              onSave={(change) => handleChangePrice(item.productId, change)}
+              onClose={() => setPriceEditId(null)}
+            />
+          )
+        })()}
 
       {isDiscountOpen && (
         <ManualDiscountModal
           due={cartSubtotal - discountAmount}
           current={manualDiscount}
-          onSave={(d) => { setManualDiscount(d); setIsDiscountOpen(false) }}
+          onSave={(d) => {
+            setManualDiscount(d)
+            setIsDiscountOpen(false)
+          }}
           onClose={() => setIsDiscountOpen(false)}
         />
       )}
       {isScannerOpen && <BarcodeScanner onScan={handleBarcodeScan} onClose={() => setIsScannerOpen(false)} />}
       <PaymentModal
         isOpen={isPaymentModalOpen}
-        onClose={() => { setIsPaymentModalOpen(false); setPendingTransactionId('') }}
+        onClose={() => {
+          setIsPaymentModalOpen(false)
+          setPendingTransactionId('')
+        }}
         transactionId={pendingTransactionId}
         outletId={selectedOutletId}
         shiftId={activeShift?.id ?? ''}
         deviceId={activeShift?.device_id ?? undefined}
         amount={cartTotal}
-        items={cart.map(item => ({
+        items={cart.map((item) => ({
           productId: item.productId,
           productName: item.productName,
           productSku: item.productSku,
@@ -1419,7 +2087,10 @@ export default function SalesTransactionPage() {
         notes={appliedPromo ? `Promo applied: ${appliedPromo.promoName}` : undefined}
         customerName={selectedOutlet?.name}
         onSuccess={handlePaymentSuccess}
-        onError={(error) => { setError(error); setIsPaymentModalOpen(false) }}
+        onError={(error) => {
+          setError(error)
+          setIsPaymentModalOpen(false)
+        }}
       />
     </div>
   )
@@ -1429,7 +2100,11 @@ function getUserName(): string {
   if (typeof window !== 'undefined') {
     const user = localStorage.getItem('user')
     if (user) {
-      try { return JSON.parse(user).name || 'Cashier' } catch { return 'Cashier' }
+      try {
+        return JSON.parse(user).name || 'Cashier'
+      } catch {
+        return 'Cashier'
+      }
     }
   }
   return 'Cashier'
@@ -1439,7 +2114,11 @@ function getUserId(): string {
   if (typeof window !== 'undefined') {
     const user = localStorage.getItem('user')
     if (user) {
-      try { return JSON.parse(user).id || 'anonymous' } catch { return 'anonymous' }
+      try {
+        return JSON.parse(user).id || 'anonymous'
+      } catch {
+        return 'anonymous'
+      }
     }
   }
   return 'anonymous'

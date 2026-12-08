@@ -196,7 +196,8 @@
 
   /* Thermal printers have no grey: grey text comes out as faint dots, and 9 px is below what the
      203 dpi head prints cleanly. Everything is black and at least 10 px on paper. */
-  .receipt, .receipt * {
+  .receipt,
+  .receipt * {
     color: #000 !important;
   }
 

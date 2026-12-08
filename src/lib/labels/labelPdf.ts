@@ -26,7 +26,10 @@ export function barcodeModules(code: string): string {
   JsBarcode(target, code, { format: isValidEan13(code) ? 'EAN13' : 'CODE128' })
   // JsBarcode pads EAN-13 with white for the leading digit; trim it so the bars sit centred
   // between equal quiet zones.
-  return (target.encodings ?? []).map((e) => e.data).join('').replace(/^0+|0+$/g, '')
+  return (target.encodings ?? [])
+    .map((e) => e.data)
+    .join('')
+    .replace(/^0+|0+$/g, '')
 }
 
 /** At most `maxLines` lines that fit `width`; the last one ends in "…" when the name is cut. */
@@ -38,7 +41,11 @@ function fitLines(doc: jsPDF, text: string, width: number, maxLines: number): st
   return [...lines.slice(0, maxLines - 1), `${last.trimEnd()}…`]
 }
 
-export function buildLabelPdf(labels: PdfLabel[], sheet: LabelSheet, options: { skip?: number; outline?: boolean } = {}): jsPDF {
+export function buildLabelPdf(
+  labels: PdfLabel[],
+  sheet: LabelSheet,
+  options: { skip?: number; outline?: boolean } = {},
+): jsPDF {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true })
   const pad = clamp(sheet.labelWidth * 0.045, 1.2, 2)
   const nameSize = clamp(sheet.labelHeight * 0.26, 5, 9)
@@ -48,8 +55,12 @@ export function buildLabelPdf(labels: PdfLabel[], sheet: LabelSheet, options: { 
 
   let page = 0
   for (const { item, page: labelPage, x, y } of placeLabels(labels, sheet, options.skip ?? 0)) {
-    while (page < labelPage) { doc.addPage(); page += 1 }
-    const w = sheet.labelWidth, h = sheet.labelHeight
+    while (page < labelPage) {
+      doc.addPage()
+      page += 1
+    }
+    const w = sheet.labelWidth,
+      h = sheet.labelHeight
     const inner = w - 2 * pad
 
     if (options.outline) {
@@ -86,8 +97,11 @@ export function buildLabelPdf(labels: PdfLabel[], sheet: LabelSheet, options: { 
     const moduleWidth = inner / (modules.length + 2 * QUIET_MODULES)
     const left = x + pad + QUIET_MODULES * moduleWidth
     doc.setFillColor(0, 0, 0)
-    for (let i = 0; i < modules.length; ) {
-      if (modules[i] !== '1') { i += 1; continue }
+    for (let i = 0; i < modules.length;) {
+      if (modules[i] !== '1') {
+        i += 1
+        continue
+      }
       let run = 1
       while (modules[i + run] === '1') run += 1
       doc.rect(left + i * moduleWidth, barTop, run * moduleWidth, barHeight, 'F')

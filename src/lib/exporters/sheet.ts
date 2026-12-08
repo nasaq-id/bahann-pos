@@ -57,7 +57,13 @@ export function wibDateTime(value: string | Date): string {
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return ''
   const parts = new Intl.DateTimeFormat('id-ID', {
-    timeZone: BUSINESS_TIMEZONE, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+    timeZone: BUSINESS_TIMEZONE,
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
   }).formatToParts(d)
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
   return `${get('day')}/${get('month')}/${get('year')} ${get('hour')}:${get('minute')}`
@@ -75,7 +81,10 @@ export function wibDate(value: string | Date): string {
 /** Excel serial day number of an instant as WIB wall-clock time (Excel dates have no time zone). */
 function excelSerial(value: string | Date, dateOnly: boolean): number | null {
   if (dateOnly && typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return Date.UTC(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, Number(value.slice(8, 10))) / 86_400_000 + 25_569
+    return (
+      Date.UTC(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, Number(value.slice(8, 10))) / 86_400_000 +
+      25_569
+    )
   }
   const ms = new Date(value).getTime()
   if (Number.isNaN(ms)) return null
@@ -130,9 +139,10 @@ export async function downloadXlsx(filename: string, header: ExportHeader, sheet
           ws[address] = Number.isFinite(n) ? { t: 'n', v: n, z: '#,##0' } : { t: 's', v: String(v) }
         } else if (col.kind === 'datetime' || col.kind === 'date') {
           const serial = excelSerial(v as string | Date, col.kind === 'date')
-          ws[address] = serial === null
-            ? { t: 's', v: String(v) }
-            : { t: 'n', v: serial, z: col.kind === 'date' ? 'dd/mm/yyyy' : 'dd/mm/yyyy hh:mm' }
+          ws[address] =
+            serial === null
+              ? { t: 's', v: String(v) }
+              : { t: 'n', v: serial, z: col.kind === 'date' ? 'dd/mm/yyyy' : 'dd/mm/yyyy hh:mm' }
         } else {
           ws[address] = { t: 's', v: String(v) }
         }
@@ -155,7 +165,10 @@ export async function downloadXlsx(filename: string, header: ExportHeader, sheet
 
     ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: lastRow, c: Math.max(cols.length - 1, 0) } })
     ws['!autofilter'] = {
-      ref: XLSX.utils.encode_range({ s: { r: headerRow, c: 0 }, e: { r: headerRow + sheet.rows.length, c: cols.length - 1 } }),
+      ref: XLSX.utils.encode_range({
+        s: { r: headerRow, c: 0 },
+        e: { r: headerRow + sheet.rows.length, c: cols.length - 1 },
+      }),
     }
     ws['!cols'] = cols.map((col) => {
       const longest = Math.max(col.header.length, ...sheet.rows.slice(0, 500).map((row) => plainCell(col, row).length))
@@ -175,7 +188,13 @@ export interface PdfOptions {
   summary?: [string, string][]
 }
 
-export async function downloadPdf(filename: string, header: ExportHeader, sheets: AnySheet[], words: ExportWords, options: PdfOptions = {}) {
+export async function downloadPdf(
+  filename: string,
+  header: ExportHeader,
+  sheets: AnySheet[],
+  words: ExportWords,
+  options: PdfOptions = {},
+) {
   const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
   const doc = new jsPDF({ orientation: options.orientation ?? 'landscape', unit: 'mm', format: 'a4' })
   const pageWidth = doc.internal.pageSize.getWidth()
@@ -204,8 +223,16 @@ export async function downloadPdf(filename: string, header: ExportHeader, sheets
     options.summary.forEach(([label, value], i) => {
       const x = margin + i * (boxWidth + 3)
       doc.setDrawColor(222, 228, 226).setFillColor(246, 248, 247).roundedRect(x, y, boxWidth, 13, 2, 2, 'FD')
-      doc.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(90, 99, 96).text(label, x + 3, y + 4.6)
-      doc.setFont('helvetica', 'bold').setFontSize(11).setTextColor(23, 32, 29).text(value, x + 3, y + 10.2)
+      doc
+        .setFont('helvetica', 'normal')
+        .setFontSize(7.5)
+        .setTextColor(90, 99, 96)
+        .text(label, x + 3, y + 4.6)
+      doc
+        .setFont('helvetica', 'bold')
+        .setFontSize(11)
+        .setTextColor(23, 32, 29)
+        .text(value, x + 3, y + 10.2)
     })
     y += 17
   }
@@ -214,8 +241,15 @@ export async function downloadPdf(filename: string, header: ExportHeader, sheets
     const cols = sheet.columns.filter((c) => !c.excelOnly)
     if (sheets.length > 1) {
       if (index > 0) y = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y) + 8
-      if (y > pageHeight - 30) { doc.addPage(); y = margin + 2 }
-      doc.setFont('helvetica', 'bold').setFontSize(10).setTextColor(23, 32, 29).text(sheet.name, margin, y + 2)
+      if (y > pageHeight - 30) {
+        doc.addPage()
+        y = margin + 2
+      }
+      doc
+        .setFont('helvetica', 'bold')
+        .setFontSize(10)
+        .setTextColor(23, 32, 29)
+        .text(sheet.name, margin, y + 2)
       y += 4.5
     }
     const hasTotals = cols.some((c) => c.total) && sheet.rows.length > 0
@@ -225,19 +259,38 @@ export async function downloadPdf(filename: string, header: ExportHeader, sheets
       head: [cols.map((c) => c.header)],
       body: sheet.rows.map((row) => cols.map((c) => plainCell(c, row))),
       foot: hasTotals
-        ? [cols.map((c, i) => (c.total ? plainCell({ ...c, value: () => columnTotal(c, sheet.rows) }, sheet.rows[0]) : i === 0 ? words.total : ''))]
+        ? [
+            cols.map((c, i) =>
+              c.total
+                ? plainCell({ ...c, value: () => columnTotal(c, sheet.rows) }, sheet.rows[0])
+                : i === 0
+                  ? words.total
+                  : '',
+            ),
+          ]
         : undefined,
       showFoot: 'lastPage',
       theme: 'plain',
-      styles: { font: 'helvetica', fontSize: 7.8, cellPadding: { top: 1.9, bottom: 1.9, left: 2, right: 2 }, textColor: [40, 48, 45], overflow: 'linebreak' },
+      styles: {
+        font: 'helvetica',
+        fontSize: 7.8,
+        cellPadding: { top: 1.9, bottom: 1.9, left: 2, right: 2 },
+        textColor: [40, 48, 45],
+        overflow: 'linebreak',
+      },
       headStyles: { fillColor: [241, 244, 243], textColor: [90, 99, 96], fontStyle: 'bold', fontSize: 7.2 },
       footStyles: { fillColor: [241, 244, 243], textColor: [23, 32, 29], fontStyle: 'bold' },
       alternateRowStyles: { fillColor: [250, 251, 251] },
-      columnStyles: Object.fromEntries(cols.map((c, i) => [i, {
-        halign: isNumeric(c.kind) ? 'right' : 'left',
-        ...(c.pdfWidth ? { cellWidth: c.pdfWidth } : {}),
-        ...(c.kind === 'datetime' ? { cellWidth: c.pdfWidth ?? 25 } : {}),
-      }])),
+      columnStyles: Object.fromEntries(
+        cols.map((c, i) => [
+          i,
+          {
+            halign: isNumeric(c.kind) ? 'right' : 'left',
+            ...(c.pdfWidth ? { cellWidth: c.pdfWidth } : {}),
+            ...(c.kind === 'datetime' ? { cellWidth: c.pdfWidth ?? 25 } : {}),
+          },
+        ]),
+      ),
       didParseCell: (data) => {
         if (data.section !== 'body') {
           const col = cols[data.column.index]
@@ -253,7 +306,9 @@ export async function downloadPdf(filename: string, header: ExportHeader, sheets
       didDrawPage: () => {
         doc.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(120, 128, 125)
         const n = (doc as unknown as { internal: { getNumberOfPages: () => number } }).internal.getNumberOfPages()
-        doc.text(`${header.title} · ${words.page} ${n} ${words.of} ${pagesToken}`, pageWidth - margin, pageHeight - 7, { align: 'right' })
+        doc.text(`${header.title} · ${words.page} ${n} ${words.of} ${pagesToken}`, pageWidth - margin, pageHeight - 7, {
+          align: 'right',
+        })
         if (header.store) doc.text(header.store, margin, pageHeight - 7)
       },
     })
@@ -278,7 +333,10 @@ export async function fetchAllPages<T>(
     const page = await fetchPage(offset, pageSize)
     for (const row of page) {
       const k = key(row)
-      if (!seen.has(k)) { seen.add(k); rows.push(row) }
+      if (!seen.has(k)) {
+        seen.add(k)
+        rows.push(row)
+      }
     }
     if (page.length < pageSize) return { rows, capped: false }
   }

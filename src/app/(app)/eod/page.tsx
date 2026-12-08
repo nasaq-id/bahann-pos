@@ -12,7 +12,9 @@ export default function EODPage() {
     let role = ''
     try {
       role = JSON.parse(localStorage.getItem('user') ?? '{}').role ?? ''
-    } catch { /* no saved login */ }
+    } catch {
+      /* no saved login */
+    }
     router.replace(`${homeRoute(role)}?shift=open`)
   }, [router])
   return null

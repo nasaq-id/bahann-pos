@@ -40,11 +40,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           {...props}
         />
         {error && (
-          <p id={errorId} className="mt-1 text-sm text-red-600">{error}</p>
+          <p id={errorId} className="mt-1 text-sm text-red-600">
+            {error}
+          </p>
         )}
       </div>
     )
-  }
+  },
 )
 
 Input.displayName = 'Input'
@@ -90,11 +92,13 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           {...props}
         />
         {error && (
-          <p id={errorId} className="mt-1 text-sm text-red-600">{error}</p>
+          <p id={errorId} className="mt-1 text-sm text-red-600">
+            {error}
+          </p>
         )}
       </div>
     )
-  }
+  },
 )
 
 Textarea.displayName = 'Textarea'
@@ -143,11 +147,13 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           ))}
         </select>
         {error && (
-          <p id={errorId} className="mt-1 text-sm text-red-600">{error}</p>
+          <p id={errorId} className="mt-1 text-sm text-red-600">
+            {error}
+          </p>
         )}
       </div>
     )
-  }
+  },
 )
 
 Select.displayName = 'Select'

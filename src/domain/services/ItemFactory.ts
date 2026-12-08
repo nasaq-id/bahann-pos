@@ -1,23 +1,23 @@
-import type { Product } from '@/domain/entities/Product';
-import type { ItemType } from '@/domain/catalog/value-objects/item-type';
-import { ItemType as IT } from '@/domain/catalog/value-objects/item-type';
-import type { StockBehavior } from '@/domain/catalog/value-objects/stock-behavior';
-import { StockBehavior as SB } from '@/domain/catalog/value-objects/stock-behavior';
-import type { PricingModel } from '@/domain/catalog/value-objects/pricing-model';
-import { PricingModel as PM, type PricingTier } from '@/domain/catalog/value-objects/pricing-model';
-import { DomainException, DomainErrorCode } from '@/domain/errors/DomainException';
+import type { Product } from '@/domain/entities/Product'
+import type { ItemType } from '@/domain/catalog/value-objects/item-type'
+import { ItemType as IT } from '@/domain/catalog/value-objects/item-type'
+import type { StockBehavior } from '@/domain/catalog/value-objects/stock-behavior'
+import { StockBehavior as SB } from '@/domain/catalog/value-objects/stock-behavior'
+import type { PricingModel } from '@/domain/catalog/value-objects/pricing-model'
+import { PricingModel as PM, type PricingTier } from '@/domain/catalog/value-objects/pricing-model'
+import { DomainException, DomainErrorCode } from '@/domain/errors/DomainException'
 
 interface CreateItemInput {
-  sku: string;
-  name: string;
-  category?: string;
-  price?: number;
-  barcode?: string;
-  itemType: ItemType;
-  stockBehavior: StockBehavior;
-  pricingModel: PricingModel;
-  pricingTiers?: PricingTier[];
-  durationMinutes?: number;
+  sku: string
+  name: string
+  category?: string
+  price?: number
+  barcode?: string
+  itemType: ItemType
+  stockBehavior: StockBehavior
+  pricingModel: PricingModel
+  pricingTiers?: PricingTier[]
+  durationMinutes?: number
 }
 
 /**
@@ -27,7 +27,7 @@ interface CreateItemInput {
 export const ItemFactory = {
   create(input: CreateItemInput): Product {
     // Validate state combinations
-    ItemFactory.validateCombo(input.itemType, input.stockBehavior, input.pricingModel);
+    ItemFactory.validateCombo(input.itemType, input.stockBehavior, input.pricingModel)
 
     // Validate pricing tiers
     if (input.pricingModel === PM.TIERED) {
@@ -35,7 +35,7 @@ export const ItemFactory = {
         throw new DomainException(
           DomainErrorCode.MISSING_PRICING_TIERS,
           `Pricing tiers are required when using tiered pricing for "${input.name}"`,
-        );
+        )
       }
     }
 
@@ -45,7 +45,7 @@ export const ItemFactory = {
         throw new DomainException(
           DomainErrorCode.MISSING_DURATION,
           `Duration (minutes) is required when using time-based pricing for "${input.name}"`,
-        );
+        )
       }
     }
 
@@ -62,7 +62,7 @@ export const ItemFactory = {
       pricingModel: input.pricingModel,
       pricingTiers: input.pricingTiers,
       durationMinutes: input.durationMinutes,
-    };
+    }
   },
 
   /**
@@ -75,7 +75,7 @@ export const ItemFactory = {
       throw new DomainException(
         DomainErrorCode.INVALID_ITEM_TYPE_STOCK_COMBO,
         'Service items cannot have tracked stock — use UNTRACKED instead',
-      );
+      )
     }
 
     // PRODUCT items cannot use CONSUMED stock behavior (that's for recipes)
@@ -83,7 +83,7 @@ export const ItemFactory = {
       throw new DomainException(
         DomainErrorCode.INVALID_ITEM_TYPE_STOCK_COMBO,
         'Physical products cannot use consumed stock behavior — use TRACKED instead',
-      );
+      )
     }
 
     // SERVICE items cannot use TIERED pricing (doesn't make sense for services)
@@ -91,7 +91,7 @@ export const ItemFactory = {
       throw new DomainException(
         DomainErrorCode.INVALID_ITEM_TYPE_PRICING_COMBO,
         'Service items cannot use tiered pricing — use FIXED or TIME_BASED instead',
-      );
+      )
     }
 
     // MENU items cannot use TIME_BASED pricing (food isn't rented by time)
@@ -99,7 +99,7 @@ export const ItemFactory = {
       throw new DomainException(
         DomainErrorCode.INVALID_ITEM_TYPE_PRICING_COMBO,
         'Menu items cannot use time-based pricing — use FIXED or TIERED instead',
-      );
+      )
     }
 
     // PACKAGE items cannot use CONSUMED stock
@@ -107,7 +107,7 @@ export const ItemFactory = {
       throw new DomainException(
         DomainErrorCode.INVALID_ITEM_TYPE_STOCK_COMBO,
         'Package items cannot use consumed stock behavior',
-      );
+      )
     }
   },
-};
+}

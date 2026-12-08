@@ -1,5 +1,16 @@
 import { expect, test } from '@playwright/test'
-import { addItem, api, evidence, ITEMS, MEMBER_PLATE, openNoteViaDialog, payCash, requireStock, rupiah, t } from './helpers'
+import {
+  addItem,
+  api,
+  evidence,
+  ITEMS,
+  MEMBER_PLATE,
+  openNoteViaDialog,
+  payCash,
+  requireStock,
+  rupiah,
+  t,
+} from './helpers'
 
 test('a paid member visit earns a stamp, and a full card turns into a voucher', async ({ page }) => {
   const a = api(page)
@@ -32,7 +43,12 @@ test('a paid member visit earns a stamp, and a full card turns into a voucher', 
     expect(after.vouchers.length).toBe(before.vouchers.length)
   }
 
-  evidence('member', { noteId, stamps: [card.balance, after.stampCard!.balance], required: card.required, vouchers: [before.vouchers.length, after.vouchers.length] })
+  evidence('member', {
+    noteId,
+    stamps: [card.balance, after.stampCard!.balance],
+    required: card.required,
+    vouchers: [before.vouchers.length, after.vouchers.length],
+  })
 
   // The member page shows the same card.
   await page.goto('/members')

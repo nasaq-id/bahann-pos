@@ -44,7 +44,10 @@ export default function middleware(request: NextRequest) {
   // A store's own domain opens its app, not the Laku POS landing page, and does not offer sign-up. Its root shows the
   // store's home page to visitors without a session; /beranda sends them to /login while that page is off (081).
   if (storeDomain(request.headers.get('x-forwarded-host') ?? request.headers.get('host'))) {
-    if (pathname === '/') return token ? NextResponse.redirect(new URL('/dashboard', request.url)) : NextResponse.rewrite(new URL('/beranda', request.url))
+    if (pathname === '/')
+      return token
+        ? NextResponse.redirect(new URL('/dashboard', request.url))
+        : NextResponse.rewrite(new URL('/beranda', request.url))
     if (pathname === '/register') return NextResponse.redirect(new URL('/login', request.url))
   }
 

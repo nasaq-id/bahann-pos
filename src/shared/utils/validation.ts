@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from 'zod'
 
 // Validasi input untuk penjualan harian
 export const DailySaleInputSchema = z.object({
@@ -7,7 +7,7 @@ export const DailySaleInputSchema = z.object({
   saleDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   quantitySold: z.number().int().min(1),
   unitPrice: z.number().positive(),
-});
+})
 
 // Validasi input untuk stok harian
 export const DailyStockInputSchema = z.object({
@@ -18,7 +18,7 @@ export const DailyStockInputSchema = z.object({
   stockIn: z.number().int().nonnegative(),
   stockOut: z.number().int().nonnegative(),
   stockAkhir: z.number().int().nonnegative(),
-});
+})
 
-export type DailySaleInput = z.infer<typeof DailySaleInputSchema>;
-export type DailyStockInput = z.infer<typeof DailyStockInputSchema>;
+export type DailySaleInput = z.infer<typeof DailySaleInputSchema>
+export type DailyStockInput = z.infer<typeof DailyStockInputSchema>

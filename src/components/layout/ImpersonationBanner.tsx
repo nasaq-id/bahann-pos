@@ -54,10 +54,7 @@ export function ImpersonationBanner() {
           {t('impersonation.banner.label')}
           {': '}
           <span className="font-extrabold">{data.tenantName}</span>
-          <span className="font-normal normal-case tracking-normal opacity-80">
-            {' '}
-            ({data.targetName})
-          </span>
+          <span className="font-normal normal-case tracking-normal opacity-80"> ({data.targetName})</span>
         </span>
       </div>
 

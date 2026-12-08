@@ -17,7 +17,13 @@ export function reasonProblem(draft: ReasonDraft): 'reasonRequired' | 'noteRequi
 }
 
 /** Quick-pick reasons for a manual discount, plus a note (required for "Other"). */
-export function DiscountReasonPicker({ value, onChange }: { value: ReasonDraft; onChange: (next: ReasonDraft) => void }) {
+export function DiscountReasonPicker({
+  value,
+  onChange,
+}: {
+  value: ReasonDraft
+  onChange: (next: ReasonDraft) => void
+}) {
   const { t } = useLanguage()
   return (
     <div className="space-y-3">
@@ -33,9 +39,9 @@ export function DiscountReasonPicker({ value, onChange }: { value: ReasonDraft; 
                 role="radio"
                 aria-checked={active}
                 onClick={() => onChange({ ...value, reason: r })}
-                className={`px-3 py-1.5 rounded-full border text-sm transition-colors ${active
-                  ? 'border-teal-600 bg-teal-600 text-white'
-                  : 'border-gray-200 hover:border-teal-400'}`}
+                className={`px-3 py-1.5 rounded-full border text-sm transition-colors ${
+                  active ? 'border-teal-600 bg-teal-600 text-white' : 'border-gray-200 hover:border-teal-400'
+                }`}
               >
                 {t(`discount.reason.${r}`)}
               </button>

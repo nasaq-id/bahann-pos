@@ -28,7 +28,8 @@ type Translate = (key: string) => string
 
 /** "Periode: 02/11/2026 – 01/12/2026" for the last `days` days, or all time for 0. */
 export function periodLine(period: ReportPeriod, t: Translate, today = businessDate()): string {
-  if (typeof period !== 'number') return `${t('reports.export.period')}: ${wibDate(period.from)} – ${wibDate(period.to)}`
+  if (typeof period !== 'number')
+    return `${t('reports.export.period')}: ${wibDate(period.from)} – ${wibDate(period.to)}`
   const days = period
   if (!days) return `${t('reports.export.period')}: ${t('reports.export.allTime')}`
   return `${t('reports.export.period')}: ${wibDate(addDays(today, -(days - 1)))} – ${wibDate(today)}`
@@ -78,7 +79,10 @@ function sheets(data: ReportData, t: Translate): { summary: AnySheet; trend: Any
       { header: c('sku'), value: (p) => (p.productSku === 'N/A' ? null : p.productSku) },
       { header: c('qty'), kind: 'number', value: (p) => p.totalQuantity, total: true },
       { header: c('revenue'), kind: 'money', value: (p) => p.totalRevenue, total: true },
-      { header: c('share'), value: (p) => (revenue ? `${((p.totalRevenue / revenue) * 100).toFixed(1).replace('.', ',')}%` : null) },
+      {
+        header: c('share'),
+        value: (p) => (revenue ? `${((p.totalRevenue / revenue) * 100).toFixed(1).replace('.', ',')}%` : null),
+      },
     ] satisfies ExportColumn<ReportData['topProducts'][number]>[],
     rows: data.topProducts,
   }
@@ -110,5 +114,8 @@ export async function exportReportPdf(data: ReportData, header: ExportHeader, t:
 /** Profit is only as good as the cost prices: say how many sold lines had none. */
 function withCostNote(header: ExportHeader, data: ReportData, t: Translate): ExportHeader {
   if (!data.stats.uncostedLines) return header
-  return { ...header, lines: [...(header.lines ?? []), t('reports.export.uncosted').replace('{count}', String(data.stats.uncostedLines))] }
+  return {
+    ...header,
+    lines: [...(header.lines ?? []), t('reports.export.uncosted').replace('{count}', String(data.stats.uncostedLines))],
+  }
 }

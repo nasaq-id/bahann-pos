@@ -19,13 +19,7 @@ const WALLETS = [
   { name: 'DANA', dot: 'bg-blue-500', color: 'from-blue-500 to-blue-600' },
 ]
 
-export function EWalletDisplay({
-  amount,
-  transactionId,
-  expiresAt,
-  onCancel,
-  onConfirm
-}: EWalletDisplayProps) {
+export function EWalletDisplay({ amount, transactionId, expiresAt, onCancel, onConfirm }: EWalletDisplayProps) {
   const { data: settings } = trpc.payments.getSettings.useQuery()
   const ewalletPhone = settings?.ewallet.phone || process.env.NEXT_PUBLIC_SUPPORT_WA || '-'
 
@@ -55,14 +49,13 @@ export function EWalletDisplay({
     setTimeout(() => setCopied(null), 2000)
   }
 
-  const wallet = WALLETS.find(w => w.name === selectedWallet)!
+  const wallet = WALLETS.find((w) => w.name === selectedWallet)!
 
   return (
     <div className="space-y-4">
-
       {/* Wallet Selector */}
       <div className="flex gap-3">
-        {WALLETS.map(w => (
+        {WALLETS.map((w) => (
           <button
             key={w.name}
             onClick={() => setSelectedWallet(w.name)}
@@ -88,7 +81,15 @@ export function EWalletDisplay({
                 onClick={() => copyToClipboard(ewalletPhone, 'phone')}
                 className="inline-flex items-center gap-1.5 min-h-10 rounded-full bg-white/20 px-3 transition-colors hover:bg-white/30 text-sm"
               >
-                {copied === 'phone' ? <><Check className="w-4 h-4" /> Copied</> : <><Copy className="w-4 h-4" /> Copy</>}
+                {copied === 'phone' ? (
+                  <>
+                    <Check className="w-4 h-4" /> Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4" /> Copy
+                  </>
+                )}
               </button>
             </div>
           </div>
@@ -103,14 +104,22 @@ export function EWalletDisplay({
             {new Intl.NumberFormat('id-ID', {
               style: 'currency',
               currency: 'IDR',
-              minimumFractionDigits: 0
+              minimumFractionDigits: 0,
             }).format(amount)}
           </p>
           <button
             onClick={() => copyToClipboard(amount.toString(), 'amount')}
             className="inline-flex items-center gap-1.5 min-h-10 rounded-full border border-border bg-white px-4 font-medium text-fg transition-colors hover:bg-surface-muted"
           >
-            {copied === 'amount' ? <><Check className="w-4 h-4" /> Copied</> : <><Copy className="w-4 h-4" /> Copy</>}
+            {copied === 'amount' ? (
+              <>
+                <Check className="w-4 h-4" /> Copied
+              </>
+            ) : (
+              <>
+                <Copy className="w-4 h-4" /> Copy
+              </>
+            )}
           </button>
         </div>
         <p className="text-xs text-muted mt-2">Transfer dengan nominal EXACT</p>
@@ -136,25 +145,59 @@ export function EWalletDisplay({
       <details className="rounded-xl border border-border p-4">
         <summary className="cursor-pointer font-semibold text-fg">Cara pembayaran ({selectedWallet})</summary>
         <ol className="mt-3 space-y-2 text-sm text-muted">
-          <li className="flex gap-2"><span className="font-bold">1.</span><span>Buka aplikasi {selectedWallet} di HP Anda</span></li>
-          <li className="flex gap-2"><span className="font-bold">2.</span><span>Pilih menu "Kirim" atau "Transfer"</span></li>
-          <li className="flex gap-2"><span className="font-bold">3.</span><span>Masukkan nomor: <strong>{ewalletPhone}</strong></span></li>
-          <li className="flex gap-2"><span className="font-bold">4.</span><span>Masukkan nominal: <strong>{new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount)}</strong></span></li>
-          <li className="flex gap-2"><span className="font-bold">5.</span><span>Isi catatan/berita: <strong>{transactionId}</strong></span></li>
-          <li className="flex gap-2"><span className="font-bold">6.</span><span>Konfirmasi dan selesaikan transfer</span></li>
-          <li className="flex gap-2"><span className="font-bold">7.</span><span>Tunjukkan bukti transfer ke kasir</span></li>
+          <li className="flex gap-2">
+            <span className="font-bold">1.</span>
+            <span>Buka aplikasi {selectedWallet} di HP Anda</span>
+          </li>
+          <li className="flex gap-2">
+            <span className="font-bold">2.</span>
+            <span>Pilih menu "Kirim" atau "Transfer"</span>
+          </li>
+          <li className="flex gap-2">
+            <span className="font-bold">3.</span>
+            <span>
+              Masukkan nomor: <strong>{ewalletPhone}</strong>
+            </span>
+          </li>
+          <li className="flex gap-2">
+            <span className="font-bold">4.</span>
+            <span>
+              Masukkan nominal:{' '}
+              <strong>
+                {new Intl.NumberFormat('id-ID', {
+                  style: 'currency',
+                  currency: 'IDR',
+                  minimumFractionDigits: 0,
+                }).format(amount)}
+              </strong>
+            </span>
+          </li>
+          <li className="flex gap-2">
+            <span className="font-bold">5.</span>
+            <span>
+              Isi catatan/berita: <strong>{transactionId}</strong>
+            </span>
+          </li>
+          <li className="flex gap-2">
+            <span className="font-bold">6.</span>
+            <span>Konfirmasi dan selesaikan transfer</span>
+          </li>
+          <li className="flex gap-2">
+            <span className="font-bold">7.</span>
+            <span>Tunjukkan bukti transfer ke kasir</span>
+          </li>
         </ol>
       </details>
 
       {/* Action Buttons */}
       <ModalFooter className="border-t border-border pt-4">
         {onCancel && (
-          <Button variant="outline" size="lg" onClick={onCancel} >
+          <Button variant="outline" size="lg" onClick={onCancel}>
             Batal
           </Button>
         )}
         {onConfirm && (
-          <Button variant="primary" size="lg" onClick={onConfirm} >
+          <Button variant="primary" size="lg" onClick={onConfirm}>
             Sudah Transfer - Konfirmasi
           </Button>
         )}

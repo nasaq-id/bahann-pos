@@ -3,9 +3,7 @@ import { generateResetToken, sendVerificationEmail } from '@/lib/email'
 import { TRPCError } from '@trpc/server'
 
 export class ResendVerificationUseCase {
-  constructor(
-    private readonly userRepository: UserRepository,
-  ) {}
+  constructor(private readonly userRepository: UserRepository) {}
 
   async execute(userId: string): Promise<{ success: boolean }> {
     const user = await this.userRepository.findById(userId)

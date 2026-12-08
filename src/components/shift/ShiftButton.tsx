@@ -22,8 +22,12 @@ export function ShiftButton() {
   // An owner also sees how many cash differences wait to be checked.
   const { data: pending } = usePendingShiftReviews(canReviewShifts(useSavedRole()))
   const toCheck = pending?.shifts.length ?? 0
-  const label = [shiftOpen ? t('shift.buttonOpen') : t('shift.buttonClosed'), toCheck ? t('shift.review.count').replace('{n}', String(toCheck)) : '']
-    .filter(Boolean).join(' · ')
+  const label = [
+    shiftOpen ? t('shift.buttonOpen') : t('shift.buttonClosed'),
+    toCheck ? t('shift.review.count').replace('{n}', String(toCheck)) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -36,16 +40,32 @@ export function ShiftButton() {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} title={label} aria-label={label} data-testid="shift-button"
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        title={label}
+        aria-label={label}
+        data-testid="shift-button"
         className={`relative inline-flex h-10 items-center gap-2 rounded-lg border px-2.5 text-sm font-medium transition-colors lg:px-3 ${
-          open ? 'border-primary-hover bg-primary text-white' : 'border-border bg-white text-muted hover:bg-surface-soft hover:text-fg'
-        }`}>
+          open
+            ? 'border-primary-hover bg-primary text-white'
+            : 'border-border bg-white text-muted hover:bg-surface-soft hover:text-fg'
+        }`}
+      >
         <Clock className="h-5 w-5 lg:h-4 lg:w-4" />
         <span className="hidden lg:inline">{t('shift.button')}</span>
         {toCheck > 0 ? (
-          <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-xs font-bold text-white">{toCheck}</span>
+          <span
+            aria-hidden="true"
+            className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-xs font-bold text-white"
+          >
+            {toCheck}
+          </span>
         ) : (
-          <span aria-hidden="true" className={`absolute -right-1 -top-1 h-3 w-3 rounded-full ring-2 ring-white ${shiftOpen ? 'bg-green-600' : 'bg-gray-400'}`} />
+          <span
+            aria-hidden="true"
+            className={`absolute -right-1 -top-1 h-3 w-3 rounded-full ring-2 ring-white ${shiftOpen ? 'bg-green-600' : 'bg-gray-400'}`}
+          />
         )}
       </button>
       {/* Out of the header's stacking context, or the page would paint over the modal. */}

@@ -6,9 +6,7 @@ export interface GetEmailVerifiedOutput {
 }
 
 export class GetEmailVerifiedUseCase {
-  constructor(
-    private readonly userRepository: UserRepository,
-  ) {}
+  constructor(private readonly userRepository: UserRepository) {}
 
   async execute(userId: string): Promise<GetEmailVerifiedOutput> {
     return this.userRepository.getEmailVerificationStatus(userId)

@@ -1,5 +1,5 @@
-import type { BusinessType } from '@/domain/catalog/value-objects/business-type';
-import { BusinessType as BT } from '@/domain/catalog/value-objects/business-type';
+import type { BusinessType } from '@/domain/catalog/value-objects/business-type'
+import { BusinessType as BT } from '@/domain/catalog/value-objects/business-type'
 
 export class BusinessProfile {
   constructor(
@@ -16,15 +16,8 @@ export class BusinessProfile {
    * ID is generated via crypto.randomUUID() — not delegated to DB.
    */
   static createDefaults(userId: string, businessType: BusinessType, tenantId?: string): BusinessProfile {
-    const defaults = BUSINESS_TYPE_DEFAULTS[businessType];
-    return new BusinessProfile(
-      crypto.randomUUID(),
-      userId,
-      businessType,
-      [...defaults.modules],
-      new Date(),
-      tenantId,
-    );
+    const defaults = BUSINESS_TYPE_DEFAULTS[businessType]
+    return new BusinessProfile(crypto.randomUUID(), userId, businessType, [...defaults.modules], new Date(), tenantId)
   }
 }
 
@@ -53,4 +46,4 @@ export const BUSINESS_TYPE_DEFAULTS: Record<
     defaultItemType: 'PRODUCT',
     defaultStockBehavior: 'TRACKED',
   },
-};
+}

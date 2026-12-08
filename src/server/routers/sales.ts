@@ -41,7 +41,7 @@ export const salesRouter = router({
         saleDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
         quantitySold: z.number().min(1),
         unitPrice: z.number().positive(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
@@ -53,40 +53,41 @@ export const salesRouter = router({
       return { success: true }
     }),
 
-  recordOffline: adminProcedure
-    .input(offlineTransactionSchema)
-    .mutation(async ({ input, ctx }) => {
-      if (input.userId !== ctx.userId) {
-        throw new TRPCError({
-          code: 'FORBIDDEN',
-          message: 'Offline replay must belong to the authenticated user',
-        })
-      }
+  recordOffline: adminProcedure.input(offlineTransactionSchema).mutation(async ({ input, ctx }) => {
+    if (input.userId !== ctx.userId) {
+      throw new TRPCError({
+        code: 'FORBIDDEN',
+        message: 'Offline replay must belong to the authenticated user',
+      })
+    }
 
-      const tenantId = ctx.session.tenantId!
-      await assertOutletAccessible(ctx.userId, tenantId, input.outletId)
-      await assertProductsInTenant(tenantId, input.items.map((i) => i.productId))
+    const tenantId = ctx.session.tenantId!
+    await assertOutletAccessible(ctx.userId, tenantId, input.outletId)
+    await assertProductsInTenant(
+      tenantId,
+      input.items.map((i) => i.productId),
+    )
 
-      const saleDate = businessDate(new Date(input.timestamp ?? Date.now()))
-      const useCase = new RecordDailySaleUseCase(salesRepository)
+    const saleDate = businessDate(new Date(input.timestamp ?? Date.now()))
+    const useCase = new RecordDailySaleUseCase(salesRepository)
 
-      for (const item of input.items) {
-        await useCase.execute({
-          productId: item.productId,
-          outletId: input.outletId,
-          saleDate,
-          quantitySold: item.quantity,
-          unitPrice: item.unitPrice,
-          tenantId,
-        })
-      }
+    for (const item of input.items) {
+      await useCase.execute({
+        productId: item.productId,
+        outletId: input.outletId,
+        saleDate,
+        quantitySold: item.quantity,
+        unitPrice: item.unitPrice,
+        tenantId,
+      })
+    }
 
-      return {
-        success: true,
-        transactionId: input.transactionId,
-        recordedItems: input.items.length,
-      }
-    }),
+    return {
+      success: true,
+      transactionId: input.transactionId,
+      recordedItems: input.items.length,
+    }
+  }),
 
   getByDateRange: protectedProcedure
     .input(
@@ -94,7 +95,7 @@ export const salesRouter = router({
         outletId: z.string().uuid(),
         startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
         endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      })
+      }),
     )
     .query(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
@@ -103,7 +104,7 @@ export const salesRouter = router({
       const sales = await salesRepository.getByDateRange(
         input.outletId,
         new Date(input.startDate),
-        new Date(input.endDate)
+        new Date(input.endDate),
       )
       return sales
     }),

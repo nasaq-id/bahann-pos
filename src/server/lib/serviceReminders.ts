@@ -1,7 +1,13 @@
 import { supabaseAdmin } from '@/infra/supabase/server'
 import { addDays, businessDate } from '@/lib/business/timezone'
 import { normalizeWaNumber } from '@/lib/business/whatsappText'
-import { daysUntil, fillReminderMessage, nextServiceDue, type DueBasis, type ServiceVisit } from '@/domain/services/ServiceReminder'
+import {
+  daysUntil,
+  fillReminderMessage,
+  nextServiceDue,
+  type DueBasis,
+  type ServiceVisit,
+} from '@/domain/services/ServiceReminder'
 
 /**
  * The motors whose next service is due, for the reminders a workshop sends from its own WhatsApp (migration 080,
@@ -46,30 +52,40 @@ export interface DueReminder {
 type Row = Record<string, unknown>
 
 export async function reminderSettings(tenantId: string): Promise<ReminderSettings & { store: string }> {
-  const { data } = await supabaseAdmin.from('tenants')
+  const { data } = await supabaseAdmin
+    .from('tenants')
     .select('name, display_name, service_reminder_days, service_reminder_km, service_reminder_message')
-    .eq('id', tenantId).maybeSingle()
+    .eq('id', tenantId)
+    .maybeSingle()
   const t = (data ?? {}) as Row
   return {
     days: (t.service_reminder_days as number) ?? 60,
     km: (t.service_reminder_km as number) ?? 2000,
     message: (t.service_reminder_message as string | null) ?? null,
-    store: ((t.display_name as string | null)?.trim() || (t.name as string) || 'bengkel kami'),
+    store: (t.display_name as string | null)?.trim() || (t.name as string) || 'bengkel kami',
   }
 }
 
 /** The motors due for a reminder at the given outlets (by the outlet of their last visit), soonest first. */
-export async function listDueReminders(tenantId: string, outletIds: string[], today = businessDate()): Promise<DueReminder[]> {
+export async function listDueReminders(
+  tenantId: string,
+  outletIds: string[],
+  today = businessDate(),
+): Promise<DueReminder[]> {
   if (outletIds.length === 0) return []
   const settings = await reminderSettings(tenantId)
   const since = new Date(Date.now() - HISTORY_DAYS * 86_400_000).toISOString()
 
   const visits: Row[] = []
   for (let from = 0; from < 20_000; from += 1000) {
-    const { data, error } = await supabaseAdmin.from('service_orders')
+    const { data, error } = await supabaseAdmin
+      .from('service_orders')
       .select('id, vehicle_id, customer_id, outlet_id, closed_at, odometer_km, transaction_id, status')
-      .eq('tenant_id', tenantId).in('status', ['paid', 'open']).or(`status.eq.open,closed_at.gte.${since}`)
-      .order('closed_at', { ascending: true, nullsFirst: false }).range(from, from + 999)
+      .eq('tenant_id', tenantId)
+      .in('status', ['paid', 'open'])
+      .or(`status.eq.open,closed_at.gte.${since}`)
+      .order('closed_at', { ascending: true, nullsFirst: false })
+      .range(from, from + 999)
     if (error) throw new Error(`read service notes: ${error.message}`)
     visits.push(...(data ?? []))
     if (!data || data.length < 1000) break
@@ -84,12 +100,23 @@ export async function listDueReminders(tenantId: string, outletIds: string[], to
     byVehicle.set(v.vehicle_id as string, list)
   }
 
-  const due: { vehicleId: string; last: Row; dueDay: string; daysLeft: number; intervalDays: number; basis: DueBasis; lastDay: string }[] = []
+  const due: {
+    vehicleId: string
+    last: Row
+    dueDay: string
+    daysLeft: number
+    intervalDays: number
+    basis: DueBasis
+    lastDay: string
+  }[] = []
   for (const [vehicleId, rows] of byVehicle) {
     if (inWorkshop.has(vehicleId)) continue
     const last = rows[rows.length - 1]
     if (!outletIds.includes(last.outlet_id as string)) continue
-    const history: ServiceVisit[] = rows.map((r) => ({ day: businessDate(new Date(r.closed_at as string)), km: (r.odometer_km as number | null) ?? null }))
+    const history: ServiceVisit[] = rows.map((r) => ({
+      day: businessDate(new Date(r.closed_at as string)),
+      km: (r.odometer_km as number | null) ?? null,
+    }))
     const next = nextServiceDue(history, { storeDays: settings.days, kmInterval: settings.km })
     if (!next) continue
     const daysLeft = daysUntil(next.dueDay, today)
@@ -101,9 +128,21 @@ export async function listDueReminders(tenantId: string, outletIds: string[], to
   const visitIds = due.map((d) => d.last.id as string)
   const vehicleIds = due.map((d) => d.vehicleId)
   const saleIds = due.map((d) => d.last.transaction_id as string | null).filter((id): id is string => !!id)
-  const [{ data: done, error: doneError }, { data: vehicles, error: vehicleError }, { data: items, error: itemsError }] = await Promise.all([
-    supabaseAdmin.from('service_reminders').select('service_order_id, action, snooze_until').eq('tenant_id', tenantId).in('service_order_id', visitIds),
-    supabaseAdmin.from('vehicles').select('id, plate_number, brand, model, customer_id').eq('tenant_id', tenantId).in('id', vehicleIds),
+  const [
+    { data: done, error: doneError },
+    { data: vehicles, error: vehicleError },
+    { data: items, error: itemsError },
+  ] = await Promise.all([
+    supabaseAdmin
+      .from('service_reminders')
+      .select('service_order_id, action, snooze_until')
+      .eq('tenant_id', tenantId)
+      .in('service_order_id', visitIds),
+    supabaseAdmin
+      .from('vehicles')
+      .select('id, plate_number, brand, model, customer_id')
+      .eq('tenant_id', tenantId)
+      .in('id', vehicleIds),
     saleIds.length
       ? supabaseAdmin.from('transaction_items').select('transaction_id, product_name').in('transaction_id', saleIds)
       : Promise.resolve({ data: [] as Row[], error: null }),
@@ -117,9 +156,19 @@ export async function listDueReminders(tenantId: string, outletIds: string[], to
     if (r.action !== 'snoozed' || (r.snooze_until as string) > today) handled.add(r.service_order_id as string)
   }
   const vehicleById = new Map(((vehicles ?? []) as Row[]).map((v) => [v.id as string, v]))
-  const customerIds = [...new Set(due.map((d) => (vehicleById.get(d.vehicleId)?.customer_id ?? d.last.customer_id) as string | null).filter((id): id is string => !!id))]
+  const customerIds = [
+    ...new Set(
+      due
+        .map((d) => (vehicleById.get(d.vehicleId)?.customer_id ?? d.last.customer_id) as string | null)
+        .filter((id): id is string => !!id),
+    ),
+  ]
   const { data: customers, error: customerError } = customerIds.length
-    ? await supabaseAdmin.from('customers').select('id, name, phone, service_reminders_off').eq('tenant_id', tenantId).in('id', customerIds)
+    ? await supabaseAdmin
+        .from('customers')
+        .select('id, name, phone, service_reminders_off')
+        .eq('tenant_id', tenantId)
+        .in('id', customerIds)
     : { data: [] as Row[], error: null }
   if (customerError) throw new Error(`read customers: ${customerError.message}`)
   const customerById = new Map(((customers ?? []) as Row[]).map((c) => [c.id as string, c]))
@@ -152,7 +201,13 @@ export async function listDueReminders(tenantId: string, outletIds: string[], to
       intervalDays: d.intervalDays,
       basis: d.basis,
       lastWork: (workBySale.get(d.last.transaction_id as string) ?? []).slice(0, 4),
-      message: fillReminderMessage(settings.message, { name, plate: vehicle.plate_number as string, motor, lastDay: d.lastDay, store: settings.store }),
+      message: fillReminderMessage(settings.message, {
+        name,
+        plate: vehicle.plate_number as string,
+        motor,
+        lastDay: d.lastDay,
+        store: settings.store,
+      }),
     })
   }
   return out.sort((a, b) => a.daysLeft - b.daysLeft)
@@ -167,8 +222,14 @@ export async function recordReminder(input: {
   action: 'sent' | 'snoozed' | 'skipped'
   snoozeDays?: number
 }): Promise<void> {
-  const { data: visit } = await supabaseAdmin.from('service_orders').select('id')
-    .eq('tenant_id', input.tenantId).eq('id', input.visitId).eq('vehicle_id', input.vehicleId).eq('status', 'paid').maybeSingle()
+  const { data: visit } = await supabaseAdmin
+    .from('service_orders')
+    .select('id')
+    .eq('tenant_id', input.tenantId)
+    .eq('id', input.visitId)
+    .eq('vehicle_id', input.vehicleId)
+    .eq('status', 'paid')
+    .maybeSingle()
   if (!visit) throw new Error('VISIT_NOT_FOUND')
   const { error } = await supabaseAdmin.from('service_reminders').insert({
     tenant_id: input.tenantId,

@@ -48,7 +48,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         }, duration)
       }
     },
-    [removeToast]
+    [removeToast],
   )
 
   return (
@@ -75,13 +75,7 @@ export function useToast() {
  * Toast Container Component
  * Renders all active toasts
  */
-function ToastContainer({
-  toasts,
-  removeToast,
-}: {
-  toasts: Toast[]
-  removeToast: (id: string) => void
-}) {
+function ToastContainer({ toasts, removeToast }: { toasts: Toast[]; removeToast: (id: string) => void }) {
   if (toasts.length === 0) return null
 
   return (

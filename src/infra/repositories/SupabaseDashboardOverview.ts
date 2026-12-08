@@ -5,7 +5,11 @@ import { BUSINESS_TIMEZONE, addDays, businessDate, startOfBusinessDay } from '@/
 type Row = Record<string, unknown>
 const PAGE = 1000
 
-const hourFormatter = new Intl.DateTimeFormat('en-GB', { timeZone: BUSINESS_TIMEZONE, hour: '2-digit', hourCycle: 'h23' })
+const hourFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: BUSINESS_TIMEZONE,
+  hour: '2-digit',
+  hourCycle: 'h23',
+})
 
 function fail(what: string, error: { message: string }): never {
   throw new Error(`Failed to ${what}: ${error.message}`)
@@ -17,8 +21,10 @@ async function fetchSales(tenantId: string, outletIds: string[], fromIso: string
   for (let page = 0; ; page += 1) {
     const { data, error } = await supabase
       .from('transactions')
-      .select(`id, transaction_id, total_amount, payment_method, created_at, customer_id, service_order_id,
-        items:transaction_items(product_id, product_name, quantity, line_total, unit_cost, product:products(item_type, category))`)
+      .select(
+        `id, transaction_id, total_amount, payment_method, created_at, customer_id, service_order_id,
+        items:transaction_items(product_id, product_name, quantity, line_total, unit_cost, product:products(item_type, category))`,
+      )
       .eq('tenant_id', tenantId)
       .in('outlet_id', outletIds)
       .in('status', ['completed', 'refunded'])
@@ -64,10 +70,12 @@ async function fetchRefunds(tenantId: string, outletIds: string[], fromIso: stri
   for (let page = 0; ; page += 1) {
     const { data, error } = await supabase
       .from('transaction_refunds')
-      .select(`id, amount, created_at,
+      .select(
+        `id, amount, created_at,
         sale:transactions!transaction_id!inner(transaction_id, payment_method, customer_id, outlet_id),
         items:transaction_refund_items(quantity, amount, restock,
-          item:transaction_items!transaction_item_id(product_id, product_name, unit_cost, product:products(item_type, category)))`)
+          item:transaction_items!transaction_item_id(product_id, product_name, unit_cost, product:products(item_type, category)))`,
+      )
       .eq('tenant_id', tenantId)
       .in('sale.outlet_id', outletIds)
       .gte('created_at', fromIso)
@@ -110,8 +118,12 @@ async function fetchRefunds(tenantId: string, outletIds: string[], fromIso: stri
 async function fetchMechanicsToday(tenantId: string, outletIds: string[], today: string) {
   const [mechanics, orders] = await Promise.all([
     supabase.from('mechanics').select('id, name').eq('tenant_id', tenantId).eq('is_active', true).order('name'),
-    supabase.from('service_orders').select('mechanic_id, status, closed_at')
-      .eq('tenant_id', tenantId).in('outlet_id', outletIds).not('mechanic_id', 'is', null)
+    supabase
+      .from('service_orders')
+      .select('mechanic_id, status, closed_at')
+      .eq('tenant_id', tenantId)
+      .in('outlet_id', outletIds)
+      .not('mechanic_id', 'is', null)
       .or(`status.eq.open,and(status.eq.paid,closed_at.gte.${startOfBusinessDay(today)})`),
   ])
   if (mechanics.error) fail('load mechanics', mechanics.error)
@@ -131,7 +143,11 @@ async function fetchMechanicsToday(tenantId: string, outletIds: string[], today:
 }
 
 /** Sales of the last `days` business days and the same span before it, for the dashboard. */
-export async function loadDashboardOverview(tenantId: string, outletIds: string[], days: number): Promise<DashboardOverview> {
+export async function loadDashboardOverview(
+  tenantId: string,
+  outletIds: string[],
+  days: number,
+): Promise<DashboardOverview> {
   const today = businessDate()
   const previousFrom = addDays(today, -(2 * days - 1))
   const [sales, refunds, mechanics] = outletIds.length
@@ -146,13 +162,23 @@ export async function loadDashboardOverview(tenantId: string, outletIds: string[
   const customerIds = [...new Set(rows.map((r) => r.customerId).filter((id): id is string => !!id))]
   const customers = new Map<string, { name: string; memberCode: string | null }>()
   if (customerIds.length) {
-    const { data, error } = await supabase.from('customers').select('id, name, member_code').eq('tenant_id', tenantId).in('id', customerIds)
+    const { data, error } = await supabase
+      .from('customers')
+      .select('id, name, member_code')
+      .eq('tenant_id', tenantId)
+      .in('id', customerIds)
     if (error) fail('load customers for the dashboard', error)
-    for (const c of (data ?? []) as Row[]) customers.set(c.id as string, { name: c.name as string, memberCode: (c.member_code as string | null) ?? null })
+    for (const c of (data ?? []) as Row[])
+      customers.set(c.id as string, { name: c.name as string, memberCode: (c.member_code as string | null) ?? null })
   }
 
   return buildOverview({
-    rows, days, today, customers, mechanics, addDays,
+    rows,
+    days,
+    today,
+    customers,
+    mechanics,
+    addDays,
     dayOf: (iso) => businessDate(new Date(iso)),
     hourOf: (iso) => Number(hourFormatter.format(new Date(iso))) % 24,
   })

@@ -9,11 +9,13 @@ import { assertOutletAccessible, getUserOutletIds } from '@/server/lib/tenant'
 export const outletsRouter = router({
   getAll: protectedProcedure
     .input(
-      z.object({
-        search: z.string().optional(),
-        page: z.number().min(1).default(1),
-        limit: z.number().min(1).max(100).default(50),
-      }).optional()
+      z
+        .object({
+          search: z.string().optional(),
+          page: z.number().min(1).default(1),
+          limit: z.number().min(1).max(100).default(50),
+        })
+        .optional(),
     )
     .query(async ({ input, ctx }) => {
       const page = input?.page ?? 1
@@ -63,18 +65,16 @@ export const outletsRouter = router({
       }
     }),
 
-  getById: protectedProcedure
-    .input(z.object({ id: z.string().uuid() }))
-    .query(async ({ ctx, input }) => {
-      const tenantId = ctx.session.tenantId!
-      await assertOutletAccessible(ctx.userId, tenantId, input.id)
-      const uc = container.outletUseCase()
-      try {
-        return await uc.getById(input.id, tenantId)
-      } catch {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Outlet tidak ditemukan' })
-      }
-    }),
+  getById: protectedProcedure.input(z.object({ id: z.string().uuid() })).query(async ({ ctx, input }) => {
+    const tenantId = ctx.session.tenantId!
+    await assertOutletAccessible(ctx.userId, tenantId, input.id)
+    const uc = container.outletUseCase()
+    try {
+      return await uc.getById(input.id, tenantId)
+    } catch {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'Outlet tidak ditemukan' })
+    }
+  }),
 
   create: adminProcedure
     // The address is printed at the top of the receipt.
@@ -140,28 +140,26 @@ export const outletsRouter = router({
       return data
     }),
 
-  delete: adminProcedure
-    .input(z.object({ id: z.string().uuid() }))
-    .mutation(async ({ input, ctx }) => {
-      const uc = container.outletUseCase()
-      const tenantId = ctx.session.tenantId!
-      let outletData
-      try {
-        outletData = await uc.delete(input.id, tenantId)
-      } catch {
-        throw new TRPCError({ code: 'FORBIDDEN', message: 'Access denied: resource belongs to a different tenant' })
-      }
+  delete: adminProcedure.input(z.object({ id: z.string().uuid() })).mutation(async ({ input, ctx }) => {
+    const uc = container.outletUseCase()
+    const tenantId = ctx.session.tenantId!
+    let outletData
+    try {
+      outletData = await uc.delete(input.id, tenantId)
+    } catch {
+      throw new TRPCError({ code: 'FORBIDDEN', message: 'Access denied: resource belongs to a different tenant' })
+    }
 
-      await createAuditLog({
-        userId: ctx.userId,
-        userEmail: ctx.session?.email || 'unknown',
-        action: 'DELETE',
-        entityType: 'outlet',
-        entityId: input.id,
-        changes: { deleted: outletData },
-        metadata: { name: outletData?.name },
-      })
+    await createAuditLog({
+      userId: ctx.userId,
+      userEmail: ctx.session?.email || 'unknown',
+      action: 'DELETE',
+      entityType: 'outlet',
+      entityId: input.id,
+      changes: { deleted: outletData },
+      metadata: { name: outletData?.name },
+    })
 
-      return { success: true }
-    }),
+    return { success: true }
+  }),
 })

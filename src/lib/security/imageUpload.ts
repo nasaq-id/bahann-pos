@@ -20,10 +20,7 @@ interface NormalizeImageUploadOptions {
 const DATA_URL_PATTERN = /^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i
 const BASE64_PATTERN = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/
 
-export function normalizeImageUpload(
-  input: string,
-  options: NormalizeImageUploadOptions,
-): NormalizedImageUpload {
+export function normalizeImageUpload(input: string, options: NormalizeImageUploadOptions): NormalizedImageUpload {
   const trimmedInput = input.trim()
   if (!trimmedInput) {
     throw new AppError(`${options.label} wajib diisi.`, 400)
@@ -70,7 +67,10 @@ export function normalizeImageUpload(
 function detectImageType(
   buffer: Buffer,
 ): { mimeType: SupportedImageMimeType; extension: SupportedImageExtension } | null {
-  if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+  if (
+    buffer.length >= 8 &&
+    buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+  ) {
     return { mimeType: 'image/png', extension: 'png' }
   }
 

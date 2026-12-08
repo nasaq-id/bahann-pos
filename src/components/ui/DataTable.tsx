@@ -54,7 +54,13 @@ export interface DataTableProps<T> {
    */
   pageSize?: number
   /** Pages kept by the server: `rows` is the current page only and `total` counts every row (transactions, stock history). */
-  serverPage?: { page: number; pageSize: number; total: number; onPageChange: (page: number) => void; onPageSizeChange?: (size: number) => void }
+  serverPage?: {
+    page: number
+    pageSize: number
+    total: number
+    onPageChange: (page: number) => void
+    onPageSizeChange?: (size: number) => void
+  }
 }
 
 export const PAGE_SIZES = [25, 50, 100] as const
@@ -64,46 +70,100 @@ function pageList(page: number, pages: number): (number | null)[] {
   const keep = new Set([1, pages, page - 1, page, page + 1].filter((p) => p >= 1 && p <= pages))
   const sorted = [...keep].sort((a, b) => a - b)
   const out: (number | null)[] = []
-  sorted.forEach((p, i) => { if (i > 0 && p - sorted[i - 1] > 1) out.push(null); out.push(p) })
+  sorted.forEach((p, i) => {
+    if (i > 0 && p - sorted[i - 1] > 1) out.push(null)
+    out.push(p)
+  })
   return out
 }
 
 /** "1–25 dari 577", page numbers and rows per page, under a table. */
-export function Pager({ page, pageSize, total, onPageChange, onPageSizeChange }: {
-  page: number; pageSize: number; total: number; onPageChange: (page: number) => void; onPageSizeChange?: (size: number) => void
+export function Pager({
+  page,
+  pageSize,
+  total,
+  onPageChange,
+  onPageSizeChange,
+}: {
+  page: number
+  pageSize: number
+  total: number
+  onPageChange: (page: number) => void
+  onPageSizeChange?: (size: number) => void
 }) {
   const { t } = useLanguage()
   const pages = Math.max(1, Math.ceil(total / pageSize))
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1
   const to = Math.min(total, page * pageSize)
-  const btn = 'flex h-8 min-w-8 items-center justify-center px-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40'
+  const btn =
+    'flex h-8 min-w-8 items-center justify-center px-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40'
   // On phones the scan button floats bottom right: keep the page buttons clear of it.
   return (
-    <div data-testid="pager" className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 bg-gray-50 py-2 pl-3 pr-16 sm:px-4">
+    <div
+      data-testid="pager"
+      className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 bg-gray-50 py-2 pl-3 pr-16 sm:px-4"
+    >
       <div className="flex items-center gap-3">
         <p className="text-xs text-gray-600 tabular-nums">
-          {t('table.range').replace('{from}', from.toLocaleString('id-ID')).replace('{to}', to.toLocaleString('id-ID')).replace('{total}', total.toLocaleString('id-ID'))}
+          {t('table.range')
+            .replace('{from}', from.toLocaleString('id-ID'))
+            .replace('{to}', to.toLocaleString('id-ID'))
+            .replace('{total}', total.toLocaleString('id-ID'))}
         </p>
         {onPageSizeChange && (
           <label className="hidden items-center gap-1.5 text-xs text-gray-600 sm:flex">
             {t('table.perPage')}
-            <select value={pageSize} onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="h-8 border border-border bg-white px-2 text-xs font-semibold text-fg focus:border-primary focus:outline-none">
-              {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+            <select
+              value={pageSize}
+              onChange={(e) => onPageSizeChange(Number(e.target.value))}
+              className="h-8 border border-border bg-white px-2 text-xs font-semibold text-fg focus:border-primary focus:outline-none"
+            >
+              {PAGE_SIZES.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
             </select>
           </label>
         )}
       </div>
       {pages > 1 && (
         <nav aria-label={t('table.pages')} className="flex items-center gap-1">
-          <button type="button" onClick={() => onPageChange(page - 1)} disabled={page <= 1} aria-label={t('table.previous')}
-            className={`${btn} border border-border bg-white text-muted hover:bg-surface-soft`}><ChevronLeft className="h-4 w-4" /></button>
-          {pageList(page, pages).map((p, i) => p === null
-            ? <span key={`gap-${i}`} className="px-1 text-xs text-gray-500">…</span>
-            : <button key={p} type="button" onClick={() => onPageChange(p)} aria-current={p === page ? 'page' : undefined}
-                className={`${btn} ${p === page ? 'bg-primary text-white' : 'border border-border bg-white text-muted hover:bg-surface-soft'}`}>{p}</button>)}
-          <button type="button" onClick={() => onPageChange(page + 1)} disabled={page >= pages} aria-label={t('table.next')}
-            className={`${btn} border border-border bg-white text-muted hover:bg-surface-soft`}><ChevronRight className="h-4 w-4" /></button>
+          <button
+            type="button"
+            onClick={() => onPageChange(page - 1)}
+            disabled={page <= 1}
+            aria-label={t('table.previous')}
+            className={`${btn} border border-border bg-white text-muted hover:bg-surface-soft`}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          {pageList(page, pages).map((p, i) =>
+            p === null ? (
+              <span key={`gap-${i}`} className="px-1 text-xs text-gray-500">
+                …
+              </span>
+            ) : (
+              <button
+                key={p}
+                type="button"
+                onClick={() => onPageChange(p)}
+                aria-current={p === page ? 'page' : undefined}
+                className={`${btn} ${p === page ? 'bg-primary text-white' : 'border border-border bg-white text-muted hover:bg-surface-soft'}`}
+              >
+                {p}
+              </button>
+            ),
+          )}
+          <button
+            type="button"
+            onClick={() => onPageChange(page + 1)}
+            disabled={page >= pages}
+            aria-label={t('table.next')}
+            className={`${btn} border border-border bg-white text-muted hover:bg-surface-soft`}
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
         </nav>
       )}
     </div>
@@ -116,9 +176,26 @@ const FROM = { lg: 'hidden lg:table-cell', xl: 'hidden xl:table-cell' } as const
 export const tableHeadClass = 'text-xs font-bold uppercase tracking-wider text-gray-600'
 
 export function DataTable<T>({
-  rows: allRows, columns, rowKey, mobile, loading, loadingText, empty,
-  title, actions, footer, footerActions, onRowClick, rowClassName, totals, mobileTotals, maxHeight, bare, className = '',
-  pageSize: initialPageSize, serverPage,
+  rows: allRows,
+  columns,
+  rowKey,
+  mobile,
+  loading,
+  loadingText,
+  empty,
+  title,
+  actions,
+  footer,
+  footerActions,
+  onRowClick,
+  rowClassName,
+  totals,
+  mobileTotals,
+  maxHeight,
+  bare,
+  className = '',
+  pageSize: initialPageSize,
+  serverPage,
 }: DataTableProps<T>) {
   const { t } = useLanguage()
   // Client pages: back to page 1 whenever the list itself changes (a search, a filter), so a page never runs empty.
@@ -135,7 +212,7 @@ export function DataTable<T>({
   const rows = paged ? allRows.slice((page - 1) * size, page * size) : allRows
   const offset = paged ? (page - 1) * size : serverPage ? (serverPage.page - 1) * serverPage.pageSize : 0
   const clickable = onRowClick ? 'cursor-pointer' : ''
-  const state = loading ? loadingText ?? t('table.loading') : rows.length === 0 ? empty ?? t('table.empty') : null
+  const state = loading ? (loadingText ?? t('table.loading')) : rows.length === 0 ? (empty ?? t('table.empty')) : null
   const autoMobile = (row: T, index: number) => {
     const [first, ...rest] = columns.filter((c) => !c.hideOnMobile)
     return (
@@ -152,7 +229,9 @@ export function DataTable<T>({
   }
 
   return (
-    <div className={`${bare ? '' : 'glass-surface overflow-hidden rounded-xl border-2 border-gray-200 bg-white'} ${className}`}>
+    <div
+      className={`${bare ? '' : 'glass-surface overflow-hidden rounded-xl border-2 border-gray-200 bg-white'} ${className}`}
+    >
       {(title || actions) && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-gray-200 px-4 py-3">
           <div className="min-w-0 text-sm font-semibold text-gray-900">{title}</div>
@@ -166,7 +245,11 @@ export function DataTable<T>({
           <thead className={maxHeight ? 'sticky top-0 z-[1]' : ''}>
             <tr className="border-b-2 border-gray-200 bg-gray-100">
               {columns.map((c) => (
-                <th key={c.key} scope="col" className={`whitespace-nowrap px-4 py-3 ${tableHeadClass} ${ALIGN[c.align ?? 'left']} ${c.from ? FROM[c.from] : ''}`}>
+                <th
+                  key={c.key}
+                  scope="col"
+                  className={`whitespace-nowrap px-4 py-3 ${tableHeadClass} ${ALIGN[c.align ?? 'left']} ${c.from ? FROM[c.from] : ''}`}
+                >
                   {c.header}
                 </th>
               ))}
@@ -174,23 +257,38 @@ export function DataTable<T>({
           </thead>
           <tbody className="divide-y divide-gray-100">
             {state ? (
-              <tr><td colSpan={columns.length} className="py-12 text-center text-sm text-gray-600">{state}</td></tr>
-            ) : rows.map((row, i) => (
-              <tr key={rowKey(row)} onClick={onRowClick ? () => onRowClick(row) : undefined}
-                className={`transition-colors hover:bg-gray-50 ${clickable} ${rowClassName?.(row) ?? ''}`}>
-                {columns.map((c) => (
-                  <td key={c.key} className={`px-4 py-3 align-middle text-sm text-gray-700 ${ALIGN[c.align ?? 'left']} ${c.from ? FROM[c.from] : ''} ${c.className ?? ''}`}>
-                    {c.cell(row, offset + i)}
-                  </td>
-                ))}
+              <tr>
+                <td colSpan={columns.length} className="py-12 text-center text-sm text-gray-600">
+                  {state}
+                </td>
               </tr>
-            ))}
+            ) : (
+              rows.map((row, i) => (
+                <tr
+                  key={rowKey(row)}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  className={`transition-colors hover:bg-gray-50 ${clickable} ${rowClassName?.(row) ?? ''}`}
+                >
+                  {columns.map((c) => (
+                    <td
+                      key={c.key}
+                      className={`px-4 py-3 align-middle text-sm text-gray-700 ${ALIGN[c.align ?? 'left']} ${c.from ? FROM[c.from] : ''} ${c.className ?? ''}`}
+                    >
+                      {c.cell(row, offset + i)}
+                    </td>
+                  ))}
+                </tr>
+              ))
+            )}
           </tbody>
           {totals && !state && (
             <tfoot>
               <tr className="border-t-2 border-gray-200 bg-gray-100">
                 {columns.map((c) => (
-                  <td key={c.key} className={`px-4 py-3 text-sm font-bold text-gray-900 ${ALIGN[c.align ?? 'left']} ${c.from ? FROM[c.from] : ''}`}>
+                  <td
+                    key={c.key}
+                    className={`px-4 py-3 text-sm font-bold text-gray-900 ${ALIGN[c.align ?? 'left']} ${c.from ? FROM[c.from] : ''}`}
+                  >
                     {totals[c.key]}
                   </td>
                 ))}
@@ -204,25 +302,42 @@ export function DataTable<T>({
       <ul className={`divide-y divide-gray-100 md:hidden ${maxHeight ? `${maxHeight} overflow-y-auto` : ''}`}>
         {state ? (
           <li className="py-12 text-center text-sm text-gray-600">{state}</li>
-        ) : rows.map((row, i) => (
-          <li key={rowKey(row)} onClick={onRowClick ? () => onRowClick(row) : undefined}
-            className={`px-4 py-3 hover:bg-gray-50 ${clickable} ${rowClassName?.(row) ?? ''}`}>
-            {(mobile ?? autoMobile)(row, offset + i)}
-          </li>
-        ))}
+        ) : (
+          rows.map((row, i) => (
+            <li
+              key={rowKey(row)}
+              onClick={onRowClick ? () => onRowClick(row) : undefined}
+              className={`px-4 py-3 hover:bg-gray-50 ${clickable} ${rowClassName?.(row) ?? ''}`}
+            >
+              {(mobile ?? autoMobile)(row, offset + i)}
+            </li>
+          ))
+        )}
         {mobileTotals && !state && (
           <li className="bg-gray-100 px-4 py-3 text-sm font-bold text-gray-900">{mobileTotals}</li>
         )}
       </ul>
 
       {paged && !state && (
-        <Pager page={page} pageSize={size} total={allRows.length}
+        <Pager
+          page={page}
+          pageSize={size}
+          total={allRows.length}
           onPageChange={(p) => setPageState((s) => ({ ...s, page: p }))}
-          onPageSizeChange={(n) => { setSize(n); setPageState((s) => ({ ...s, page: 1 })) }} />
+          onPageSizeChange={(n) => {
+            setSize(n)
+            setPageState((s) => ({ ...s, page: 1 }))
+          }}
+        />
       )}
       {serverPage && !state && (
-        <Pager page={serverPage.page} pageSize={serverPage.pageSize} total={serverPage.total}
-          onPageChange={serverPage.onPageChange} onPageSizeChange={serverPage.onPageSizeChange} />
+        <Pager
+          page={serverPage.page}
+          pageSize={serverPage.pageSize}
+          total={serverPage.total}
+          onPageChange={serverPage.onPageChange}
+          onPageSizeChange={serverPage.onPageSizeChange}
+        />
       )}
       {(footer || footerActions) && !loading && rows.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 bg-gray-50 px-4 py-2">
@@ -236,5 +351,11 @@ export function DataTable<T>({
 
 /** A rounded status pill, as in the stock history. */
 export function Pill({ className, children }: { className: string; children: ReactNode }) {
-  return <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${className}`}>{children}</span>
+  return (
+    <span
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${className}`}
+    >
+      {children}
+    </span>
+  )
 }

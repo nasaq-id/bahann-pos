@@ -15,17 +15,10 @@ import { getRequestContext } from '@/lib/impersonation/requestContext'
  * Returns the tenant_id for the current user.
  * Reads from session (JWT) or falls back to DB lookup.
  */
-export async function getTenantId(
-  userId: string,
-  sessionTenantId?: string,
-): Promise<string | null> {
+export async function getTenantId(userId: string, sessionTenantId?: string): Promise<string | null> {
   if (sessionTenantId) return sessionTenantId
 
-  const { data } = await supabaseAdmin
-    .from('users')
-    .select('tenant_id')
-    .eq('id', userId)
-    .single()
+  const { data } = await supabaseAdmin.from('users').select('tenant_id').eq('id', userId).single()
 
   return data?.tenant_id ?? null
 }
@@ -39,10 +32,7 @@ export async function getTenantId(
  * frequently have no user_role_assignments rows, which would otherwise make the
  * entire application appear empty to the operator.
  */
-export async function getUserOutletIds(
-  userId: string,
-  tenantId: string,
-): Promise<string[]> {
+export async function getUserOutletIds(userId: string, tenantId: string): Promise<string[]> {
   const requestContext = getRequestContext()
   if (requestContext?.impersonationId && requestContext.tenantId === tenantId) {
     return getTenantOutletIds(tenantId)
@@ -82,10 +72,7 @@ export async function userHasPermission(
  * Returns all outlet IDs for a tenant (admin-level access).
  */
 export async function getTenantOutletIds(tenantId: string): Promise<string[]> {
-  const { data } = await supabaseAdmin
-    .from('outlets')
-    .select('id')
-    .eq('tenant_id', tenantId)
+  const { data } = await supabaseAdmin.from('outlets').select('id').eq('tenant_id', tenantId)
 
   return data?.map((o) => o.id) ?? []
 }
@@ -122,11 +109,7 @@ export async function requirePermission(
 /**
  * Throws FORBIDDEN if the outlet is not accessible by the user.
  */
-export async function assertOutletAccessible(
-  userId: string,
-  tenantId: string,
-  outletId: string,
-): Promise<void> {
+export async function assertOutletAccessible(userId: string, tenantId: string, outletId: string): Promise<void> {
   const allowedOutlets = await getUserOutletIds(userId, tenantId)
   if (!allowedOutlets.includes(outletId)) {
     throw new TRPCError({
@@ -140,11 +123,7 @@ export async function assertOutletAccessible(
 export async function assertProductsInTenant(tenantId: string, productIds: string[]): Promise<void> {
   const ids = [...new Set(productIds)]
   if (ids.length === 0) return
-  const { data, error } = await supabaseAdmin
-    .from('products')
-    .select('id')
-    .eq('tenant_id', tenantId)
-    .in('id', ids)
+  const { data, error } = await supabaseAdmin.from('products').select('id').eq('tenant_id', tenantId).in('id', ids)
   if (error || (data?.length ?? 0) !== ids.length) {
     throw new TRPCError({ code: 'FORBIDDEN', message: 'Access denied: product not accessible' })
   }
@@ -154,22 +133,11 @@ export async function assertProductsInTenant(tenantId: string, productIds: strin
 export const getTenantOwnerId = getTenantId
 export const resolveTenantOutletIds = getUserOutletIds
 export const assertOutletBelongsToTenant = assertOutletAccessible
-export const assertProductBelongsToTenant = async (
-  productId: string,
-  adminUserId: string,
-) => {
+export const assertProductBelongsToTenant = async (productId: string, adminUserId: string) => {
   // Legacy: check product belongs to user's tenant
-  const { data } = await supabaseAdmin
-    .from('products')
-    .select('tenant_id')
-    .eq('id', productId)
-    .single()
+  const { data } = await supabaseAdmin.from('products').select('tenant_id').eq('id', productId).single()
 
-  const { data: user } = await supabaseAdmin
-    .from('users')
-    .select('tenant_id')
-    .eq('id', adminUserId)
-    .single()
+  const { data: user } = await supabaseAdmin.from('users').select('tenant_id').eq('id', adminUserId).single()
 
   if (!data || !user || data.tenant_id !== user.tenant_id) {
     throw new TRPCError({
@@ -190,7 +158,11 @@ export async function discountCheckFor(
   role: string | null | undefined,
   outletId: string,
 ): Promise<((permission: string) => Promise<boolean>) | undefined> {
-  const { data } = await supabaseAdmin.from('tenants').select('corrections_need_approval').eq('id', tenantId).maybeSingle()
+  const { data } = await supabaseAdmin
+    .from('tenants')
+    .select('corrections_need_approval')
+    .eq('id', tenantId)
+    .maybeSingle()
   const checks = (data as { corrections_need_approval?: boolean } | null)?.corrections_need_approval ?? true
   return checks ? discountPermissionChecker(userId, tenantId, role, outletId) : undefined
 }

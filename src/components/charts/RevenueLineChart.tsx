@@ -1,14 +1,6 @@
 'use client'
 
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ReferenceLine,
-} from 'recharts'
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine } from 'recharts'
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart'
 import { CHART_PALETTE } from './palette'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
@@ -22,21 +14,11 @@ interface RevenueLineChartProps {
   className?: string
 }
 
-export function RevenueLineChart({
-  data,
-  formatCurrency,
-  formatDate,
-  height = 260,
-  className,
-}: RevenueLineChartProps) {
+export function RevenueLineChart({ data, formatCurrency, formatDate, height = 260, className }: RevenueLineChartProps) {
   const { language } = useLanguage()
 
   if (!data || data.length === 0) {
-    return (
-      <div className="flex h-64 items-center justify-center text-sm text-muted-soft">
-        No sales data available
-      </div>
-    )
+    return <div className="flex h-64 items-center justify-center text-sm text-muted-soft">No sales data available</div>
   }
 
   const avg = data.reduce((s, d) => s + d.revenue, 0) / data.length
@@ -44,11 +26,7 @@ export function RevenueLineChart({
   return (
     <ChartContainer height={height} className={className}>
       <LineChart data={data} margin={{ left: 4, right: 16, top: 8, bottom: 0 }}>
-        <CartesianGrid
-          strokeDasharray="4 4"
-          stroke={CHART_PALETTE.grid}
-          vertical={false}
-        />
+        <CartesianGrid strokeDasharray="4 4" stroke={CHART_PALETTE.grid} vertical={false} />
         <XAxis
           dataKey="date"
           tickFormatter={formatDate}
@@ -66,19 +44,9 @@ export function RevenueLineChart({
           tickFormatter={(v) => formatChartYAxis(v, language)}
           width={48}
         />
-        <ReferenceLine
-          y={avg}
-          stroke={CHART_PALETTE.primary}
-          strokeDasharray="4 4"
-          strokeOpacity={0.4}
-        />
+        <ReferenceLine y={avg} stroke={CHART_PALETTE.primary} strokeDasharray="4 4" strokeOpacity={0.4} />
         <Tooltip
-          content={
-            <ChartTooltipContent
-              labelFormatter={formatDate}
-              formatter={formatCurrency}
-            />
-          }
+          content={<ChartTooltipContent labelFormatter={formatDate} formatter={formatCurrency} />}
           cursor={{ stroke: CHART_PALETTE.primary, strokeWidth: 1.5, strokeOpacity: 0.3 }}
         />
         <Line

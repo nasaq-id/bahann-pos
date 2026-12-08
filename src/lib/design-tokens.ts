@@ -72,12 +72,12 @@ export const colors = {
 
   // Plan badges
   plan: {
-    free: '#6B7280',        // gray
-    warung: '#0A6B2E',      // green
-    starter: '#2563EB',     // blue
+    free: '#6B7280', // gray
+    warung: '#0A6B2E', // green
+    starter: '#2563EB', // blue
     professional: '#7C3AED', // purple
-    business: '#EA7317',    // orange
-    enterprise: '#8B1A1A',  // red
+    business: '#EA7317', // orange
+    enterprise: '#8B1A1A', // red
   },
 } as const
 
@@ -93,8 +93,8 @@ export const shadows = {
 /** Border radius tokens */
 export const radius = {
   sm: '8px',
-  md: '12px',   // rounded-xl — standard
-  lg: '35px',   // login-style cards
+  md: '12px', // rounded-xl — standard
+  lg: '35px', // login-style cards
   full: '9999px',
 } as const
 

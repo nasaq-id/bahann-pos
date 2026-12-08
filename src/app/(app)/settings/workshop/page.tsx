@@ -35,7 +35,8 @@ export default function WorkshopSettingsPage() {
 
   const add = async () => {
     if (await run({ name, phone: phone || null, isActive: true })) {
-      setName(''); setPhone('')
+      setName('')
+      setPhone('')
       showToast(t('workshop.settings.mechanicAdded'), 'success')
     }
   }
@@ -49,10 +50,28 @@ export default function WorkshopSettingsPage() {
       <ReminderSettings />
 
       <SectionCard title={t('workshop.settings.mechanics')}>
-        <form className="mb-4 grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_1fr_auto]" onSubmit={(e) => { e.preventDefault(); add() }}>
+        <form
+          className="mb-4 grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_1fr_auto]"
+          onSubmit={(e) => {
+            e.preventDefault()
+            add()
+          }}
+        >
           <Input label={t('workshop.name')} value={name} onChange={(e) => setName(e.target.value)} fullWidth />
-          <Input label={t('workshop.phone')} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" fullWidth />
-          <Button type="submit" variant="outline" disabled={!name.trim()} loading={save.isPending} iconLeft={<Plus className="h-4 w-4" aria-hidden />}>
+          <Input
+            label={t('workshop.phone')}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            inputMode="tel"
+            fullWidth
+          />
+          <Button
+            type="submit"
+            variant="outline"
+            disabled={!name.trim()}
+            loading={save.isPending}
+            iconLeft={<Plus className="h-4 w-4" aria-hidden />}
+          >
             {t('common.add')}
           </Button>
         </form>

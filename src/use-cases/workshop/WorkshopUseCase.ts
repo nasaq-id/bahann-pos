@@ -58,7 +58,10 @@ export class WorkshopUseCase {
   }
 
   /** The member list: each customer with motors, visits, spending, stamps and vouchers. */
-  async listCustomers(tenantId: string, query: string): Promise<{
+  async listCustomers(
+    tenantId: string,
+    query: string,
+  ): Promise<{
     customers: (Customer & { summary: CustomerSummary })[]
     stampsRequired: number | null
   }> {
@@ -66,7 +69,11 @@ export class WorkshopUseCase {
       this.repo.searchCustomers(tenantId, query, 50),
       this.getStampProgram(tenantId),
     ])
-    const summaries = await this.repo.summarizeCustomers(tenantId, customers.map((c) => c.id), program?.id ?? null)
+    const summaries = await this.repo.summarizeCustomers(
+      tenantId,
+      customers.map((c) => c.id),
+      program?.id ?? null,
+    )
     const byId = new Map(summaries.map((s) => [s.customerId, s]))
     return {
       customers: customers.map((c) => ({
@@ -125,7 +132,15 @@ export class WorkshopUseCase {
     const plateNumber = normalizePlate(rawPlate)
     const vehicle = await this.repo.findVehicleByPlate(tenantId, plateNumber)
     if (!vehicle) {
-      return { plateNumber, vehicle: null, owner: null, stampCard: null, vouchers: [], openServiceOrderId: null, recentServices: [] }
+      return {
+        plateNumber,
+        vehicle: null,
+        owner: null,
+        stampCard: null,
+        vouchers: [],
+        openServiceOrderId: null,
+        recentServices: [],
+      }
     }
     const owner = vehicle.customerId ? await this.repo.getCustomer(tenantId, vehicle.customerId) : null
     const [stampCard, vouchers, openServiceOrderId, recentServices] = await Promise.all([
@@ -134,7 +149,15 @@ export class WorkshopUseCase {
       this.repo.findOpenServiceOrderId(tenantId, vehicle.id),
       this.repo.listServiceHistory(tenantId, vehicle.id, 3),
     ])
-    return { plateNumber, vehicle, owner, stampCard, vouchers: vouchers.filter(isUsable), openServiceOrderId, recentServices }
+    return {
+      plateNumber,
+      vehicle,
+      owner,
+      stampCard,
+      vouchers: vouchers.filter(isUsable),
+      openServiceOrderId,
+      recentServices,
+    }
   }
 
   async saveVehicle(
@@ -143,7 +166,12 @@ export class WorkshopUseCase {
   ): Promise<Vehicle> {
     const customerId = input.customerId ?? null
     if (customerId) await this.requireCustomer(tenantId, customerId)
-    const values = { plateNumber: normalizePlate(input.plate), brand: clean(input.brand), model: clean(input.model), customerId }
+    const values = {
+      plateNumber: normalizePlate(input.plate),
+      brand: clean(input.brand),
+      model: clean(input.model),
+      customerId,
+    }
     return input.id ? this.repo.updateVehicle(tenantId, input.id, values) : this.repo.createVehicle(tenantId, values)
   }
 
@@ -202,10 +230,16 @@ export class WorkshopUseCase {
     })
   }
 
-  async getServiceOrder(tenantId: string, id: string): Promise<ServiceOrder & { stampCard: StampCard | null; vouchers: MemberVoucher[] }> {
+  async getServiceOrder(
+    tenantId: string,
+    id: string,
+  ): Promise<ServiceOrder & { stampCard: StampCard | null; vouchers: MemberVoucher[] }> {
     const order = await this.requireOrder(tenantId, id)
     const [stampCard, vouchers] = order.customer
-      ? await Promise.all([this.getStampCard(tenantId, order.customer), this.repo.listVouchers(tenantId, order.customer.id)])
+      ? await Promise.all([
+          this.getStampCard(tenantId, order.customer),
+          this.repo.listVouchers(tenantId, order.customer.id),
+        ])
       : [null, []]
     return { ...order, stampCard, vouchers: vouchers.filter(isUsable) }
   }
@@ -233,7 +267,13 @@ export class WorkshopUseCase {
     tenantId: string,
     userId: string,
     orderId: string,
-    input: { productId: string; quantity: number; unitPrice?: number | null; priceReason?: string | null; priceNote?: string | null },
+    input: {
+      productId: string
+      quantity: number
+      unitPrice?: number | null
+      priceReason?: string | null
+      priceNote?: string | null
+    },
   ): Promise<void> {
     const order = await this.requireOpenOrder(tenantId, orderId)
     if (input.quantity <= 0) {
@@ -248,9 +288,10 @@ export class WorkshopUseCase {
     let justification: DiscountJustification | null = null
     if (unitPrice !== null && unitPrice < listPrice) {
       const saved = order.items.find((i) => i.productId === input.productId)
-      justification = !input.priceReason && saved?.unitPrice === unitPrice && saved.priceReason
-        ? { reason: saved.priceReason, note: saved.priceNote }
-        : justifyDiscount({ reason: input.priceReason, note: input.priceNote })
+      justification =
+        !input.priceReason && saved?.unitPrice === unitPrice && saved.priceReason
+          ? { reason: saved.priceReason, note: saved.priceNote }
+          : justifyDiscount({ reason: input.priceReason, note: input.priceNote })
     }
     await this.repo.setServiceOrderItem(tenantId, orderId, {
       productId: input.productId,
@@ -297,7 +338,11 @@ export class WorkshopUseCase {
     input: { name: string; isActive: boolean; config: StampProgramConfig },
   ): Promise<LoyaltyProgram> {
     const config = validateStampConfig(input.config)
-    const saved = await this.repo.saveLoyaltyProgram(tenantId, 'stamp', { name: input.name.trim(), isActive: input.isActive, config })
+    const saved = await this.repo.saveLoyaltyProgram(tenantId, 'stamp', {
+      name: input.name.trim(),
+      isActive: input.isActive,
+      config,
+    })
     return { ...saved, config: readStampConfig(saved.config) }
   }
 
@@ -311,7 +356,12 @@ export class WorkshopUseCase {
     // Reuse the stamp-config validation for the reward itself.
     validateStampConfig({ requiredStamps: 1, minSpend: 0, reward: input.reward, voucherValidDays: input.validDays })
     const expiresAt = input.validDays ? new Date(Date.now() + input.validDays * 86_400_000).toISOString() : null
-    return this.repo.issueManualVoucher(tenantId, { customerId: customer.id, reward: input.reward, expiresAt, createdBy: userId })
+    return this.repo.issueManualVoucher(tenantId, {
+      customerId: customer.id,
+      reward: input.reward,
+      expiresAt,
+      createdBy: userId,
+    })
   }
 
   /**
@@ -353,7 +403,8 @@ export class WorkshopUseCase {
 
   private async requireOpenOrder(tenantId: string, id: string): Promise<ServiceOrder> {
     const o = await this.requireOrder(tenantId, id)
-    if (o.status !== 'open') throw new DomainException(DomainErrorCode.SERVICE_ORDER_NOT_OPEN, 'Service note is not open')
+    if (o.status !== 'open')
+      throw new DomainException(DomainErrorCode.SERVICE_ORDER_NOT_OPEN, 'Service note is not open')
     return o
   }
 }

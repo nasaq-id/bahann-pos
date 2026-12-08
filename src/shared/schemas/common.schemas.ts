@@ -24,12 +24,7 @@ export const OptionalUUIDSchema = z.string().uuid('Invalid UUID format').optiona
 
 export const PaginationSchema = z.object({
   page: z.number().int().min(1, 'Page must be at least 1').default(1),
-  limit: z
-    .number()
-    .int()
-    .min(1, 'Limit must be at least 1')
-    .max(100, 'Limit cannot exceed 100')
-    .default(50),
+  limit: z.number().int().min(1, 'Limit must be at least 1').max(100, 'Limit cannot exceed 100').default(50),
 })
 
 export const PaginationWithSearchSchema = PaginationSchema.extend({
@@ -40,21 +35,18 @@ export const PaginationWithSearchSchema = PaginationSchema.extend({
 // Date/Time Schemas
 // ============================================================================
 
-export const DateStringSchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format')
+export const DateStringSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format')
 
-export const DateTimeStringSchema = z
-  .string()
-  .datetime('Invalid datetime format')
+export const DateTimeStringSchema = z.string().datetime('Invalid datetime format')
 
-export const DateRangeSchema = z.object({
-  startDate: DateTimeStringSchema,
-  endDate: DateTimeStringSchema,
-}).refine(
-  (data) => new Date(data.startDate) <= new Date(data.endDate),
-  { message: 'Start date must be before or equal to end date' }
-)
+export const DateRangeSchema = z
+  .object({
+    startDate: DateTimeStringSchema,
+    endDate: DateTimeStringSchema,
+  })
+  .refine((data) => new Date(data.startDate) <= new Date(data.endDate), {
+    message: 'Start date must be before or equal to end date',
+  })
 
 // ============================================================================
 // Currency/Money Schemas
@@ -81,33 +73,19 @@ export const DiscountAmountSchema = z
 // Text Schemas
 // ============================================================================
 
-export const ShortTextSchema = z
-  .string()
-  .min(1, 'Field is required')
-  .max(100, 'Text must be 100 characters or less')
+export const ShortTextSchema = z.string().min(1, 'Field is required').max(100, 'Text must be 100 characters or less')
 
-export const MediumTextSchema = z
-  .string()
-  .min(1, 'Field is required')
-  .max(500, 'Text must be 500 characters or less')
+export const MediumTextSchema = z.string().min(1, 'Field is required').max(500, 'Text must be 500 characters or less')
 
-export const LongTextSchema = z
-  .string()
-  .max(5000, 'Text must be 5000 characters or less')
+export const LongTextSchema = z.string().max(5000, 'Text must be 5000 characters or less')
 
-export const OptionalNotesSchema = z
-  .string()
-  .max(1000, 'Notes must be 1000 characters or less')
-  .optional()
+export const OptionalNotesSchema = z.string().max(1000, 'Notes must be 1000 characters or less').optional()
 
 // ============================================================================
 // Email/Contact Schemas
 // ============================================================================
 
-export const EmailSchema = z
-  .string()
-  .email('Invalid email format')
-  .max(255, 'Email must be 255 characters or less')
+export const EmailSchema = z.string().email('Invalid email format').max(255, 'Email must be 255 characters or less')
 
 export const PhoneNumberSchema = z
   .string()

@@ -25,7 +25,7 @@ export default function AlertsPage() {
   const { data: alerts, isLoading, error, refetch } = trpc.stockAlerts.getActive.useQuery({})
   const { data: summary } = trpc.stockAlerts.getSummary.useQuery({})
   const acknowledgeMutation = trpc.stockAlerts.acknowledge.useMutation({ onSuccess: () => refetch() })
-  const generateMutation    = trpc.stockAlerts.generate.useMutation({ onSuccess: () => refetch() })
+  const generateMutation = trpc.stockAlerts.generate.useMutation({ onSuccess: () => refetch() })
 
   const handleAcknowledge = async (alertId: string) => {
     try {
@@ -47,21 +47,44 @@ export default function AlertsPage() {
   const list = alerts ?? []
   type Alert = (typeof list)[number]
   const typeBadge = (a: Alert) => (
-    <StatusBadge status={TYPE_STATUS[a.alert_type] ?? 'neutral'}
-      label={a.alert_type in TYPE_STATUS ? t(`alerts.type.${a.alert_type}`) : a.alert_type} />
+    <StatusBadge
+      status={TYPE_STATUS[a.alert_type] ?? 'neutral'}
+      label={a.alert_type in TYPE_STATUS ? t(`alerts.type.${a.alert_type}`) : a.alert_type}
+    />
   )
   const acknowledge = (a: Alert) => (
-    <Button size="sm" variant="outline" onClick={() => handleAcknowledge(a.id)} disabled={acknowledgeMutation.isPending}
-      iconLeft={<Check className="h-4 w-4" aria-hidden />}>
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={() => handleAcknowledge(a.id)}
+      disabled={acknowledgeMutation.isPending}
+      iconLeft={<Check className="h-4 w-4" aria-hidden />}
+    >
       {t('alerts.acknowledge')}
     </Button>
   )
 
   const columns: DataColumn<Alert>[] = [
-    { key: 'product', header: t('alerts.col.product'), cell: (a) => <span className="font-semibold text-fg">{a.product?.name ?? '-'}</span> },
+    {
+      key: 'product',
+      header: t('alerts.col.product'),
+      cell: (a) => <span className="font-semibold text-fg">{a.product?.name ?? '-'}</span>,
+    },
     { key: 'outlet', header: t('alerts.col.outlet'), cell: (a) => a.outlet?.name ?? '-', className: 'text-muted' },
-    { key: 'stock', header: t('alerts.col.stock'), align: 'right', cell: (a) => a.current_stock, className: 'font-bold text-fg' },
-    { key: 'reorder', header: t('alerts.col.reorder'), align: 'right', cell: (a) => a.reorder_point, className: 'text-muted' },
+    {
+      key: 'stock',
+      header: t('alerts.col.stock'),
+      align: 'right',
+      cell: (a) => a.current_stock,
+      className: 'font-bold text-fg',
+    },
+    {
+      key: 'reorder',
+      header: t('alerts.col.reorder'),
+      align: 'right',
+      cell: (a) => a.reorder_point,
+      className: 'text-muted',
+    },
     { key: 'type', header: t('alerts.col.type'), cell: typeBadge },
     { key: 'action', header: '', align: 'right', cell: acknowledge, hideOnMobile: true },
   ]
@@ -72,7 +95,11 @@ export default function AlertsPage() {
         title={t('alerts.title')}
         subtitle={t('alerts.subtitle')}
         action={
-          <Button onClick={handleGenerate} loading={generateMutation.isPending} iconLeft={<RefreshCw className="h-4 w-4" aria-hidden />}>
+          <Button
+            onClick={handleGenerate}
+            loading={generateMutation.isPending}
+            iconLeft={<RefreshCw className="h-4 w-4" aria-hidden />}
+          >
             {t('alerts.check')}
           </Button>
         }
@@ -89,13 +116,23 @@ export default function AlertsPage() {
           rowKey={(a) => a.id}
           pageSize={25}
           loading={isLoading}
-          title={<>{t('alerts.listTitle')} <span className="font-normal text-muted">({list.length})</span></>}
-          actions={summary && summary.total > 0 ? (
-            <span className="text-xs text-muted">
-              {t('alerts.summary').replace('{out}', String(summary.outOfStock)).replace('{low}', String(summary.lowStock))}
-            </span>
-          ) : undefined}
-          empty={<EmptyState icon={<CheckCircle />} title={t('alerts.emptyTitle')} description={t('alerts.emptyBody')} />}
+          title={
+            <>
+              {t('alerts.listTitle')} <span className="font-normal text-muted">({list.length})</span>
+            </>
+          }
+          actions={
+            summary && summary.total > 0 ? (
+              <span className="text-xs text-muted">
+                {t('alerts.summary')
+                  .replace('{out}', String(summary.outOfStock))
+                  .replace('{low}', String(summary.lowStock))}
+              </span>
+            ) : undefined
+          }
+          empty={
+            <EmptyState icon={<CheckCircle />} title={t('alerts.emptyTitle')} description={t('alerts.emptyBody')} />
+          }
           mobile={(a) => (
             <div className="space-y-2">
               <div className="flex items-start justify-between gap-3">
@@ -107,7 +144,8 @@ export default function AlertsPage() {
               </div>
               <div className="flex items-center justify-between gap-3">
                 <p className="text-xs text-muted">
-                  {t('alerts.col.stock')} <strong className="text-fg">{a.current_stock}</strong> · {t('alerts.col.reorder')} {a.reorder_point}
+                  {t('alerts.col.stock')} <strong className="text-fg">{a.current_stock}</strong> ·{' '}
+                  {t('alerts.col.reorder')} {a.reorder_point}
                 </p>
                 {acknowledge(a)}
               </div>

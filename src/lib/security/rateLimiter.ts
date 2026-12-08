@@ -56,7 +56,7 @@ interface RateLimitRow {
  */
 export async function checkRateLimit(
   key: string,
-  config: RateLimitConfig = RateLimitPresets.API
+  config: RateLimitConfig = RateLimitPresets.API,
 ): Promise<RateLimitResult> {
   const windowSeconds = Math.max(1, Math.ceil(config.windowMs / 1000))
 
@@ -95,7 +95,7 @@ export async function checkRateLimit(
  */
 export async function getRemainingAttempts(
   key: string,
-  config: RateLimitConfig = RateLimitPresets.API
+  config: RateLimitConfig = RateLimitPresets.API,
 ): Promise<number> {
   try {
     const { data, error } = await supabaseAdmin

@@ -17,7 +17,11 @@ function setup(token: { usedAt?: Date | null; expiresAt: Date } | null) {
 describe('VerifyResetTokenUseCase', () => {
   it('names the account a valid link resets', async () => {
     const { useCase } = setup({ expiresAt: new Date(Date.now() + hour) })
-    await expect(useCase.execute('raw')).resolves.toMatchObject({ valid: true, userId: 'u1', email: 'kasir@example.com' })
+    await expect(useCase.execute('raw')).resolves.toMatchObject({
+      valid: true,
+      userId: 'u1',
+      email: 'kasir@example.com',
+    })
   })
 
   it('does not reveal the account for a used or expired link', async () => {

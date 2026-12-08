@@ -77,9 +77,20 @@ export interface CheckoutWriteResult {
 /** One entry of a sale's append-only history. */
 export interface TransactionEvent {
   seq: number
-  type: 'SALE_CREATED' | 'SALE_COMPLETED' | 'SALE_VOIDED' | 'STOCK_SHORTAGE' | 'LEGACY_SNAPSHOT'
-    | 'PAYMENT_RECORDED' | 'PAYMENT_CONFIRMED' | 'LOYALTY_PENDING' | 'PROMO_APPLIED'
-    | 'APPROVAL_REQUESTED' | 'APPROVAL_REJECTED' | 'REFUND_ISSUED' | 'EXCHANGE_ISSUED'
+  type:
+    | 'SALE_CREATED'
+    | 'SALE_COMPLETED'
+    | 'SALE_VOIDED'
+    | 'STOCK_SHORTAGE'
+    | 'LEGACY_SNAPSHOT'
+    | 'PAYMENT_RECORDED'
+    | 'PAYMENT_CONFIRMED'
+    | 'LOYALTY_PENDING'
+    | 'PROMO_APPLIED'
+    | 'APPROVAL_REQUESTED'
+    | 'APPROVAL_REJECTED'
+    | 'REFUND_ISSUED'
+    | 'EXCHANGE_ISSUED'
   actorId: string | null
   actorName: string | null
   occurredAt: Date
@@ -111,14 +122,26 @@ export interface TransactionRepository {
    * A pending payment confirmed, with the sale's completion, in one database transaction (pos_confirm_payment). With
    * a reference (a QRIS payment, migration 074) the reference is required and may pay one sale only (pos_confirm_qris).
    */
-  confirmPayment(tenantId: string, paymentId: string, actorId: string, proofUrl: string | null, notes: string | null, reference?: string | null): Promise<{
+  confirmPayment(
+    tenantId: string,
+    paymentId: string,
+    actorId: string,
+    proofUrl: string | null,
+    notes: string | null,
+    reference?: string | null,
+  ): Promise<{
     alreadyPaid: boolean
     transactionId: string
     shortages: StockShortage[]
     loyalty: LoyaltyOutcome | null
   }>
   /** Cancels a note's unpaid checkouts (all, or the one of onlyPaymentId), returning their vouchers. */
-  cancelNoteCheckouts(tenantId: string, serviceOrderId: string, onlyPaymentId: string | null, actorId: string): Promise<number>
+  cancelNoteCheckouts(
+    tenantId: string,
+    serviceOrderId: string,
+    onlyPaymentId: string | null,
+    actorId: string,
+  ): Promise<number>
   /**
    * Voids a sale in one database transaction; a completed one gives back its stock and daily sales. Returns its
    * previous status. operationId (the approval) keeps a retried void from recording its event twice.
@@ -128,9 +151,22 @@ export interface TransactionRepository {
   findEvents(tenantId: string, id: string): Promise<TransactionEvent[]>
   findById(id: string): Promise<TransactionWithRelations | null>
   findByTransactionId(transactionId: string): Promise<TransactionWithRelations | null>
-  findByOutletIds(outletIds: string[], filters: TransactionFilters): Promise<{ transactions: TransactionWithRelations[]; total: number }>
+  findByOutletIds(
+    outletIds: string[],
+    filters: TransactionFilters,
+  ): Promise<{ transactions: TransactionWithRelations[]; total: number }>
   /** Refunds made in the period at the outlets (by the day they were made), with the sale's payment method. */
-  findRefundsForSummary(outletIds: string[], outletId: string | undefined, dateFrom: string, dateTo: string): Promise<{ amount: number; paymentMethod: string }[]>
-  findByOutletIdsForSummary(outletIds: string[], outletId: string | undefined, dateFrom: string, dateTo: string): Promise<Transaction[]>
+  findRefundsForSummary(
+    outletIds: string[],
+    outletId: string | undefined,
+    dateFrom: string,
+    dateTo: string,
+  ): Promise<{ amount: number; paymentMethod: string }[]>
+  findByOutletIdsForSummary(
+    outletIds: string[],
+    outletId: string | undefined,
+    dateFrom: string,
+    dateTo: string,
+  ): Promise<Transaction[]>
   countByOutletSince(outletId: string, since: string): Promise<number>
 }

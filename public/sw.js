@@ -8,21 +8,19 @@ const DYNAMIC_CACHE = 'lakupos-dynamic-v1'
 const API_CACHE = 'lakupos-api-v1'
 
 // Static assets to pre-cache on install
-const PRECACHE_URLS = [
-  '/',
-  '/pos/sales',
-  '/dashboard',
-  '/offline',
-]
+const PRECACHE_URLS = ['/', '/pos/sales', '/dashboard', '/offline']
 
 // Install event - pre-cache critical assets
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(STATIC_CACHE).then((cache) => {
-      return cache.addAll(PRECACHE_URLS).catch(() => {
-        // Some URLs may fail in dev, that's ok
+    caches
+      .open(STATIC_CACHE)
+      .then((cache) => {
+        return cache.addAll(PRECACHE_URLS).catch(() => {
+          // Some URLs may fail in dev, that's ok
+        })
       })
-    }).then(() => self.skipWaiting())
+      .then(() => self.skipWaiting()),
   )
 })
 
@@ -30,15 +28,18 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   const validCaches = [STATIC_CACHE, DYNAMIC_CACHE, API_CACHE]
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((name) => {
-          if (!validCaches.includes(name)) {
-            return caches.delete(name)
-          }
-        })
-      )
-    }).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((cacheNames) => {
+        return Promise.all(
+          cacheNames.map((name) => {
+            if (!validCaches.includes(name)) {
+              return caches.delete(name)
+            }
+          }),
+        )
+      })
+      .then(() => self.clients.claim()),
   )
 })
 
@@ -124,10 +125,13 @@ async function networkFirst(request, cacheName) {
 
     // For HTML requests, return offline page
     if (request.headers.get('accept')?.includes('text/html')) {
-      return caches.match('/') || new Response('Offline', {
-        status: 503,
-        headers: { 'Content-Type': 'text/html' }
-      })
+      return (
+        caches.match('/') ||
+        new Response('Offline', {
+          status: 503,
+          headers: { 'Content-Type': 'text/html' },
+        })
+      )
     }
 
     return new Response('Offline', { status: 503 })
@@ -136,10 +140,12 @@ async function networkFirst(request, cacheName) {
 
 // Check if URL is a static asset
 function isStaticAsset(pathname) {
-  return /\.(js|css|woff2?|ttf|eot|svg|png|jpg|jpeg|gif|webp|ico|mp3|mp4)$/.test(pathname)
-    || pathname.startsWith('/_next/static/')
-    || pathname.startsWith('/icons/')
-    || pathname.startsWith('/favicon')
+  return (
+    /\.(js|css|woff2?|ttf|eot|svg|png|jpg|jpeg|gif|webp|ico|mp3|mp4)$/.test(pathname) ||
+    pathname.startsWith('/_next/static/') ||
+    pathname.startsWith('/icons/') ||
+    pathname.startsWith('/favicon')
+  )
 }
 
 // Handle messages from clients

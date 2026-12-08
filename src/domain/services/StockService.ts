@@ -1,21 +1,21 @@
-import type { Product } from '@/domain/entities/Product';
-import { StockBehavior } from '@/domain/catalog/value-objects/stock-behavior';
-import { DomainException, DomainErrorCode } from '@/domain/errors/DomainException';
+import type { Product } from '@/domain/entities/Product'
+import { StockBehavior } from '@/domain/catalog/value-objects/stock-behavior'
+import { DomainException, DomainErrorCode } from '@/domain/errors/DomainException'
 
 /** Result of a stock deduction attempt */
 export interface DeductResult {
   /** Whether the deduction was successful (true for UNTRACKED items) */
-  success: boolean;
+  success: boolean
   /** New stock level after deduction, or null for untracked items */
-  newStockLevel: number | null;
+  newStockLevel: number | null
 }
 
 /** Result of a stock check (without deduction) */
 export interface StockCheckResult {
   /** Whether stock is sufficient for the requested quantity */
-  available: boolean;
+  available: boolean
   /** Current stock level, or null for untracked items */
-  currentStock: number | null;
+  currentStock: number | null
 }
 
 /**
@@ -29,7 +29,7 @@ export const StockService = {
    * For UNTRACKED items, always returns available=true.
    */
   check(product: Product, currentStock: number | null, requestedQty: number): StockCheckResult {
-    return StockService.checkBehavior(product.stockBehavior, currentStock, requestedQty);
+    return StockService.checkBehavior(product.stockBehavior, currentStock, requestedQty)
   },
 
   /**
@@ -37,27 +37,23 @@ export const StockService = {
    * Product entity. Keeping both entry points here means the rule that decides
    * whether a sale may proceed lives in exactly one place.
    */
-  checkBehavior(
-    stockBehavior: StockBehavior,
-    currentStock: number | null,
-    requestedQty: number,
-  ): StockCheckResult {
+  checkBehavior(stockBehavior: StockBehavior, currentStock: number | null, requestedQty: number): StockCheckResult {
     if (stockBehavior === StockBehavior.UNTRACKED) {
-      return { available: true, currentStock: null };
+      return { available: true, currentStock: null }
     }
 
     if (stockBehavior === StockBehavior.CONSUMED) {
       // CONSUMED items use recipe-based stock — always available at order time
       // Actual deduction happens at ingredient level
-      return { available: true, currentStock: null };
+      return { available: true, currentStock: null }
     }
 
     // TRACKED: check actual stock
-    const stock = currentStock ?? 0;
+    const stock = currentStock ?? 0
     return {
       available: stock >= requestedQty,
       currentStock: stock,
-    };
+    }
   },
 
   /**
@@ -70,30 +66,26 @@ export const StockService = {
    * - TRACKED + insufficient → success=false, newStockLevel=current
    */
   deduct(product: Product, currentStock: number | null, quantity: number): DeductResult {
-    return StockService.deductBehavior(product.stockBehavior, currentStock, quantity);
+    return StockService.deductBehavior(product.stockBehavior, currentStock, quantity)
   },
 
   /** Same rule as deduct(), for callers that hold a persisted row. */
-  deductBehavior(
-    stockBehavior: StockBehavior,
-    currentStock: number | null,
-    quantity: number,
-  ): DeductResult {
+  deductBehavior(stockBehavior: StockBehavior, currentStock: number | null, quantity: number): DeductResult {
     if (stockBehavior === StockBehavior.UNTRACKED) {
-      return { success: true, newStockLevel: null };
+      return { success: true, newStockLevel: null }
     }
 
     if (stockBehavior === StockBehavior.CONSUMED) {
-      return { success: true, newStockLevel: null };
+      return { success: true, newStockLevel: null }
     }
 
     // TRACKED
-    const stock = currentStock ?? 0;
+    const stock = currentStock ?? 0
     if (stock < quantity) {
-      return { success: false, newStockLevel: stock };
+      return { success: false, newStockLevel: stock }
     }
 
-    return { success: true, newStockLevel: stock - quantity };
+    return { success: true, newStockLevel: stock - quantity }
   },
 
   /**
@@ -105,7 +97,7 @@ export const StockService = {
       throw new DomainException(
         DomainErrorCode.ITEM_UNTRACKED_NO_DEDUCT,
         `Item "${product.name}" does not track stock — deduction not applicable`,
-      );
+      )
     }
   },
-};
+}

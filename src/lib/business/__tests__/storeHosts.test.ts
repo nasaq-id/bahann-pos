@@ -2,7 +2,15 @@ import { normalizeDomain, storeDomain } from '../storeHosts'
 
 describe('storeDomain', () => {
   it('treats Laku POS hosts as the platform', () => {
-    for (const host of ['lakupos.vercel.app', 'agdspos.vercel.app', 'bahann-pos-git-x.vercel.app', 'localhost', 'localhost:3000', '127.0.0.1', 'app.localhost']) {
+    for (const host of [
+      'lakupos.vercel.app',
+      'agdspos.vercel.app',
+      'bahann-pos-git-x.vercel.app',
+      'localhost',
+      'localhost:3000',
+      '127.0.0.1',
+      'app.localhost',
+    ]) {
       expect(storeDomain(host)).toBeNull()
     }
   })

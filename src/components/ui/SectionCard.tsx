@@ -22,7 +22,16 @@ interface SectionCardProps {
 }
 
 export function SectionCard({
-  children, className = '', step, stepLabel, title, description, action, collapsible = false, defaultOpen = false, testId,
+  children,
+  className = '',
+  step,
+  stepLabel,
+  title,
+  description,
+  action,
+  collapsible = false,
+  defaultOpen = false,
+  testId,
 }: SectionCardProps) {
   const [open, setOpen] = useState(defaultOpen)
   const hasHeader = step != null || title || action
@@ -41,16 +50,30 @@ export function SectionCard({
   )
 
   return (
-    <div data-testid={testId} className={`glass-surface overflow-hidden rounded-xl border border-border bg-white shadow-sm ${className}`}>
+    <div
+      data-testid={testId}
+      className={`glass-surface overflow-hidden rounded-xl border border-border bg-white shadow-sm ${className}`}
+    >
       {hasHeader && (
-        <div className={`flex items-center justify-between gap-3 px-4 pt-4 md:px-6 md:pt-5 ${shown ? 'border-b border-border pb-3 md:pb-4' : 'pb-4 md:pb-5'}`}>
+        <div
+          className={`flex items-center justify-between gap-3 px-4 pt-4 md:px-6 md:pt-5 ${shown ? 'border-b border-border pb-3 md:pb-4' : 'pb-4 md:pb-5'}`}
+        >
           {collapsible ? (
-            <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
-              className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 text-left">
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => setOpen(!open)}
+              className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 text-left"
+            >
               {heading}
-              <ChevronDown className={`h-5 w-5 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
+              <ChevronDown
+                className={`h-5 w-5 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`}
+                aria-hidden
+              />
             </button>
-          ) : heading}
+          ) : (
+            heading
+          )}
           {action && <div className="shrink-0">{action}</div>}
         </div>
       )}

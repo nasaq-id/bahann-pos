@@ -98,7 +98,12 @@ export default function ProfilePage() {
           <div className="h-12 animate-pulse rounded-xl bg-surface-soft" />
         ) : !showPinForm ? (
           <div className="flex justify-end">
-            <Button variant="outline" size="sm" onClick={() => setShowPinForm(true)} iconLeft={<KeyRound className="h-4 w-4" aria-hidden />}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowPinForm(true)}
+              iconLeft={<KeyRound className="h-4 w-4" aria-hidden />}
+            >
               {pinData?.hasPin ? t('profile.pin.change') : t('profile.pin.setUp')}
             </Button>
           </div>
@@ -132,9 +137,17 @@ export default function ProfilePage() {
             />
 
             <div className="flex justify-end gap-2">
-              <Button variant="outline" size="sm" onClick={closePinForm}>{t('common.cancel')}</Button>
-              <Button variant="primary" size="sm" onClick={handleSetPin} loading={setPinMutation.isPending}
-                disabled={newPin.length < 4 || newPin !== confirmPin} iconLeft={<Lock className="h-4 w-4" aria-hidden />}>
+              <Button variant="outline" size="sm" onClick={closePinForm}>
+                {t('common.cancel')}
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleSetPin}
+                loading={setPinMutation.isPending}
+                disabled={newPin.length < 4 || newPin !== confirmPin}
+                iconLeft={<Lock className="h-4 w-4" aria-hidden />}
+              >
                 {t('profile.pin.save')}
               </Button>
             </div>

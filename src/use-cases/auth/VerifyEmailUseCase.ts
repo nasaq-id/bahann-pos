@@ -6,9 +6,7 @@ export interface VerifyEmailOutput {
 }
 
 export class VerifyEmailUseCase {
-  constructor(
-    private readonly userRepository: UserRepository,
-  ) {}
+  constructor(private readonly userRepository: UserRepository) {}
 
   async execute(token: string): Promise<VerifyEmailOutput> {
     const user = await this.userRepository.findByVerifyToken(token)

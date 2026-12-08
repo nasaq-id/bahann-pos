@@ -47,11 +47,18 @@ export default function LeadsPage() {
 
       <div className="flex flex-wrap gap-2" role="tablist">
         {STATUS_TABS.map((s) => {
-          const n = s.key === 'all' ? (counts ? counts.new + counts.contacted + counts.closed : undefined) : counts?.[s.key]
+          const n =
+            s.key === 'all' ? (counts ? counts.new + counts.contacted + counts.closed : undefined) : counts?.[s.key]
           return (
-            <button key={s.key} role="tab" aria-selected={tab === s.key} onClick={() => setTab(s.key)}
-              className={`rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${tab === s.key ? 'border-[#0F5F56] bg-[#0F5F56] text-white' : 'border-[#E4E6E7] bg-white text-[#5F675F] hover:text-[#17201D]'}`}>
-              {s.label}{n !== undefined && <span className="ml-1.5 tabular-nums opacity-80">{n}</span>}
+            <button
+              key={s.key}
+              role="tab"
+              aria-selected={tab === s.key}
+              onClick={() => setTab(s.key)}
+              className={`rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${tab === s.key ? 'border-[#0F5F56] bg-[#0F5F56] text-white' : 'border-[#E4E6E7] bg-white text-[#5F675F] hover:text-[#17201D]'}`}
+            >
+              {s.label}
+              {n !== undefined && <span className="ml-1.5 tabular-nums opacity-80">{n}</span>}
             </button>
           )
         })}
@@ -60,7 +67,11 @@ export default function LeadsPage() {
       {list.error && <p className="text-sm text-red-600">{friendlyError(list.error)}</p>}
       {list.isLoading && <div className="h-40 animate-pulse rounded-xl bg-white/50" />}
       {list.data && list.data.rows.length === 0 && (
-        <EmptyState icon={<Inbox />} title="Belum ada pesan" description="Pesan dari formulir kontak di halaman depan akan muncul di sini." />
+        <EmptyState
+          icon={<Inbox />}
+          title="Belum ada pesan"
+          description="Pesan dari formulir kontak di halaman depan akan muncul di sini."
+        />
       )}
 
       <div className="space-y-3">
@@ -71,36 +82,55 @@ export default function LeadsPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-[15px] font-semibold text-[#17201D]">{r.name}</h2>
                   {r.business_name && <span className="text-sm text-[#5F675F]">· {r.business_name}</span>}
-                  <span className="rounded-md bg-[#F3F4F4] px-2 py-0.5 text-xs font-semibold text-[#5F675F]">{TOPIC_LABEL[r.topic] ?? r.topic}</span>
-                  <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${STATUS_BADGE[r.status as Status]}`}>{STATUS_TABS.find((s) => s.key === r.status)?.label}</span>
+                  <span className="rounded-md bg-[#F3F4F4] px-2 py-0.5 text-xs font-semibold text-[#5F675F]">
+                    {TOPIC_LABEL[r.topic] ?? r.topic}
+                  </span>
+                  <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${STATUS_BADGE[r.status as Status]}`}>
+                    {STATUS_TABS.find((s) => s.key === r.status)?.label}
+                  </span>
                 </div>
                 <p className="mt-0.5 text-xs text-[#8A9188]">
                   {new Date(r.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}
-                  {r.handled_at && ` · ditangani ${new Date(r.handled_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}`}
+                  {r.handled_at &&
+                    ` · ditangani ${new Date(r.handled_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}`}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
                 {r.phone && (
-                  <a href={waLink(r.phone, r.name)} target="_blank" rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-[32px] border border-[#E4E6E7] px-3 py-1.5 text-sm font-semibold text-[#0F5F56] hover:bg-[#F8F9F9]">
+                  <a
+                    href={waLink(r.phone, r.name)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-[32px] border border-[#E4E6E7] px-3 py-1.5 text-sm font-semibold text-[#0F5F56] hover:bg-[#F8F9F9]"
+                  >
                     <MessageCircle className="h-4 w-4" /> {r.phone}
                   </a>
                 )}
                 {r.status !== 'contacted' && r.status !== 'closed' && (
-                  <button onClick={() => update.mutate({ id: r.id, status: 'contacted' })} disabled={update.isPending}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F5F56] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#0C4D46] disabled:opacity-60">
+                  <button
+                    onClick={() => update.mutate({ id: r.id, status: 'contacted' })}
+                    disabled={update.isPending}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F5F56] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#0C4D46] disabled:opacity-60"
+                  >
                     <Check className="h-4 w-4" /> Sudah dihubungi
                   </button>
                 )}
                 {r.status === 'contacted' && (
-                  <button onClick={() => update.mutate({ id: r.id, status: 'closed' })} disabled={update.isPending}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F5F56] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#0C4D46] disabled:opacity-60">
+                  <button
+                    onClick={() => update.mutate({ id: r.id, status: 'closed' })}
+                    disabled={update.isPending}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F5F56] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#0C4D46] disabled:opacity-60"
+                  >
                     <Check className="h-4 w-4" /> Selesai
                   </button>
                 )}
                 {r.status !== 'new' && (
-                  <button onClick={() => update.mutate({ id: r.id, status: 'new' })} disabled={update.isPending} title="Kembalikan ke Baru"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E6E7] px-3 py-1.5 text-sm font-semibold text-[#5F675F] hover:bg-[#F8F9F9] disabled:opacity-60">
+                  <button
+                    onClick={() => update.mutate({ id: r.id, status: 'new' })}
+                    disabled={update.isPending}
+                    title="Kembalikan ke Baru"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E6E7] px-3 py-1.5 text-sm font-semibold text-[#5F675F] hover:bg-[#F8F9F9] disabled:opacity-60"
+                  >
                     <RotateCcw className="h-4 w-4" /> Baru
                   </button>
                 )}

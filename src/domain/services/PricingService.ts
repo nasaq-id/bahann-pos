@@ -1,18 +1,18 @@
-import type { Product } from '@/domain/entities/Product';
-import type { PricingTier } from '@/domain/catalog/value-objects/pricing-model';
-import { PricingModel } from '@/domain/catalog/value-objects/pricing-model';
-import { DomainException, DomainErrorCode } from '@/domain/errors/DomainException';
+import type { Product } from '@/domain/entities/Product'
+import type { PricingTier } from '@/domain/catalog/value-objects/pricing-model'
+import { PricingModel } from '@/domain/catalog/value-objects/pricing-model'
+import { DomainException, DomainErrorCode } from '@/domain/errors/DomainException'
 
 /** Result of a price calculation */
 export interface PriceResult {
   /** Resolved unit price (after tier/time calculation) */
-  unitPrice: number;
+  unitPrice: number
   /** Total = unitPrice × quantity (or unitPrice × duration for TIME_BASED) */
-  total: number;
+  total: number
   /** The applied tier (only for TIERED model) */
-  appliedTier?: PricingTier;
+  appliedTier?: PricingTier
   /** Which pricing model was used */
-  pricingModel: string;
+  pricingModel: string
 }
 
 /**
@@ -27,24 +27,20 @@ export const PricingService = {
    * - TIERED → find best tier, fallback to base price
    * - TIME_BASED → basePrice × duration (in minutes)
    */
-  calculatePrice(
-    product: Product,
-    quantity: number,
-    durationMinutes?: number,
-  ): PriceResult {
+  calculatePrice(product: Product, quantity: number, durationMinutes?: number): PriceResult {
     switch (product.pricingModel) {
       case PricingModel.FIXED:
-        return PricingService.calculateFixed(product, quantity);
+        return PricingService.calculateFixed(product, quantity)
 
       case PricingModel.TIERED:
-        return PricingService.calculateTiered(product, quantity);
+        return PricingService.calculateTiered(product, quantity)
 
       case PricingModel.TIME_BASED:
-        return PricingService.calculateTimeBased(product, durationMinutes);
+        return PricingService.calculateTimeBased(product, durationMinutes)
 
       default:
         // Fallback to fixed for unknown models
-        return PricingService.calculateFixed(product, quantity);
+        return PricingService.calculateFixed(product, quantity)
     }
   },
 
@@ -56,14 +52,14 @@ export const PricingService = {
       throw new DomainException(
         DomainErrorCode.INVALID_PRICE,
         `Produk "${product.name}" tidak memiliki harga. Silakan atur harga terlebih dahulu.`,
-      );
+      )
     }
-    const unitPrice = product.price;
+    const unitPrice = product.price
     return {
       unitPrice,
       total: unitPrice * quantity,
       pricingModel: PricingModel.FIXED,
-    };
+    }
   },
 
   /**
@@ -72,15 +68,15 @@ export const PricingService = {
    * Tier 0 (minQuantity: 1) should always exist as the default.
    */
   calculateTiered(product: Product, quantity: number): PriceResult {
-    const tiers = product.pricingTiers;
+    const tiers = product.pricingTiers
     if (!tiers || tiers.length === 0) {
       // No tiers defined — fallback to base price
-      return PricingService.calculateFixed(product, quantity);
+      return PricingService.calculateFixed(product, quantity)
     }
 
     // Sort tiers descending by minQuantity, pick highest that fits
-    const sorted = [...tiers].sort((a, b) => b.minQuantity - a.minQuantity);
-    const matched = sorted.find((tier) => quantity >= tier.minQuantity);
+    const sorted = [...tiers].sort((a, b) => b.minQuantity - a.minQuantity)
+    const matched = sorted.find((tier) => quantity >= tier.minQuantity)
 
     if (!matched) {
       // Quantity below all tiers — use base price
@@ -88,14 +84,14 @@ export const PricingService = {
         throw new DomainException(
           DomainErrorCode.INVALID_PRICE,
           `Produk "${product.name}" tidak memiliki harga dasar untuk tiered pricing.`,
-        );
+        )
       }
-      const unitPrice = product.price;
+      const unitPrice = product.price
       return {
         unitPrice,
         total: unitPrice * quantity,
         pricingModel: PricingModel.TIERED,
-      };
+      }
     }
 
     return {
@@ -103,7 +99,7 @@ export const PricingService = {
       total: matched.pricePerUnit * quantity,
       appliedTier: matched,
       pricingModel: PricingModel.TIERED,
-    };
+    }
   },
 
   /**
@@ -115,21 +111,21 @@ export const PricingService = {
       throw new DomainException(
         DomainErrorCode.MISSING_DURATION,
         `Duration (in minutes) is required for time-based pricing on "${product.name}"`,
-      );
+      )
     }
 
     if (product.price === undefined || product.price === null) {
       throw new DomainException(
         DomainErrorCode.INVALID_PRICE,
         `Produk "${product.name}" tidak memiliki harga per-menit untuk time-based pricing.`,
-      );
+      )
     }
-    const unitPrice = product.price;
+    const unitPrice = product.price
     return {
       unitPrice,
       total: unitPrice * durationMinutes,
       pricingModel: PricingModel.TIME_BASED,
-    };
+    }
   },
 
   /**
@@ -140,11 +136,9 @@ export const PricingService = {
    */
   getDisplayPrice(product: Product): number {
     if (product.pricingModel === PricingModel.TIERED && product.pricingTiers?.length) {
-      const lowest = [...product.pricingTiers].sort(
-        (a, b) => a.pricePerUnit - b.pricePerUnit,
-      )[0];
-      return lowest.pricePerUnit;
+      const lowest = [...product.pricingTiers].sort((a, b) => a.pricePerUnit - b.pricePerUnit)[0]
+      return lowest.pricePerUnit
     }
-    return product.price ?? 0;
+    return product.price ?? 0
   },
-};
+}

@@ -24,13 +24,7 @@ interface ScrollRevealOptions {
  *   <div ref={ref} className="scroll-reveal">...</div>
  */
 export function useScrollReveal<T extends HTMLElement = HTMLDivElement>(options: ScrollRevealOptions = {}) {
-  const {
-    delay = 0,
-    duration = 600,
-    threshold = 0.1,
-    once = true,
-    rootMargin = '0px 0px -50px 0px',
-  } = options
+  const { delay = 0, duration = 600, threshold = 0.1, once = true, rootMargin = '0px 0px -50px 0px' } = options
 
   const ref = useRef<T>(null)
   const [isVisible, setIsVisible] = useState(false)
@@ -73,18 +67,15 @@ export function useScrollReveal<T extends HTMLElement = HTMLDivElement>(options:
  *     {items.map((item, i) => <div style={getItemStyle(i)}>...</div>)}
  *   </div>
  */
-export function useStaggerReveal<T extends HTMLElement = HTMLDivElement>(options: {
-  count: number
-  stagger?: number
-  duration?: number
-  threshold?: number
-} = { count: 1 }) {
-  const {
-    count,
-    stagger = 80,
-    duration = 600,
-    threshold = 0.1,
-  } = options
+export function useStaggerReveal<T extends HTMLElement = HTMLDivElement>(
+  options: {
+    count: number
+    stagger?: number
+    duration?: number
+    threshold?: number
+  } = { count: 1 },
+) {
+  const { count, stagger = 80, duration = 600, threshold = 0.1 } = options
 
   const ref = useRef<T>(null)
   const [isVisible, setIsVisible] = useState(false)
@@ -120,13 +111,7 @@ export function useStaggerReveal<T extends HTMLElement = HTMLDivElement>(options
  * Hook for fade-in-scale animations (good for cards, images).
  */
 export function useFadeInScale<T extends HTMLElement = HTMLDivElement>(options: ScrollRevealOptions = {}) {
-  const {
-    delay = 0,
-    duration = 600,
-    threshold = 0.1,
-    once = true,
-    rootMargin = '0px 0px -50px 0px',
-  } = options
+  const { delay = 0, duration = 600, threshold = 0.1, once = true, rootMargin = '0px 0px -50px 0px' } = options
 
   const ref = useRef<T>(null)
   const [isVisible, setIsVisible] = useState(false)
@@ -163,7 +148,9 @@ export function useFadeInScale<T extends HTMLElement = HTMLDivElement>(options: 
 /**
  * Hook for slide-in from left/right.
  */
-export function useSlideIn<T extends HTMLElement = HTMLDivElement>(options: ScrollRevealOptions & { direction?: 'left' | 'right' } = {}) {
+export function useSlideIn<T extends HTMLElement = HTMLDivElement>(
+  options: ScrollRevealOptions & { direction?: 'left' | 'right' } = {},
+) {
   const {
     delay = 0,
     duration = 700,

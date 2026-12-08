@@ -108,11 +108,12 @@ export default function LazyRichTextEditor({
 
   const textareaClasses = `
     w-full px-2 py-2 md:px-4 md:py-3 rounded-lg border-2 transition-all resize-none
-    ${error
-      ? 'border-red-300 focus:border-red-500'
-      : isFocused
-        ? 'border-blue-500 ring-2 ring-blue-200'
-        : 'border-gray-300 hover:border-gray-400'
+    ${
+      error
+        ? 'border-red-300 focus:border-red-500'
+        : isFocused
+          ? 'border-blue-500 ring-2 ring-blue-200'
+          : 'border-gray-300 hover:border-gray-400'
     }
     ${disabled ? 'bg-gray-100 cursor-not-allowed' : 'bg-white'}
     focus:outline-none text-gray-900 font-sans
@@ -137,7 +138,7 @@ export default function LazyRichTextEditor({
             title="Bold (Ctrl+B)"
           >
             <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-              <path d="M6 4v12h4.5c1.933 0 3.5-1.567 3.5-3.5 0-1.194-.596-2.25-1.506-2.883.389-.551.622-1.223.622-1.95C13.116 5.567 11.549 4 9.616 4H6zm2 2h1.616c.83 0 1.5.67 1.5 1.5S10.446 9 9.616 9H8V6zm0 5h2.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5H8v-3z"/>
+              <path d="M6 4v12h4.5c1.933 0 3.5-1.567 3.5-3.5 0-1.194-.596-2.25-1.506-2.883.389-.551.622-1.223.622-1.95C13.116 5.567 11.549 4 9.616 4H6zm2 2h1.616c.83 0 1.5.67 1.5 1.5S10.446 9 9.616 9H8V6zm0 5h2.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5H8v-3z" />
             </svg>
           </button>
           <button
@@ -147,7 +148,7 @@ export default function LazyRichTextEditor({
             title="Italic (Ctrl+I)"
           >
             <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-              <path d="M11 4h3l-3 12H8l3-12z"/>
+              <path d="M11 4h3l-3 12H8l3-12z" />
             </svg>
           </button>
           <button
@@ -157,13 +158,11 @@ export default function LazyRichTextEditor({
             title="Underline (Ctrl+U)"
           >
             <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-              <path d="M6 3v7c0 2.21 1.79 4 4 4s4-1.79 4-4V3h-2v7c0 1.1-.9 2-2 2s-2-.9-2-2V3H6zM4 17h12v2H4z"/>
+              <path d="M6 3v7c0 2.21 1.79 4 4 4s4-1.79 4-4V3h-2v7c0 1.1-.9 2-2 2s-2-.9-2-2V3H6zM4 17h12v2H4z" />
             </svg>
           </button>
           <div className="flex-1" />
-          <span className="text-xs text-gray-500">
-            {value.length} characters
-          </span>
+          <span className="text-xs text-gray-500">{value.length} characters</span>
         </div>
       )}
 
@@ -184,16 +183,13 @@ export default function LazyRichTextEditor({
         }}
       />
 
-      {error && (
-        <p className="mt-1 text-sm text-red-600">{error}</p>
-      )}
+      {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
 
       {/* Optimization note */}
       <div className="mt-2 p-2 bg-green-50 border border-green-200 rounded-lg">
         <p className="text-xs text-green-800">
-          ✅ <strong>Lazy Loaded:</strong> This editor is only loaded when needed.
-          Heavy libraries like TipTap, Quill, or Draft.js can be integrated here
-          without affecting initial page load.
+          ✅ <strong>Lazy Loaded:</strong> This editor is only loaded when needed. Heavy libraries like TipTap, Quill,
+          or Draft.js can be integrated here without affecting initial page load.
         </p>
       </div>
     </div>

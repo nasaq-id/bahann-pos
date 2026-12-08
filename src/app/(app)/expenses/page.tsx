@@ -18,8 +18,19 @@ import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { formatCurrency } from '@/lib/utils'
 import { businessDate } from '@/lib/business/timezone'
 import {
-  Plus, Receipt, Camera, Trash2, Paperclip,
-  Zap, Droplets, Users, ShoppingCart, Wrench, Car, Home, FileText,
+  Plus,
+  Receipt,
+  Camera,
+  Trash2,
+  Paperclip,
+  Zap,
+  Droplets,
+  Users,
+  ShoppingCart,
+  Wrench,
+  Car,
+  Home,
+  FileText,
 } from 'lucide-react'
 import { FilterRow, FilterSelect } from '@/components/ui/FilterBar'
 import { hasPermission, PERMISSIONS } from '@/lib/rbac/permissions'
@@ -54,7 +65,14 @@ interface ExpenseRow {
 }
 
 // ─── Record form ──────────────────────────────────────────────────────────────
-function ExpenseFormModal({ outlets, outletId: initialOutlet, date, categories, onClose, onSaved }: {
+function ExpenseFormModal({
+  outlets,
+  outletId: initialOutlet,
+  date,
+  categories,
+  onClose,
+  onSaved,
+}: {
   outlets: { id: string; name: string }[]
   outletId: string
   date: string
@@ -92,10 +110,22 @@ function ExpenseFormModal({ outlets, outletId: initialOutlet, date, categories, 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    if (!outletId) { setError(t('expenses.error.outlet')); return }
-    if (!category) { setError(t('expenses.error.category')); return }
-    if (!amount || parseFloat(amount) <= 0) { setError(t('expenses.error.amount')); return }
-    if (!description.trim()) { setError(t('expenses.error.description')); return }
+    if (!outletId) {
+      setError(t('expenses.error.outlet'))
+      return
+    }
+    if (!category) {
+      setError(t('expenses.error.category'))
+      return
+    }
+    if (!amount || parseFloat(amount) <= 0) {
+      setError(t('expenses.error.amount'))
+      return
+    }
+    if (!description.trim()) {
+      setError(t('expenses.error.description'))
+      return
+    }
 
     createMutation.mutate({
       outletId,
@@ -110,7 +140,10 @@ function ExpenseFormModal({ outlets, outletId: initialOutlet, date, categories, 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    if (file.size > 5 * 1024 * 1024) { setError(t('expenses.error.photoSize')); return }
+    if (file.size > 5 * 1024 * 1024) {
+      setError(t('expenses.error.photoSize'))
+      return
+    }
 
     const reader = new FileReader()
     reader.onload = () => {
@@ -121,31 +154,60 @@ function ExpenseFormModal({ outlets, outletId: initialOutlet, date, categories, 
   }
 
   return (
-    <Modal isOpen onClose={onClose} title={t('expenses.form.title')} size="md" closeOnBackdropClick={false}
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={t('expenses.form.title')}
+      size="md"
+      closeOnBackdropClick={false}
       footer={
         <ModalFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={createMutation.isPending}>{t('common.cancel')}</Button>
-          <Button type="submit" form="expense-form" variant="primary" loading={createMutation.isPending}>{t('expenses.record')}</Button>
+          <Button type="button" variant="outline" onClick={onClose} disabled={createMutation.isPending}>
+            {t('common.cancel')}
+          </Button>
+          <Button type="submit" form="expense-form" variant="primary" loading={createMutation.isPending}>
+            {t('expenses.record')}
+          </Button>
         </ModalFooter>
-      }>
+      }
+    >
       <form id="expense-form" onSubmit={handleSubmit} className="space-y-4">
         {error && <Banner tone="danger">{error}</Banner>}
 
         {outlets.length > 1 && (
-          <Select label={t('expenses.form.outlet')} value={outletId} onChange={e => setOutletId(e.target.value)} fullWidth
-            options={[{ value: '', label: t('expenses.filter.chooseOutlet') }, ...outlets.map(o => ({ value: o.id, label: o.name }))]} />
+          <Select
+            label={t('expenses.form.outlet')}
+            value={outletId}
+            onChange={(e) => setOutletId(e.target.value)}
+            fullWidth
+            options={[
+              { value: '', label: t('expenses.filter.chooseOutlet') },
+              ...outlets.map((o) => ({ value: o.id, label: o.name })),
+            ]}
+          />
         )}
 
         {/* Category tiles, 4 × 2 at 48px. */}
         <div role="radiogroup" aria-labelledby="expense-category-label">
-          <p id="expense-category-label" className="mb-2 text-sm font-semibold text-muted">{t('expenses.form.category')}</p>
+          <p id="expense-category-label" className="mb-2 text-sm font-semibold text-muted">
+            {t('expenses.form.category')}
+          </p>
           <div className="grid grid-cols-4 gap-2">
-            {categories.map(cat => {
+            {categories.map((cat) => {
               const on = category === cat.value
               return (
-                <button key={cat.value} type="button" role="radio" aria-checked={on} onClick={() => setCategory(cat.value)}
+                <button
+                  key={cat.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setCategory(cat.value)}
                   className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg border px-1 py-2 text-xs font-medium transition-colors ${
-                    on ? 'border-primary bg-primary-soft text-primary ring-1 ring-primary' : 'border-border bg-white text-muted hover:border-border-strong hover:text-fg'}`}>
+                    on
+                      ? 'border-primary bg-primary-soft text-primary ring-1 ring-primary'
+                      : 'border-border bg-white text-muted hover:border-border-strong hover:text-fg'
+                  }`}
+                >
                   <CategoryIcon category={cat.value} />
                   <span className="w-full truncate text-center">{categoryLabel(cat)}</span>
                 </button>
@@ -155,35 +217,70 @@ function ExpenseFormModal({ outlets, outletId: initialOutlet, date, categories, 
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <Input label={t('expenses.form.amount')} type="number" inputMode="numeric" min="0" value={amount}
-            onChange={e => setAmount(e.target.value)} placeholder="0" fullWidth />
-          <Input label={t('expenses.form.date')} type="date" value={expenseDate}
-            onChange={e => setExpenseDate(e.target.value)} fullWidth />
+          <Input
+            label={t('expenses.form.amount')}
+            type="number"
+            inputMode="numeric"
+            min="0"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0"
+            fullWidth
+          />
+          <Input
+            label={t('expenses.form.date')}
+            type="date"
+            value={expenseDate}
+            onChange={(e) => setExpenseDate(e.target.value)}
+            fullWidth
+          />
         </div>
 
-        <Input label={t('expenses.form.description')} type="text" value={description}
-          onChange={e => setDescription(e.target.value)} placeholder={t('expenses.form.descriptionPlaceholder')} fullWidth />
+        <Input
+          label={t('expenses.form.description')}
+          type="text"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder={t('expenses.form.descriptionPlaceholder')}
+          fullWidth
+        />
 
         {/* Receipt photo (optional) */}
         <div>
           <p className="mb-2 text-sm font-semibold text-muted">
-            {t('expenses.form.photo')} <span className="font-normal text-muted-soft">{t('expenses.form.optional')}</span>
+            {t('expenses.form.photo')}{' '}
+            <span className="font-normal text-muted-soft">{t('expenses.form.optional')}</span>
           </p>
-          <input type="file" ref={fileInputRef} accept="image/*" className="hidden" onChange={handlePhotoUpload} aria-label={t('expenses.form.photo')} />
+          <input
+            type="file"
+            ref={fileInputRef}
+            accept="image/*"
+            className="hidden"
+            onChange={handlePhotoUpload}
+            aria-label={t('expenses.form.photo')}
+          />
           {receiptUrl ? (
             <div className="flex items-center gap-3">
               <div className="h-16 w-16 overflow-hidden rounded-lg border border-border">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a local data URL preview */}
                 <img src={receiptUrl} alt={t('expenses.form.photo')} className="h-full w-full object-cover" />
               </div>
-              <Button type="button" variant="outline" size="sm" onClick={() => setReceiptUrl('')}
-                iconLeft={<Trash2 className="h-4 w-4 text-danger" aria-hidden />}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setReceiptUrl('')}
+                iconLeft={<Trash2 className="h-4 w-4 text-danger" aria-hidden />}
+              >
                 {t('expenses.form.removePhoto')}
               </Button>
             </div>
           ) : (
-            <button type="button" onClick={() => fileInputRef.current?.click()}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border-strong text-sm text-muted transition-colors hover:border-primary hover:text-primary">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border-strong text-sm text-muted transition-colors hover:border-primary hover:text-primary"
+            >
               <Camera className="h-4 w-4" aria-hidden />
               {t('expenses.form.takePhoto')}
             </button>
@@ -223,12 +320,20 @@ export default function ExpensesPage() {
   const { data: outletsData } = trpc.outlets.getAll.useQuery()
   useSoleOutlet(outletsData?.outlets, selectedOutlet, setSelectedOutlet)
   const { data: categories } = trpc.expenses.getCategories.useQuery()
-  const { data: dailySummary, isLoading: summaryLoading, isError, refetch } = trpc.expenses.getDailySummary.useQuery(
+  const {
+    data: dailySummary,
+    isLoading: summaryLoading,
+    isError,
+    refetch,
+  } = trpc.expenses.getDailySummary.useQuery(
     { outletId: selectedOutlet || undefined, date: listDate },
-    { enabled: !!selectedOutlet }
+    { enabled: !!selectedOutlet },
   )
 
-  const closeVoid = () => { setVoiding(null); setVoidReason('') }
+  const closeVoid = () => {
+    setVoiding(null)
+    setVoidReason('')
+  }
   const voidMutation = trpc.expenses.void.useMutation({
     onSuccess: () => {
       showToast(t('expenses.voided'), 'success')
@@ -249,31 +354,56 @@ export default function ExpensesPage() {
   const categoryLabel = (value: string) => {
     const key = `expenses.category.${value}`
     const text = t(key)
-    return text === key ? categories?.find(c => c.value === value)?.label ?? value.replace('_', ' ') : text
+    return text === key ? (categories?.find((c) => c.value === value)?.label ?? value.replace('_', ' ')) : text
   }
   const time = (at: string) => new Date(at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
 
   const listTitle = (
     <>
-      {isToday ? t('expenses.list.today') : t('expenses.list.onDate').replace('{date}', new Date(`${listDate}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }))}
+      {isToday
+        ? t('expenses.list.today')
+        : t('expenses.list.onDate').replace(
+            '{date}',
+            new Date(`${listDate}T00:00:00`).toLocaleDateString('id-ID', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            }),
+          )}
       {': '}
       <span className="tabular-nums">{formatCurrency(totalExpenses)}</span>
-      <span className="font-normal text-muted"> · {t('expenses.list.items').replace('{n}', String(expenses.length))}</span>
+      <span className="font-normal text-muted">
+        {' '}
+        · {t('expenses.list.items').replace('{n}', String(expenses.length))}
+      </span>
     </>
   )
 
-  const voidButton = (exp: ExpenseRow) => canVoid && !exp.is_voided ? (
-    <Button variant="outline" size="sm" onClick={() => setVoiding(exp)} iconLeft={<Trash2 className="h-3.5 w-3.5 text-danger" aria-hidden />}>
-      {t('expenses.void.button')}
-    </Button>
-  ) : null
+  const voidButton = (exp: ExpenseRow) =>
+    canVoid && !exp.is_voided ? (
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => setVoiding(exp)}
+        iconLeft={<Trash2 className="h-3.5 w-3.5 text-danger" aria-hidden />}
+      >
+        {t('expenses.void.button')}
+      </Button>
+    ) : null
 
   const description = (exp: ExpenseRow) => (
     <div className="min-w-0">
-      <p className={`truncate text-sm font-semibold ${exp.is_voided ? 'text-muted line-through' : 'text-fg'}`}>{exp.description}</p>
+      <p className={`truncate text-sm font-semibold ${exp.is_voided ? 'text-muted line-through' : 'text-fg'}`}>
+        {exp.description}
+      </p>
       <p className="mt-0.5 text-xs text-muted">
         {exp.user?.name || '—'}
-        {exp.receipt_url && <> · <Paperclip className="-mt-0.5 inline h-3 w-3" aria-label={t('expenses.form.photo')} /></>}
+        {exp.receipt_url && (
+          <>
+            {' '}
+            · <Paperclip className="-mt-0.5 inline h-3 w-3" aria-label={t('expenses.form.photo')} />
+          </>
+        )}
       </p>
     </div>
   )
@@ -283,8 +413,13 @@ export default function ExpensesPage() {
       <PageHeader
         title={t('sidebar.operations.expenses')}
         action={
-          <Button variant="primary" size="sm" onClick={() => setShowForm(true)} disabled={outlets.length === 0}
-            iconLeft={<Plus className="h-4 w-4" aria-hidden />}>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => setShowForm(true)}
+            disabled={outlets.length === 0}
+            iconLeft={<Plus className="h-4 w-4" aria-hidden />}
+          >
             {t('expenses.record')}
           </Button>
         }
@@ -293,55 +428,111 @@ export default function ExpensesPage() {
       {/* Outlet (only when there is more than one; a sole outlet is chosen by itself) and the day shown. */}
       <FilterRow>
         {outlets.length > 1 && (
-          <FilterSelect value={selectedOutlet} onChange={setSelectedOutlet} placeholder={t('expenses.filter.chooseOutlet')} ariaLabel={t('expenses.form.outlet')}
-            options={outlets.map(o => ({ value: o.id, label: o.name }))} className="md:w-64" />
+          <FilterSelect
+            value={selectedOutlet}
+            onChange={setSelectedOutlet}
+            placeholder={t('expenses.filter.chooseOutlet')}
+            ariaLabel={t('expenses.form.outlet')}
+            options={outlets.map((o) => ({ value: o.id, label: o.name }))}
+            className="md:w-64"
+          />
         )}
         <div className="md:w-48">
-          <Input type="date" aria-label={t('expenses.filter.date')} value={listDate} max={businessDate()}
-            onChange={e => setListDate(e.target.value || businessDate())} fullWidth />
+          <Input
+            type="date"
+            aria-label={t('expenses.filter.date')}
+            value={listDate}
+            max={businessDate()}
+            onChange={(e) => setListDate(e.target.value || businessDate())}
+            fullWidth
+          />
         </div>
       </FilterRow>
 
       {!selectedOutlet ? (
         outlets.length > 1 && (
           <SectionCard>
-            <EmptyState icon={<Receipt />} title={t('expenses.pickOutlet.title')} description={t('expenses.pickOutlet.body')} />
+            <EmptyState
+              icon={<Receipt />}
+              title={t('expenses.pickOutlet.title')}
+              description={t('expenses.pickOutlet.body')}
+            />
           </SectionCard>
         )
       ) : isError && !dailySummary ? (
-        <SectionCard><ErrorState onRetry={() => refetch()} /></SectionCard>
+        <SectionCard>
+          <ErrorState onRetry={() => refetch()} />
+        </SectionCard>
       ) : (
         <div className="grid gap-4 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:items-start">
           <DataTable
             rows={expenses}
-            rowKey={exp => exp.id}
+            rowKey={(exp) => exp.id}
             loading={summaryLoading}
             title={listTitle}
             empty={
-              <EmptyState icon={<Receipt />} title={t('expenses.empty.title')} description={t('expenses.empty.body')}
-                action={<Button variant="primary" size="sm" onClick={() => setShowForm(true)}>{t('expenses.record')}</Button>} />
+              <EmptyState
+                icon={<Receipt />}
+                title={t('expenses.empty.title')}
+                description={t('expenses.empty.body')}
+                action={
+                  <Button variant="primary" size="sm" onClick={() => setShowForm(true)}>
+                    {t('expenses.record')}
+                  </Button>
+                }
+              />
             }
             columns={[
-              { key: 'time', header: t('expenses.col.time'), cell: exp => time(exp.created_at), className: 'whitespace-nowrap text-xs text-muted' },
-              { key: 'category', header: t('expenses.col.category'), cell: exp => (
-                <span className="inline-flex items-center gap-1.5 text-sm text-fg"><CategoryIcon category={exp.category} className="h-4 w-4 text-muted" />{categoryLabel(exp.category)}</span>
-              ) },
-              { key: 'description', header: t('expenses.col.description'), cell: exp => description(exp) },
-              { key: 'amount', header: t('expenses.col.amount'), align: 'right', cell: exp => `-${formatCurrency(Number(exp.amount))}`,
-                className: 'whitespace-nowrap font-semibold tabular-nums text-danger' },
-              ...(canVoid ? [{ key: 'actions', header: t('transactions.list.col.actions'), align: 'right' as const, cell: (exp: ExpenseRow) => voidButton(exp) }] : []),
+              {
+                key: 'time',
+                header: t('expenses.col.time'),
+                cell: (exp) => time(exp.created_at),
+                className: 'whitespace-nowrap text-xs text-muted',
+              },
+              {
+                key: 'category',
+                header: t('expenses.col.category'),
+                cell: (exp) => (
+                  <span className="inline-flex items-center gap-1.5 text-sm text-fg">
+                    <CategoryIcon category={exp.category} className="h-4 w-4 text-muted" />
+                    {categoryLabel(exp.category)}
+                  </span>
+                ),
+              },
+              { key: 'description', header: t('expenses.col.description'), cell: (exp) => description(exp) },
+              {
+                key: 'amount',
+                header: t('expenses.col.amount'),
+                align: 'right',
+                cell: (exp) => `-${formatCurrency(Number(exp.amount))}`,
+                className: 'whitespace-nowrap font-semibold tabular-nums text-danger',
+              },
+              ...(canVoid
+                ? [
+                    {
+                      key: 'actions',
+                      header: t('transactions.list.col.actions'),
+                      align: 'right' as const,
+                      cell: (exp: ExpenseRow) => voidButton(exp),
+                    },
+                  ]
+                : []),
             ]}
-            mobile={exp => (
+            mobile={(exp) => (
               <div className="flex items-start gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-soft text-muted">
                   <CategoryIcon category={exp.category} />
                 </div>
                 <div className="min-w-0 flex-1">
                   {description(exp)}
-                  <p className="mt-0.5 text-xs text-muted">{categoryLabel(exp.category)} · {time(exp.created_at)}</p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {categoryLabel(exp.category)} · {time(exp.created_at)}
+                  </p>
                 </div>
                 <div className="shrink-0 space-y-1 text-right">
-                  <p className="text-sm font-semibold tabular-nums text-danger">-{formatCurrency(Number(exp.amount))}</p>
+                  <p className="text-sm font-semibold tabular-nums text-danger">
+                    -{formatCurrency(Number(exp.amount))}
+                  </p>
                   {voidButton(exp)}
                 </div>
               </div>
@@ -361,11 +552,16 @@ export default function ExpensesPage() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="mb-1 flex items-center justify-between gap-2">
-                          <span className="truncate text-xs font-medium text-muted">{categoryLabel(item.category)}</span>
+                          <span className="truncate text-xs font-medium text-muted">
+                            {categoryLabel(item.category)}
+                          </span>
                           <span className="text-xs font-bold tabular-nums text-fg">{formatCurrency(item.total)}</span>
                         </div>
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
-                          <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${percentage}%` }} />
+                          <div
+                            className="h-full rounded-full bg-primary transition-all"
+                            style={{ width: `${percentage}%` }}
+                          />
                         </div>
                       </div>
                       <span className="w-10 text-right text-xs tabular-nums text-muted">{percentage.toFixed(0)}%</span>
@@ -385,18 +581,40 @@ export default function ExpensesPage() {
           date={listDate}
           categories={categories ? [...categories] : []}
           onClose={() => setShowForm(false)}
-          onSaved={(date, outletId) => { setShowForm(false); setListDate(date); setSelectedOutlet(outletId) }}
+          onSaved={(date, outletId) => {
+            setShowForm(false)
+            setListDate(date)
+            setSelectedOutlet(outletId)
+          }}
         />
       )}
 
       {/* "Batalkan …" is itself the action, so the way back is "Kembali". */}
-      <ConfirmModal isOpen={!!voiding} onClose={closeVoid} danger loading={voidMutation.isPending}
-        onConfirm={() => voiding && voidMutation.mutate({ expenseId: voiding.id, reason: voidReason.trim() || undefined })}
+      <ConfirmModal
+        isOpen={!!voiding}
+        onClose={closeVoid}
+        danger
+        loading={voidMutation.isPending}
+        onConfirm={() =>
+          voiding && voidMutation.mutate({ expenseId: voiding.id, reason: voidReason.trim() || undefined })
+        }
         title={t('expenses.void.title')}
-        message={voiding ? t('expenses.void.body').replace('{description}', voiding.description).replace('{amount}', formatCurrency(Number(voiding.amount))) : undefined}
+        message={
+          voiding
+            ? t('expenses.void.body')
+                .replace('{description}', voiding.description)
+                .replace('{amount}', formatCurrency(Number(voiding.amount)))
+            : undefined
+        }
         confirmLabel={t('expenses.void.confirm')}
-        cancelLabel={t('common.back')}>
-        <Input label={t('expenses.void.reason')} value={voidReason} onChange={e => setVoidReason(e.target.value)} fullWidth />
+        cancelLabel={t('common.back')}
+      >
+        <Input
+          label={t('expenses.void.reason')}
+          value={voidReason}
+          onChange={(e) => setVoidReason(e.target.value)}
+          fullWidth
+        />
       </ConfirmModal>
     </div>
   )

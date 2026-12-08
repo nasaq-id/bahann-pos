@@ -31,9 +31,7 @@ export function StepperInput({ label, sub, value, onChange, min = 0, max, accent
 
   return (
     <div className="flex flex-col items-center gap-1.5">
-      <span className="text-xs font-semibold text-gray-600 tracking-wide uppercase">
-        {label}
-      </span>
+      <span className="text-xs font-semibold text-gray-600 tracking-wide uppercase">{label}</span>
       <div className={`flex items-center border-2 ${ring} rounded-xl overflow-hidden bg-white`}>
         <button
           type="button"
@@ -45,9 +43,12 @@ export function StepperInput({ label, sub, value, onChange, min = 0, max, accent
         <input
           type="number"
           value={value}
-          onChange={e => {
+          onChange={(e) => {
             const n = parseInt(e.target.value)
-            if (isNaN(n)) { onChange(min); return }
+            if (isNaN(n)) {
+              onChange(min)
+              return
+            }
             const clamped = max !== undefined ? Math.min(max, Math.max(min, n)) : Math.max(min, n)
             onChange(clamped)
           }}

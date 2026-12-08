@@ -25,7 +25,17 @@ interface ConfirmModalProps {
 
 /** Replaces window.confirm(): a small dialog with the app's footer. */
 export function ConfirmModal({
-  isOpen, onClose, onConfirm, title, message, confirmLabel, cancelLabel, danger = false, loading = false, children, confirmDisabled,
+  isOpen,
+  onClose,
+  onConfirm,
+  title,
+  message,
+  confirmLabel,
+  cancelLabel,
+  danger = false,
+  loading = false,
+  children,
+  confirmDisabled,
 }: ConfirmModalProps) {
   const { t } = useLanguage()
   return (
@@ -36,8 +46,17 @@ export function ConfirmModal({
       size="sm"
       footer={
         <ModalFooter>
-          <Button variant="outline" onClick={onClose} disabled={loading}>{cancelLabel ?? t('common.cancel')}</Button>
-          <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={loading} disabled={confirmDisabled}>{confirmLabel}</Button>
+          <Button variant="outline" onClick={onClose} disabled={loading}>
+            {cancelLabel ?? t('common.cancel')}
+          </Button>
+          <Button
+            variant={danger ? 'danger' : 'primary'}
+            onClick={onConfirm}
+            loading={loading}
+            disabled={confirmDisabled}
+          >
+            {confirmLabel}
+          </Button>
         </ModalFooter>
       }
     >

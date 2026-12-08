@@ -25,7 +25,12 @@ export const shiftsRouter = router({
     )
     .mutation(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
-      logger.info('Opening shift', { userId: ctx.userId, outletId: input.outletId, tenantId, openingCash: input.openingCash })
+      logger.info('Opening shift', {
+        userId: ctx.userId,
+        outletId: input.outletId,
+        tenantId,
+        openingCash: input.openingCash,
+      })
 
       await assertOutletAccessible(ctx.userId, tenantId, input.outletId)
 
@@ -114,8 +119,16 @@ export const shiftsRouter = router({
    */
   /** The store's one-tap opening cash amounts (migration 079), for the shift modal. */
   cashPresets: protectedProcedure.query(async ({ ctx }) => {
-    const { data } = await supabaseAdmin.from('tenants').select('shift_cash_presets').eq('id', ctx.session.tenantId!).maybeSingle()
-    return ((data as { shift_cash_presets?: number[] } | null)?.shift_cash_presets ?? [50_000, 100_000, 200_000, 500_000, 1_000_000])
+    const { data } = await supabaseAdmin
+      .from('tenants')
+      .select('shift_cash_presets')
+      .eq('id', ctx.session.tenantId!)
+      .maybeSingle()
+    return (
+      (data as { shift_cash_presets?: number[] } | null)?.shift_cash_presets ?? [
+        50_000, 100_000, 200_000, 500_000, 1_000_000,
+      ]
+    )
   }),
 
   /** Changes those amounts: owners, admins and store managers (shift.approve). Sorted, without repeats. */
@@ -123,8 +136,12 @@ export const shiftsRouter = router({
     .input(z.object({ presets: z.array(z.number().int().min(1_000).max(100_000_000)).min(1).max(8) }))
     .mutation(async ({ input, ctx }) => {
       const presets = [...new Set(input.presets)].sort((a, b) => a - b)
-      const { error } = await supabaseAdmin.from('tenants').update({ shift_cash_presets: presets }).eq('id', ctx.session.tenantId!)
-      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: `Failed to save the amounts: ${error.message}` })
+      const { error } = await supabaseAdmin
+        .from('tenants')
+        .update({ shift_cash_presets: presets })
+        .eq('id', ctx.session.tenantId!)
+      if (error)
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: `Failed to save the amounts: ${error.message}` })
       return presets
     }),
 
@@ -138,46 +155,45 @@ export const shiftsRouter = router({
       .eq('cashier_user_id', ctx.userId)
       .eq('status', 'open')
       .order('opened_at', { ascending: false })
-    if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: `Failed to read shifts: ${error.message}` })
+    if (error)
+      throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: `Failed to read shifts: ${error.message}` })
     return data ?? []
   }),
 
-  getActive: protectedProcedure
-    .input(z.object({ outletId: z.string().uuid() }))
-    .query(async ({ input, ctx }) => {
-      const tenantId = ctx.session.tenantId!
+  getActive: protectedProcedure.input(z.object({ outletId: z.string().uuid() })).query(async ({ input, ctx }) => {
+    const tenantId = ctx.session.tenantId!
 
-      const { data: shift, error } = await supabaseAdmin
-        .from('shifts')
-        .select('*')
-        .eq('tenant_id', tenantId)
-        .eq('outlet_id', input.outletId)
-        .eq('cashier_user_id', ctx.userId)
-        .eq('status', 'open')
-        .single()
+    const { data: shift, error } = await supabaseAdmin
+      .from('shifts')
+      .select('*')
+      .eq('tenant_id', tenantId)
+      .eq('outlet_id', input.outletId)
+      .eq('cashier_user_id', ctx.userId)
+      .eq('status', 'open')
+      .single()
 
-      if (error || !shift) {
-        return null
-      }
+    if (error || !shift) {
+      return null
+    }
 
-      // Get transaction counts for this shift
-      const { count: totalTransactions } = await supabaseAdmin
-        .from('transactions')
-        .select('*', { count: 'exact', head: true })
-        .eq('shift_id', shift.id)
+    // Get transaction counts for this shift
+    const { count: totalTransactions } = await supabaseAdmin
+      .from('transactions')
+      .select('*', { count: 'exact', head: true })
+      .eq('shift_id', shift.id)
 
-      const { count: cashTransactions } = await supabaseAdmin
-        .from('transactions')
-        .select('*', { count: 'exact', head: true })
-        .eq('shift_id', shift.id)
-        .eq('payment_method', 'cash')
+    const { count: cashTransactions } = await supabaseAdmin
+      .from('transactions')
+      .select('*', { count: 'exact', head: true })
+      .eq('shift_id', shift.id)
+      .eq('payment_method', 'cash')
 
-      return {
-        ...shift,
-        transaction_count: totalTransactions || 0,
-        cash_transaction_count: cashTransactions || 0,
-      }
-    }),
+    return {
+      ...shift,
+      transaction_count: totalTransactions || 0,
+      cash_transaction_count: cashTransactions || 0,
+    }
+  }),
 
   /**
    * Submit shift for approval
@@ -225,14 +241,11 @@ export const shiftsRouter = router({
       }
 
       // Call DB function
-      const { data: result, error: rpcError } = await supabaseAdmin.rpc(
-        'submit_shift',
-        {
-          p_shift_id: input.shiftId,
-          p_actual_cash: input.actualCash,
-          p_cashier_note: input.cashierNote || null,
-        },
-      )
+      const { data: result, error: rpcError } = await supabaseAdmin.rpc('submit_shift', {
+        p_shift_id: input.shiftId,
+        p_actual_cash: input.actualCash,
+        p_cashier_note: input.cashierNote || null,
+      })
 
       if (rpcError) {
         throw new TRPCError({
@@ -242,11 +255,7 @@ export const shiftsRouter = router({
       }
 
       // Fetch updated shift
-      const { data: updated } = await supabaseAdmin
-        .from('shifts')
-        .select('*')
-        .eq('id', input.shiftId)
-        .single()
+      const { data: updated } = await supabaseAdmin.from('shifts').select('*').eq('id', input.shiftId).single()
 
       return updated
     }),
@@ -289,15 +298,12 @@ export const shiftsRouter = router({
       }
 
       // Call DB function
-      const { data: result, error: rpcError } = await supabaseAdmin.rpc(
-        'approve_shift',
-        {
-          p_shift_id: input.shiftId,
-          p_approver_id: ctx.userId,
-          p_manager_note: input.managerNote || null,
-          p_action: input.action,
-        },
-      )
+      const { data: result, error: rpcError } = await supabaseAdmin.rpc('approve_shift', {
+        p_shift_id: input.shiftId,
+        p_approver_id: ctx.userId,
+        p_manager_note: input.managerNote || null,
+        p_action: input.action,
+      })
 
       if (rpcError) {
         throw new TRPCError({
@@ -307,11 +313,7 @@ export const shiftsRouter = router({
       }
 
       // Fetch updated shift
-      const { data: updated } = await supabaseAdmin
-        .from('shifts')
-        .select('*')
-        .eq('id', input.shiftId)
-        .single()
+      const { data: updated } = await supabaseAdmin.from('shifts').select('*').eq('id', input.shiftId).single()
 
       return updated
     }),
@@ -382,15 +384,13 @@ export const shiftsRouter = router({
   /**
    * Get shift by ID with transaction details
    */
-  getById: protectedProcedure
-    .input(z.object({ shiftId: z.string().uuid() }))
-    .query(async ({ input, ctx }) => {
-      const tenantId = ctx.session.tenantId!
+  getById: protectedProcedure.input(z.object({ shiftId: z.string().uuid() })).query(async ({ input, ctx }) => {
+    const tenantId = ctx.session.tenantId!
 
-      const { data: shift, error } = await supabaseAdmin
-        .from('shifts')
-        .select(
-          `
+    const { data: shift, error } = await supabaseAdmin
+      .from('shifts')
+      .select(
+        `
           *,
           cashier:cashier_user_id (
             id,
@@ -398,32 +398,32 @@ export const shiftsRouter = router({
             email
           )
         `,
-        )
-        .eq('id', input.shiftId)
-        .eq('tenant_id', tenantId)
-        .single()
+      )
+      .eq('id', input.shiftId)
+      .eq('tenant_id', tenantId)
+      .single()
 
-      if (error || !shift) {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Shift not found' })
-      }
-      const outletIds = await getUserOutletIds(ctx.userId, tenantId)
-      const ownShift = shift.cashier_user_id === ctx.userId
-      if (!outletIds.includes(shift.outlet_id) || (!ownShift && !(await canViewReports(ctx.userId, ctx.session)))) {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Shift not found' })
-      }
+    if (error || !shift) {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'Shift not found' })
+    }
+    const outletIds = await getUserOutletIds(ctx.userId, tenantId)
+    const ownShift = shift.cashier_user_id === ctx.userId
+    if (!outletIds.includes(shift.outlet_id) || (!ownShift && !(await canViewReports(ctx.userId, ctx.session)))) {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'Shift not found' })
+    }
 
-      // Get transactions for this shift
-      const { data: transactions } = await supabaseAdmin
-        .from('transactions')
-        .select('id, total_amount, payment_method, status, created_at')
-        .eq('shift_id', input.shiftId)
-        .order('created_at', { ascending: true })
+    // Get transactions for this shift
+    const { data: transactions } = await supabaseAdmin
+      .from('transactions')
+      .select('id, total_amount, payment_method, status, created_at')
+      .eq('shift_id', input.shiftId)
+      .order('created_at', { ascending: true })
 
-      return {
-        ...shift,
-        transactions: transactions || [],
-      }
-    }),
+    return {
+      ...shift,
+      transactions: transactions || [],
+    }
+  }),
 })
 
 export type ShiftsRouter = typeof shiftsRouter

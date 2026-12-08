@@ -128,7 +128,7 @@ export class SyncManager {
    * Notify all listeners
    */
   private notifyStatus(status: SyncStatus) {
-    this.statusListeners.forEach(listener => listener(status))
+    this.statusListeners.forEach((listener) => listener(status))
   }
 
   /**
@@ -163,12 +163,14 @@ export class SyncManager {
 
       // Dispatch event for UI updates
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('sync-completed', {
-          detail: {
-            transactions: syncedTransactions,
-            queueItems: syncedQueue
-          }
-        }))
+        window.dispatchEvent(
+          new CustomEvent('sync-completed', {
+            detail: {
+              transactions: syncedTransactions,
+              queueItems: syncedQueue,
+            },
+          }),
+        )
       }
     } catch (error) {
       logger.error('Sync failed:', error)
@@ -194,7 +196,7 @@ export class SyncManager {
     const pendingTransactions: OfflineTransaction[] = await offlineDb.transactions
       .where('synced')
       .equals(0) // 0 = false in IndexedDB
-      .filter(tx => tx.failed !== 1)
+      .filter((tx) => tx.failed !== 1)
       .sortBy('timestamp')
 
     let syncedCount = 0
@@ -219,7 +221,10 @@ export class SyncManager {
           syncAttempts: transaction.syncAttempts + 1,
           failed: refused ? 1 : 0,
         })
-        logger.error(`Failed to sync transaction ${transaction.transactionId}:`, undefined, { error: errorMessage, refused })
+        logger.error(`Failed to sync transaction ${transaction.transactionId}:`, undefined, {
+          error: errorMessage,
+          refused,
+        })
       }
     }
 
@@ -228,7 +233,11 @@ export class SyncManager {
 
   /** The cashier asks to send refused sales again (for example after the product was set up again). */
   async retryFailed(): Promise<void> {
-    await offlineDb.transactions.where('synced').equals(0).filter((t) => t.failed === 1).modify({ failed: 0 })
+    await offlineDb.transactions
+      .where('synced')
+      .equals(0)
+      .filter((t) => t.failed === 1)
+      .modify({ failed: 0 })
     window.dispatchEvent(new CustomEvent('offline-queue-updated'))
     await this.syncAll()
   }
@@ -243,11 +252,25 @@ export class SyncManager {
       const waiting = await offlineDb.transactions.where('synced').equals(0).toArray()
       const pending = waiting.filter((t) => t.failed !== 1)
       const [pendingOps, failedOps] = await Promise.all([
-        offlineDb.wsOutbox.where('status').equals('pending').filter((o) => o.owner === owner).count(),
-        offlineDb.wsOutbox.where('status').equals('failed').filter((o) => o.owner === owner).count(),
+        offlineDb.wsOutbox
+          .where('status')
+          .equals('pending')
+          .filter((o) => o.owner === owner)
+          .count(),
+        offlineDb.wsOutbox
+          .where('status')
+          .equals('failed')
+          .filter((o) => o.owner === owner)
+          .count(),
       ])
-      const oldest = pending.reduce<number | null>((min, t) => (min === null || t.timestamp < min ? t.timestamp : min), null)
-      const outletId = waiting[0]?.outletId ?? (typeof localStorage !== 'undefined' ? localStorage.getItem('lakupos-outlet') : null) ?? undefined
+      const oldest = pending.reduce<number | null>(
+        (min, t) => (min === null || t.timestamp < min ? t.timestamp : min),
+        null,
+      )
+      const outletId =
+        waiting[0]?.outletId ??
+        (typeof localStorage !== 'undefined' ? localStorage.getItem('lakupos-outlet') : null) ??
+        undefined
       await vanillaTrpc.posDevices.reportSync.mutate({
         deviceKey: await stationId(),
         outletId: outletId || undefined,
@@ -266,10 +289,7 @@ export class SyncManager {
    * Sync queue items
    */
   private async syncQueue(): Promise<number> {
-    const queueItems = await offlineDb.syncQueue
-      .where('attempts')
-      .below(5)
-      .toArray()
+    const queueItems = await offlineDb.syncQueue.where('attempts').below(5).toArray()
 
     let syncedCount = 0
 
@@ -283,9 +303,9 @@ export class SyncManager {
         const response = await fetch(item.endpoint, {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
           },
-          body: JSON.stringify(item.data)
+          body: JSON.stringify(item.data),
         })
 
         if (response.ok) {
@@ -319,9 +339,7 @@ export class SyncManager {
       const productCount = await offlineDb.products.count()
       if (productCount > 0) {
         const oldestProduct = await offlineDb.products.orderBy('lastSync').first()
-        const hoursSinceSync = oldestProduct
-          ? (Date.now() - oldestProduct.lastSync) / (1000 * 60 * 60)
-          : 999
+        const hoursSinceSync = oldestProduct ? (Date.now() - oldestProduct.lastSync) / (1000 * 60 * 60) : 999
 
         // Skip if synced within last 6 hours
         if (hoursSinceSync < 6) {

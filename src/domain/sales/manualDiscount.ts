@@ -25,7 +25,9 @@ export function isDiscountReason(value: unknown): value is DiscountReason {
 }
 
 /** Checks a reason and its note, and returns them cleaned. */
-export function justifyDiscount(input: { reason?: string | null; note?: string | null } | null | undefined): DiscountJustification {
+export function justifyDiscount(
+  input: { reason?: string | null; note?: string | null } | null | undefined,
+): DiscountJustification {
   const reason = input?.reason
   if (!isDiscountReason(reason)) {
     throw new DomainException(DomainErrorCode.DISCOUNT_REASON_REQUIRED, 'A reason is required for a discount')

@@ -39,7 +39,8 @@ const MANAGER_BLOCKED = [
 
 const isCashier = (role: string | null | undefined) => role === 'cashier' || LEGACY_ROLE_MAP[role ?? ''] === 'CASHIER'
 const isStoreManager = (role: string | null | undefined) => LEGACY_ROLE_MAP[role ?? ''] === 'STORE_MANAGER'
-const under = (routes: string[], pathname: string) => routes.some((route) => pathname === route || pathname.startsWith(`${route}/`))
+const under = (routes: string[], pathname: string) =>
+  routes.some((route) => pathname === route || pathname.startsWith(`${route}/`))
 
 /** Whether someone with this role may open the page. Cashiers get the counter pages, store managers all but the store's settings. */
 export function canOpenRoute(role: string | null | undefined, pathname: string): boolean {

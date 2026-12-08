@@ -26,7 +26,7 @@ export function BankTransferDisplay({
   transactionId,
   expiresAt,
   onCancel,
-  onConfirm
+  onConfirm,
 }: BankTransferDisplayProps) {
   const [copied, setCopied] = useState<string | null>(null)
   const [timeRemaining, setTimeRemaining] = useState<string>('')
@@ -71,7 +71,6 @@ export function BankTransferDisplay({
 
   return (
     <div className="space-y-4">
-
       {/* Bank Account Info */}
       <div className="rounded-xl bg-primary p-4 text-white md:p-5">
         <div className="space-y-4">
@@ -85,14 +84,20 @@ export function BankTransferDisplay({
           <div>
             <p className="mb-1 text-sm text-white/85">Nomor Rekening</p>
             <div className="flex items-center justify-between bg-white/10 rounded-lg p-3">
-              <p className="text-sm md:text-xl font-mono font-bold tracking-wider">
-                {accountNumber}
-              </p>
+              <p className="text-sm md:text-xl font-mono font-bold tracking-wider">{accountNumber}</p>
               <button
                 onClick={() => copyToClipboard(accountNumber, 'account')}
                 className="inline-flex items-center gap-1.5 min-h-10 rounded-full bg-white/20 px-3 transition-colors hover:bg-white/30"
               >
-                {copied === 'account' ? <><Check className="w-4 h-4" /> Copied</> : <><Copy className="w-4 h-4" /> Copy</>}
+                {copied === 'account' ? (
+                  <>
+                    <Check className="w-4 h-4" /> Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4" /> Copy
+                  </>
+                )}
               </button>
             </div>
           </div>
@@ -113,19 +118,25 @@ export function BankTransferDisplay({
             {new Intl.NumberFormat('id-ID', {
               style: 'currency',
               currency: 'IDR',
-              minimumFractionDigits: 0
+              minimumFractionDigits: 0,
             }).format(amount)}
           </p>
           <button
             onClick={() => copyToClipboard(amount.toString(), 'amount')}
             className="inline-flex items-center gap-1.5 min-h-10 rounded-full border border-border bg-white px-4 font-medium text-fg transition-colors hover:bg-surface-muted"
           >
-            {copied === 'amount' ? <><Check className="w-4 h-4" /> Copied</> : <><Copy className="w-4 h-4" /> Copy</>}
+            {copied === 'amount' ? (
+              <>
+                <Check className="w-4 h-4" /> Copied
+              </>
+            ) : (
+              <>
+                <Copy className="w-4 h-4" /> Copy
+              </>
+            )}
           </button>
         </div>
-        <p className="text-xs text-muted mt-2">
-          Transfer dengan nominal EXACT (tidak lebih, tidak kurang)
-        </p>
+        <p className="text-xs text-muted mt-2">Transfer dengan nominal EXACT (tidak lebih, tidak kurang)</p>
       </div>
 
       {/* Transaction Info */}
@@ -138,9 +149,7 @@ export function BankTransferDisplay({
         {expiresAt && (
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-muted">Berlaku hingga</span>
-            <span className={`text-sm font-semibold ${
-              timeRemaining === 'Expired' ? 'text-danger' : 'text-success'
-            }`}>
+            <span className={`text-sm font-semibold ${timeRemaining === 'Expired' ? 'text-danger' : 'text-success'}`}>
               {timeRemaining || 'Calculating...'}
             </span>
           </div>
@@ -161,25 +170,34 @@ export function BankTransferDisplay({
           </li>
           <li className="flex gap-2">
             <span className="font-bold">3.</span>
-            <span>Masukkan nomor rekening: <strong>{accountNumber}</strong></span>
+            <span>
+              Masukkan nomor rekening: <strong>{accountNumber}</strong>
+            </span>
           </li>
           <li className="flex gap-2">
             <span className="font-bold">4.</span>
-            <span>Pastikan nama penerima: <strong>{accountHolder}</strong></span>
+            <span>
+              Pastikan nama penerima: <strong>{accountHolder}</strong>
+            </span>
           </li>
           <li className="flex gap-2">
             <span className="font-bold">5.</span>
-            <span>Masukkan nominal transfer: <strong>
-              {new Intl.NumberFormat('id-ID', {
-                style: 'currency',
-                currency: 'IDR',
-                minimumFractionDigits: 0
-              }).format(amount)}
-            </strong></span>
+            <span>
+              Masukkan nominal transfer:{' '}
+              <strong>
+                {new Intl.NumberFormat('id-ID', {
+                  style: 'currency',
+                  currency: 'IDR',
+                  minimumFractionDigits: 0,
+                }).format(amount)}
+              </strong>
+            </span>
           </li>
           <li className="flex gap-2">
             <span className="font-bold">6.</span>
-            <span>Isi berita transfer dengan: <strong>{transactionId}</strong></span>
+            <span>
+              Isi berita transfer dengan: <strong>{transactionId}</strong>
+            </span>
           </li>
           <li className="flex gap-2">
             <span className="font-bold">7.</span>
@@ -198,7 +216,9 @@ export function BankTransferDisplay({
 
       {/* Important Notice */}
       <div className="rounded-xl border border-warning-border bg-warning-bg p-4">
-        <h4 className="mb-2 flex items-center gap-1.5 font-semibold text-warning-fg"><AlertTriangle className="h-4 w-4" /> Penting:</h4>
+        <h4 className="mb-2 flex items-center gap-1.5 font-semibold text-warning-fg">
+          <AlertTriangle className="h-4 w-4" /> Penting:
+        </h4>
         <ul className="space-y-1 text-sm text-warning-fg">
           <li>• Transfer harus EXACT sesuai nominal yang tertera</li>
           <li>• Sertakan ID transaksi di berita transfer</li>
@@ -210,22 +230,12 @@ export function BankTransferDisplay({
       {/* Action Buttons */}
       <ModalFooter className="border-t border-border pt-4">
         {onCancel && (
-          <Button
-            variant="outline"
-            size="lg"
-            onClick={onCancel}
-            
-          >
+          <Button variant="outline" size="lg" onClick={onCancel}>
             Batal
           </Button>
         )}
         {onConfirm && (
-          <Button
-            variant="primary"
-            size="lg"
-            onClick={onConfirm}
-            
-          >
+          <Button variant="primary" size="lg" onClick={onConfirm}>
             Sudah Transfer - Konfirmasi
           </Button>
         )}

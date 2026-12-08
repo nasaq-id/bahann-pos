@@ -1,5 +1,16 @@
 import { expect, test } from '@playwright/test'
-import { addItem, api, evidence, ITEMS, MEMBER_PLATE, openNoteViaDialog, payCash, requireStock, rupiah, t } from './helpers'
+import {
+  addItem,
+  api,
+  evidence,
+  ITEMS,
+  MEMBER_PLATE,
+  openNoteViaDialog,
+  payCash,
+  requireStock,
+  rupiah,
+  t,
+} from './helpers'
 
 test('a free-service voucher takes the labour off the bill and is used up', async ({ page }) => {
   const a = api(page)

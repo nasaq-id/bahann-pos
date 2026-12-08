@@ -23,7 +23,7 @@ export const auditRouter = router({
         searchQuery: z.string().optional(),
         limit: z.number().default(50),
         offset: z.number().default(0),
-      })
+      }),
     )
     .query(async ({ input, ctx }) => {
       const uc = container.auditUseCase()
@@ -34,27 +34,27 @@ export const auditRouter = router({
   /**
    * Get audit log by ID with full details
    */
-  getById: adminProcedure
-    .input(z.object({ id: z.string().uuid() }))
-    .query(async ({ input, ctx }) => {
-      const uc = container.auditUseCase()
-      const tenantUserIds = await uc.getTenantUserIds(ctx.userId, ctx.session.role, ctx.session.outletId)
-      try {
-        return await uc.getById(input.id, tenantUserIds)
-      } catch {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Audit log not found' })
-      }
-    }),
+  getById: adminProcedure.input(z.object({ id: z.string().uuid() })).query(async ({ input, ctx }) => {
+    const uc = container.auditUseCase()
+    const tenantUserIds = await uc.getTenantUserIds(ctx.userId, ctx.session.role, ctx.session.outletId)
+    try {
+      return await uc.getById(input.id, tenantUserIds)
+    } catch {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'Audit log not found' })
+    }
+  }),
 
   /**
    * Get summary statistics for audit logs
    */
   getStats: adminProcedure
     .input(
-      z.object({
-        dateFrom: z.string().optional(),
-        dateTo: z.string().optional(),
-      }).optional()
+      z
+        .object({
+          dateFrom: z.string().optional(),
+          dateTo: z.string().optional(),
+        })
+        .optional(),
     )
     .query(async ({ input, ctx }) => {
       const uc = container.auditUseCase()

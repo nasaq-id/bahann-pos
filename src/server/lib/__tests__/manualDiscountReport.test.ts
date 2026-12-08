@@ -1,9 +1,21 @@
 import { summarizeManualDiscounts, type ManualDiscountRow } from '@/server/lib/manualDiscountReport'
 
 const row = (overrides: Partial<ManualDiscountRow>): ManualDiscountRow => ({
-  kind: 'line', transactionId: 'tx-1', transactionNumber: 'TRX-1', at: '2026-11-25T03:00:00Z', status: 'completed',
-  cashier: 'Sari', outlet: 'Bengkel', item: 'Oli', quantity: 1, listPrice: 55000, unitPrice: 50000,
-  amount: 5000, reason: 'OWNER_POLICY', note: null, ...overrides,
+  kind: 'line',
+  transactionId: 'tx-1',
+  transactionNumber: 'TRX-1',
+  at: '2026-11-25T03:00:00Z',
+  status: 'completed',
+  cashier: 'Sari',
+  outlet: 'Bengkel',
+  item: 'Oli',
+  quantity: 1,
+  listPrice: 55000,
+  unitPrice: 50000,
+  amount: 5000,
+  reason: 'OWNER_POLICY',
+  note: null,
+  ...overrides,
 })
 
 describe('summarizeManualDiscounts', () => {

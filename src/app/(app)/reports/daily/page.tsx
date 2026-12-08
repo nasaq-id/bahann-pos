@@ -14,7 +14,7 @@ import { DataTable } from '@/components/ui/DataTable'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { periodInput, periodLabel, type DateSpan, type ReportPeriod } from '@/lib/business/reportPeriod'
 
-const RevenueAreaChart    = lazy(() => import('@/components/charts/RevenueAreaChartLazy'))
+const RevenueAreaChart = lazy(() => import('@/components/charts/RevenueAreaChartLazy'))
 const DailyRevenueBarChart = lazy(() => import('@/components/charts/DailyRevenueBarChartLazy'))
 
 function fmtDate(d: string) {
@@ -34,22 +34,33 @@ export default function RevenueTrackingPage() {
 
   const { data: outletsResponse } = trpc.outlets.getAll.useQuery()
   const outlets = outletsResponse?.outlets || []
-  const { data: stats }            = trpc.dashboard.getStats.useQuery({ outletId: selectedOutletId || undefined, ...periodInput(period) })
-  const { data: salesTrend }       = trpc.dashboard.getSalesTrend.useQuery({ outletId: selectedOutletId || undefined, ...periodInput(period) })
-  const { data: recentTransactions } = trpc.dashboard.getRecentTransactions.useQuery({ outletId: selectedOutletId || undefined, limit: 10, ...periodInput(period), statuses: ['completed'] })
+  const { data: stats } = trpc.dashboard.getStats.useQuery({
+    outletId: selectedOutletId || undefined,
+    ...periodInput(period),
+  })
+  const { data: salesTrend } = trpc.dashboard.getSalesTrend.useQuery({
+    outletId: selectedOutletId || undefined,
+    ...periodInput(period),
+  })
+  const { data: recentTransactions } = trpc.dashboard.getRecentTransactions.useQuery({
+    outletId: selectedOutletId || undefined,
+    limit: 10,
+    ...periodInput(period),
+    statuses: ['completed'],
+  })
 
-  const totalRevenue  = salesTrend?.reduce((s, d) => s + d.revenue, 0) || 0
-  const averageDaily  = salesTrend && salesTrend.length > 0 ? totalRevenue / salesTrend.length : 0
+  const totalRevenue = salesTrend?.reduce((s, d) => s + d.revenue, 0) || 0
+  const averageDaily = salesTrend && salesTrend.length > 0 ? totalRevenue / salesTrend.length : 0
 
   const growthRate = (() => {
     if (!salesTrend || salesTrend.length < 2) return 0
     const half = Math.floor(salesTrend.length / 2)
-    const first  = salesTrend.slice(0, half).reduce((s, d) => s + d.revenue, 0)
+    const first = salesTrend.slice(0, half).reduce((s, d) => s + d.revenue, 0)
     const second = salesTrend.slice(half).reduce((s, d) => s + d.revenue, 0)
     return first === 0 ? 0 : ((second - first) / first) * 100
   })()
 
-  const outletOptions = outlets.map(o => ({ value: o.id, label: o.name }))
+  const outletOptions = outlets.map((o) => ({ value: o.id, label: o.name }))
   const avgTicket = stats?.transactionCount ? stats.totalRevenue / stats.transactionCount : 0
 
   return (
@@ -62,19 +73,40 @@ export default function RevenueTrackingPage() {
         onOutletChange={setSelectedOutletId}
         outletPlaceholder={t('dashboard.allOutlets')}
         periodValue={dateRange}
-        onPeriodChange={v => setDateRange(v as 1 | 7 | 14 | 30 | 0)}
+        onPeriodChange={(v) => setDateRange(v as 1 | 7 | 14 | 30 | 0)}
         span={span}
         onSpanChange={setSpan}
       />
 
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-        <StatCard icon={<DollarSign />} label={t('reports.stat.revenue')} value={formatCurrency(totalRevenue)} color="blue" sub={periodLabel(period, t)} />
-        <StatCard icon={<TrendingUp />} label={t('reports.stat.avgDaily')} value={formatCurrency(averageDaily)} color="green"
-          sub={t('reports.stat.itemsSoldSub').replace('{n}', (stats?.totalItemsSold || 0).toLocaleString('id-ID'))} />
-        <StatCard icon={<BarChart3 />} label={t('reports.stat.growth')} value={`${growthRate >= 0 ? '+' : ''}${growthRate.toFixed(1)}%`} color={growthRate >= 0 ? 'green' : 'red'}
-          sub={t('reports.stat.growthSub')} />
-        <StatCard icon={<Receipt />} label={t('reports.stat.transactions')} value={(stats?.transactionCount || 0).toLocaleString('id-ID')} color="yellow"
-          sub={t('reports.stat.avgTicket').replace('{amount}', formatCurrency(avgTicket))} />
+        <StatCard
+          icon={<DollarSign />}
+          label={t('reports.stat.revenue')}
+          value={formatCurrency(totalRevenue)}
+          color="blue"
+          sub={periodLabel(period, t)}
+        />
+        <StatCard
+          icon={<TrendingUp />}
+          label={t('reports.stat.avgDaily')}
+          value={formatCurrency(averageDaily)}
+          color="green"
+          sub={t('reports.stat.itemsSoldSub').replace('{n}', (stats?.totalItemsSold || 0).toLocaleString('id-ID'))}
+        />
+        <StatCard
+          icon={<BarChart3 />}
+          label={t('reports.stat.growth')}
+          value={`${growthRate >= 0 ? '+' : ''}${growthRate.toFixed(1)}%`}
+          color={growthRate >= 0 ? 'green' : 'red'}
+          sub={t('reports.stat.growthSub')}
+        />
+        <StatCard
+          icon={<Receipt />}
+          label={t('reports.stat.transactions')}
+          value={(stats?.transactionCount || 0).toLocaleString('id-ID')}
+          color="yellow"
+          sub={t('reports.stat.avgTicket').replace('{amount}', formatCurrency(avgTicket))}
+        />
       </div>
 
       <SectionCard title={t('reports.chart.revenueTrend')}>
@@ -89,7 +121,11 @@ export default function RevenueTrackingPage() {
             />
           </Suspense>
         ) : (
-          <EmptyState icon={<DollarSign />} title={t('reports.chart.noRevenue')} description={t('reports.daily.emptyBody')} />
+          <EmptyState
+            icon={<DollarSign />}
+            title={t('reports.chart.noRevenue')}
+            description={t('reports.daily.emptyBody')}
+          />
         )}
       </SectionCard>
 
@@ -105,28 +141,55 @@ export default function RevenueTrackingPage() {
             />
           </Suspense>
         ) : (
-          <EmptyState icon={<BarChart3 />} title={t('reports.chart.noSales')} description={t('reports.daily.emptyBody')} />
+          <EmptyState
+            icon={<BarChart3 />}
+            title={t('reports.chart.noSales')}
+            description={t('reports.daily.emptyBody')}
+          />
         )}
       </SectionCard>
 
       <DataTable
         title={t('reports.daily.recent')}
         rows={recentTransactions ?? []}
-        rowKey={tx => tx.id}
+        rowKey={(tx) => tx.id}
         loading={!recentTransactions}
-        empty={<EmptyState icon={<Receipt />} title={t('reports.daily.noSales')} description={t('reports.daily.emptyBody')} />}
+        empty={
+          <EmptyState
+            icon={<Receipt />}
+            title={t('reports.daily.noSales')}
+            description={t('reports.daily.emptyBody')}
+          />
+        }
         columns={[
-          { key: 'product', header: t('inventory.col.product'), cell: tx => <span className="font-semibold text-fg">{tx.productName}</span> },
-          { key: 'outlet', header: t('inventory.col.outlet'), cell: tx => tx.outletName },
-          { key: 'time', header: t('transactions.list.col.time'), cell: tx => fmtDateTime(tx.date), className: 'whitespace-nowrap tabular-nums' },
-          { key: 'qty', header: t('transactions.export.col.qty'), align: 'right', cell: tx => `${tx.quantity}×` },
-          { key: 'revenue', header: t('history.col.revenue'), align: 'right', cell: tx => formatCurrency(tx.revenue), className: 'whitespace-nowrap font-bold text-fg' },
+          {
+            key: 'product',
+            header: t('inventory.col.product'),
+            cell: (tx) => <span className="font-semibold text-fg">{tx.productName}</span>,
+          },
+          { key: 'outlet', header: t('inventory.col.outlet'), cell: (tx) => tx.outletName },
+          {
+            key: 'time',
+            header: t('transactions.list.col.time'),
+            cell: (tx) => fmtDateTime(tx.date),
+            className: 'whitespace-nowrap tabular-nums',
+          },
+          { key: 'qty', header: t('transactions.export.col.qty'), align: 'right', cell: (tx) => `${tx.quantity}×` },
+          {
+            key: 'revenue',
+            header: t('history.col.revenue'),
+            align: 'right',
+            cell: (tx) => formatCurrency(tx.revenue),
+            className: 'whitespace-nowrap font-bold text-fg',
+          },
         ]}
-        mobile={tx => (
+        mobile={(tx) => (
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-fg">{tx.productName}</p>
-              <p className="truncate text-xs text-muted">{tx.outletName} · {fmtDateTime(tx.date)}</p>
+              <p className="truncate text-xs text-muted">
+                {tx.outletName} · {fmtDateTime(tx.date)}
+              </p>
             </div>
             <div className="shrink-0 text-right">
               <p className="text-sm font-bold text-fg tabular-nums">{formatCurrency(tx.revenue)}</p>

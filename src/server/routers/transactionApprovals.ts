@@ -23,7 +23,9 @@ export const transactionApprovalsRouter = router({
       z.object({
         outletId: z.string().uuid().optional(),
         status: z.enum(['pending', 'approved', 'rejected']).optional(),
-        actionType: z.enum(['void', 'refund', 'discount_override', 'cash_drawer_open', 'payment_correction', 'shift_close']).optional(),
+        actionType: z
+          .enum(['void', 'refund', 'discount_override', 'cash_drawer_open', 'payment_correction', 'shift_close'])
+          .optional(),
         limit: z.number().default(50),
         offset: z.number().default(0),
       }),
@@ -42,13 +44,15 @@ export const transactionApprovalsRouter = router({
 
       let query = supabaseAdmin
         .from('transaction_approvals')
-        .select(`
+        .select(
+          `
           *,
           requester:users!requested_by(id, name, email),
           approver:users!approved_by(id, name, email),
           outlet:outlets!outlet_id(id, name),
           transaction:transactions!transaction_id(id, transaction_id, total_amount, status)
-        `)
+        `,
+        )
         .eq('tenant_id', tenantId)
         .in('outlet_id', input.outletId ? [input.outletId] : outletIds)
         .order('requested_at', { ascending: false })
@@ -124,7 +128,10 @@ export const transactionApprovalsRouter = router({
       }
 
       if (!approver.pin_code_hash) {
-        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Anda belum mengatur PIN. Atur PIN di Pengaturan → Profil terlebih dahulu.' })
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: 'Anda belum mengatur PIN. Atur PIN di Pengaturan → Profil terlebih dahulu.',
+        })
       }
 
       await assertPin(ctx.userId, input.pin, approver.pin_code_hash)

@@ -17,9 +17,9 @@ export async function setAuthCookie(token: string): Promise<void> {
   const cookieStore = await cookies()
 
   cookieStore.set(AUTH_COOKIE_NAME, token, {
-    httpOnly: true,     // Cannot be accessed by JavaScript
+    httpOnly: true, // Cannot be accessed by JavaScript
     secure: process.env.NODE_ENV === 'production', // HTTPS only in production
-    sameSite: 'lax',    // CSRF protection
+    sameSite: 'lax', // CSRF protection
     maxAge: AUTH_COOKIE_MAX_AGE,
     path: '/',
   })
@@ -90,9 +90,9 @@ export async function setRefreshCookie(token: string): Promise<void> {
   const cookieStore = await cookies()
 
   cookieStore.set(REFRESH_COOKIE_NAME, token, {
-    httpOnly: true,     // Cannot be accessed by JavaScript
+    httpOnly: true, // Cannot be accessed by JavaScript
     secure: process.env.NODE_ENV === 'production', // HTTPS only in production
-    sameSite: 'lax',    // CSRF protection
+    sameSite: 'lax', // CSRF protection
     maxAge: REFRESH_COOKIE_MAX_AGE,
     path: '/',
   })

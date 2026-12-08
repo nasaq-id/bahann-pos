@@ -1,4 +1,10 @@
-import type { TransactionRepository, TransactionFilters, TransactionWithRelations, TransactionSummary, TransactionEvent } from '@/domain/repositories/TransactionRepository'
+import type {
+  TransactionRepository,
+  TransactionFilters,
+  TransactionWithRelations,
+  TransactionSummary,
+  TransactionEvent,
+} from '@/domain/repositories/TransactionRepository'
 
 export interface PlanUsage {
   plan: string
@@ -78,8 +84,8 @@ export class ListTransactionsUseCase {
     // A sale counts on its day; a refund on the day it was made (it may refund a sale from another period).
     const sold = transactions.filter((t) => t.status === 'completed' || t.status === 'refunded')
     const net = (method?: string) =>
-      sold.filter((t) => !method || t.paymentMethod === method).reduce((sum, t) => sum + t.totalAmount, 0)
-      - refunds.filter((r) => !method || r.paymentMethod === method).reduce((sum, r) => sum + r.amount, 0)
+      sold.filter((t) => !method || t.paymentMethod === method).reduce((sum, t) => sum + t.totalAmount, 0) -
+      refunds.filter((r) => !method || r.paymentMethod === method).reduce((sum, r) => sum + r.amount, 0)
 
     return {
       totalTransactions: transactions.length,

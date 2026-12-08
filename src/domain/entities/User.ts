@@ -8,7 +8,7 @@ export class User {
     public readonly role?: string,
     public readonly tenantId?: string,
     public readonly createdAt?: Date,
-    public readonly whatsappNumber?: string
+    public readonly whatsappNumber?: string,
   ) {}
 
   static create(props: {
@@ -30,7 +30,7 @@ export class User {
       props.role,
       props.tenantId,
       new Date(),
-      props.whatsappNumber
+      props.whatsappNumber,
     )
   }
 }

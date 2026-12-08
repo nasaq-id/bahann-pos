@@ -5,7 +5,15 @@ import { ReactNode } from 'react'
  * primary, right-aligned, in that DOM order (Batal first, so Tab reaches the primary last). On a phone both buttons
  * share one full-width row, the primary on the right.
  */
-export function ModalFooter({ left, children, className = '' }: { left?: ReactNode; children: ReactNode; className?: string }) {
+export function ModalFooter({
+  left,
+  children,
+  className = '',
+}: {
+  left?: ReactNode
+  children: ReactNode
+  className?: string
+}) {
   return (
     <div className={`flex flex-col gap-2 sm:flex-row sm:items-center ${className}`}>
       {left && <div className="min-w-0 text-sm text-muted sm:mr-auto">{left}</div>}

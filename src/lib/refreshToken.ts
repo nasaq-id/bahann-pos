@@ -41,10 +41,18 @@ export class AccountSuspendedError extends Error {
  * staff are checked against the owner's flag as well as their own. A tenant_id with
  * no owner row (the superadmin's own account has one) has no owner flag to inherit.
  */
-async function suspensionOf(user: { id: string; tenant_id: string | null; is_suspended: boolean | null }): Promise<SuspensionReason | null> {
+async function suspensionOf(user: {
+  id: string
+  tenant_id: string | null
+  is_suspended: boolean | null
+}): Promise<SuspensionReason | null> {
   if (user.is_suspended) return 'USER'
   if (!user.tenant_id || user.tenant_id === user.id) return null
-  const { data: owner, error } = await supabase.from('users').select('is_suspended').eq('id', user.tenant_id).maybeSingle()
+  const { data: owner, error } = await supabase
+    .from('users')
+    .select('is_suspended')
+    .eq('id', user.tenant_id)
+    .maybeSingle()
   if (error) throw new Error(`Failed to check tenant suspension: ${error.message}`)
   return owner?.is_suspended ? 'TENANT' : null
 }
@@ -82,7 +90,7 @@ export async function createRefreshToken(
   metadata?: {
     deviceInfo?: Record<string, any>
     ipAddress?: string
-  }
+  },
 ): Promise<{ refreshToken: string; accessToken: string }> {
   try {
     // Get user data for JWT payload
@@ -114,15 +122,13 @@ export async function createRefreshToken(
     expiresAt.setDate(expiresAt.getDate() + REFRESH_TOKEN_EXPIRY_DAYS)
 
     // Store refresh token in database
-    const { error: insertError } = await supabase
-      .from('refresh_tokens')
-      .insert({
-        user_id: userId,
-        token_hash: tokenHash,
-        expires_at: expiresAt.toISOString(),
-        device_info: metadata?.deviceInfo || null,
-        ip_address: metadata?.ipAddress || null,
-      })
+    const { error: insertError } = await supabase.from('refresh_tokens').insert({
+      user_id: userId,
+      token_hash: tokenHash,
+      expires_at: expiresAt.toISOString(),
+      device_info: metadata?.deviceInfo || null,
+      ip_address: metadata?.ipAddress || null,
+    })
 
     if (insertError) {
       logger.error('Failed to store refresh token', insertError)
@@ -131,7 +137,7 @@ export async function createRefreshToken(
       if (insertError.message?.includes('relation "refresh_tokens" does not exist')) {
         throw new Error(
           'Refresh tokens table not found. Please run migration 006_refresh_tokens.sql in Supabase Dashboard.\n' +
-          'Location: supabase/migrations/006_refresh_tokens.sql'
+            'Location: supabase/migrations/006_refresh_tokens.sql',
         )
       }
 
@@ -180,9 +186,7 @@ export class RefreshTokenRejectedError extends Error {
  * @param refreshToken - Current refresh token
  * @returns New refresh token and access token
  */
-export async function rotateRefreshToken(
-  refreshToken: string
-): Promise<{ refreshToken: string; accessToken: string }> {
+export async function rotateRefreshToken(refreshToken: string): Promise<{ refreshToken: string; accessToken: string }> {
   try {
     const tokenHash = hashToken(refreshToken)
 
@@ -194,7 +198,8 @@ export async function rotateRefreshToken(
       .single()
 
     // PGRST116: no row, the token is unknown. Any other error is the database failing, not the token.
-    if (fetchError && fetchError.code !== 'PGRST116') throw new Error(`Failed to read refresh token: ${fetchError.message}`)
+    if (fetchError && fetchError.code !== 'PGRST116')
+      throw new Error(`Failed to read refresh token: ${fetchError.message}`)
     if (!storedToken) {
       throw new RefreshTokenRejectedError('unknown')
     }
@@ -221,10 +226,7 @@ export async function rotateRefreshToken(
     }
 
     // Mark old token as used
-    await supabase
-      .from('refresh_tokens')
-      .update({ used_at: new Date().toISOString() })
-      .eq('id', storedToken.id)
+    await supabase.from('refresh_tokens').update({ used_at: new Date().toISOString() }).eq('id', storedToken.id)
 
     // Create new refresh token
     const newTokens = await createRefreshToken(storedToken.user_id, {

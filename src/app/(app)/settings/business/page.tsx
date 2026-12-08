@@ -67,18 +67,40 @@ export default function BusinessSettingsPage() {
   }
   const brandingError = (err: unknown) => {
     const code = (err as { message?: string })?.message
-    showToast(code === 'LOGO_TYPE' ? t('settings.branding.logoType') : code === 'LOGO_SIZE' ? t('settings.branding.logoSize') : friendlyError(err), 'error')
+    showToast(
+      code === 'LOGO_TYPE'
+        ? t('settings.branding.logoType')
+        : code === 'LOGO_SIZE'
+          ? t('settings.branding.logoSize')
+          : friendlyError(err),
+      'error',
+    )
   }
   const nameMutation = trpc.businessProfile.setDisplayName.useMutation({
-    onSuccess: async () => { setNameDraft(null); await brandingSaved('settings.branding.nameSaved') },
+    onSuccess: async () => {
+      setNameDraft(null)
+      await brandingSaved('settings.branding.nameSaved')
+    },
     onError: brandingError,
   })
-  const logoMutation = trpc.businessProfile.uploadLogo.useMutation({ onSuccess: () => brandingSaved('settings.branding.logoSaved'), onError: brandingError })
-  const removeLogoMutation = trpc.businessProfile.removeLogo.useMutation({ onSuccess: () => brandingSaved('settings.branding.logoRemoved'), onError: brandingError })
+  const logoMutation = trpc.businessProfile.uploadLogo.useMutation({
+    onSuccess: () => brandingSaved('settings.branding.logoSaved'),
+    onError: brandingError,
+  })
+  const removeLogoMutation = trpc.businessProfile.removeLogo.useMutation({
+    onSuccess: () => brandingSaved('settings.branding.logoRemoved'),
+    onError: brandingError,
+  })
   const pickLogo = (file: File | undefined) => {
     if (!file) return
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) { showToast(t('settings.branding.logoType'), 'error'); return }
-    if (file.size > 512 * 1024) { showToast(t('settings.branding.logoSize'), 'error'); return }
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      showToast(t('settings.branding.logoType'), 'error')
+      return
+    }
+    if (file.size > 512 * 1024) {
+      showToast(t('settings.branding.logoSize'), 'error')
+      return
+    }
     const reader = new FileReader()
     reader.onload = () => logoMutation.mutate({ base64: String(reader.result), mimeType: file.type })
     reader.readAsDataURL(file)
@@ -118,17 +140,39 @@ export default function BusinessSettingsPage() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-white">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={branding?.logoUrl || '/logo.svg'} alt={t('settings.branding.logo')} className="h-10 w-10 object-contain" />
+                <img
+                  src={branding?.logoUrl || '/logo.svg'}
+                  alt={t('settings.branding.logo')}
+                  className="h-10 w-10 object-contain"
+                />
               </span>
-              <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden"
-                onChange={(e) => { pickLogo(e.target.files?.[0]); e.target.value = '' }} />
-              <Button size="sm" variant="outline" loading={logoMutation.isPending} onClick={() => fileRef.current?.click()}
-                iconLeft={<ImageUp className="h-4 w-4" aria-hidden />}>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="hidden"
+                onChange={(e) => {
+                  pickLogo(e.target.files?.[0])
+                  e.target.value = ''
+                }}
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                loading={logoMutation.isPending}
+                onClick={() => fileRef.current?.click()}
+                iconLeft={<ImageUp className="h-4 w-4" aria-hidden />}
+              >
                 {logoMutation.isPending ? t('settings.branding.uploading') : t('settings.branding.upload')}
               </Button>
               {branding?.logoUrl && (
-                <Button size="sm" variant="outline" loading={removeLogoMutation.isPending} onClick={() => removeLogoMutation.mutate()}
-                  iconLeft={<Trash2 className="h-4 w-4" aria-hidden />}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  loading={removeLogoMutation.isPending}
+                  onClick={() => removeLogoMutation.mutate()}
+                  iconLeft={<Trash2 className="h-4 w-4" aria-hidden />}
+                >
                   {t('settings.branding.remove')}
                 </Button>
               )}
@@ -144,8 +188,13 @@ export default function BusinessSettingsPage() {
             <img src={branding?.logoUrl || '/logo.svg'} alt="" className="h-7 w-7 rounded-md object-contain" />
             <span className="truncate text-sm font-semibold text-fg">{nameValue.trim() || 'Laku POS'}</span>
           </div>
-          <Button size="sm" className="ml-auto" disabled={!branding || nameDraft === null} loading={nameMutation.isPending}
-            onClick={() => nameMutation.mutate({ displayName: nameValue })}>
+          <Button
+            size="sm"
+            className="ml-auto"
+            disabled={!branding || nameDraft === null}
+            loading={nameMutation.isPending}
+            onClick={() => nameMutation.mutate({ displayName: nameValue })}
+          >
             {t('common.save')}
           </Button>
         </div>
@@ -168,12 +217,15 @@ export default function BusinessSettingsPage() {
                     aria-pressed={isSelected}
                     onClick={() => setSelected(option.type)}
                     className={`btn-tile relative cursor-pointer rounded-xl border-2 p-4 text-left transition-colors ${
-                      isSelected ? 'border-primary bg-primary-soft' : 'border-border bg-white hover:border-border-strong'
+                      isSelected
+                        ? 'border-primary bg-primary-soft'
+                        : 'border-border bg-white hover:border-border-strong'
                     }`}
                   >
                     {isCurrent && (
                       <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-white">
-                        <Check className="h-3 w-3" aria-hidden />{t('settings.business.currentBadge')}
+                        <Check className="h-3 w-3" aria-hidden />
+                        {t('settings.business.currentBadge')}
                       </span>
                     )}
                     <div className="flex items-center gap-3 pr-16">
@@ -185,7 +237,10 @@ export default function BusinessSettingsPage() {
                     </div>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {option.modules.map((mod) => (
-                        <span key={mod} className="rounded-full bg-surface-soft px-2 py-0.5 text-xs font-semibold text-muted">
+                        <span
+                          key={mod}
+                          className="rounded-full bg-surface-soft px-2 py-0.5 text-xs font-semibold text-muted"
+                        >
                           {t(`businessType.module.${mod}`)}
                         </span>
                       ))}
@@ -197,7 +252,14 @@ export default function BusinessSettingsPage() {
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs text-warning">{t('settings.business.warning')}</p>
-              <Button variant="primary" size="sm" className="sm:ml-auto" onClick={handleSave} disabled={!pending} loading={updateMutation.isPending}>
+              <Button
+                variant="primary"
+                size="sm"
+                className="sm:ml-auto"
+                onClick={handleSave}
+                disabled={!pending}
+                loading={updateMutation.isPending}
+              >
                 {updateMutation.isPending ? t('settings.business.saving') : t('settings.business.save')}
               </Button>
             </div>
@@ -226,7 +288,11 @@ export default function BusinessSettingsPage() {
       <WhatsAppSettingsCard />
 
       {/* Lanjutan: things set once and rarely touched */}
-      <SectionCard title={t('settings.business.advanced')} description={t('settings.business.advancedBody')} collapsible>
+      <SectionCard
+        title={t('settings.business.advanced')}
+        description={t('settings.business.advancedBody')}
+        collapsible
+      >
         <p className="text-sm font-semibold text-fg">{t('settings.business.workshopTitle')}</p>
         <p className="mt-1 text-xs text-muted">{t('settings.business.workshopBody')}</p>
         <div className="mt-4 flex justify-end">

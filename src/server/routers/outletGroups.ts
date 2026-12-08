@@ -34,32 +34,30 @@ export const outletGroupsRouter = router({
     return groupsWithDetails
   }),
 
-  getById: protectedProcedure
-    .input(z.object({ id: z.string().uuid() }))
-    .query(async ({ ctx, input }) => {
-      const tenantId = ctx.session.tenantId!
+  getById: protectedProcedure.input(z.object({ id: z.string().uuid() })).query(async ({ ctx, input }) => {
+    const tenantId = ctx.session.tenantId!
 
-      const { data: group, error } = await supabaseAdmin
-        .from('outlet_groups')
-        .select('id, name, description, created_at, updated_at')
-        .eq('id', input.id)
-        .eq('tenant_id', tenantId)
-        .single()
+    const { data: group, error } = await supabaseAdmin
+      .from('outlet_groups')
+      .select('id, name, description, created_at, updated_at')
+      .eq('id', input.id)
+      .eq('tenant_id', tenantId)
+      .single()
 
-      if (error || !group) {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Outlet group not found' })
-      }
+    if (error || !group) {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'Outlet group not found' })
+    }
 
-      const { data: members } = await supabaseAdmin
-        .from('outlet_group_members')
-        .select('outlet_id, outlets(id, name)')
-        .eq('outlet_group_id', group.id)
+    const { data: members } = await supabaseAdmin
+      .from('outlet_group_members')
+      .select('outlet_id, outlets(id, name)')
+      .eq('outlet_group_id', group.id)
 
-      return {
-        ...group,
-        outlets: members?.map((m: any) => ({ id: m.outlets?.id, name: m.outlets?.name })) ?? [],
-      }
-    }),
+    return {
+      ...group,
+      outlets: members?.map((m: any) => ({ id: m.outlets?.id, name: m.outlets?.name })) ?? [],
+    }
+  }),
 
   create: adminProcedure
     .input(
@@ -109,9 +107,7 @@ export const outletGroupsRouter = router({
         outlet_id: outletId,
       }))
 
-      const { error: memberError } = await supabaseAdmin
-        .from('outlet_group_members')
-        .insert(memberRows)
+      const { error: memberError } = await supabaseAdmin.from('outlet_group_members').insert(memberRows)
 
       if (memberError) {
         // Rollback: delete the group if member insert fails
@@ -152,10 +148,7 @@ export const outletGroupsRouter = router({
         if (input.name !== undefined) updateData.name = input.name
         if (input.description !== undefined) updateData.description = input.description
 
-        const { error: updateError } = await supabaseAdmin
-          .from('outlet_groups')
-          .update(updateData)
-          .eq('id', input.id)
+        const { error: updateError } = await supabaseAdmin.from('outlet_groups').update(updateData).eq('id', input.id)
 
         if (updateError) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: updateError.message })
       }
@@ -193,9 +186,7 @@ export const outletGroupsRouter = router({
             outlet_id: outletId,
           }))
 
-          const { error: memberError } = await supabaseAdmin
-            .from('outlet_group_members')
-            .insert(memberRows)
+          const { error: memberError } = await supabaseAdmin.from('outlet_group_members').insert(memberRows)
 
           if (memberError) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: memberError.message })
         }
@@ -211,41 +202,36 @@ export const outletGroupsRouter = router({
       return updated
     }),
 
-  delete: adminProcedure
-    .input(z.object({ id: z.string().uuid() }))
-    .mutation(async ({ ctx, input }) => {
-      const tenantId = ctx.session.tenantId!
+  delete: adminProcedure.input(z.object({ id: z.string().uuid() })).mutation(async ({ ctx, input }) => {
+    const tenantId = ctx.session.tenantId!
 
-      // Verify group belongs to tenant
-      const { data: existing, error: existingError } = await supabaseAdmin
-        .from('outlet_groups')
-        .select('id, name')
-        .eq('id', input.id)
-        .eq('tenant_id', tenantId)
-        .single()
+    // Verify group belongs to tenant
+    const { data: existing, error: existingError } = await supabaseAdmin
+      .from('outlet_groups')
+      .select('id, name')
+      .eq('id', input.id)
+      .eq('tenant_id', tenantId)
+      .single()
 
-      if (existingError || !existing) {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Outlet group not found' })
-      }
+    if (existingError || !existing) {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'Outlet group not found' })
+    }
 
-      // Delete members first
-      const { error: memberDeleteError } = await supabaseAdmin
-        .from('outlet_group_members')
-        .delete()
-        .eq('outlet_group_id', input.id)
+    // Delete members first
+    const { error: memberDeleteError } = await supabaseAdmin
+      .from('outlet_group_members')
+      .delete()
+      .eq('outlet_group_id', input.id)
 
-      if (memberDeleteError) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: memberDeleteError.message })
+    if (memberDeleteError) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: memberDeleteError.message })
 
-      // Delete group
-      const { error: groupDeleteError } = await supabaseAdmin
-        .from('outlet_groups')
-        .delete()
-        .eq('id', input.id)
+    // Delete group
+    const { error: groupDeleteError } = await supabaseAdmin.from('outlet_groups').delete().eq('id', input.id)
 
-      if (groupDeleteError) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: groupDeleteError.message })
+    if (groupDeleteError) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: groupDeleteError.message })
 
-      return { success: true }
-    }),
+    return { success: true }
+  }),
 
   addOutlet: adminProcedure
     .input(
@@ -293,12 +279,10 @@ export const outletGroupsRouter = router({
         throw new TRPCError({ code: 'CONFLICT', message: 'Outlet is already a member of this group' })
       }
 
-      const { error: insertError } = await supabaseAdmin
-        .from('outlet_group_members')
-        .insert({
-          outlet_group_id: input.groupId,
-          outlet_id: input.outletId,
-        })
+      const { error: insertError } = await supabaseAdmin.from('outlet_group_members').insert({
+        outlet_group_id: input.groupId,
+        outlet_id: input.outletId,
+      })
 
       if (insertError) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: insertError.message })
 

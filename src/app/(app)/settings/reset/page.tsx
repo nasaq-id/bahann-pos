@@ -14,7 +14,11 @@ export default function ResetDataPage() {
     <div className="space-y-4 md:space-y-6">
       <PageHeader title={t('settings.reset.title')} />
       <SectionCard>
-        <EmptyState icon={<ShieldCheck />} title={t('settings.reset.movedTitle')} description={t('settings.reset.movedBody')} />
+        <EmptyState
+          icon={<ShieldCheck />}
+          title={t('settings.reset.movedTitle')}
+          description={t('settings.reset.movedBody')}
+        />
       </SectionCard>
     </div>
   )

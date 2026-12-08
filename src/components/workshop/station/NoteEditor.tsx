@@ -1,7 +1,19 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ArrowLeft, BadgePercent, CloudOff, Minus, Pencil, Plus, ScanLine, Search, Trash2, Ticket, Wrench } from 'lucide-react'
+import {
+  ArrowLeft,
+  BadgePercent,
+  CloudOff,
+  Minus,
+  Pencil,
+  Plus,
+  ScanLine,
+  Search,
+  Trash2,
+  Ticket,
+  Wrench,
+} from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input, Select, Textarea } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
@@ -43,7 +55,11 @@ interface Props {
 const now = () => new Date().toISOString()
 
 function cashierName(): string {
-  try { return JSON.parse(localStorage.getItem('user') ?? '{}').name || 'Kasir' } catch { return 'Kasir' }
+  try {
+    return JSON.parse(localStorage.getItem('user') ?? '{}').name || 'Kasir'
+  } catch {
+    return 'Kasir'
+  }
 }
 
 export function NoteEditor({ noteId, catalog, station, online, onBack, inModal = false }: Props) {
@@ -55,8 +71,14 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
   const outletId = n?.outletId ?? ''
 
   // Online extras: the member's stamp card and vouchers, and the live shift.
-  const serverNote = trpc.workshop.notes.get.useQuery({ id: noteId }, { enabled: online && !unsynced && n?.status === 'open', retry: false })
-  const { data: liveShift } = trpc.shifts.getActive.useQuery({ outletId }, { enabled: online && !!outletId, retry: false })
+  const serverNote = trpc.workshop.notes.get.useQuery(
+    { id: noteId },
+    { enabled: online && !unsynced && n?.status === 'open', retry: false },
+  )
+  const { data: liveShift } = trpc.shifts.getActive.useQuery(
+    { outletId },
+    { enabled: online && !!outletId, retry: false },
+  )
   const { data: profile } = trpc.auth.getProfile.useQuery(undefined, { enabled: online, retry: false })
   const abandonCheckout = trpc.workshop.notes.abandonCheckout.useMutation()
   const cachedShift = catalog.shifts.find((s) => s.outletId === outletId) ?? null
@@ -90,14 +112,27 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
   // receipt is on screen. The receipt is the fragment's second child in both views
   // below, so React keeps the same dialog instead of remounting it.
   const receiptModal = receipt && (
-    <PrintPreviewModal isOpen onClose={() => { setReceipt(null); onBack() }} receiptData={receipt} saleId={receiptSaleId} />
+    <PrintPreviewModal
+      isOpen
+      onClose={() => {
+        setReceipt(null)
+        onBack()
+      }}
+      receiptData={receipt}
+      saleId={receiptSaleId}
+    />
   )
 
   if (!n) {
     return (
       <>
         <div className="space-y-3">
-          <button onClick={onBack} className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-primary"><ArrowLeft className="h-4 w-4" /> {t('workshop.notes.title')}</button>
+          <button
+            onClick={onBack}
+            className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-primary"
+          >
+            <ArrowLeft className="h-4 w-4" /> {t('workshop.notes.title')}
+          </button>
           {!receipt && <p className="text-sm text-muted">{t('workshop.offline.noteGone')}</p>}
         </div>
         {receiptModal}
@@ -115,22 +150,35 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
   const subtotal = lineTotal(n)
 
   // Searched in the cached catalogue, so it works offline and is instant.
-  const matches = term.length >= 2
-    ? catalog.products.filter((p) =>
-      p.name.toLowerCase().includes(term) || p.sku.toLowerCase().includes(term) || (p.barcode ?? '').includes(term)).slice(0, 8)
-    : []
+  const matches =
+    term.length >= 2
+      ? catalog.products
+          .filter(
+            (p) =>
+              p.name.toLowerCase().includes(term) ||
+              p.sku.toLowerCase().includes(term) ||
+              (p.barcode ?? '').includes(term),
+          )
+          .slice(0, 8)
+      : []
 
   // Vouchers are redeemed online only: offline, two stations could spend the same one.
   const vouchers = online && !unsynced ? (serverNote.data?.vouchers ?? []) : []
-  const stampCard = online ? serverNote.data?.stampCard ?? null : null
+  const stampCard = online ? (serverNote.data?.stampCard ?? null) : null
   const voucher = vouchers.find((v) => v.code === voucherCode) ?? null
   let voucherCut = 0
   let voucherProblem = ''
   if (voucher) {
     try {
-      voucherCut = voucherDiscount(voucher.reward, n.items.map((i) => ({ itemType: i.itemType, unitPrice: priceOf(i), quantity: i.quantity })))
+      voucherCut = voucherDiscount(
+        voucher.reward,
+        n.items.map((i) => ({ itemType: i.itemType, unitPrice: priceOf(i), quantity: i.quantity })),
+      )
     } catch (err) {
-      voucherProblem = workshopErrorMessage(err instanceof Error ? new Error((err as { code?: string }).code ?? err.message) : err, language)
+      voucherProblem = workshopErrorMessage(
+        err instanceof Error ? new Error((err as { code?: string }).code ?? err.message) : err,
+        language,
+      )
     }
   }
   // The cashier's amount off the whole note comes after the voucher.
@@ -142,29 +190,57 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
   const canPay = isOpen && n.items.length > 0 && !!shift && !voucherProblem && !discountProblem
 
   type Line = WsNote['items'][number]
-  const setItem = (productId: string, quantity: number, unitPrice: number | null, why: DiscountJustification | null = null) =>
+  const setItem = (
+    productId: string,
+    quantity: number,
+    unitPrice: number | null,
+    why: DiscountJustification | null = null,
+  ) =>
     enqueue({
-      kind: 'note.setItem', opId: newId(), at: now(), noteId, productId, quantity, unitPrice,
-      priceReason: why?.reason ?? null, priceNote: why?.note ?? null,
+      kind: 'note.setItem',
+      opId: newId(),
+      at: now(),
+      noteId,
+      productId,
+      quantity,
+      unitPrice,
+      priceReason: why?.reason ?? null,
+      priceNote: why?.note ?? null,
     })
   /** A line's saved reason, sent again when only its quantity changes. */
-  const keptReason = (i: Line): DiscountJustification | null => (i.priceReason ? { reason: i.priceReason, note: i.priceNote ?? null } : null)
+  const keptReason = (i: Line): DiscountJustification | null =>
+    i.priceReason ? { reason: i.priceReason, note: i.priceNote ?? null } : null
 
   const addProduct = async (productId: string) => {
     const existing = n.items.find((i) => i.productId === productId)
-    await setItem(productId, (existing?.quantity ?? 0) + 1, existing?.unitPrice ?? null, existing ? keptReason(existing) : null)
+    await setItem(
+      productId,
+      (existing?.quantity ?? 0) + 1,
+      existing?.unitPrice ?? null,
+      existing ? keptReason(existing) : null,
+    )
     setSearch('')
   }
 
   const savePrice = async (i: Line, change: PriceChange) => {
-    await setItem(i.productId, i.quantity, change.unitPrice === i.listPrice ? null : change.unitPrice, change.justification)
+    await setItem(
+      i.productId,
+      i.quantity,
+      change.unitPrice === i.listPrice ? null : change.unitPrice,
+      change.justification,
+    )
     setPriceEdit(null)
   }
 
   const saveDiscount = async (d: ManualDiscount | null) => {
     await enqueue({
-      kind: 'note.setDiscount', opId: newId(), at: now(), noteId,
-      amount: d?.amount ?? 0, reason: d?.reason ?? null, note: d?.note ?? null,
+      kind: 'note.setDiscount',
+      opId: newId(),
+      at: now(),
+      noteId,
+      amount: d?.amount ?? 0,
+      reason: d?.reason ?? null,
+      note: d?.note ?? null,
     })
     setDiscountOpen(false)
   }
@@ -173,7 +249,9 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
   const findByCode = (code: string) => {
     const c = code.trim()
     if (!c) return undefined
-    const exact = catalog.products.find((p) => p.barcode === c) ?? catalog.products.find((p) => p.sku.toUpperCase() === c.toUpperCase())
+    const exact =
+      catalog.products.find((p) => p.barcode === c) ??
+      catalog.products.find((p) => p.sku.toUpperCase() === c.toUpperCase())
     return exact ?? (matches.length === 1 ? matches[0] : undefined)
   }
 
@@ -192,7 +270,10 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
 
   const saveDetails = async () => {
     await enqueue({
-      kind: 'note.update', opId: newId(), at: now(), noteId,
+      kind: 'note.update',
+      opId: newId(),
+      at: now(),
+      noteId,
       mechanicId: details.mechanicId || null,
       complaint: details.complaint || null,
       odometerKm: details.odometer.trim() ? Number(details.odometer.replace(/\D/g, '')) : null,
@@ -210,22 +291,43 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
   const describeReward = (r: VoucherReward) =>
     r.type === 'free_service'
       ? t('workshop.voucher.freeService') + (r.maxValue ? ` (maks ${formatCurrency(r.maxValue)})` : '')
-      : r.type === 'fixed' ? `-${formatCurrency(r.amount)}` : `-${r.percent}%`
+      : r.type === 'fixed'
+        ? `-${formatCurrency(r.amount)}`
+        : `-${r.percent}%`
 
   const outlet = catalog.outlets.find((o) => o.id === n.outletId)
-  const makeReceipt = (args: { number: string; method: string; amountPaid: number; change: number; loyalty?: LoyaltyOutcome | null; offline?: boolean }): ReceiptData => {
+  const makeReceipt = (args: {
+    number: string
+    method: string
+    amountPaid: number
+    change: number
+    loyalty?: LoyaltyOutcome | null
+    offline?: boolean
+  }): ReceiptData => {
     const at = new Date()
     return {
       transactionId: args.number,
       date: at.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }),
       time: at.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
       cashier: profile?.name ?? cashierName(),
-      outlet: { name: outlet?.name ?? 'Laku POS', address: outlet?.address ?? '', phone: profile?.whatsappNumber ?? '', email: profile?.email ?? '' },
+      outlet: {
+        name: outlet?.name ?? 'Laku POS',
+        address: outlet?.address ?? '',
+        phone: profile?.whatsappNumber ?? '',
+        email: profile?.email ?? '',
+      },
       items: n.items.map((i) => ({
-        name: i.productName, sku: i.productSku, quantity: i.quantity, unitPrice: priceOf(i), total: priceOf(i) * i.quantity,
+        name: i.productName,
+        sku: i.productSku,
+        quantity: i.quantity,
+        unitPrice: priceOf(i),
+        total: priceOf(i) * i.quantity,
         listPrice: i.listPrice,
       })),
-      subtotal, tax: 0, discount, total,
+      subtotal,
+      tax: 0,
+      discount,
+      total,
       payment: { method: args.method, amount: args.amountPaid, change: args.change },
       notes: args.offline ? t('workshop.offline.receiptNote') : undefined,
       workshop: {
@@ -235,7 +337,9 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
         odometerKm: n.odometerKm,
         member: n.customer?.isMember ? { name: n.customer.name, code: n.customer.memberCode ?? '' } : undefined,
         voucherUsed: voucher ? { code: voucher.code, discount: voucherCut } : undefined,
-        stamps: args.loyalty?.required ? { balance: args.loyalty.balance ?? 0, required: args.loyalty.required } : undefined,
+        stamps: args.loyalty?.required
+          ? { balance: args.loyalty.balance ?? 0, required: args.loyalty.required }
+          : undefined,
         newVouchers: args.loyalty?.vouchers?.length ? args.loyalty.vouchers : undefined,
       },
     }
@@ -245,7 +349,7 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
   const startPay = async () => {
     setPreparing(true)
     try {
-      const allSent = online && await flush()
+      const allSent = online && (await flush())
       if (allSent) {
         setTxRef(generateTransactionId())
         setPayOpen(true)
@@ -259,23 +363,48 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
   }
 
   const onPaid = async (_paymentId: string, method: string, tx?: PaidTransaction, loyalty?: LoyaltyOutcome | null) => {
-    setReceipt(makeReceipt({ number: tx?.number ?? txRef, method, amountPaid: tx?.amountPaid ?? total, change: tx?.change ?? 0, loyalty }))
+    setReceipt(
+      makeReceipt({
+        number: tx?.number ?? txRef,
+        method,
+        amountPaid: tx?.amountPaid ?? total,
+        change: tx?.change ?? 0,
+        loyalty,
+      }),
+    )
     setReceiptSaleId(tx?.id && /^[0-9a-f-]{36}$/i.test(tx.id) ? tx.id : null)
     setVoucherCode('')
     void sync()
-    if (loyalty?.vouchers?.length) showToast(t('workshop.note.voucherEarned').replace('{code}', loyalty.vouchers.join(', ')), 'success')
+    if (loyalty?.vouchers?.length)
+      showToast(t('workshop.note.voucherEarned').replace('{code}', loyalty.vouchers.join(', ')), 'success')
   }
 
   const payOffline = async (cashGiven: number) => {
     if (!shift) return
     const number = generateTransactionId()
-    const receiptData = makeReceipt({ number, method: 'cash', amountPaid: cashGiven, change: Math.max(0, cashGiven - total), offline: true })
+    const receiptData = makeReceipt({
+      number,
+      method: 'cash',
+      amountPaid: cashGiven,
+      change: Math.max(0, cashGiven - total),
+      offline: true,
+    })
     await enqueue({
-      kind: 'note.payCash', opId: newId(), at: now(), noteId,
-      outletId: n.outletId, shiftId: shift.id, deviceId: shift.deviceId ?? undefined,
-      transactionNumber: number, amountPaid: cashGiven,
+      kind: 'note.payCash',
+      opId: newId(),
+      at: now(),
+      noteId,
+      outletId: n.outletId,
+      shiftId: shift.id,
+      deviceId: shift.deviceId ?? undefined,
+      transactionNumber: number,
+      amountPaid: cashGiven,
       lines: n.items.map((i) => ({
-        productId: i.productId, quantity: i.quantity, unitPrice: priceOf(i), priceReason: i.priceReason ?? null, priceNote: i.priceNote ?? null,
+        productId: i.productId,
+        quantity: i.quantity,
+        unitPrice: priceOf(i),
+        priceReason: i.priceReason ?? null,
+        priceNote: i.priceNote ?? null,
       })),
       discount: manual,
       total,
@@ -287,299 +416,406 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
 
   return (
     <>
-    <div className="space-y-4 md:space-y-6">
-      {!inModal && (
-        <button onClick={onBack} className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-primary">
-          <ArrowLeft className="w-4 h-4" /> {t('workshop.notes.title')}
-        </button>
-      )}
-
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-3xl font-extrabold tracking-wider text-fg">{n.vehicle.plateNumber}</p>
-          <p className="text-sm text-muted">{[n.vehicle.brand, n.vehicle.model].filter(Boolean).join(' ')}</p>
-          {!isOpen && (
-            <span className="mt-1 inline-block rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-muted">
-              {n.status === 'paid' ? t('workshop.note.statusPaid') : t('workshop.note.statusCancelled')}
-            </span>
-          )}
-          {unsynced && (
-            <span className="ml-1 mt-1 inline-flex items-center gap-1 rounded-full bg-warning-bg px-2 py-0.5 text-xs font-semibold text-warning-fg">
-              <CloudOff className="w-3 h-3" /> {t('workshop.offline.notSent')}
-            </span>
-          )}
-        </div>
-        <div className="text-right text-sm">
-          <p className="font-semibold">{n.customer?.name ?? t('workshop.walkIn')}</p>
-          {n.customer?.isMember && <p className="text-xs font-semibold text-primary">{t('workshop.member')} {n.customer.memberCode ?? t('workshop.offline.codePending')}</p>}
-          {stampCard && <div className="mt-1 inline-block text-left"><StampProgress card={stampCard} /></div>}
-          {vouchers.length > 0 && (
-            <p className="mt-1 flex items-center justify-end gap-1 text-primary">
-              <Ticket className="w-4 h-4" /> {t('workshop.vouchersAvailable').replace('{n}', String(vouchers.length))}
-            </p>
-          )}
-        </div>
-      </div>
-
-      <SectionCard title={t('workshop.note.details')}>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Select
-            label={t('workshop.mechanic')}
-            value={details.mechanicId}
-            disabled={!isOpen}
-            onChange={(e) => setDraft({ ...details, mechanicId: e.target.value })}
-            options={[{ value: '', label: t('workshop.noMechanic') }, ...catalog.mechanics.map((m) => ({ value: m.id, label: m.name }))]}
-            fullWidth
-          />
-          <Input
-            label={t('workshop.odometer')}
-            value={details.odometer}
-            disabled={!isOpen}
-            inputMode="numeric"
-            onChange={(e) => setDraft({ ...details, odometer: e.target.value })}
-            fullWidth
-          />
-        </div>
-        <div className="mt-3">
-          <Textarea
-            label={t('workshop.complaint')}
-            value={details.complaint}
-            disabled={!isOpen}
-            onChange={(e) => setDraft({ ...details, complaint: e.target.value })}
-            fullWidth
-          />
-        </div>
-        {isOpen && draft !== null && (
-          <div className="mt-3 flex justify-end">
-            <Button size="sm" onClick={saveDetails}>{t('common.save')}</Button>
-          </div>
+      <div className="space-y-4 md:space-y-6">
+        {!inModal && (
+          <button
+            onClick={onBack}
+            className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-primary"
+          >
+            <ArrowLeft className="w-4 h-4" /> {t('workshop.notes.title')}
+          </button>
         )}
-      </SectionCard>
 
-      <SectionCard title={t('workshop.note.items')}>
-        {isOpen && (
-          <div className="mb-4">
-            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void submitSearch() }}>
-              <div className="relative flex-1">
-                <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder={t('workshop.note.searchItem')}
-                  className="h-12 w-full border border-border bg-white pl-10 pr-4 text-base text-fg focus:border-primary focus:outline-none"
-                />
-              </div>
-              <Button type="button" size="icon" variant="outline" className="!h-12 !w-12" onClick={() => setScannerOpen(true)} aria-label={t('workshop.note.scan')}>
-                <ScanLine className="h-5 w-5" aria-hidden />
-              </Button>
-            </form>
-            {matches.length > 0 && (
-              <div className="mt-2 divide-y divide-border rounded-xl border border-border">
-                {matches.map((p) => (
-                  <button key={p.id} onClick={() => void addProduct(p.id)} className="flex min-h-12 w-full items-center justify-between gap-3 px-3 py-2 text-sm hover:bg-surface-soft">
-                    <span className="text-left">
-                      {p.itemType === 'SERVICE' && <Wrench className="mr-1 inline h-3.5 w-3.5 text-primary" />}
-                      {p.name} <span className="text-muted">{p.sku}</span>
-                      {p.stockBehavior === 'TRACKED' && catalog.stock.has(p.id) && (
-                        <span className="ml-2 text-xs text-muted">{t('workshop.offline.stock').replace('{n}', String(catalog.stock.get(p.id)))}</span>
-                      )}
-                    </span>
-                    <span className="shrink-0 font-semibold tabular-nums">{formatCurrency(p.price)}</span>
-                  </button>
-                ))}
-              </div>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-3xl font-extrabold tracking-wider text-fg">{n.vehicle.plateNumber}</p>
+            <p className="text-sm text-muted">{[n.vehicle.brand, n.vehicle.model].filter(Boolean).join(' ')}</p>
+            {!isOpen && (
+              <span className="mt-1 inline-block rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-muted">
+                {n.status === 'paid' ? t('workshop.note.statusPaid') : t('workshop.note.statusCancelled')}
+              </span>
+            )}
+            {unsynced && (
+              <span className="ml-1 mt-1 inline-flex items-center gap-1 rounded-full bg-warning-bg px-2 py-0.5 text-xs font-semibold text-warning-fg">
+                <CloudOff className="w-3 h-3" /> {t('workshop.offline.notSent')}
+              </span>
             )}
           </div>
-        )}
-
-        {n.items.length === 0 ? (
-          <p className="text-sm text-muted">{t('workshop.note.noItems')}</p>
-        ) : (
-          <div className="divide-y divide-border">
-            {n.items.map((i) => (
-              <div key={i.productId} className="flex min-h-14 flex-wrap items-center gap-3 py-2.5">
-                <div className="flex-1 min-w-[160px]">
-                  <p className="font-medium text-sm">
-                    {i.itemType === 'SERVICE' && <Wrench className="mr-1 inline h-3.5 w-3.5 text-primary" />}
-                    {i.productName}
-                  </p>
-                  <p className="text-xs text-muted">{i.productSku}</p>
-                  {i.priceReason && priceOf(i) < i.listPrice && (
-                    <p className="text-xs text-warning-fg">
-                      {t('discount.line.from').replace('{price}', formatCurrency(i.listPrice))} · {t(`discount.reason.${i.priceReason}`)}
-                      {i.priceNote ? ` — ${i.priceNote}` : ''}
-                    </p>
-                  )}
-                </div>
-                {i.itemType === 'SERVICE' && isOpen ? (
-                  <input
-                    key={`${i.productId}-${i.unitPrice}${priceEdit?.productId === i.productId ? '-edit' : ''}`}
-                    defaultValue={priceOf(i)}
-                    inputMode="numeric"
-                    aria-label={t('workshop.note.agreedPrice')}
-                    title={t('workshop.note.agreedPrice')}
-                    onBlur={(e) => {
-                      const v = Number(e.target.value.replace(/\D/g, ''))
-                      if (v === priceOf(i)) return
-                      // Below the list price needs a reason, asked for in the dialog.
-                      if (v < i.listPrice) setPriceEdit({ productId: i.productId, price: v })
-                      else void setItem(i.productId, i.quantity, v === i.listPrice ? null : v)
-                    }}
-                    className="h-10 w-28 border border-border px-3 text-right text-sm tabular-nums focus:border-primary focus:outline-none"
-                  />
-                ) : (
-                  <span className="w-28 text-right text-sm tabular-nums">{formatCurrency(priceOf(i))}</span>
-                )}
-                {isOpen && (
-                  <button
-                    onClick={() => setPriceEdit({ productId: i.productId, price: priceOf(i) })}
-                    className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-surface-soft hover:text-primary"
-                    aria-label={`${t('discount.line.button')} ${i.productName}`}
-                    title={t('discount.line.button')}
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                  </button>
-                )}
-                <div className="flex items-center gap-1">
-                  {isOpen && (
-                    <button onClick={() => void setItem(i.productId, i.quantity - 1, i.unitPrice, keptReason(i))} className="flex h-10 w-10 items-center justify-center rounded-full border border-border-strong text-fg hover:border-primary" aria-label="-">
-                      <Minus className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                  <span className="w-8 text-center text-sm font-semibold tabular-nums">{i.quantity}</span>
-                  {isOpen && (
-                    <button onClick={() => void setItem(i.productId, i.quantity + 1, i.unitPrice, keptReason(i))} className="flex h-10 w-10 items-center justify-center rounded-full border border-border-strong text-fg hover:border-primary" aria-label="+">
-                      <Plus className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-                <span className="w-28 text-right text-sm font-semibold tabular-nums">{formatCurrency(priceOf(i) * i.quantity)}</span>
-                {isOpen && (
-                  <button onClick={() => void setItem(i.productId, 0, null)} className="flex h-10 w-10 items-center justify-center rounded-lg text-danger hover:bg-danger-bg" aria-label={t('common.delete')}>
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
+          <div className="text-right text-sm">
+            <p className="font-semibold">{n.customer?.name ?? t('workshop.walkIn')}</p>
+            {n.customer?.isMember && (
+              <p className="text-xs font-semibold text-primary">
+                {t('workshop.member')} {n.customer.memberCode ?? t('workshop.offline.codePending')}
+              </p>
+            )}
+            {stampCard && (
+              <div className="mt-1 inline-block text-left">
+                <StampProgress card={stampCard} />
               </div>
-            ))}
+            )}
+            {vouchers.length > 0 && (
+              <p className="mt-1 flex items-center justify-end gap-1 text-primary">
+                <Ticket className="w-4 h-4" /> {t('workshop.vouchersAvailable').replace('{n}', String(vouchers.length))}
+              </p>
+            )}
           </div>
-        )}
-      </SectionCard>
+        </div>
 
-      {n.status === 'paid' && n.paid && (
-        <p className="text-sm text-warning-fg">{t('workshop.offline.paidWaiting').replace('{number}', n.paid.transactionNumber)}</p>
-      )}
+        <SectionCard title={t('workshop.note.details')}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Select
+              label={t('workshop.mechanic')}
+              value={details.mechanicId}
+              disabled={!isOpen}
+              onChange={(e) => setDraft({ ...details, mechanicId: e.target.value })}
+              options={[
+                { value: '', label: t('workshop.noMechanic') },
+                ...catalog.mechanics.map((m) => ({ value: m.id, label: m.name })),
+              ]}
+              fullWidth
+            />
+            <Input
+              label={t('workshop.odometer')}
+              value={details.odometer}
+              disabled={!isOpen}
+              inputMode="numeric"
+              onChange={(e) => setDraft({ ...details, odometer: e.target.value })}
+              fullWidth
+            />
+          </div>
+          <div className="mt-3">
+            <Textarea
+              label={t('workshop.complaint')}
+              value={details.complaint}
+              disabled={!isOpen}
+              onChange={(e) => setDraft({ ...details, complaint: e.target.value })}
+              fullWidth
+            />
+          </div>
+          {isOpen && draft !== null && (
+            <div className="mt-3 flex justify-end">
+              <Button size="sm" onClick={saveDetails}>
+                {t('common.save')}
+              </Button>
+            </div>
+          )}
+        </SectionCard>
 
-      {isOpen && (
-        <div className="glass-bar sticky bottom-0 z-30 -mx-4 rounded-none border-t border-border bg-white/95 px-4 py-3 backdrop-blur md:mx-0 md:rounded-xl md:border">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-xs text-muted">{discount > 0 ? `${formatCurrency(subtotal)} − ${formatCurrency(discount)}` : t('workshop.note.subtotal')}</p>
-              <p className="text-2xl font-extrabold tabular-nums text-fg">{formatCurrency(total)}</p>
-              {manual && (
-                <p className={`text-xs ${discountProblem ? 'text-danger' : 'text-primary'}`}>
-                  {discountProblem
-                    ? t('discount.total.tooLarge')
-                    : t('discount.applied').replace('{amount}', formatCurrency(manual.amount)).replace('{reason}', t(`discount.reason.${manual.reason}`))}
-                </p>
+        <SectionCard title={t('workshop.note.items')}>
+          {isOpen && (
+            <div className="mb-4">
+              <form
+                className="flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void submitSearch()
+                }}
+              >
+                <div className="relative flex-1">
+                  <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+                  <input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder={t('workshop.note.searchItem')}
+                    className="h-12 w-full border border-border bg-white pl-10 pr-4 text-base text-fg focus:border-primary focus:outline-none"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  className="!h-12 !w-12"
+                  onClick={() => setScannerOpen(true)}
+                  aria-label={t('workshop.note.scan')}
+                >
+                  <ScanLine className="h-5 w-5" aria-hidden />
+                </Button>
+              </form>
+              {matches.length > 0 && (
+                <div className="mt-2 divide-y divide-border rounded-xl border border-border">
+                  {matches.map((p) => (
+                    <button
+                      key={p.id}
+                      onClick={() => void addProduct(p.id)}
+                      className="flex min-h-12 w-full items-center justify-between gap-3 px-3 py-2 text-sm hover:bg-surface-soft"
+                    >
+                      <span className="text-left">
+                        {p.itemType === 'SERVICE' && <Wrench className="mr-1 inline h-3.5 w-3.5 text-primary" />}
+                        {p.name} <span className="text-muted">{p.sku}</span>
+                        {p.stockBehavior === 'TRACKED' && catalog.stock.has(p.id) && (
+                          <span className="ml-2 text-xs text-muted">
+                            {t('workshop.offline.stock').replace('{n}', String(catalog.stock.get(p.id)))}
+                          </span>
+                        )}
+                      </span>
+                      <span className="shrink-0 font-semibold tabular-nums">{formatCurrency(p.price)}</span>
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
-            {vouchers.length > 0 && (
-              <div className="flex-1 max-w-xs">
-                <select
-                  value={voucherCode}
-                  onChange={(e) => setVoucherCode(e.target.value)}
-                  aria-label={t('workshop.note.useVoucher')}
-                  className="h-11 w-full border border-primary/40 bg-primary-soft px-3 text-sm text-fg"
-                >
-                  <option value="">{t('workshop.note.noVoucher')}</option>
-                  {vouchers.map((v) => <option key={v.id} value={v.code}>{v.code} · {describeReward(v.reward)}</option>)}
-                </select>
-                {voucherProblem && <p className="mt-1 text-xs text-danger">{voucherProblem}</p>}
+          )}
+
+          {n.items.length === 0 ? (
+            <p className="text-sm text-muted">{t('workshop.note.noItems')}</p>
+          ) : (
+            <div className="divide-y divide-border">
+              {n.items.map((i) => (
+                <div key={i.productId} className="flex min-h-14 flex-wrap items-center gap-3 py-2.5">
+                  <div className="flex-1 min-w-[160px]">
+                    <p className="font-medium text-sm">
+                      {i.itemType === 'SERVICE' && <Wrench className="mr-1 inline h-3.5 w-3.5 text-primary" />}
+                      {i.productName}
+                    </p>
+                    <p className="text-xs text-muted">{i.productSku}</p>
+                    {i.priceReason && priceOf(i) < i.listPrice && (
+                      <p className="text-xs text-warning-fg">
+                        {t('discount.line.from').replace('{price}', formatCurrency(i.listPrice))} ·{' '}
+                        {t(`discount.reason.${i.priceReason}`)}
+                        {i.priceNote ? ` — ${i.priceNote}` : ''}
+                      </p>
+                    )}
+                  </div>
+                  {i.itemType === 'SERVICE' && isOpen ? (
+                    <input
+                      key={`${i.productId}-${i.unitPrice}${priceEdit?.productId === i.productId ? '-edit' : ''}`}
+                      defaultValue={priceOf(i)}
+                      inputMode="numeric"
+                      aria-label={t('workshop.note.agreedPrice')}
+                      title={t('workshop.note.agreedPrice')}
+                      onBlur={(e) => {
+                        const v = Number(e.target.value.replace(/\D/g, ''))
+                        if (v === priceOf(i)) return
+                        // Below the list price needs a reason, asked for in the dialog.
+                        if (v < i.listPrice) setPriceEdit({ productId: i.productId, price: v })
+                        else void setItem(i.productId, i.quantity, v === i.listPrice ? null : v)
+                      }}
+                      className="h-10 w-28 border border-border px-3 text-right text-sm tabular-nums focus:border-primary focus:outline-none"
+                    />
+                  ) : (
+                    <span className="w-28 text-right text-sm tabular-nums">{formatCurrency(priceOf(i))}</span>
+                  )}
+                  {isOpen && (
+                    <button
+                      onClick={() => setPriceEdit({ productId: i.productId, price: priceOf(i) })}
+                      className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-surface-soft hover:text-primary"
+                      aria-label={`${t('discount.line.button')} ${i.productName}`}
+                      title={t('discount.line.button')}
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  <div className="flex items-center gap-1">
+                    {isOpen && (
+                      <button
+                        onClick={() => void setItem(i.productId, i.quantity - 1, i.unitPrice, keptReason(i))}
+                        className="flex h-10 w-10 items-center justify-center rounded-full border border-border-strong text-fg hover:border-primary"
+                        aria-label="-"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    <span className="w-8 text-center text-sm font-semibold tabular-nums">{i.quantity}</span>
+                    {isOpen && (
+                      <button
+                        onClick={() => void setItem(i.productId, i.quantity + 1, i.unitPrice, keptReason(i))}
+                        className="flex h-10 w-10 items-center justify-center rounded-full border border-border-strong text-fg hover:border-primary"
+                        aria-label="+"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <span className="w-28 text-right text-sm font-semibold tabular-nums">
+                    {formatCurrency(priceOf(i) * i.quantity)}
+                  </span>
+                  {isOpen && (
+                    <button
+                      onClick={() => void setItem(i.productId, 0, null)}
+                      className="flex h-10 w-10 items-center justify-center rounded-lg text-danger hover:bg-danger-bg"
+                      aria-label={t('common.delete')}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </SectionCard>
+
+        {n.status === 'paid' && n.paid && (
+          <p className="text-sm text-warning-fg">
+            {t('workshop.offline.paidWaiting').replace('{number}', n.paid.transactionNumber)}
+          </p>
+        )}
+
+        {isOpen && (
+          <div className="glass-bar sticky bottom-0 z-30 -mx-4 rounded-none border-t border-border bg-white/95 px-4 py-3 backdrop-blur md:mx-0 md:rounded-xl md:border">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs text-muted">
+                  {discount > 0
+                    ? `${formatCurrency(subtotal)} − ${formatCurrency(discount)}`
+                    : t('workshop.note.subtotal')}
+                </p>
+                <p className="text-2xl font-extrabold tabular-nums text-fg">{formatCurrency(total)}</p>
+                {manual && (
+                  <p className={`text-xs ${discountProblem ? 'text-danger' : 'text-primary'}`}>
+                    {discountProblem
+                      ? t('discount.total.tooLarge')
+                      : t('discount.applied')
+                          .replace('{amount}', formatCurrency(manual.amount))
+                          .replace('{reason}', t(`discount.reason.${manual.reason}`))}
+                  </p>
+                )}
               </div>
-            )}
-            <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-              <Button variant="outline" size="lg" onClick={() => setCancelOpen(true)}>{t('workshop.note.cancel')}</Button>
-              <Button variant="outline" size="lg" onClick={() => setDiscountOpen(true)} disabled={n.items.length === 0}
-                iconLeft={<BadgePercent className="h-4 w-4" aria-hidden />}>
-                {t('discount.total.button')}
-              </Button>
-              <Button size="xl" className="flex-1 sm:flex-none" onClick={() => void startPay()} disabled={!canPay} loading={preparing} title={!shift ? t('workshop.note.needShift') : undefined}>
-                {t('workshop.note.pay')}
-              </Button>
+              {vouchers.length > 0 && (
+                <div className="flex-1 max-w-xs">
+                  <select
+                    value={voucherCode}
+                    onChange={(e) => setVoucherCode(e.target.value)}
+                    aria-label={t('workshop.note.useVoucher')}
+                    className="h-11 w-full border border-primary/40 bg-primary-soft px-3 text-sm text-fg"
+                  >
+                    <option value="">{t('workshop.note.noVoucher')}</option>
+                    {vouchers.map((v) => (
+                      <option key={v.id} value={v.code}>
+                        {v.code} · {describeReward(v.reward)}
+                      </option>
+                    ))}
+                  </select>
+                  {voucherProblem && <p className="mt-1 text-xs text-danger">{voucherProblem}</p>}
+                </div>
+              )}
+              <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+                <Button variant="outline" size="lg" onClick={() => setCancelOpen(true)}>
+                  {t('workshop.note.cancel')}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={() => setDiscountOpen(true)}
+                  disabled={n.items.length === 0}
+                  iconLeft={<BadgePercent className="h-4 w-4" aria-hidden />}
+                >
+                  {t('discount.total.button')}
+                </Button>
+                <Button
+                  size="xl"
+                  className="flex-1 sm:flex-none"
+                  onClick={() => void startPay()}
+                  disabled={!canPay}
+                  loading={preparing}
+                  title={!shift ? t('workshop.note.needShift') : undefined}
+                >
+                  {t('workshop.note.pay')}
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {isOpen && !shift && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-warning-border bg-warning-bg px-4 py-3">
-          <p className="flex-1 text-sm text-warning-fg">{online ? t('workshop.note.needShift') : t('workshop.offline.needShift')}</p>
-          {online && outletId && <Button size="sm" onClick={() => setShiftOpen(true)}>{t('shift.open.button')}</Button>}
-        </div>
-      )}
-      {shiftOpen && <OpenShiftModal outletId={outletId} outletName={outlet?.name} onClose={() => setShiftOpen(false)} />}
-      {/* A scan with no text field focused adds the item to this note. */}
-      <BarcodeWedge onScan={(c) => void onScan(c)} enabled={isOpen && !payOpen && !offlinePayOpen && !cancelOpen && !discountOpen && !shiftOpen && !priceEdit} />
-
-      {payOpen && shift && (
-        <PaymentModal
-          isOpen={payOpen}
-          onClose={() => setPayOpen(false)}
-          transactionId={txRef}
-          outletId={n.outletId}
-          shiftId={shift.id}
-          deviceId={shift.deviceId ?? undefined}
-          amount={total}
-          items={n.items.map((i) => ({ productId: i.productId, productName: i.productName, productSku: i.productSku, quantity: i.quantity, unitPrice: priceOf(i) }))}
-          discountAmount={discount}
-          serviceOrderId={n.id}
-          voucherCode={voucher?.code}
-          customerName={n.customer?.name}
-          customerPhone={n.customer?.phone ?? undefined}
-          onAbandonPending={(paymentId) => abandonCheckout.mutate({ id: n.id, paymentId })}
-          onSuccess={onPaid}
-          onError={(message) => showToast(workshopErrorMessage(new Error(message), language), 'error')}
+        {isOpen && !shift && (
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-warning-border bg-warning-bg px-4 py-3">
+            <p className="flex-1 text-sm text-warning-fg">
+              {online ? t('workshop.note.needShift') : t('workshop.offline.needShift')}
+            </p>
+            {online && outletId && (
+              <Button size="sm" onClick={() => setShiftOpen(true)}>
+                {t('shift.open.button')}
+              </Button>
+            )}
+          </div>
+        )}
+        {shiftOpen && (
+          <OpenShiftModal outletId={outletId} outletName={outlet?.name} onClose={() => setShiftOpen(false)} />
+        )}
+        {/* A scan with no text field focused adds the item to this note. */}
+        <BarcodeWedge
+          onScan={(c) => void onScan(c)}
+          enabled={isOpen && !payOpen && !offlinePayOpen && !cancelOpen && !discountOpen && !shiftOpen && !priceEdit}
         />
-      )}
 
-      {offlinePayOpen && (
-        <OfflineCashModal amount={total} onConfirm={payOffline} onClose={() => setOfflinePayOpen(false)} />
-      )}
-
-      {priceEdit && (() => {
-        const line = n.items.find((i) => i.productId === priceEdit.productId)
-        if (!line) return null
-        return (
-          <PriceOverrideModal
-            itemName={line.productName}
-            listPrice={line.listPrice}
-            currentPrice={priceEdit.price}
-            current={{ reason: line.priceReason, note: line.priceNote }}
-            allowAbove={line.itemType === 'SERVICE'}
-            onSave={(change) => void savePrice(line, change)}
-            onClose={() => setPriceEdit(null)}
+        {payOpen && shift && (
+          <PaymentModal
+            isOpen={payOpen}
+            onClose={() => setPayOpen(false)}
+            transactionId={txRef}
+            outletId={n.outletId}
+            shiftId={shift.id}
+            deviceId={shift.deviceId ?? undefined}
+            amount={total}
+            items={n.items.map((i) => ({
+              productId: i.productId,
+              productName: i.productName,
+              productSku: i.productSku,
+              quantity: i.quantity,
+              unitPrice: priceOf(i),
+            }))}
+            discountAmount={discount}
+            serviceOrderId={n.id}
+            voucherCode={voucher?.code}
+            customerName={n.customer?.name}
+            customerPhone={n.customer?.phone ?? undefined}
+            onAbandonPending={(paymentId) => abandonCheckout.mutate({ id: n.id, paymentId })}
+            onSuccess={onPaid}
+            onError={(message) => showToast(workshopErrorMessage(new Error(message), language), 'error')}
           />
-        )
-      })()}
+        )}
 
-      {discountOpen && (
-        <ManualDiscountModal
-          due={subtotal - voucherCut}
-          current={manual}
-          onSave={(d) => void saveDiscount(d)}
-          onClose={() => setDiscountOpen(false)}
-        />
-      )}
+        {offlinePayOpen && (
+          <OfflineCashModal amount={total} onConfirm={payOffline} onClose={() => setOfflinePayOpen(false)} />
+        )}
 
-      {scannerOpen && <BarcodeScanner onScan={(c) => void onScan(c)} onClose={() => setScannerOpen(false)} />}
+        {priceEdit &&
+          (() => {
+            const line = n.items.find((i) => i.productId === priceEdit.productId)
+            if (!line) return null
+            return (
+              <PriceOverrideModal
+                itemName={line.productName}
+                listPrice={line.listPrice}
+                currentPrice={priceEdit.price}
+                current={{ reason: line.priceReason, note: line.priceNote }}
+                allowAbove={line.itemType === 'SERVICE'}
+                onSave={(change) => void savePrice(line, change)}
+                onClose={() => setPriceEdit(null)}
+              />
+            )
+          })()}
 
-      <ConfirmModal isOpen={cancelOpen} onClose={() => setCancelOpen(false)} onConfirm={() => void confirmCancel()} danger
-        title={t('workshop.note.cancelTitle')} message={t('workshop.note.cancelBody')}
-        cancelLabel={t('common.back')} confirmLabel={t('workshop.note.cancelConfirm')} confirmDisabled={!cancelReason.trim()}>
-        <Textarea label={t('workshop.note.cancelReason')} value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} fullWidth />
-      </ConfirmModal>
-    </div>
-    {receiptModal}
+        {discountOpen && (
+          <ManualDiscountModal
+            due={subtotal - voucherCut}
+            current={manual}
+            onSave={(d) => void saveDiscount(d)}
+            onClose={() => setDiscountOpen(false)}
+          />
+        )}
+
+        {scannerOpen && <BarcodeScanner onScan={(c) => void onScan(c)} onClose={() => setScannerOpen(false)} />}
+
+        <ConfirmModal
+          isOpen={cancelOpen}
+          onClose={() => setCancelOpen(false)}
+          onConfirm={() => void confirmCancel()}
+          danger
+          title={t('workshop.note.cancelTitle')}
+          message={t('workshop.note.cancelBody')}
+          cancelLabel={t('common.back')}
+          confirmLabel={t('workshop.note.cancelConfirm')}
+          confirmDisabled={!cancelReason.trim()}
+        >
+          <Textarea
+            label={t('workshop.note.cancelReason')}
+            value={cancelReason}
+            onChange={(e) => setCancelReason(e.target.value)}
+            fullWidth
+          />
+        </ConfirmModal>
+      </div>
+      {receiptModal}
     </>
   )
 }

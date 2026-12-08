@@ -14,11 +14,7 @@ export class CompleteRegistrationUseCase {
     initialOutletNames: string[] = [],
   ): Promise<{ outletId: string; outletIds: string[] }> {
     const outletNames = Array.from(
-      new Set(
-        [storeName, ...initialOutletNames]
-          .map(name => name.trim())
-          .filter(Boolean),
-      ),
+      new Set([storeName, ...initialOutletNames].map((name) => name.trim()).filter(Boolean)),
     )
 
     const createdOutlets = []
@@ -37,7 +33,7 @@ export class CompleteRegistrationUseCase {
 
     return {
       outletId: firstOutlet.id,
-      outletIds: createdOutlets.map(outlet => outlet.id),
+      outletIds: createdOutlets.map((outlet) => outlet.id),
     }
   }
 }

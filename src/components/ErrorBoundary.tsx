@@ -119,14 +119,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               {process.env.NODE_ENV === 'development' && this.state.error && (
                 <div className="mb-3 md:mb-6 p-4 bg-red-50 border-2 border-red-200 rounded-xl">
                   <p className="text-sm font-semibold text-red-900 mb-2">Detail Error:</p>
-                  <p className="text-sm text-red-800 font-mono mb-3">
-                    {this.state.error.toString()}
-                  </p>
+                  <p className="text-sm text-red-800 font-mono mb-3">{this.state.error.toString()}</p>
                   {this.state.errorInfo && (
                     <details className="text-xs text-red-700">
-                      <summary className="cursor-pointer font-semibold mb-2">
-                        Component Stack Trace
-                      </summary>
+                      <summary className="cursor-pointer font-semibold mb-2">Component Stack Trace</summary>
                       <pre className="whitespace-pre-wrap font-mono bg-red-100 p-3 rounded overflow-auto max-h-64">
                         {this.state.errorInfo.componentStack}
                       </pre>
@@ -144,7 +140,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                   Coba Lagi
                 </button>
                 <button
-                  onClick={() => window.location.href = '/'}
+                  onClick={() => (window.location.href = '/')}
                   className="px-3 md:px-6 py-3 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300 transition-colors"
                 >
                   Ke Halaman Utama
@@ -154,10 +150,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               {/* Help Text */}
               <p className="text-sm text-gray-500 text-center mt-3 md:mt-6">
                 If this problem persists, please contact support at{' '}
-                <a
-                  href="mailto:agdscid@gmail.com"
-                  className="text-blue-600 hover:underline font-semibold"
-                >
+                <a href="mailto:agdscid@gmail.com" className="text-blue-600 hover:underline font-semibold">
                   agdscid@gmail.com
                 </a>
               </p>

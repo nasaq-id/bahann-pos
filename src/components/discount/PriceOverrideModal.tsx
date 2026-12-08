@@ -28,7 +28,15 @@ interface Props {
 }
 
 /** Changes one line's price; a price below the list price needs a reason. */
-export function PriceOverrideModal({ itemName, listPrice, currentPrice, current, allowAbove = false, onSave, onClose }: Props) {
+export function PriceOverrideModal({
+  itemName,
+  listPrice,
+  currentPrice,
+  current,
+  allowAbove = false,
+  onSave,
+  onClose,
+}: Props) {
   const { t } = useLanguage()
   const [price, setPrice] = useState(String(currentPrice))
   const [draft, setDraft] = useState<ReasonDraft>({ reason: current?.reason ?? null, note: current?.note ?? '' })
@@ -43,21 +51,35 @@ export function PriceOverrideModal({ itemName, listPrice, currentPrice, current,
   const save = () => {
     setTouched(true)
     if (!canSave) return
-    onSave({ unitPrice: value, justification: below ? { reason: draft.reason!, note: draft.note.trim() || null } : null })
+    onSave({
+      unitPrice: value,
+      justification: below ? { reason: draft.reason!, note: draft.note.trim() || null } : null,
+    })
   }
 
   return (
-    <Modal isOpen onClose={onClose} title={t('discount.line.title')} size="md"
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={t('discount.line.title')}
+      size="md"
       footer={
         <ModalFooter>
-          <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
-          <Button onClick={save} disabled={touched && !canSave}>{t('common.save')}</Button>
+          <Button variant="outline" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button onClick={save} disabled={touched && !canSave}>
+            {t('common.save')}
+          </Button>
         </ModalFooter>
-      }>
+      }
+    >
       <div className="space-y-4">
         <div>
           <p className="font-semibold">{itemName}</p>
-          <p className="text-sm text-muted">{t('discount.line.normalPrice')}: {formatCurrency(listPrice)}</p>
+          <p className="text-sm text-muted">
+            {t('discount.line.normalPrice')}: {formatCurrency(listPrice)}
+          </p>
         </div>
         <Input
           label={t('discount.line.newPrice')}
@@ -74,7 +96,11 @@ export function PriceOverrideModal({ itemName, listPrice, currentPrice, current,
               {t('discount.line.saving').replace('{amount}', formatCurrency(listPrice - value))}
             </p>
             <DiscountReasonPicker value={draft} onChange={setDraft} />
-            {touched && problem && <p className="text-sm text-danger" role="alert">{t(`discount.${problem}`)}</p>}
+            {touched && problem && (
+              <p className="text-sm text-danger" role="alert">
+                {t(`discount.${problem}`)}
+              </p>
+            )}
           </>
         )}
       </div>

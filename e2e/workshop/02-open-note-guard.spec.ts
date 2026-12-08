@@ -5,7 +5,12 @@ test('a motor with an unpaid note cannot get a second one; the open note can be 
   const a = api(page)
   await page.goto('/pos/notes')
   const plate = freshPlate('G')
-  const { id: noteId } = await a.m<{ id: string }>('workshop.notes.open', { outletId: await a.outletId(), plate, brand: 'Honda', model: 'Vario' })
+  const { id: noteId } = await a.m<{ id: string }>('workshop.notes.open', {
+    outletId: await a.outletId(),
+    plate,
+    brand: 'Honda',
+    model: 'Vario',
+  })
 
   // The list shows it.
   await page.reload()

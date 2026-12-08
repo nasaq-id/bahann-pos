@@ -84,7 +84,9 @@ describe('useBarcodeWedge', () => {
       const input = document.createElement('input')
       document.body.appendChild(input)
       const submits = jest.fn()
-      document.body.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.defaultPrevented) submits() })
+      document.body.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.defaultPrevented) submits()
+      })
       typeInto(input, '2000000000039', 4)
       expect(submits).not.toHaveBeenCalled()
       input.remove()

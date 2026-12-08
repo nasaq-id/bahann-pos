@@ -76,7 +76,10 @@ export interface WorkshopRepository {
   // Mechanics
   listMechanics(tenantId: string, includeInactive: boolean): Promise<Mechanic[]>
   getMechanic(tenantId: string, id: string): Promise<Mechanic | null>
-  saveMechanic(tenantId: string, input: { id?: string; name: string; phone: string | null; isActive: boolean }): Promise<Mechanic>
+  saveMechanic(
+    tenantId: string,
+    input: { id?: string; name: string; phone: string | null; isActive: boolean },
+  ): Promise<Mechanic>
 
   // Open service notes
   listOpenServiceOrders(tenantId: string, outletIds: string[]): Promise<ServiceOrderSummary[]>
@@ -90,11 +93,7 @@ export interface WorkshopRepository {
     input: { mechanicId: string | null; complaint: string | null; odometerKm: number | null },
   ): Promise<void>
   /** Sets a line's quantity and agreed price, adding the line if new. */
-  setServiceOrderItem(
-    tenantId: string,
-    orderId: string,
-    input: ServiceOrderItemInput,
-  ): Promise<void>
+  setServiceOrderItem(tenantId: string, orderId: string, input: ServiceOrderItemInput): Promise<void>
   /** Sets or clears (null) the amount off the whole open note. */
   setServiceOrderDiscount(tenantId: string, orderId: string, discount: ManualDiscount | null): Promise<void>
   removeServiceOrderItem(tenantId: string, orderId: string, productId: string): Promise<void>

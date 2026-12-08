@@ -3,10 +3,27 @@
 import { useState, useMemo, type ReactNode } from 'react'
 import Link from 'next/link'
 import {
-  Target, Lock, Store, Package, BarChart3, ShoppingCart,
-  TrendingUp, Settings, Smartphone, HelpCircle, Crown,
-  Briefcase, UserCheck, Rocket, BookOpen, ListOrdered,
-  Info, LayoutDashboard, Search, X, Check
+  Target,
+  Lock,
+  Store,
+  Package,
+  BarChart3,
+  ShoppingCart,
+  TrendingUp,
+  Settings,
+  Smartphone,
+  HelpCircle,
+  Crown,
+  Briefcase,
+  UserCheck,
+  Rocket,
+  BookOpen,
+  ListOrdered,
+  Info,
+  LayoutDashboard,
+  Search,
+  X,
+  Check,
 } from 'lucide-react'
 
 interface Section {
@@ -38,7 +55,8 @@ const sections: Section[] = [
     title: 'Ringkasan Sistem',
     icon: <Target className="w-5 h-5" />,
     content: {
-      description: 'Laku POS adalah sistem Point of Sale dan warehouse management yang dirancang untuk memudahkan pengelolaan bisnis retail Anda. Sistem ini dilengkapi dengan fitur-fitur modern seperti barcode scanning, forgot password, manajemen multi-outlet, tracking stok real-time, dan laporan penjualan yang komprehensif.',
+      description:
+        'Laku POS adalah sistem Point of Sale dan warehouse management yang dirancang untuk memudahkan pengelolaan bisnis retail Anda. Sistem ini dilengkapi dengan fitur-fitur modern seperti barcode scanning, forgot password, manajemen multi-outlet, tracking stok real-time, dan laporan penjualan yang komprehensif.',
       items: [
         'Multi-outlet management dengan kontrol stok per cabang',
         'Real-time inventory tracking',
@@ -47,9 +65,9 @@ const sections: Section[] = [
         'Role-based access control (Admin, Manager, Kasir)',
         'Audit logging untuk keamanan',
         'Mobile-responsive design',
-        'Forgot password dengan email verification'
-      ]
-    }
+        'Forgot password dengan email verification',
+      ],
+    },
   },
   {
     id: 'security',
@@ -63,8 +81,8 @@ const sections: Section[] = [
             'Login dengan email dan password',
             'Auto logout setelah 24 jam untuk keamanan',
             'Session management dengan refresh token',
-            'Remember me untuk kenyamanan'
-          ]
+            'Remember me untuk kenyamanan',
+          ],
         },
         {
           title: 'Lupa Password (Baru)',
@@ -73,19 +91,19 @@ const sections: Section[] = [
             'Token berlaku 1 jam',
             'Single-use token (tidak bisa dipakai 2x)',
             'Auto logout semua device setelah reset',
-            'Email enumeration protection'
-          ]
+            'Email enumeration protection',
+          ],
         },
         {
           title: 'Role Management',
           items: [
             'Admin: Akses penuh ke semua fitur',
             'Manager: Akses laporan dan stok',
-            'Kasir: Akses transaksi dan POS saja'
-          ]
-        }
-      ]
-    }
+            'Kasir: Akses transaksi dan POS saja',
+          ],
+        },
+      ],
+    },
   },
   {
     id: 'outlets',
@@ -98,9 +116,9 @@ const sections: Section[] = [
         'Set outlet status (Active/Inactive)',
         'Tracking stok per outlet',
         'Lihat performa penjualan per outlet',
-        'Transfer stok antar outlet'
-      ]
-    }
+        'Transfer stok antar outlet',
+      ],
+    },
   },
   {
     id: 'products',
@@ -115,8 +133,8 @@ const sections: Section[] = [
             'Edit informasi produk (nama, harga, deskripsi)',
             'Upload gambar produk',
             'Set kategori produk',
-            'Atur harga jual'
-          ]
+            'Atur harga jual',
+          ],
         },
         {
           title: 'Barcode Management',
@@ -124,11 +142,11 @@ const sections: Section[] = [
             'Generate barcode otomatis',
             'Manual input barcode',
             'Scan barcode saat transaksi',
-            'Print barcode label'
-          ]
-        }
-      ]
-    }
+            'Print barcode label',
+          ],
+        },
+      ],
+    },
   },
   {
     id: 'stock',
@@ -143,9 +161,9 @@ const sections: Section[] = [
         'Stock transfer antar outlet',
         'Stock opname/audit',
         'Low stock alerts (stok menipis)',
-        'Stock history & audit trail'
-      ]
-    }
+        'Stock history & audit trail',
+      ],
+    },
   },
   {
     id: 'pos',
@@ -162,30 +180,19 @@ const sections: Section[] = [
             'Input jumlah pembelian',
             'Pilih metode pembayaran',
             'Hitung kembalian otomatis',
-            'Print/download struk'
-          ]
+            'Print/download struk',
+          ],
         },
         {
           title: 'Scan Barcode (Baru)',
-          items: [
-            'Buka kamera scanner',
-            'Scan barcode produk',
-            'Produk otomatis masuk ke cart',
-            'Cepat dan akurat'
-          ]
+          items: ['Buka kamera scanner', 'Scan barcode produk', 'Produk otomatis masuk ke cart', 'Cepat dan akurat'],
         },
         {
           title: 'Metode Pembayaran',
-          items: [
-            'Cash (tunai)',
-            'Debit Card',
-            'Credit Card',
-            'E-Wallet (QRIS)',
-            'Transfer Bank'
-          ]
-        }
-      ]
-    }
+          items: ['Cash (tunai)', 'Debit Card', 'Credit Card', 'E-Wallet (QRIS)', 'Transfer Bank'],
+        },
+      ],
+    },
   },
   {
     id: 'dashboard',
@@ -200,9 +207,9 @@ const sections: Section[] = [
         'Grafik penjualan (harian/mingguan/bulanan)',
         'Stock alerts & notifikasi',
         'Revenue per outlet',
-        'Export laporan ke Excel/PDF'
-      ]
-    }
+        'Export laporan ke Excel/PDF',
+      ],
+    },
   },
   {
     id: 'settings',
@@ -212,32 +219,18 @@ const sections: Section[] = [
       subsections: [
         {
           title: 'User Management (Admin Only)',
-          items: [
-            'Tambah user baru',
-            'Edit role user',
-            'Aktifkan/nonaktifkan user',
-            'Reset password user'
-          ]
+          items: ['Tambah user baru', 'Edit role user', 'Aktifkan/nonaktifkan user', 'Reset password user'],
         },
         {
           title: 'Audit Logs (Admin Only)',
-          items: [
-            'Lihat semua aktivitas user',
-            'Track login/logout',
-            'Monitor transaksi',
-            'Detect anomali'
-          ]
+          items: ['Lihat semua aktivitas user', 'Track login/logout', 'Monitor transaksi', 'Detect anomali'],
         },
         {
           title: 'Profile',
-          items: [
-            'Edit nama',
-            'Ganti password',
-            'Update email'
-          ]
-        }
-      ]
-    }
+          items: ['Edit nama', 'Ganti password', 'Update email'],
+        },
+      ],
+    },
   },
   {
     id: 'mobile',
@@ -253,9 +246,9 @@ const sections: Section[] = [
         'Tap menu untuk navigasi',
         'Barcode scanner menggunakan kamera HP',
         'Touch-friendly buttons',
-        'Swipe untuk scroll'
-      ]
-    }
+        'Swipe untuk scroll',
+      ],
+    },
   },
   {
     id: 'troubleshooting',
@@ -265,38 +258,45 @@ const sections: Section[] = [
       faqs: [
         {
           question: 'Lupa password, bagaimana cara reset?',
-          answer: 'Klik "Lupa Password" di halaman login, masukkan email, cek inbox untuk link reset. Link berlaku 1 jam.'
+          answer:
+            'Klik "Lupa Password" di halaman login, masukkan email, cek inbox untuk link reset. Link berlaku 1 jam.',
         },
         {
           question: 'Email reset password tidak masuk?',
-          answer: 'Cek folder Spam/Junk. Tunggu 5 menit. Pastikan email yang diinput benar. Hubungi admin jika masih tidak masuk.'
+          answer:
+            'Cek folder Spam/Junk. Tunggu 5 menit. Pastikan email yang diinput benar. Hubungi admin jika masih tidak masuk.',
         },
         {
           question: 'Kenapa tidak bisa tambah produk ke cart?',
-          answer: 'Pastikan sudah memilih outlet terlebih dahulu. Cek stock availability, jika stock 0 tidak bisa ditambahkan.'
+          answer:
+            'Pastikan sudah memilih outlet terlebih dahulu. Cek stock availability, jika stock 0 tidak bisa ditambahkan.',
         },
         {
           question: 'Barcode scanner tidak berfungsi?',
-          answer: 'Izinkan akses kamera pada browser. Pastikan barcode cukup terang dan fokus. Gunakan browser Chrome/Safari untuk hasil terbaik.'
+          answer:
+            'Izinkan akses kamera pada browser. Pastikan barcode cukup terang dan fokus. Gunakan browser Chrome/Safari untuk hasil terbaik.',
         },
         {
           question: 'Struk tidak bisa di-print?',
-          answer: 'Gunakan fitur "Download Struk" lalu print dari PDF viewer. Atau tekan Ctrl+P (Windows) / Cmd+P (Mac) saat modal struk terbuka.'
+          answer:
+            'Gunakan fitur "Download Struk" lalu print dari PDF viewer. Atau tekan Ctrl+P (Windows) / Cmd+P (Mac) saat modal struk terbuka.',
         },
         {
           question: 'Data dashboard tidak real-time?',
-          answer: 'Refresh halaman (F5). Dashboard update otomatis setiap transaksi baru, tapi bisa delay 1-2 detik.'
+          answer: 'Refresh halaman (F5). Dashboard update otomatis setiap transaksi baru, tapi bisa delay 1-2 detik.',
         },
         {
           question: 'Tidak bisa akses menu User Management?',
-          answer: 'Fitur ini khusus Admin. Jika Anda Manager/Kasir, hubungi Admin untuk upgrade role atau minta bantuan.'
+          answer:
+            'Fitur ini khusus Admin. Jika Anda Manager/Kasir, hubungi Admin untuk upgrade role atau minta bantuan.',
         },
         {
           question: 'Stock tidak berkurang setelah transaksi?',
-          answer: 'Cek apakah transaksi berhasil (ada di History). Refresh halaman stock. Jika masih tidak update, hubungi admin - mungkin ada issue di background job.'
-        }
-      ]
-    }
+          answer:
+            'Cek apakah transaksi berhasil (ada di History). Refresh halaman stock. Jika masih tidak update, hubungi admin - mungkin ada issue di background job.',
+        },
+      ],
+    },
   },
   {
     id: 'guide-admin',
@@ -306,26 +306,26 @@ const sections: Section[] = [
       steps: [
         {
           title: 'Setup Awal Sistem',
-          description: 'Tambahkan outlet, produk, dan user. Set role untuk masing-masing user.'
+          description: 'Tambahkan outlet, produk, dan user. Set role untuk masing-masing user.',
         },
         {
           title: 'Monitor Dashboard',
-          description: 'Cek laporan penjualan, revenue, dan stock alerts setiap hari.'
+          description: 'Cek laporan penjualan, revenue, dan stock alerts setiap hari.',
         },
         {
           title: 'Kelola User',
-          description: 'Tambah/edit/hapus user sesuai kebutuhan. Reset password user jika diperlukan.'
+          description: 'Tambah/edit/hapus user sesuai kebutuhan. Reset password user jika diperlukan.',
         },
         {
           title: 'Audit Logs',
-          description: 'Review audit logs secara berkala untuk detect aktivitas mencurigakan.'
+          description: 'Review audit logs secara berkala untuk detect aktivitas mencurigakan.',
         },
         {
           title: 'Stock Management',
-          description: 'Lakukan stock opname minimal 1 bulan sekali untuk akurasi data.'
-        }
-      ]
-    }
+          description: 'Lakukan stock opname minimal 1 bulan sekali untuk akurasi data.',
+        },
+      ],
+    },
   },
   {
     id: 'guide-manager',
@@ -335,22 +335,22 @@ const sections: Section[] = [
       steps: [
         {
           title: 'Monitor Stock',
-          description: 'Cek stock alerts setiap hari. Lakukan stock in jika ada produk yang menipis.'
+          description: 'Cek stock alerts setiap hari. Lakukan stock in jika ada produk yang menipis.',
         },
         {
           title: 'Lihat Laporan',
-          description: 'Review laporan penjualan mingguan/bulanan. Identifikasi produk terlaris.'
+          description: 'Review laporan penjualan mingguan/bulanan. Identifikasi produk terlaris.',
         },
         {
           title: 'Stock Transfer',
-          description: 'Transfer stock antar outlet sesuai demand untuk optimasi inventory.'
+          description: 'Transfer stock antar outlet sesuai demand untuk optimasi inventory.',
         },
         {
           title: 'Koordinasi dengan Kasir',
-          description: 'Pastikan kasir menggunakan sistem dengan benar dan lapor jika ada issue.'
-        }
-      ]
-    }
+          description: 'Pastikan kasir menggunakan sistem dengan benar dan lapor jika ada issue.',
+        },
+      ],
+    },
   },
   {
     id: 'guide-cashier',
@@ -360,26 +360,27 @@ const sections: Section[] = [
       steps: [
         {
           title: 'Login Setiap Shift',
-          description: 'Login dengan akun Anda di awal shift. Logout di akhir shift.'
+          description: 'Login dengan akun Anda di awal shift. Logout di akhir shift.',
         },
         {
           title: 'Pilih Outlet',
-          description: 'Pilih outlet yang sesuai sebelum melakukan transaksi.'
+          description: 'Pilih outlet yang sesuai sebelum melakukan transaksi.',
         },
         {
           title: 'Proses Transaksi',
-          description: 'Scan barcode atau pilih produk manual. Input jumlah. Pilih metode pembayaran. Selesaikan transaksi.'
+          description:
+            'Scan barcode atau pilih produk manual. Input jumlah. Pilih metode pembayaran. Selesaikan transaksi.',
         },
         {
           title: 'Print Struk',
-          description: 'Setelah transaksi berhasil, print atau download struk untuk customer.'
+          description: 'Setelah transaksi berhasil, print atau download struk untuk customer.',
         },
         {
           title: 'Cek Stock',
-          description: 'Jika produk habis saat transaksi, informasikan ke manager untuk stock in.'
-        }
-      ]
-    }
+          description: 'Jika produk habis saat transaksi, informasikan ke manager untuk stock in.',
+        },
+      ],
+    },
   },
   {
     id: 'tech-stack',
@@ -394,8 +395,8 @@ const sections: Section[] = [
             'TypeScript (Type Safety)',
             'Tailwind CSS (Styling)',
             'Recharts (Data Visualization)',
-            'html5-qrcode (Barcode Scanner)'
-          ]
+            'html5-qrcode (Barcode Scanner)',
+          ],
         },
         {
           title: 'Backend',
@@ -403,8 +404,8 @@ const sections: Section[] = [
             'tRPC (Type-safe API)',
             'Supabase (PostgreSQL Database)',
             'Resend (Email Service)',
-            'Redis (Caching & Sessions)'
-          ]
+            'Redis (Caching & Sessions)',
+          ],
         },
         {
           title: 'Security',
@@ -413,12 +414,12 @@ const sections: Section[] = [
             'Role-based Access Control (RBAC)',
             'Bcrypt Password Hashing',
             'HTTPS/TLS Encryption',
-            'Audit Logging'
-          ]
-        }
-      ]
-    }
-  }
+            'Audit Logging',
+          ],
+        },
+      ],
+    },
+  },
 ]
 
 export default function HelpPage() {
@@ -430,7 +431,7 @@ export default function HelpPage() {
     if (!searchQuery.trim()) return sections
 
     const query = searchQuery.toLowerCase()
-    return sections.filter(section => {
+    return sections.filter((section) => {
       // Search in title
       if (section.title.toLowerCase().includes(query)) return true
 
@@ -438,31 +439,38 @@ export default function HelpPage() {
       if (section.content.description?.toLowerCase().includes(query)) return true
 
       // Search in items
-      if (section.content.items?.some(item => item.toLowerCase().includes(query))) return true
+      if (section.content.items?.some((item) => item.toLowerCase().includes(query))) return true
 
       // Search in subsections
-      if (section.content.subsections?.some(sub =>
-        sub.title.toLowerCase().includes(query) ||
-        sub.items.some(item => item.toLowerCase().includes(query))
-      )) return true
+      if (
+        section.content.subsections?.some(
+          (sub) =>
+            sub.title.toLowerCase().includes(query) || sub.items.some((item) => item.toLowerCase().includes(query)),
+        )
+      )
+        return true
 
       // Search in steps
-      if (section.content.steps?.some(step =>
-        step.title.toLowerCase().includes(query) ||
-        step.description.toLowerCase().includes(query)
-      )) return true
+      if (
+        section.content.steps?.some(
+          (step) => step.title.toLowerCase().includes(query) || step.description.toLowerCase().includes(query),
+        )
+      )
+        return true
 
       // Search in FAQs
-      if (section.content.faqs?.some(faq =>
-        faq.question.toLowerCase().includes(query) ||
-        faq.answer.toLowerCase().includes(query)
-      )) return true
+      if (
+        section.content.faqs?.some(
+          (faq) => faq.question.toLowerCase().includes(query) || faq.answer.toLowerCase().includes(query),
+        )
+      )
+        return true
 
       return false
     })
   }, [searchQuery])
 
-  const currentSection = sections.find(s => s.id === activeSection)
+  const currentSection = sections.find((s) => s.id === activeSection)
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 dark:from-gray-900 dark:via-gray-900 dark:to-gray-900 p-4 md:p-6 lg:p-8">
@@ -471,11 +479,10 @@ export default function HelpPage() {
         <div className="mb-3 md:mb-8 text-center">
           <div className="hidden md:block mb-3">
             <h1 className="text-4xl lg:text-5xl font-bold text-gray-900 dark:text-gray-100 mb-3">
-              <BookOpen className="w-8 h-8 inline-block mr-2" />Pusat Bantuan
+              <BookOpen className="w-8 h-8 inline-block mr-2" />
+              Pusat Bantuan
             </h1>
-            <p className="text-lg text-gray-500 dark:text-gray-400 mb-6">
-              Dokumentasi lengkap sistem Laku POS
-            </p>
+            <p className="text-lg text-gray-500 dark:text-gray-400 mb-6">Dokumentasi lengkap sistem Laku POS</p>
           </div>
 
           {/* Search Bar */}
@@ -524,9 +531,10 @@ export default function HelpPage() {
                     }}
                     className={`
                       w-full text-left px-3 md:px-4 py-2 md:py-3 rounded-lg transition-all text-xs md:text-sm
-                      ${activeSection === section.id
-                        ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white font-bold shadow-lg'
-                        : 'hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300'
+                      ${
+                        activeSection === section.id
+                          ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white font-bold shadow-lg'
+                          : 'hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300'
                       }
                     `}
                   >
@@ -561,7 +569,9 @@ export default function HelpPage() {
                 {/* Section Header */}
                 <div className="mb-4 md:mb-6 pb-4 md:pb-6 border-b-2 border-gray-200 dark:border-gray-700">
                   <h2 className="text-base md:text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-2 flex items-center gap-2 md:gap-3">
-                    <span className="[&>svg]:w-5 [&>svg]:h-5 md:[&>svg]:w-8 md:[&>svg]:h-8 text-blue-500">{currentSection.icon}</span>
+                    <span className="[&>svg]:w-5 [&>svg]:h-5 md:[&>svg]:w-8 md:[&>svg]:h-8 text-blue-500">
+                      {currentSection.icon}
+                    </span>
                     {currentSection.title}
                   </h2>
                   {currentSection.content.description && (
@@ -587,13 +597,19 @@ export default function HelpPage() {
 
                   {/* Subsections */}
                   {currentSection.content.subsections?.map((subsection, idx) => (
-                    <div key={idx} className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/40 dark:to-purple-950/40 rounded-xl p-4 md:p-6 border-2 border-blue-200 dark:border-blue-800">
+                    <div
+                      key={idx}
+                      className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/40 dark:to-purple-950/40 rounded-xl p-4 md:p-6 border-2 border-blue-200 dark:border-blue-800"
+                    >
                       <h3 className="text-xs md:text-lg md:text-xl font-bold text-gray-900 dark:text-gray-100 mb-3 md:mb-4">
                         {subsection.title}
                       </h3>
                       <ul className="space-y-2 md:space-y-3">
                         {subsection.items.map((item, itemIdx) => (
-                          <li key={itemIdx} className="flex items-start gap-2 md:gap-3 text-gray-700 dark:text-gray-300">
+                          <li
+                            key={itemIdx}
+                            className="flex items-start gap-2 md:gap-3 text-gray-700 dark:text-gray-300"
+                          >
                             <Check className="w-4 h-4 md:w-5 md:h-5 shrink-0 text-purple-500 mt-0.5 md:mt-1" />
                             <span className="flex-1 text-sm md:text-base leading-relaxed">{item}</span>
                           </li>
@@ -604,7 +620,10 @@ export default function HelpPage() {
 
                   {/* Steps */}
                   {currentSection.content.steps?.map((step, idx) => (
-                    <div key={idx} className="bg-gradient-to-r from-green-50 to-teal-50 dark:from-green-950/40 dark:to-teal-950/40 rounded-xl p-4 md:p-6 border-2 border-green-200 dark:border-green-800">
+                    <div
+                      key={idx}
+                      className="bg-gradient-to-r from-green-50 to-teal-50 dark:from-green-950/40 dark:to-teal-950/40 rounded-xl p-4 md:p-6 border-2 border-green-200 dark:border-green-800"
+                    >
                       <div className="flex items-start gap-3 md:gap-4">
                         <div className="flex-shrink-0 w-8 h-8 md:w-10 md:h-10 rounded-full bg-gradient-to-br from-green-500 to-teal-500 text-white font-bold flex items-center justify-center text-base md:text-lg">
                           {idx + 1}
@@ -623,7 +642,10 @@ export default function HelpPage() {
 
                   {/* FAQs */}
                   {currentSection.content.faqs?.map((faq, idx) => (
-                    <div key={idx} className="bg-gradient-to-r from-yellow-50 to-orange-50 dark:from-yellow-950/40 dark:to-orange-950/40 rounded-xl p-4 md:p-6 border-2 border-yellow-200 dark:border-yellow-800">
+                    <div
+                      key={idx}
+                      className="bg-gradient-to-r from-yellow-50 to-orange-50 dark:from-yellow-950/40 dark:to-orange-950/40 rounded-xl p-4 md:p-6 border-2 border-yellow-200 dark:border-yellow-800"
+                    >
                       <h3 className="text-base md:text-lg font-bold text-gray-900 dark:text-gray-100 mb-2 md:mb-3 flex items-start gap-2">
                         <span className="text-yellow-600">Q:</span>
                         <span className="flex-1">{faq.question}</span>

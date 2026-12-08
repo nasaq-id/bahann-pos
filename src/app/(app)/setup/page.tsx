@@ -50,7 +50,11 @@ export default function SetupPage() {
 
   // There is no sidebar here, so the way out lives on the page.
   const handleLogout = async () => {
-    try { await logoutMutation.mutateAsync() } catch { /* server cleanup best-effort */ }
+    try {
+      await logoutMutation.mutateAsync()
+    } catch {
+      /* server cleanup best-effort */
+    }
     localStorage.removeItem('auth_token')
     localStorage.removeItem('user')
     window.location.href = '/login'
@@ -72,18 +76,31 @@ export default function SetupPage() {
               <img src="/logo.svg" alt="Laku POS" className="mb-6 h-10 w-10 lg:hidden" />
               {/* The glass card is dark from lg up: the white mark keeps its contrast there. */}
               <img src="/logo-light.svg" alt="Laku POS" className="mb-8 hidden h-10 w-10 lg:block" />
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0F5F56] lg:text-[#F6C979]">{t('setup.eyebrow')}</p>
-              <h1 className="mt-2 text-[26px] font-bold tracking-tight text-[#17201D] lg:text-4xl lg:text-white">{t('setup.title')}</h1>
-              <p className="mt-1.5 max-w-xl text-sm text-[#5F675F] lg:text-base lg:text-white/70">{t('setup.subtitle')}</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0F5F56] lg:text-[#F6C979]">
+                {t('setup.eyebrow')}
+              </p>
+              <h1 className="mt-2 text-[26px] font-bold tracking-tight text-[#17201D] lg:text-4xl lg:text-white">
+                {t('setup.title')}
+              </h1>
+              <p className="mt-1.5 max-w-xl text-sm text-[#5F675F] lg:text-base lg:text-white/70">
+                {t('setup.subtitle')}
+              </p>
             </div>
 
             {error && (
-              <div role="alert" className="mb-5 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 lg:border-red-400/30 lg:bg-red-500/15 lg:text-red-200">
+              <div
+                role="alert"
+                className="mb-5 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 lg:border-red-400/30 lg:bg-red-500/15 lg:text-red-200"
+              >
                 <XCircle className="h-4 w-4 shrink-0" /> {error}
               </div>
             )}
 
-            <div role="radiogroup" aria-label={t('setup.title')} className="radio-cards grid grid-cols-1 gap-3 sm:grid-cols-2 lg:gap-4">
+            <div
+              role="radiogroup"
+              aria-label={t('setup.title')}
+              className="radio-cards grid grid-cols-1 gap-3 sm:grid-cols-2 lg:gap-4"
+            >
               {BUSINESS_TYPE_OPTIONS.map((bt) => {
                 const isSelected = selectedType === bt.type
                 return (
@@ -92,7 +109,10 @@ export default function SetupPage() {
                     type="button"
                     role="radio"
                     aria-checked={isSelected}
-                    onClick={() => { setSelectedType(bt.type); setError('') }}
+                    onClick={() => {
+                      setSelectedType(bt.type)
+                      setError('')
+                    }}
                     className={`radio-card relative flex flex-col rounded-lg border p-5 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0F5F56]/20 lg:focus-visible:ring-[#F6C979]/25 ${
                       isSelected
                         ? 'border-[#0F5F56] bg-[#F1F8F6] ring-4 ring-[#0F5F56]/10 lg:border-[#F6C979]/80 lg:bg-[#F6C979]/10 lg:ring-[#F6C979]/15'
@@ -121,7 +141,10 @@ export default function SetupPage() {
                     </span>
                     <span className="mt-4 flex flex-wrap gap-1.5">
                       {bt.modules.map((mod) => (
-                        <span key={mod} className="rounded-full border border-[#E4E6E7] px-2.5 py-0.5 text-[11px] font-medium text-[#5F675F] lg:border-white/15 lg:text-white/70">
+                        <span
+                          key={mod}
+                          className="rounded-full border border-[#E4E6E7] px-2.5 py-0.5 text-[11px] font-medium text-[#5F675F] lg:border-white/15 lg:text-white/70"
+                        >
                           {t(`businessType.module.${mod}`)}
                         </span>
                       ))}
@@ -132,7 +155,9 @@ export default function SetupPage() {
             </div>
 
             <div className="mt-8 flex flex-col-reverse items-center gap-4 lg:flex-row lg:justify-between">
-              <p className="text-center text-xs text-[#8A9188] lg:text-left lg:text-sm lg:text-white/55">{t('setup.changeHint')}</p>
+              <p className="text-center text-xs text-[#8A9188] lg:text-left lg:text-sm lg:text-white/55">
+                {t('setup.changeHint')}
+              </p>
               <button
                 type="button"
                 onClick={handleSetup}
@@ -145,7 +170,11 @@ export default function SetupPage() {
 
             <div className="mt-8 flex flex-col items-center gap-1 border-t border-[#E4E6E7] pt-5 text-xs text-[#8A9188] sm:flex-row sm:justify-between lg:border-white/10 lg:text-white/50">
               {me?.email && <span className="truncate">{t('setup.signedInAs').replace('{email}', me.email)}</span>}
-              <button type="button" onClick={handleLogout} className="inline-flex items-center gap-1.5 font-medium text-[#0F5F56] hover:underline lg:text-[#F6C979]">
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 font-medium text-[#0F5F56] hover:underline lg:text-[#F6C979]"
+              >
                 <LogOut className="h-3.5 w-3.5" /> {t('setup.logout')}
               </button>
             </div>

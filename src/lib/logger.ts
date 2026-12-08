@@ -42,9 +42,8 @@ class Logger {
     // Only send to Sentry in production
     if (!this.isDevelopment) {
       // Map log levels to Sentry severity
-      const sentryLevel = level === 'debug' ? 'debug' :
-                          level === 'info' ? 'info' :
-                          level === 'warn' ? 'warning' : 'error'
+      const sentryLevel =
+        level === 'debug' ? 'debug' : level === 'info' ? 'info' : level === 'warn' ? 'warning' : 'error'
 
       if (level === 'error') {
         // For errors, capture as exception for better tracking
@@ -101,11 +100,14 @@ class Logger {
   error(message: string, error?: Error | unknown, context?: LogContext): void {
     const errorContext: LogContext = {
       ...context,
-      error: error instanceof Error ? {
-        name: error.name,
-        message: error.message,
-        stack: error.stack,
-      } : error,
+      error:
+        error instanceof Error
+          ? {
+              name: error.name,
+              message: error.message,
+              stack: error.stack,
+            }
+          : error,
     }
 
     const formatted = this.formatMessage('error', message, errorContext)

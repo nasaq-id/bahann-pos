@@ -28,11 +28,12 @@ export function CashPaymentDisplay({ amount, onConfirm, onCancel, loading }: Cas
   const isEnough = cashGiven >= amount
 
   // Smart quick amounts: show denominations >= amount, plus extras
-  const smartQuickAmounts = QUICK_AMOUNTS.filter(d => d >= amount)
+  const smartQuickAmounts = QUICK_AMOUNTS.filter((d) => d >= amount)
   // Also add the exact amount if not already in the list
-  const displayAmounts = smartQuickAmounts.length > 0
-    ? smartQuickAmounts
-    : QUICK_AMOUNTS.filter((_, i) => i >= QUICK_AMOUNTS.findIndex(d => d >= amount / 2))
+  const displayAmounts =
+    smartQuickAmounts.length > 0
+      ? smartQuickAmounts
+      : QUICK_AMOUNTS.filter((_, i) => i >= QUICK_AMOUNTS.findIndex((d) => d >= amount / 2))
 
   function selectQuick(val: number) {
     setCashGiven(val)
@@ -50,8 +51,12 @@ export function CashPaymentDisplay({ amount, onConfirm, onCancel, loading }: Cas
     inputRef.current?.focus()
   }, [])
 
-  const tile = (on: boolean) => `min-h-12 rounded-full border text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-soft disabled:text-muted-soft ${
-    on ? 'border-primary bg-primary text-white' : 'border-border bg-white text-fg hover:border-primary/50 hover:bg-primary-soft'}`
+  const tile = (on: boolean) =>
+    `min-h-12 rounded-full border text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-soft disabled:text-muted-soft ${
+      on
+        ? 'border-primary bg-primary text-white'
+        : 'border-border bg-white text-fg hover:border-primary/50 hover:bg-primary-soft'
+    }`
 
   return (
     <div className="space-y-4">
@@ -65,11 +70,22 @@ export function CashPaymentDisplay({ amount, onConfirm, onCancel, loading }: Cas
       <div>
         <p className="mb-2 text-sm font-medium text-muted">{t('payment.cash.received')}</p>
         <div className="grid grid-cols-3 gap-2 md:grid-cols-5">
-          <button type="button" onClick={() => selectQuick(amount)} disabled={amount <= 0} className={tile(cashGiven === amount)}>
+          <button
+            type="button"
+            onClick={() => selectQuick(amount)}
+            disabled={amount <= 0}
+            className={tile(cashGiven === amount)}
+          >
             Uang Pas
           </button>
-          {QUICK_AMOUNTS.map(val => (
-            <button type="button" key={val} onClick={() => selectQuick(val)} disabled={val < amount} className={tile(cashGiven === val)}>
+          {QUICK_AMOUNTS.map((val) => (
+            <button
+              type="button"
+              key={val}
+              onClick={() => selectQuick(val)}
+              disabled={val < amount}
+              className={tile(cashGiven === val)}
+            >
               {val >= 1000 ? `${val / 1000}rb` : val}
             </button>
           ))}
@@ -84,7 +100,7 @@ export function CashPaymentDisplay({ amount, onConfirm, onCancel, loading }: Cas
           type="text"
           inputMode="numeric"
           value={inputValue}
-          onChange={e => handleInput(e.target.value)}
+          onChange={(e) => handleInput(e.target.value)}
           placeholder="0"
           aria-label={t('payment.cash.other')}
           className="h-14 w-full border border-border-strong pl-14 pr-5 text-right text-2xl font-bold tabular-nums text-fg focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring/40"
@@ -93,9 +109,16 @@ export function CashPaymentDisplay({ amount, onConfirm, onCancel, loading }: Cas
 
       {/* Change, once an amount is in */}
       {cashGiven > 0 && (
-        <div aria-live="polite" className={`flex items-center justify-between rounded-xl border px-4 py-3 ${isEnough ? 'border-success-border bg-success-bg' : 'border-danger-border bg-danger-bg'}`}>
-          <p className={`text-sm font-semibold ${isEnough ? 'text-success-fg' : 'text-danger-fg'}`}>{isEnough ? t('payment.cash.change') : t('payment.cash.short')}</p>
-          <p className={`text-2xl font-bold tabular-nums ${isEnough ? 'text-success-fg' : 'text-danger-fg'}`}>{formatRupiah(Math.abs(change))}</p>
+        <div
+          aria-live="polite"
+          className={`flex items-center justify-between rounded-xl border px-4 py-3 ${isEnough ? 'border-success-border bg-success-bg' : 'border-danger-border bg-danger-bg'}`}
+        >
+          <p className={`text-sm font-semibold ${isEnough ? 'text-success-fg' : 'text-danger-fg'}`}>
+            {isEnough ? t('payment.cash.change') : t('payment.cash.short')}
+          </p>
+          <p className={`text-2xl font-bold tabular-nums ${isEnough ? 'text-success-fg' : 'text-danger-fg'}`}>
+            {formatRupiah(Math.abs(change))}
+          </p>
         </div>
       )}
 
@@ -106,13 +129,10 @@ export function CashPaymentDisplay({ amount, onConfirm, onCancel, loading }: Cas
             {t('common.cancel')}
           </Button>
         )}
-        <Button
-          variant="primary"
-          size="xl"
-          onClick={() => onConfirm(cashGiven)}
-          disabled={!isEnough || loading}
-        >
-          {loading ? t('payment.processing') : `Konfirmasi · ${t('payment.cash.change')} ${isEnough ? formatRupiah(change) : '—'}`}
+        <Button variant="primary" size="xl" onClick={() => onConfirm(cashGiven)} disabled={!isEnough || loading}>
+          {loading
+            ? t('payment.processing')
+            : `Konfirmasi · ${t('payment.cash.change')} ${isEnough ? formatRupiah(change) : '—'}`}
         </Button>
       </ModalFooter>
     </div>

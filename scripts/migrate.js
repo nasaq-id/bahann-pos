@@ -22,7 +22,10 @@ if (fs.existsSync(envPath)) {
     const eq = trimmed.indexOf('=')
     if (eq === -1) continue
     const key = trimmed.slice(0, eq).trim()
-    const val = trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, '')
+    const val = trimmed
+      .slice(eq + 1)
+      .trim()
+      .replace(/^["']|["']$/g, '')
     if (!process.env[key]) process.env[key] = val
   }
 }
@@ -57,8 +60,9 @@ async function run() {
   `)
 
   // Read migration files sorted by name
-  const files = fs.readdirSync(MIGRATIONS_DIR)
-    .filter(f => f.endsWith('.sql'))
+  const files = fs
+    .readdirSync(MIGRATIONS_DIR)
+    .filter((f) => f.endsWith('.sql'))
     .sort()
 
   // --init: mark all existing files as applied WITHOUT running them
@@ -66,10 +70,7 @@ async function run() {
   if (isInit) {
     console.log('🔧  Init mode: marking all migrations as applied (no SQL executed)\n')
     for (const file of files) {
-      await client.query(
-        'INSERT INTO _migrations (filename) VALUES ($1) ON CONFLICT DO NOTHING',
-        [file]
-      )
+      await client.query('INSERT INTO _migrations (filename) VALUES ($1) ON CONFLICT DO NOTHING', [file])
       console.log(`✅  marked ${file}`)
     }
     console.log('\n✨  Done. Run "pnpm migrate" to apply future migrations.')
@@ -79,7 +80,7 @@ async function run() {
 
   // Get already-applied migrations
   const { rows: applied } = await client.query('SELECT filename FROM _migrations ORDER BY filename')
-  const appliedSet = new Set(applied.map(r => r.filename))
+  const appliedSet = new Set(applied.map((r) => r.filename))
 
   let ran = 0
   for (const file of files) {
@@ -115,7 +116,7 @@ async function run() {
   }
 }
 
-run().catch(err => {
+run().catch((err) => {
   console.error('❌  Unexpected error:', err.message)
   process.exit(1)
 })

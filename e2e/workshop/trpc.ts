@@ -14,7 +14,10 @@ export async function trpcMutation<T = unknown>(request: APIRequestContext, path
   return unwrap<T>(path, await res.json().catch(() => ({})))
 }
 
-function unwrap<T>(path: string, body: { error?: { json?: { message?: string } }; result?: { data?: { json?: T } } }): T {
+function unwrap<T>(
+  path: string,
+  body: { error?: { json?: { message?: string } }; result?: { data?: { json?: T } } },
+): T {
   if (body.error) throw new Error(`${path}: ${body.error.json?.message ?? JSON.stringify(body.error)}`)
   return body.result?.data?.json as T
 }

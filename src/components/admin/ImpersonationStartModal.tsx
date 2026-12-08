@@ -52,7 +52,11 @@ export function ImpersonationStartModal({ tenantId, tenantName, onClose }: Imper
   }
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
+    >
       <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-gray-800">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -60,9 +64,7 @@ export function ImpersonationStartModal({ tenantId, tenantName, onClose }: Imper
               <ShieldAlert className="h-4.5 w-4.5 text-amber-600 dark:text-amber-400" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-gray-900 dark:text-white">
-                {t('impersonation.start.title')}
-              </h2>
+              <h2 className="text-sm font-bold text-gray-900 dark:text-white">{t('impersonation.start.title')}</h2>
               <p className="text-xs text-gray-500 dark:text-gray-400">{tenantName}</p>
             </div>
           </div>

@@ -20,13 +20,19 @@ function legacyKey(key: PosCacheKey): string {
 
 /** The signed-in user's email: a cache saved by another login on this device is not used. */
 function cacheOwner(): string {
-  try { return JSON.parse(localStorage.getItem('user') ?? '{}').email ?? 'unknown' } catch { return 'unknown' }
+  try {
+    return JSON.parse(localStorage.getItem('user') ?? '{}').email ?? 'unknown'
+  } catch {
+    return 'unknown'
+  }
 }
 
 export async function writePosCache(key: PosCacheKey, value: unknown): Promise<void> {
   try {
     await offlineDb.posCache.put({ key, owner: cacheOwner(), value, savedAt: Date.now() })
-    try { localStorage.removeItem(legacyKey(key)) } catch {}
+    try {
+      localStorage.removeItem(legacyKey(key))
+    } catch {}
   } catch (err) {
     // The live data still works; only the offline fallback is stale.
     logger.warn(`Could not save the offline copy of ${key}`, { error: String(err) })

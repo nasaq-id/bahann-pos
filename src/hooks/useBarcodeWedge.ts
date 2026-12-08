@@ -33,7 +33,11 @@ interface WedgeOptions {
  * Catches a scanned code when no text field has focus, so a scan is never lost. Inside a text field the
  * field itself receives the code and its own Enter handler decides, unless `inFields` is set.
  */
-export function useBarcodeWedge(onScan: (code: string) => void, enabled = true, { inFields = false }: WedgeOptions = {}) {
+export function useBarcodeWedge(
+  onScan: (code: string) => void,
+  enabled = true,
+  { inFields = false }: WedgeOptions = {},
+) {
   const handleScan = useEffectEvent(onScan)
 
   useEffect(() => {
@@ -50,9 +54,10 @@ export function useBarcodeWedge(onScan: (code: string) => void, enabled = true, 
 
       if (e.timeStamp - lastKeyAt > MAX_GAP_MS) {
         buffer = ''
-        start = inField && (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)
-          ? { el: target, value: target.value }
-          : null
+        start =
+          inField && (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)
+            ? { el: target, value: target.value }
+            : null
       }
       lastKeyAt = e.timeStamp
 

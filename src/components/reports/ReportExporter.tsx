@@ -25,7 +25,10 @@ export default function ReportExporter({ outletId, outletName, period }: ReportE
   const { showToast } = useToast()
   const utils = trpc.useUtils()
   const [exporting, setExporting] = useState<'xlsx' | 'pdf' | null>(null)
-  const { data: branding } = trpc.businessProfile.branding.useQuery(undefined, { retry: false, staleTime: 5 * 60 * 1000 })
+  const { data: branding } = trpc.businessProfile.branding.useQuery(undefined, {
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  })
 
   const handleExport = async (format: 'xlsx' | 'pdf') => {
     setExporting(format)
@@ -35,7 +38,10 @@ export default function ReportExporter({ outletId, outletName, period }: ReportE
       const header = {
         title: t('reports.export.title'),
         store: branding?.displayName || undefined,
-        lines: [exporter.periodLine(period, t), `${t('transactions.export.filter.outlet')}: ${outletName ?? t('transactions.export.allOutlets')}`],
+        lines: [
+          exporter.periodLine(period, t),
+          `${t('transactions.export.filter.outlet')}: ${outletName ?? t('transactions.export.allOutlets')}`,
+        ],
       }
       if (format === 'xlsx') await exporter.exportReportXlsx(data, header, t)
       else await exporter.exportReportPdf(data, header, t)
@@ -49,12 +55,24 @@ export default function ReportExporter({ outletId, outletName, period }: ReportE
 
   return (
     <div className="flex flex-wrap items-center gap-2" title={t('reports.export.contents')}>
-      <Button variant="outline" size="sm" onClick={() => handleExport('xlsx')} disabled={exporting !== null} loading={exporting === 'xlsx'}
-        iconLeft={<FileSpreadsheet className="h-4 w-4" aria-hidden />}>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => handleExport('xlsx')}
+        disabled={exporting !== null}
+        loading={exporting === 'xlsx'}
+        iconLeft={<FileSpreadsheet className="h-4 w-4" aria-hidden />}
+      >
         {exporting === 'xlsx' ? t('transactions.export.exporting') : t('transactions.export.xlsx')}
       </Button>
-      <Button variant="outline" size="sm" onClick={() => handleExport('pdf')} disabled={exporting !== null} loading={exporting === 'pdf'}
-        iconLeft={<FileText className="h-4 w-4" aria-hidden />}>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => handleExport('pdf')}
+        disabled={exporting !== null}
+        loading={exporting === 'pdf'}
+        iconLeft={<FileText className="h-4 w-4" aria-hidden />}
+      >
         {exporting === 'pdf' ? t('transactions.export.exporting') : t('transactions.export.pdf')}
       </Button>
     </div>

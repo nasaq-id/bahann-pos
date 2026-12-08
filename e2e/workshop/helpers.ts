@@ -19,7 +19,8 @@ export const freshPlate = (tag: string) => `E2E${tag}${Date.now().toString(36).t
 
 /** The member vehicle seeded by scripts/workshop-test-tenant.mjs (Andi, M0001). */
 /** One line of evidence for docs/testing/WORKSHOP_E2E_LOG.md. */
-export const evidence = (what: string, data: Record<string, unknown>) => console.log(`  [evidence] ${what} ${JSON.stringify(data)}`)
+export const evidence = (what: string, data: Record<string, unknown>) =>
+  console.log(`  [evidence] ${what} ${JSON.stringify(data)}`)
 
 export const MEMBER_PLATE = 'B1234UJI'
 
@@ -56,7 +57,11 @@ export function api(page: Page) {
     lookup: (plate: string) => q<Lookup>('workshop.vehicles.lookup', { plate }),
     note: (id: string) => q<Note>('workshop.notes.get', { id }),
     /** A note's status on the server; 'missing' until the station has sent it. */
-    noteStatus: (id: string) => q<Note>('workshop.notes.get', { id }).then((n) => n.status, () => 'missing' as const),
+    noteStatus: (id: string) =>
+      q<Note>('workshop.notes.get', { id }).then(
+        (n) => n.status,
+        () => 'missing' as const,
+      ),
     outletId: async () => (await q<{ outlets: { id: string }[] }>('outlets.getAll')).outlets[0].id,
     productId: async (sku: string) => {
       const res = await q<{ products: { id: string; sku: string }[] }>('products.getAll', { search: sku, limit: 5 })
@@ -66,15 +71,18 @@ export function api(page: Page) {
     },
     /** Latest closing stock of a product at the outlet. */
     stock: async (sku: string, outletId: string) => {
-      const productId = await q<{ products: { id: string; sku: string }[] }>('products.getAll', { search: sku, limit: 5 })
-        .then((r) => r.products.find((x) => x.sku === sku)!.id)
+      const productId = await q<{ products: { id: string; sku: string }[] }>('products.getAll', {
+        search: sku,
+        limit: 5,
+      }).then((r) => r.products.find((x) => x.sku === sku)!.id)
       const row = await q<{ stockAkhir: number } | null>('stock.getLatest', { productId, outletId })
       return row?.stockAkhir ?? 0
     },
     /** Cancels an open note a previous, interrupted run left on this plate. */
     clearOpenNote: async (plate: string) => {
       const found = await q<Lookup>('workshop.vehicles.lookup', { plate })
-      if (found.openServiceOrderId) await m('workshop.notes.cancel', { id: found.openServiceOrderId, reason: 'E2E cleanup' })
+      if (found.openServiceOrderId)
+        await m('workshop.notes.cancel', { id: found.openServiceOrderId, reason: 'E2E cleanup' })
     },
   }
 }
@@ -83,12 +91,19 @@ export function api(page: Page) {
 export async function requireStock(page: Page, sku: string, needed: number) {
   const a = api(page)
   const have = await a.stock(sku, await a.outletId())
-  expect(have, `Stock of ${sku} on the test tenant is ${have}; top it up (Catat Stok) before running the suite`).toBeGreaterThanOrEqual(needed)
+  expect(
+    have,
+    `Stock of ${sku} on the test tenant is ${have}; top it up (Catat Stok) before running the suite`,
+  ).toBeGreaterThanOrEqual(needed)
   return have
 }
 
 /** Opens a note from the notes list through the "Nota baru" dialog; returns the note id. */
-export async function openNoteViaDialog(page: Page, plate: string, opts: { brand?: string; model?: string; odometer?: string; complaint?: string } = {}) {
+export async function openNoteViaDialog(
+  page: Page,
+  plate: string,
+  opts: { brand?: string; model?: string; odometer?: string; complaint?: string } = {},
+) {
   // Already on the list (e.g. offline, where a navigation would fail): stay.
   const here = new URL(page.url())
   if (here.pathname !== '/pos/notes' || here.searchParams.has('note')) await page.goto('/pos/notes')
@@ -108,13 +123,17 @@ export async function openNoteViaDialog(page: Page, plate: string, opts: { brand
 /** Adds an item to the open note through the search box. */
 export async function addItem(page: Page, item: { sku: string; name: string }) {
   await page.getByPlaceholder(t('workshop.note.searchItem')).fill(item.sku)
-  await page.getByRole('button', { name: new RegExp(item.name) }).first().click()
+  await page
+    .getByRole('button', { name: new RegExp(item.name) })
+    .first()
+    .click()
   await expect(itemRow(page, item.name)).toBeVisible()
 }
 
 /** The innermost element of a note line that holds the item name and its +/- buttons. */
 export const itemRow = (page: Page, name: string) =>
-  page.locator('div')
+  page
+    .locator('div')
     .filter({ has: page.getByText(name, { exact: true }) })
     .filter({ has: page.getByRole('button', { name: '+', exact: true }) })
     .last()

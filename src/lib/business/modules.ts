@@ -12,18 +12,18 @@
 const MODULE_ROUTE_PREFIXES: Record<string, string[]> = {
   inventory: ['/warehouse'],
   workshop: ['/pos/notes', '/members', '/settings/workshop'],
-};
+}
 
 /**
  * Modules a tenant switches on itself, independent of its business type. They
  * survive a business-type change, which otherwise resets modules to the defaults.
  */
-export const OPTIONAL_MODULES = ['workshop'] as const;
-export type OptionalModule = (typeof OPTIONAL_MODULES)[number];
+export const OPTIONAL_MODULES = ['workshop'] as const
+export type OptionalModule = (typeof OPTIONAL_MODULES)[number]
 
 /** The route prefixes a module owns, for sidebar grouping and redirects. */
 export function routesForModule(moduleKey: string): string[] {
-  return MODULE_ROUTE_PREFIXES[moduleKey] ?? [];
+  return MODULE_ROUTE_PREFIXES[moduleKey] ?? []
 }
 
 /**
@@ -33,20 +33,18 @@ export function routesForModule(moduleKey: string): string[] {
  * query can never hide a surface the user legitimately has.
  */
 export function hasModule(enabledModules: string[] | undefined, moduleKey: string): boolean {
-  if (!enabledModules) return true;
-  return enabledModules.includes(moduleKey);
+  if (!enabledModules) return true
+  return enabledModules.includes(moduleKey)
 }
 
 /** Whether the route is reachable with the given enabled modules. */
 export function isRouteEnabled(pathname: string, enabledModules: string[] | undefined): boolean {
-  if (!enabledModules) return true;
+  if (!enabledModules) return true
 
   for (const [moduleKey, prefixes] of Object.entries(MODULE_ROUTE_PREFIXES)) {
-    const owned = prefixes.some(
-      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-    );
-    if (owned && !enabledModules.includes(moduleKey)) return false;
+    const owned = prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+    if (owned && !enabledModules.includes(moduleKey)) return false
   }
 
-  return true;
+  return true
 }

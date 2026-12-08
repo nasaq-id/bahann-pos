@@ -33,10 +33,7 @@ export const ProductNameSchema = z
   .min(1, 'Product name is required')
   .max(200, 'Product name must be 200 characters or less')
 
-export const ProductCategorySchema = z
-  .string()
-  .max(100, 'Category name must be 100 characters or less')
-  .optional()
+export const ProductCategorySchema = z.string().max(100, 'Category name must be 100 characters or less').optional()
 
 export const ProductPriceSchema = z
   .number()
@@ -60,39 +57,43 @@ export const PricingTierSchema = z.object({
  * Validate that item type + stock behavior + pricing model combination is valid.
  * Returns true if valid, throws ZodError with descriptive message if invalid.
  */
-export const ItemTypeComboSchema = z.object({
-  itemType: ItemTypeSchema,
-  stockBehavior: StockBehaviorSchema,
-  pricingModel: PricingModelSchema,
-}).refine(
-  (data) => {
-    // SERVICE items cannot have tracked stock
-    if (data.itemType === 'SERVICE' && data.stockBehavior === 'TRACKED') return false
-    // PRODUCT items cannot use CONSUMED stock behavior
-    if (data.itemType === 'PRODUCT' && data.stockBehavior === 'CONSUMED') return false
-    // SERVICE items cannot use TIERED pricing
-    if (data.itemType === 'SERVICE' && data.pricingModel === 'TIERED') return false
-    // MENU items cannot use TIME_BASED pricing
-    if (data.itemType === 'MENU' && data.pricingModel === 'TIME_BASED') return false
-    // PACKAGE items cannot use CONSUMED stock
-    if (data.itemType === 'PACKAGE' && data.stockBehavior === 'CONSUMED') return false
-    return true
-  },
-  { message: 'Invalid item type, stock behavior, and pricing model combination' },
-)
+export const ItemTypeComboSchema = z
+  .object({
+    itemType: ItemTypeSchema,
+    stockBehavior: StockBehaviorSchema,
+    pricingModel: PricingModelSchema,
+  })
+  .refine(
+    (data) => {
+      // SERVICE items cannot have tracked stock
+      if (data.itemType === 'SERVICE' && data.stockBehavior === 'TRACKED') return false
+      // PRODUCT items cannot use CONSUMED stock behavior
+      if (data.itemType === 'PRODUCT' && data.stockBehavior === 'CONSUMED') return false
+      // SERVICE items cannot use TIERED pricing
+      if (data.itemType === 'SERVICE' && data.pricingModel === 'TIERED') return false
+      // MENU items cannot use TIME_BASED pricing
+      if (data.itemType === 'MENU' && data.pricingModel === 'TIME_BASED') return false
+      // PACKAGE items cannot use CONSUMED stock
+      if (data.itemType === 'PACKAGE' && data.stockBehavior === 'CONSUMED') return false
+      return true
+    },
+    { message: 'Invalid item type, stock behavior, and pricing model combination' },
+  )
 
 // ============================================================================
 // Product Query Schemas
 // ============================================================================
 
-export const ProductListQuerySchema = z.object({
-  search: z.string().optional(),
-  category: z.string().optional(),
-  itemType: ItemTypeSchema.optional(),
-  stockBehavior: StockBehaviorSchema.optional(),
-  page: z.number().min(1, 'Page must be at least 1').default(1),
-  limit: z.number().min(1).max(100, 'Limit cannot exceed 100').default(50),
-}).optional()
+export const ProductListQuerySchema = z
+  .object({
+    search: z.string().optional(),
+    category: z.string().optional(),
+    itemType: ItemTypeSchema.optional(),
+    stockBehavior: StockBehaviorSchema.optional(),
+    page: z.number().min(1, 'Page must be at least 1').default(1),
+    limit: z.number().min(1).max(100, 'Limit cannot exceed 100').default(50),
+  })
+  .optional()
 
 export const ProductByIdQuerySchema = ProductIdSchema
 

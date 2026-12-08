@@ -7,14 +7,27 @@ import { CheckCircle2 } from 'lucide-react'
 import { trpc } from '@/lib/trpc/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { friendlyError } from '@/lib/errors/friendlyError'
-import { AuthHeading, AuthShell, AuthTabs, authFieldClass, authLabelClass, authLinkClass, authPrimaryButtonClass, PasswordInput, useStoreHost } from '@/components/auth/AuthShell'
+import {
+  AuthHeading,
+  AuthShell,
+  AuthTabs,
+  authFieldClass,
+  authLabelClass,
+  authLinkClass,
+  authPrimaryButtonClass,
+  PasswordInput,
+  useStoreHost,
+} from '@/components/auth/AuthShell'
 
 function LoginContent() {
   const searchParams = useSearchParams()
   const { t } = useLanguage()
   // On a store's own domain (e.g. mrbengkel.com) the page shows that store, not Laku POS, and offers no sign-up.
   const storeHost = useStoreHost()
-  const storeQuery = trpc.businessProfile.storeBranding.useQuery({ host: storeHost ?? '' }, { enabled: !!storeHost, staleTime: Infinity, retry: false })
+  const storeQuery = trpc.businessProfile.storeBranding.useQuery(
+    { host: storeHost ?? '' },
+    { enabled: !!storeHost, staleTime: Infinity, retry: false },
+  )
   // A domain no store has been given yet shows Laku POS, still without sign-up.
   const store = storeQuery.data ?? (storeQuery.isFetched ? { name: 'Laku POS', logoUrl: null } : null)
   const [email, setEmail] = useState('')
@@ -51,18 +64,21 @@ function LoginContent() {
 
       // The auth token is in an httpOnly cookie set by the server. localStorage only keeps what the
       // UI displays; never tokens or other sensitive data.
-      localStorage.setItem('user', JSON.stringify({
-        name: result.user.name,
-        email: result.user.email,
-        role: result.user.role,
-      }))
+      localStorage.setItem(
+        'user',
+        JSON.stringify({
+          name: result.user.name,
+          email: result.user.email,
+          role: result.user.role,
+        }),
+      )
 
       // Role-based landing page (UIUX-SPEC compliance)
       const roleRedirects: Record<string, string> = {
         super_admin: '/admin',
         admin: '/dashboard',
         manager: '/dashboard',
-        user: '/pos/sales',     // Kasir → langsung POS
+        user: '/pos/sales', // Kasir → langsung POS
       }
       const home = roleRedirects[result.user.role || 'user'] || '/dashboard'
       // Back to the page that sent the person here (the proxy and an expired session add ?redirect=), but only a path
@@ -85,25 +101,37 @@ function LoginContent() {
 
   return (
     <AuthShell footer storeMode={!!storeHost} store={store ?? null}>
-      <AuthHeading title={t('login.welcome')} subtitle={storeHost ? t('login.store.subtitle') : t('login.subtitle')} store={store} />
+      <AuthHeading
+        title={t('login.welcome')}
+        subtitle={storeHost ? t('login.store.subtitle') : t('login.subtitle')}
+        store={store}
+      />
       {!storeHost && <AuthTabs active="login" />}
 
       <form onSubmit={handleLogin} className="space-y-4 lg:max-w-md">
         {showRegisteredMessage && (
           <p className="flex items-start gap-2 rounded-xl border border-green-200 bg-green-50 p-3 text-sm font-medium text-green-700">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{t('register.success')} {t('login.checkEmail')}</span>
+            <span>
+              {t('register.success')} {t('login.checkEmail')}
+            </span>
           </p>
         )}
         {showVerifiedMessage && (
-          <p className="rounded-xl border border-[#BFE3DA] bg-[#E3F1EE] p-3 text-sm font-medium text-[#0F5F56]">{t('login.verified')}</p>
+          <p className="rounded-xl border border-[#BFE3DA] bg-[#E3F1EE] p-3 text-sm font-medium text-[#0F5F56]">
+            {t('login.verified')}
+          </p>
         )}
         {error && (
-          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>
+          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            {error}
+          </p>
         )}
 
         <div className="space-y-1.5">
-          <label htmlFor="login-email" className={authLabelClass}>{t('login.email')}</label>
+          <label htmlFor="login-email" className={authLabelClass}>
+            {t('login.email')}
+          </label>
           <input
             id="login-email"
             type="email"
@@ -127,7 +155,10 @@ function LoginContent() {
         />
 
         <div className="flex justify-end">
-          <Link href="/forgot-password" className="text-sm font-medium text-[#0F5F56] underline-offset-2 hover:underline lg:text-white/80 lg:hover:text-white">
+          <Link
+            href="/forgot-password"
+            className="text-sm font-medium text-[#0F5F56] underline-offset-2 hover:underline lg:text-white/80 lg:hover:text-white"
+          >
             {t('login.forgot')}
           </Link>
         </div>
@@ -140,7 +171,9 @@ function LoginContent() {
       {!storeHost && (
         <p className="mt-6 text-center text-sm text-[#5F675F] lg:max-w-md lg:text-white/70">
           {t('login.noAccount')}{' '}
-          <Link href="/register" className={authLinkClass}>{t('login.register')}</Link>
+          <Link href="/register" className={authLinkClass}>
+            {t('login.register')}
+          </Link>
         </p>
       )}
     </AuthShell>

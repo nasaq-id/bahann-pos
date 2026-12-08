@@ -10,7 +10,12 @@ import { useToast } from '@/components/ui/Toast'
 import { trpc } from '@/lib/trpc/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { formatCurrency } from '@/lib/utils'
-import { CATALOG_TEMPLATE_HEADER, parseCatalog, type CatalogRow, type ParsedCatalog } from '@/lib/products/catalogImport'
+import {
+  CATALOG_TEMPLATE_HEADER,
+  parseCatalog,
+  type CatalogRow,
+  type ParsedCatalog,
+} from '@/lib/products/catalogImport'
 import { friendlyError } from '@/lib/errors/friendlyError'
 
 interface BulkImportModalProps {
@@ -21,8 +26,13 @@ interface BulkImportModalProps {
 const BATCH = 200
 const PREVIEW_LIMIT = 300
 
-type Outcome = { row: number; sku: string | null; status: 'created' | 'updated' | 'skipped' | 'failed'; reason?: string; detail?: string }
-
+type Outcome = {
+  row: number
+  sku: string | null
+  status: 'created' | 'updated' | 'skipped' | 'failed'
+  reason?: string
+  detail?: string
+}
 
 async function downloadTemplate() {
   const { utils, writeFile } = await import('xlsx')
@@ -36,7 +46,10 @@ async function downloadTemplate() {
   // Barcode as text, so Excel keeps every digit.
   for (let r = 1; r <= 3; r++) {
     const cell = ws[utils.encode_cell({ r, c: 6 })]
-    if (cell) { cell.t = 's'; cell.z = '@' }
+    if (cell) {
+      cell.t = 's'
+      cell.z = '@'
+    }
   }
   const wb = utils.book_new()
   utils.book_append_sheet(wb, ws, 'Produk')
@@ -100,7 +113,10 @@ export function BulkImportModal({ onClose, onSuccess }: BulkImportModalProps) {
       return
     }
     // Start on the first sheet that has a recognisable header.
-    const first = Math.max(0, all.findIndex((s) => parseCatalog(s.data, s.firstRow) !== null))
+    const first = Math.max(
+      0,
+      all.findIndex((s) => parseCatalog(s.data, s.firstRow) !== null),
+    )
     setFileName(file.name)
     setSheets(all)
     setSheetIndex(first)
@@ -135,7 +151,13 @@ export function BulkImportModal({ onClose, onSuccess }: BulkImportModalProps) {
           ...res.created.map((c) => ({ row: c.row, sku: c.sku, status: 'created' as const })),
           ...res.updated.map((c) => ({ row: c.row, sku: c.sku, status: 'updated' as const })),
           ...res.skipped.map((c) => ({ row: c.row, sku: c.sku, status: 'skipped' as const, reason: c.reason })),
-          ...res.failed.map((c) => ({ row: c.row, sku: c.sku, status: 'failed' as const, reason: c.reason, detail: c.detail })),
+          ...res.failed.map((c) => ({
+            row: c.row,
+            sku: c.sku,
+            status: 'failed' as const,
+            reason: c.reason,
+            detail: c.detail,
+          })),
         )
         stockCount += res.stocked
         setProgress(Math.min(valid.length, i + batch.length))
@@ -151,11 +173,18 @@ export function BulkImportModal({ onClose, onSuccess }: BulkImportModalProps) {
   /** Rows that need fixing: errors found in the file and rows the server refused. */
   const downloadReport = async () => {
     const { utils, writeFile } = await import('xlsx')
-    const lines: (string | number)[][] = [[t('products.import.report.row'), 'SKU', t('products.import.report.name'), t('products.import.report.problem')]]
+    const lines: (string | number)[][] = [
+      [t('products.import.report.row'), 'SKU', t('products.import.report.name'), t('products.import.report.problem')],
+    ]
     for (const r of invalid) lines.push([r.row, r.sku ?? '', r.name, r.errors.map(issueText).join('; ')])
     for (const o of outcomes.filter((x) => x.status === 'failed' || x.status === 'skipped')) {
       const source = rows.find((r) => r.row === o.row)
-      lines.push([o.row, o.sku ?? '', source?.name ?? '', t(`products.import.reason.${o.reason}`) + (o.detail && o.reason === 'BARCODE_TAKEN' ? ` (${o.detail})` : '')])
+      lines.push([
+        o.row,
+        o.sku ?? '',
+        source?.name ?? '',
+        t(`products.import.reason.${o.reason}`) + (o.detail && o.reason === 'BARCODE_TAKEN' ? ` (${o.detail})` : ''),
+      ])
     }
     const wb = utils.book_new()
     utils.book_append_sheet(wb, utils.aoa_to_sheet(lines), 'Perlu dicek')
@@ -164,29 +193,63 @@ export function BulkImportModal({ onClose, onSuccess }: BulkImportModalProps) {
 
   const count = (status: Outcome['status']) => outcomes.filter((o) => o.status === status).length
 
-  const restart = () => { setStep('upload'); setSheets([]); setOutcomes([]) }
-  const reportButton = <Button variant="outline" onClick={() => void downloadReport()}>{t('products.import.downloadReport')}</Button>
-  const footer = step === 'upload' ? (
-    <ModalFooter>
-      <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
-    </ModalFooter>
-  ) : step === 'preview' ? (
-    <ModalFooter left={invalid.length > 0 ? reportButton : undefined}>
-      <Button variant="outline" onClick={restart}>{t('products.import.changeFile')}</Button>
-      <Button variant="primary" onClick={() => void runImport()} disabled={valid.length === 0 || (withStock > 0 && !outletId)}>
-        {t('products.import.run').replace('{n}', String(valid.length))}
-      </Button>
-    </ModalFooter>
-  ) : step === 'done' ? (
-    <ModalFooter left={(invalid.length > 0 || outcomes.some((o) => o.status !== 'created' && o.status !== 'updated')) ? reportButton : undefined}>
-      <Button variant="outline" onClick={restart}>{t('products.import.again')}</Button>
-      <Button variant="primary" onClick={onSuccess}>{t('products.import.finish')}</Button>
-    </ModalFooter>
-  ) : undefined
+  const restart = () => {
+    setStep('upload')
+    setSheets([])
+    setOutcomes([])
+  }
+  const reportButton = (
+    <Button variant="outline" onClick={() => void downloadReport()}>
+      {t('products.import.downloadReport')}
+    </Button>
+  )
+  const footer =
+    step === 'upload' ? (
+      <ModalFooter>
+        <Button variant="outline" onClick={onClose}>
+          {t('common.cancel')}
+        </Button>
+      </ModalFooter>
+    ) : step === 'preview' ? (
+      <ModalFooter left={invalid.length > 0 ? reportButton : undefined}>
+        <Button variant="outline" onClick={restart}>
+          {t('products.import.changeFile')}
+        </Button>
+        <Button
+          variant="primary"
+          onClick={() => void runImport()}
+          disabled={valid.length === 0 || (withStock > 0 && !outletId)}
+        >
+          {t('products.import.run').replace('{n}', String(valid.length))}
+        </Button>
+      </ModalFooter>
+    ) : step === 'done' ? (
+      <ModalFooter
+        left={
+          invalid.length > 0 || outcomes.some((o) => o.status !== 'created' && o.status !== 'updated')
+            ? reportButton
+            : undefined
+        }
+      >
+        <Button variant="outline" onClick={restart}>
+          {t('products.import.again')}
+        </Button>
+        <Button variant="primary" onClick={onSuccess}>
+          {t('products.import.finish')}
+        </Button>
+      </ModalFooter>
+    ) : undefined
 
   return (
     // A stray click outside must not throw away a checked file or a running import.
-    <Modal isOpen onClose={onClose} title={t('products.import.title')} size="xl" closeOnBackdropClick={false} footer={footer}>
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={t('products.import.title')}
+      size="xl"
+      closeOnBackdropClick={false}
+      footer={footer}
+    >
       {step === 'upload' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-soft p-4">
@@ -194,16 +257,28 @@ export function BulkImportModal({ onClose, onSuccess }: BulkImportModalProps) {
               <p className="text-sm font-semibold text-fg">{t('products.import.templateTitle')}</p>
               <p className="mt-0.5 text-xs text-muted">{t('products.import.templateBody')}</p>
             </div>
-            <Button variant="outline" size="sm" onClick={() => void downloadTemplate()}>{t('products.import.downloadTemplate')}</Button>
+            <Button variant="outline" size="sm" onClick={() => void downloadTemplate()}>
+              {t('products.import.downloadTemplate')}
+            </Button>
           </div>
 
           <div
-            onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
+            onDragOver={(e) => {
+              e.preventDefault()
+              setIsDragging(true)
+            }}
             onDragLeave={() => setIsDragging(false)}
-            onDrop={(e) => { e.preventDefault(); setIsDragging(false); const f = e.dataTransfer.files[0]; if (f) void processFile(f) }}
+            onDrop={(e) => {
+              e.preventDefault()
+              setIsDragging(false)
+              const f = e.dataTransfer.files[0]
+              if (f) void processFile(f)
+            }}
             onClick={() => fileRef.current?.click()}
             className={`cursor-pointer rounded-xl border-2 border-dashed p-10 text-center transition-colors ${
-              isDragging ? 'border-primary bg-primary-soft' : 'border-border-strong hover:border-primary hover:bg-surface-soft'
+              isDragging
+                ? 'border-primary bg-primary-soft'
+                : 'border-border-strong hover:border-primary hover:bg-surface-soft'
             }`}
           >
             <p className="text-base font-semibold text-fg">{t('products.import.drop')}</p>
@@ -215,7 +290,11 @@ export function BulkImportModal({ onClose, onSuccess }: BulkImportModalProps) {
             accept=".xlsx,.xls,.csv"
             aria-label={t('products.import.chooseFile')}
             className="hidden"
-            onChange={(e) => { const f = e.target.files?.[0]; if (f) void processFile(f); e.target.value = '' }}
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              if (f) void processFile(f)
+              e.target.value = ''
+            }}
           />
 
           <div className="space-y-1 text-xs text-muted">
@@ -236,7 +315,11 @@ export function BulkImportModal({ onClose, onSuccess }: BulkImportModalProps) {
                 aria-label={t('products.import.sheet')}
                 className="h-10 rounded-lg border border-border bg-white px-3 text-sm text-fg focus:border-primary focus:outline-none"
               >
-                {sheets.map((s, i) => <option key={s.name} value={i}>{s.name}</option>)}
+                {sheets.map((s, i) => (
+                  <option key={s.name} value={i}>
+                    {s.name}
+                  </option>
+                ))}
               </select>
             )}
           </div>
@@ -246,23 +329,57 @@ export function BulkImportModal({ onClose, onSuccess }: BulkImportModalProps) {
           ) : (
             <>
               <div role="status" className="flex flex-wrap gap-2 text-xs font-semibold">
-                <span className="rounded-full bg-surface-soft px-2 py-1 text-muted">{t('products.import.headerAt').replace('{row}', String(parsed.headerRow))}</span>
-                <span className="rounded-full bg-success-bg px-2 py-1 text-success">{t('products.import.ready').replace('{n}', String(valid.length))}</span>
-                {invalid.length > 0 && <span className="rounded-full bg-danger-bg px-2 py-1 text-danger">{t('products.import.invalid').replace('{n}', String(invalid.length))}</span>}
-                {withWarnings.length > 0 && <span className="rounded-full bg-warning-bg px-2 py-1 text-warning">{t('products.import.warnings').replace('{n}', String(withWarnings.length))}</span>}
-                {autoSku > 0 && <span className="rounded-full bg-info-bg px-2 py-1 text-info">{t('products.import.autoSku').replace('{n}', String(autoSku))}</span>}
-                {withStock > 0 && <span className="rounded-full bg-primary-soft px-2 py-1 text-primary">{t('products.import.withStock').replace('{n}', String(withStock))}</span>}
+                <span className="rounded-full bg-surface-soft px-2 py-1 text-muted">
+                  {t('products.import.headerAt').replace('{row}', String(parsed.headerRow))}
+                </span>
+                <span className="rounded-full bg-success-bg px-2 py-1 text-success">
+                  {t('products.import.ready').replace('{n}', String(valid.length))}
+                </span>
+                {invalid.length > 0 && (
+                  <span className="rounded-full bg-danger-bg px-2 py-1 text-danger">
+                    {t('products.import.invalid').replace('{n}', String(invalid.length))}
+                  </span>
+                )}
+                {withWarnings.length > 0 && (
+                  <span className="rounded-full bg-warning-bg px-2 py-1 text-warning">
+                    {t('products.import.warnings').replace('{n}', String(withWarnings.length))}
+                  </span>
+                )}
+                {autoSku > 0 && (
+                  <span className="rounded-full bg-info-bg px-2 py-1 text-info">
+                    {t('products.import.autoSku').replace('{n}', String(autoSku))}
+                  </span>
+                )}
+                {withStock > 0 && (
+                  <span className="rounded-full bg-primary-soft px-2 py-1 text-primary">
+                    {t('products.import.withStock').replace('{n}', String(withStock))}
+                  </span>
+                )}
               </div>
 
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <fieldset className="space-y-1 rounded-xl border border-border p-3 text-sm text-fg">
-                  <legend className="px-1 text-xs font-semibold text-muted">{t('products.import.existingTitle')}</legend>
+                  <legend className="px-1 text-xs font-semibold text-muted">
+                    {t('products.import.existingTitle')}
+                  </legend>
                   <label className="flex min-h-9 items-start gap-2">
-                    <input type="radio" name="existing" checked={existing === 'skip'} onChange={() => setExisting('skip')} className="mt-1" />
+                    <input
+                      type="radio"
+                      name="existing"
+                      checked={existing === 'skip'}
+                      onChange={() => setExisting('skip')}
+                      className="mt-1"
+                    />
                     <span>{t('products.import.existingSkip')}</span>
                   </label>
                   <label className="flex min-h-9 items-start gap-2">
-                    <input type="radio" name="existing" checked={existing === 'update'} onChange={() => setExisting('update')} className="mt-1" />
+                    <input
+                      type="radio"
+                      name="existing"
+                      checked={existing === 'update'}
+                      onChange={() => setExisting('update')}
+                      className="mt-1"
+                    />
                     <span>{t('products.import.existingUpdate')}</span>
                   </label>
                 </fieldset>
@@ -307,22 +424,33 @@ export function BulkImportModal({ onClose, onSuccess }: BulkImportModalProps) {
                   </thead>
                   <tbody>
                     {shown.map((r: CatalogRow) => (
-                      <tr key={r.row} className={`border-t border-border text-fg ${r.errors.length ? 'bg-danger-bg' : ''}`}>
+                      <tr
+                        key={r.row}
+                        className={`border-t border-border text-fg ${r.errors.length ? 'bg-danger-bg' : ''}`}
+                      >
                         <td className="px-2 py-1.5 text-xs text-muted">{r.row}</td>
-                        <td className="px-2 py-1.5 font-mono text-xs">{r.sku ?? <span className="text-info">{t('products.import.auto')}</span>}</td>
+                        <td className="px-2 py-1.5 font-mono text-xs">
+                          {r.sku ?? <span className="text-info">{t('products.import.auto')}</span>}
+                        </td>
                         <td className="px-2 py-1.5">{r.name}</td>
                         <td className="px-2 py-1.5 text-xs">{r.kind ? t(`products.import.kind.${r.kind}`) : '–'}</td>
                         <td className="px-2 py-1.5 text-xs text-muted">{r.category ?? '–'}</td>
-                        <td className="px-2 py-1.5 text-right tabular-nums">{r.price != null ? formatCurrency(r.price) : '–'}</td>
-                        <td className="px-2 py-1.5 text-right tabular-nums text-muted">{r.costPrice != null ? formatCurrency(r.costPrice) : '–'}</td>
+                        <td className="px-2 py-1.5 text-right tabular-nums">
+                          {r.price != null ? formatCurrency(r.price) : '–'}
+                        </td>
+                        <td className="px-2 py-1.5 text-right tabular-nums text-muted">
+                          {r.costPrice != null ? formatCurrency(r.costPrice) : '–'}
+                        </td>
                         <td className="px-2 py-1.5 font-mono text-xs">{r.barcode ?? '–'}</td>
                         <td className="px-2 py-1.5 text-right tabular-nums">{r.initialStock ?? '–'}</td>
                         <td className="px-2 py-1.5 text-xs">
-                          {r.errors.length > 0
-                            ? <span className="text-danger">{r.errors.map(issueText).join('; ')}</span>
-                            : r.warnings.length > 0
-                              ? <span className="text-warning">{r.warnings.map(issueText).join('; ')}</span>
-                              : <span className="text-success">OK</span>}
+                          {r.errors.length > 0 ? (
+                            <span className="text-danger">{r.errors.map(issueText).join('; ')}</span>
+                          ) : r.warnings.length > 0 ? (
+                            <span className="text-warning">{r.warnings.map(issueText).join('; ')}</span>
+                          ) : (
+                            <span className="text-success">OK</span>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -330,7 +458,11 @@ export function BulkImportModal({ onClose, onSuccess }: BulkImportModalProps) {
                 </table>
               </div>
               {rows.length > shown.length && !onlyProblems && (
-                <p className="text-xs text-muted">{t('products.import.previewLimit').replace('{shown}', String(shown.length)).replace('{n}', String(rows.length))}</p>
+                <p className="text-xs text-muted">
+                  {t('products.import.previewLimit')
+                    .replace('{shown}', String(shown.length))
+                    .replace('{n}', String(rows.length))}
+                </p>
               )}
             </>
           )}
@@ -339,9 +471,20 @@ export function BulkImportModal({ onClose, onSuccess }: BulkImportModalProps) {
 
       {step === 'importing' && (
         <div className="space-y-3 py-10 text-center">
-          <p className="text-sm font-semibold text-fg">{t('products.import.progress').replace('{done}', String(progress)).replace('{n}', String(valid.length))}</p>
-          <div className="h-3 w-full overflow-hidden rounded-full bg-surface-soft" role="progressbar" aria-valuemin={0} aria-valuemax={valid.length} aria-valuenow={progress}>
-            <div className="h-full bg-primary transition-all" style={{ width: `${valid.length ? (progress / valid.length) * 100 : 0}%` }} />
+          <p className="text-sm font-semibold text-fg">
+            {t('products.import.progress').replace('{done}', String(progress)).replace('{n}', String(valid.length))}
+          </p>
+          <div
+            className="h-3 w-full overflow-hidden rounded-full bg-surface-soft"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={valid.length}
+            aria-valuenow={progress}
+          >
+            <div
+              className="h-full bg-primary transition-all"
+              style={{ width: `${valid.length ? (progress / valid.length) * 100 : 0}%` }}
+            />
           </div>
           <p className="text-xs text-muted">{t('products.import.dontClose')}</p>
         </div>
@@ -350,12 +493,14 @@ export function BulkImportModal({ onClose, onSuccess }: BulkImportModalProps) {
       {step === 'done' && (
         <div className="space-y-4">
           <div role="status" className="grid grid-cols-2 gap-2 text-center md:grid-cols-5">
-            {([
-              ['created', 'bg-success-bg text-success'],
-              ['updated', 'bg-info-bg text-info'],
-              ['skipped', 'bg-surface-soft text-muted'],
-              ['failed', 'bg-danger-bg text-danger'],
-            ] as const).map(([status, cls]) => (
+            {(
+              [
+                ['created', 'bg-success-bg text-success'],
+                ['updated', 'bg-info-bg text-info'],
+                ['skipped', 'bg-surface-soft text-muted'],
+                ['failed', 'bg-danger-bg text-danger'],
+              ] as const
+            ).map(([status, cls]) => (
               <div key={status} className={`rounded-xl p-3 ${cls}`}>
                 <p className="text-2xl font-bold tabular-nums">{count(status)}</p>
                 <p className="text-xs">{t(`products.import.result.${status}`)}</p>
@@ -366,16 +511,23 @@ export function BulkImportModal({ onClose, onSuccess }: BulkImportModalProps) {
               <p className="text-xs">{t('products.import.result.stocked')}</p>
             </div>
           </div>
-          {invalid.length > 0 && <p className="text-sm text-danger">{t('products.import.notImported').replace('{n}', String(invalid.length))}</p>}
+          {invalid.length > 0 && (
+            <p className="text-sm text-danger">
+              {t('products.import.notImported').replace('{n}', String(invalid.length))}
+            </p>
+          )}
 
           {outcomes.some((o) => o.status === 'failed' || o.status === 'skipped') && (
             <div className="max-h-60 overflow-y-auto rounded-xl border border-border text-sm text-fg">
-              {outcomes.filter((o) => o.status === 'failed' || o.status === 'skipped').map((o) => (
-                <p key={`${o.row}-${o.status}`} className="border-b border-border px-3 py-1.5">
-                  {t('products.import.report.row')} {o.row} · <span className="font-mono">{o.sku ?? '–'}</span> · {t(`products.import.reason.${o.reason}`)}
-                  {o.reason === 'BARCODE_TAKEN' && o.detail ? ` (${o.detail})` : ''}
-                </p>
-              ))}
+              {outcomes
+                .filter((o) => o.status === 'failed' || o.status === 'skipped')
+                .map((o) => (
+                  <p key={`${o.row}-${o.status}`} className="border-b border-border px-3 py-1.5">
+                    {t('products.import.report.row')} {o.row} · <span className="font-mono">{o.sku ?? '–'}</span> ·{' '}
+                    {t(`products.import.reason.${o.reason}`)}
+                    {o.reason === 'BARCODE_TAKEN' && o.detail ? ` (${o.detail})` : ''}
+                  </p>
+                ))}
             </div>
           )}
         </div>

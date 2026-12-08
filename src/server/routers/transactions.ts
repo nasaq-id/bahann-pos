@@ -5,7 +5,12 @@
 
 import { z } from 'zod'
 import { TRPCError } from '@trpc/server'
-import { approvalError, approvalErrorWithNames, correctionsNeedApproval, createApprovalRequest } from '@/server/lib/approvals'
+import {
+  approvalError,
+  approvalErrorWithNames,
+  correctionsNeedApproval,
+  createApprovalRequest,
+} from '@/server/lib/approvals'
 import { router, protectedProcedure } from '../trpc'
 import { createAuditLog } from '@/lib/audit'
 import { DomainException } from '@/domain/errors/DomainException'
@@ -41,15 +46,25 @@ const exchangeInput = z.object({
   transactionId: z.string().uuid(),
   /** The new sale's number, made once on the device so a retry returns the same exchange. */
   number: z.string().min(6).max(60),
-  returnLines: z.array(z.object({
-    itemId: z.string().uuid(),
-    quantity: z.number().int().positive(),
-    restock: z.boolean(),
-  })).min(1).max(200),
-  newItems: z.array(z.object({
-    productId: z.string().uuid(),
-    quantity: z.number().int().positive().max(10000),
-  })).min(1).max(200),
+  returnLines: z
+    .array(
+      z.object({
+        itemId: z.string().uuid(),
+        quantity: z.number().int().positive(),
+        restock: z.boolean(),
+      }),
+    )
+    .min(1)
+    .max(200),
+  newItems: z
+    .array(
+      z.object({
+        productId: z.string().uuid(),
+        quantity: z.number().int().positive().max(10000),
+      }),
+    )
+    .min(1)
+    .max(200),
   paymentMethod: z.enum(['cash', 'card', 'transfer', 'ewallet']).optional(),
   tendered: z.number().nonnegative().optional(),
   reason: z.string().trim().min(10, 'Reason must be at least 10 characters').max(500),
@@ -58,7 +73,14 @@ const exchangeInput = z.object({
 interface ExchangePlan {
   lines: { itemId: string; productId: string | null; quantity: number; amount: number; restock: boolean }[]
   returned: number
-  newItems: { productId: string; productName: string; productSku: string | null; quantity: number; unitPrice: number; lineTotal: number }[]
+  newItems: {
+    productId: string
+    productName: string
+    productSku: string | null
+    quantity: number
+    unitPrice: number
+    lineTotal: number
+  }[]
   newTotal: number
   difference: number
 }
@@ -111,14 +133,22 @@ export const transactionsRouter = router({
    * sale) with who and why. For the owner, admins and anyone allowed outlet reports.
    */
   manualDiscounts: protectedProcedure
-    .input(z.object({
-      outletId: z.string().uuid().optional(),
-      /** Last N days; 0 for all time. */
-      days: z.number().int().min(0).max(3660).default(30),
-      /** A chosen span of WIB business days (YYYY-MM-DD), used instead of `days` when both are given. */
-      from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-      to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-    }))
+    .input(
+      z.object({
+        outletId: z.string().uuid().optional(),
+        /** Last N days; 0 for all time. */
+        days: z.number().int().min(0).max(3660).default(30),
+        /** A chosen span of WIB business days (YYYY-MM-DD), used instead of `days` when both are given. */
+        from: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional(),
+        to: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional(),
+      }),
+    )
     .query(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
       const outletIds = await getUserOutletIds(ctx.userId, tenantId)
@@ -130,22 +160,24 @@ export const transactionsRouter = router({
       }
       if (input.from && input.to) {
         const [first, last] = input.from <= input.to ? [input.from, input.to] : [input.to, input.from]
-        return loadManualDiscounts(tenantId, input.outletId ? [input.outletId] : outletIds,
-          new Date(startOfBusinessDay(first)), new Date(endOfBusinessDay(last)))
+        return loadManualDiscounts(
+          tenantId,
+          input.outletId ? [input.outletId] : outletIds,
+          new Date(startOfBusinessDay(first)),
+          new Date(endOfBusinessDay(last)),
+        )
       }
       const since = input.days > 0 ? new Date(Date.now() - input.days * 24 * 60 * 60 * 1000) : null
       return loadManualDiscounts(tenantId, input.outletId ? [input.outletId] : outletIds, since)
     }),
 
-  getPlanUsage: protectedProcedure
-    .input(z.object({ outletId: z.string().uuid() }))
-    .query(async ({ input, ctx }) => {
-      const tenantId = ctx.session.tenantId!
-      await assertOutletAccessible(ctx.userId, tenantId, input.outletId)
-      const plan = await container.getAccountPlanUseCase().execute(ctx.userId)
-      const useCase = container.listTransactionsUseCase()
-      return useCase.getPlanUsage(input.outletId, plan, PLAN_LIMITS)
-    }),
+  getPlanUsage: protectedProcedure.input(z.object({ outletId: z.string().uuid() })).query(async ({ input, ctx }) => {
+    const tenantId = ctx.session.tenantId!
+    await assertOutletAccessible(ctx.userId, tenantId, input.outletId)
+    const plan = await container.getAccountPlanUseCase().execute(ctx.userId)
+    const useCase = container.listTransactionsUseCase()
+    return useCase.getPlanUsage(input.outletId, plan, PLAN_LIMITS)
+  }),
 
   create: protectedProcedure
     .input(
@@ -175,7 +207,7 @@ export const transactionsRouter = router({
         offline: z.object({ occurredAt: z.string().datetime() }).optional(),
         /** A member chosen at the quick cashier, sent with a sale made offline. */
         customerId: z.string().uuid().optional(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
@@ -312,18 +344,17 @@ export const transactionsRouter = router({
 
         return result
       } catch (error) {
-        const message = error instanceof Error
-          ? error.message
-          : 'An unexpected error occurred while creating transaction'
+        const message =
+          error instanceof Error ? error.message : 'An unexpected error occurred while creating transaction'
 
         if (message.startsWith('PLAN_LIMIT_REACHED:')) {
           throw new TRPCError({ code: 'FORBIDDEN', message })
         }
 
         if (
-          message === 'Insufficient payment amount'
-          || message === 'Transaction ID conflict'
-          || message.startsWith('Cannot finalize transaction')
+          message === 'Insufficient payment amount' ||
+          message === 'Transaction ID conflict' ||
+          message.startsWith('Cannot finalize transaction')
         ) {
           throw new TRPCError({ code: 'BAD_REQUEST', message })
         }
@@ -348,7 +379,7 @@ export const transactionsRouter = router({
       z.object({
         transactionId: z.string().uuid(),
         reason: z.string().min(10, 'Reason must be at least 10 characters'),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       return createApprovalRequest({
@@ -368,12 +399,17 @@ export const transactionsRouter = router({
         reason: z.string().min(10, 'Reason must be at least 10 characters'),
         refundAmount: z.number().positive().optional(),
         /** Chosen items; without them the request is for refundAmount, or for what is left of the sale. */
-        lines: z.array(z.object({
-          itemId: z.string().uuid(),
-          quantity: z.number().int().positive(),
-          restock: z.boolean(),
-        })).max(200).optional(),
-      })
+        lines: z
+          .array(
+            z.object({
+              itemId: z.string().uuid(),
+              quantity: z.number().int().positive(),
+              restock: z.boolean(),
+            }),
+          )
+          .max(200)
+          .optional(),
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       return createApprovalRequest({
@@ -411,12 +447,11 @@ export const transactionsRouter = router({
    * refunded, the new items become a new sale paid by them, and only the difference changes hands. When money would
    * go back to the customer, this asks a manager instead (status 'pending'); the approval runs the exchange.
    */
-  exchange: protectedProcedure
-    .input(exchangeInput)
-    .mutation(async ({ input, ctx }) => {
-      const tenantId = ctx.session.tenantId!
-      await saleForExchange(ctx.userId, tenantId, input.transactionId)
-      const exchangeSale = (plan: unknown) => supabaseAdmin.rpc('pos_exchange_sale', {
+  exchange: protectedProcedure.input(exchangeInput).mutation(async ({ input, ctx }) => {
+    const tenantId = ctx.session.tenantId!
+    await saleForExchange(ctx.userId, tenantId, input.transactionId)
+    const exchangeSale = (plan: unknown) =>
+      supabaseAdmin.rpc('pos_exchange_sale', {
         p_tenant_id: tenantId,
         p_transaction_id: input.transactionId,
         p_number: input.number,
@@ -429,129 +464,148 @@ export const transactionsRouter = router({
         p_approval_id: null as unknown as string,
       })
 
-      // A retry after a lost response: the exchange already happened (the sale may have nothing left to price now),
-      // so pos_exchange_sale returns the stored one.
-      const { data: existing } = await supabaseAdmin.from('transactions').select('id')
-        .eq('tenant_id', tenantId).eq('transaction_id', input.number).maybeSingle()
-      if (existing) {
-        const { data, error } = await exchangeSale({})
-        if (error) throw approvalError(error)
-        const done = data as unknown as ExchangeResult
-        return { status: 'done' as const, result: done, plan: { lines: [], returned: done.returned, newItems: [], newTotal: done.newTotal, difference: done.difference } }
-      }
-
-      const { data: plan, error: planError } = await supabaseAdmin.rpc('pos_exchange_plan', {
-        p_transaction_id: input.transactionId,
-        p_return_lines: input.returnLines as never,
-        p_new_items: input.newItems as never,
-      })
-      if (planError) throw approvalError(planError)
-      const priced = plan as unknown as ExchangePlan
-
-      if (priced.difference < 0) {
-        const { approval, applied, outcome } = await createApprovalRequest({
-          tenantId,
-          userId: ctx.userId,
-          userEmail: ctx.session.email || 'unknown',
-          transactionId: input.transactionId,
-          actionType: 'exchange',
-          reason: input.reason,
-          exchange: { returnLines: input.returnLines, newItems: input.newItems, number: input.number },
-        })
-        if (applied && outcome?.exchange) return { status: 'done' as const, result: outcome.exchange, plan: priced }
-        return { status: 'pending' as const, approvalId: approval.id, plan: priced }
-      }
-
-      const { data, error } = await exchangeSale(plan)
-      if (error) throw await approvalErrorWithNames(error)
+    // A retry after a lost response: the exchange already happened (the sale may have nothing left to price now),
+    // so pos_exchange_sale returns the stored one.
+    const { data: existing } = await supabaseAdmin
+      .from('transactions')
+      .select('id')
+      .eq('tenant_id', tenantId)
+      .eq('transaction_id', input.number)
+      .maybeSingle()
+    if (existing) {
+      const { data, error } = await exchangeSale({})
+      if (error) throw approvalError(error)
       const done = data as unknown as ExchangeResult
-      if (!done.replayed) {
-        await createAuditLog({
-          userId: ctx.userId,
-          userEmail: ctx.session.email || 'unknown',
-          action: 'CREATE',
-          entityType: 'transaction',
-          entityId: done.newSaleId,
-          changes: { exchange: done },
-          metadata: { exchangeOf: input.transactionId, difference: done.difference },
-        })
+      return {
+        status: 'done' as const,
+        result: done,
+        plan: {
+          lines: [],
+          returned: done.returned,
+          newItems: [],
+          newTotal: done.newTotal,
+          difference: done.difference,
+        },
       }
-      return { status: 'done' as const, result: done, plan: priced }
-    }),
+    }
 
-  getById: protectedProcedure
-    .input(z.object({ id: z.string().uuid() }))
-    .query(async ({ input, ctx }) => {
-      const tenantId = ctx.session.tenantId!
-      const tenantOutlets = await getUserOutletIds(ctx.userId, tenantId)
-      const useCase = container.listTransactionsUseCase()
+    const { data: plan, error: planError } = await supabaseAdmin.rpc('pos_exchange_plan', {
+      p_transaction_id: input.transactionId,
+      p_return_lines: input.returnLines as never,
+      p_new_items: input.newItems as never,
+    })
+    if (planError) throw approvalError(planError)
+    const priced = plan as unknown as ExchangePlan
 
-      try {
-        return await useCase.getById(input.id, tenantOutlets)
-      } catch {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Transaction not found' })
-      }
-    }),
+    if (priced.difference < 0) {
+      const { approval, applied, outcome } = await createApprovalRequest({
+        tenantId,
+        userId: ctx.userId,
+        userEmail: ctx.session.email || 'unknown',
+        transactionId: input.transactionId,
+        actionType: 'exchange',
+        reason: input.reason,
+        exchange: { returnLines: input.returnLines, newItems: input.newItems, number: input.number },
+      })
+      if (applied && outcome?.exchange) return { status: 'done' as const, result: outcome.exchange, plan: priced }
+      return { status: 'pending' as const, approvalId: approval.id, plan: priced }
+    }
+
+    const { data, error } = await exchangeSale(plan)
+    if (error) throw await approvalErrorWithNames(error)
+    const done = data as unknown as ExchangeResult
+    if (!done.replayed) {
+      await createAuditLog({
+        userId: ctx.userId,
+        userEmail: ctx.session.email || 'unknown',
+        action: 'CREATE',
+        entityType: 'transaction',
+        entityId: done.newSaleId,
+        changes: { exchange: done },
+        metadata: { exchangeOf: input.transactionId, difference: done.difference },
+      })
+    }
+    return { status: 'done' as const, result: done, plan: priced }
+  }),
+
+  getById: protectedProcedure.input(z.object({ id: z.string().uuid() })).query(async ({ input, ctx }) => {
+    const tenantId = ctx.session.tenantId!
+    const tenantOutlets = await getUserOutletIds(ctx.userId, tenantId)
+    const useCase = container.listTransactionsUseCase()
+
+    try {
+      return await useCase.getById(input.id, tenantOutlets)
+    } catch {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'Transaction not found' })
+    }
+  }),
 
   /**
    * What can still be refunded on a sale: per item, how many and what one unit is worth (its share of what the
    * customer paid, sale discounts spread over the lines). pos_refund_plan applies the same rule when it runs.
    */
-  refundable: protectedProcedure
-    .input(z.object({ id: z.string().uuid() }))
-    .query(async ({ input, ctx }) => {
-      const tenantId = ctx.session.tenantId!
-      const tenantOutlets = await getUserOutletIds(ctx.userId, tenantId)
-      let sale
-      try {
-        sale = await container.listTransactionsUseCase().getById(input.id, tenantOutlets)
-      } catch {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Transaction not found' })
-      }
-      const itemIds = sale.items.map((i) => i.id)
-      const [{ data: refunded, error }, { data: products }] = await Promise.all([
-        supabaseAdmin.from('transaction_refund_items').select('transaction_item_id, quantity').in('transaction_item_id', itemIds),
-        supabaseAdmin.from('products').select('id, stock_behavior').eq('tenant_id', tenantId)
-          .in('id', sale.items.map((i) => i.productId).filter((id): id is string => !!id)),
-      ])
-      if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
-      const back = new Map<string, number>()
-      for (const r of refunded ?? []) back.set(r.transaction_item_id, (back.get(r.transaction_item_id) ?? 0) + r.quantity)
-      const tracked = new Set((products ?? []).filter((p) => (p.stock_behavior ?? 'TRACKED') === 'TRACKED').map((p) => p.id))
-      const ratio = sale.subtotal > 0 ? sale.totalAmount / sale.subtotal : 0
-      return {
-        id: sale.id,
-        number: sale.transactionId,
-        status: sale.status,
-        total: sale.totalAmount,
-        refunded: sale.refundAmount ?? 0,
-        left: sale.totalAmount - (sale.refundAmount ?? 0),
-        items: sale.items.map((i) => ({
-          id: i.id,
-          name: i.productName,
-          sold: i.quantity,
-          left: i.quantity - (back.get(i.id) ?? 0),
-          unitAmount: Math.round(i.unitPrice * ratio * 100) / 100,
-          tracked: !!i.productId && tracked.has(i.productId),
-        })),
-      }
-    }),
+  refundable: protectedProcedure.input(z.object({ id: z.string().uuid() })).query(async ({ input, ctx }) => {
+    const tenantId = ctx.session.tenantId!
+    const tenantOutlets = await getUserOutletIds(ctx.userId, tenantId)
+    let sale
+    try {
+      sale = await container.listTransactionsUseCase().getById(input.id, tenantOutlets)
+    } catch {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'Transaction not found' })
+    }
+    const itemIds = sale.items.map((i) => i.id)
+    const [{ data: refunded, error }, { data: products }] = await Promise.all([
+      supabaseAdmin
+        .from('transaction_refund_items')
+        .select('transaction_item_id, quantity')
+        .in('transaction_item_id', itemIds),
+      supabaseAdmin
+        .from('products')
+        .select('id, stock_behavior')
+        .eq('tenant_id', tenantId)
+        .in(
+          'id',
+          sale.items.map((i) => i.productId).filter((id): id is string => !!id),
+        ),
+    ])
+    if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
+    const back = new Map<string, number>()
+    for (const r of refunded ?? []) back.set(r.transaction_item_id, (back.get(r.transaction_item_id) ?? 0) + r.quantity)
+    const tracked = new Set(
+      (products ?? []).filter((p) => (p.stock_behavior ?? 'TRACKED') === 'TRACKED').map((p) => p.id),
+    )
+    const ratio = sale.subtotal > 0 ? sale.totalAmount / sale.subtotal : 0
+    return {
+      id: sale.id,
+      number: sale.transactionId,
+      status: sale.status,
+      total: sale.totalAmount,
+      refunded: sale.refundAmount ?? 0,
+      left: sale.totalAmount - (sale.refundAmount ?? 0),
+      items: sale.items.map((i) => ({
+        id: i.id,
+        name: i.productName,
+        sold: i.quantity,
+        left: i.quantity - (back.get(i.id) ?? 0),
+        unitAmount: Math.round(i.unitPrice * ratio * 100) / 100,
+        tracked: !!i.productId && tracked.has(i.productId),
+      })),
+    }
+  }),
 
   /** The sale's append-only history (transaction_events), oldest first. */
-  history: protectedProcedure
-    .input(z.object({ id: z.string().uuid() }))
-    .query(async ({ input, ctx }) => {
-      const tenantId = ctx.session.tenantId!
-      const tenantOutlets = await getUserOutletIds(ctx.userId, tenantId)
-      try {
-        return await container.listTransactionsUseCase().getHistory(input.id, tenantId, tenantOutlets)
-      } catch (error) {
-        if (error instanceof Error && error.message === 'Transaction not found') {
-          throw new TRPCError({ code: 'NOT_FOUND', message: 'Transaction not found' })
-        }
-        throw error
+  history: protectedProcedure.input(z.object({ id: z.string().uuid() })).query(async ({ input, ctx }) => {
+    const tenantId = ctx.session.tenantId!
+    const tenantOutlets = await getUserOutletIds(ctx.userId, tenantId)
+    try {
+      return await container.listTransactionsUseCase().getHistory(input.id, tenantId, tenantOutlets)
+    } catch (error) {
+      if (error instanceof Error && error.message === 'Transaction not found') {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Transaction not found' })
       }
-    }),
+      throw error
+    }
+  }),
 
   list: protectedProcedure
     .input(
@@ -563,7 +617,7 @@ export const transactionsRouter = router({
         // The database hands out at most 1000 rows per request; exports read 500 at a time.
         limit: z.number().int().min(1).max(500).default(50),
         offset: z.number().int().min(0).default(0),
-      })
+      }),
     )
     .query(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
@@ -598,7 +652,7 @@ export const transactionsRouter = router({
         outletId: z.string().uuid().optional(),
         dateFrom: z.string(),
         dateTo: z.string(),
-      })
+      }),
     )
     .query(async ({ input, ctx }) => {
       await assertCanViewReports(ctx.userId, ctx.session)
@@ -612,7 +666,12 @@ export const transactionsRouter = router({
       const useCase = container.listTransactionsUseCase()
 
       try {
-        return await useCase.getSummary(tenantOutlets, input.outletId, toRangeStart(input.dateFrom), toRangeEnd(input.dateTo))
+        return await useCase.getSummary(
+          tenantOutlets,
+          input.outletId,
+          toRangeStart(input.dateFrom),
+          toRangeEnd(input.dateTo),
+        )
       } catch (error) {
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',

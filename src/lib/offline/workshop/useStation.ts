@@ -2,7 +2,17 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { liveQuery } from 'dexie'
-import { offlineDb, type WsCustomer, type WsMechanic, type WsNote, type WsOutboxItem, type WsOutlet, type WsProduct, type WsShift, type WsVehicle } from '@/lib/offline/database'
+import {
+  offlineDb,
+  type WsCustomer,
+  type WsMechanic,
+  type WsNote,
+  type WsOutboxItem,
+  type WsOutlet,
+  type WsProduct,
+  type WsShift,
+  type WsVehicle,
+} from '@/lib/offline/database'
 import { logger } from '@/lib/logger'
 import type { OfflineOp } from '@/shared/schemas/workshopOffline'
 import { applyOps, type StationLookups } from './reducer'
@@ -37,32 +47,56 @@ export interface StationCatalog {
 }
 
 const EMPTY = {
-  products: [] as WsProduct[], customers: [] as WsCustomer[], vehicles: [] as WsVehicle[], mechanics: [] as WsMechanic[],
-  outlets: [] as WsOutlet[], shifts: [] as WsShift[], stock: [] as { productId: string; outletId: string; stock: number }[],
-  snapshotAt: null as string | null, ready: false,
+  products: [] as WsProduct[],
+  customers: [] as WsCustomer[],
+  vehicles: [] as WsVehicle[],
+  mechanics: [] as WsMechanic[],
+  outlets: [] as WsOutlet[],
+  shifts: [] as WsShift[],
+  stock: [] as { productId: string; outletId: string; stock: number }[],
+  snapshotAt: null as string | null,
+  ready: false,
 }
 
 /** The cached catalogue, people, motors and shifts. */
 export function useStationCatalog(outletId?: string): StationCatalog {
   const raw = useLive(async () => {
     const [products, customers, vehicles, mechanics, outlets, shifts, stock, snap] = await Promise.all([
-      offlineDb.wsProducts.toArray(), offlineDb.wsCustomers.toArray(), offlineDb.wsVehicles.toArray(),
-      offlineDb.wsMechanics.toArray(), offlineDb.wsOutlets.toArray(), offlineDb.wsShifts.toArray(),
-      offlineDb.wsStock.toArray(), offlineDb.wsMeta.get('snapshotAt'),
+      offlineDb.wsProducts.toArray(),
+      offlineDb.wsCustomers.toArray(),
+      offlineDb.wsVehicles.toArray(),
+      offlineDb.wsMechanics.toArray(),
+      offlineDb.wsOutlets.toArray(),
+      offlineDb.wsShifts.toArray(),
+      offlineDb.wsStock.toArray(),
+      offlineDb.wsMeta.get('snapshotAt'),
     ])
-    return { products, customers, vehicles, mechanics, outlets, shifts, stock, snapshotAt: (snap?.value as string) ?? null, ready: true }
+    return {
+      products,
+      customers,
+      vehicles,
+      mechanics,
+      outlets,
+      shifts,
+      stock,
+      snapshotAt: (snap?.value as string) ?? null,
+      ready: true,
+    }
   }, EMPTY)
 
-  return useMemo(() => ({
-    ...raw,
-    stock: new Map(raw.stock.filter((s) => !outletId || s.outletId === outletId).map((s) => [s.productId, s.stock])),
-    lookups: {
-      products: new Map(raw.products.map((p) => [p.id, p])),
-      customers: new Map(raw.customers.map((c) => [c.id, c])),
-      vehicles: new Map(raw.vehicles.map((v) => [v.plateNumber, v])),
-      mechanics: new Map(raw.mechanics.map((m) => [m.id, m])),
-    },
-  }), [raw, outletId])
+  return useMemo(
+    () => ({
+      ...raw,
+      stock: new Map(raw.stock.filter((s) => !outletId || s.outletId === outletId).map((s) => [s.productId, s.stock])),
+      lookups: {
+        products: new Map(raw.products.map((p) => [p.id, p])),
+        customers: new Map(raw.customers.map((c) => [c.id, c])),
+        vehicles: new Map(raw.vehicles.map((v) => [v.plateNumber, v])),
+        mechanics: new Map(raw.mechanics.map((m) => [m.id, m])),
+      },
+    }),
+    [raw, outletId],
+  )
 }
 
 export interface StationNotes {
@@ -79,10 +113,16 @@ export interface StationNotes {
 }
 
 export function useStationNotes(lookups: StationLookups): StationNotes {
-  const raw = useLive(async () => {
-    const [notes, outbox] = await Promise.all([offlineDb.wsNotes.toArray(), offlineDb.wsOutbox.orderBy('seq').toArray()])
-    return { notes, outbox }
-  }, { notes: [] as WsNote[], outbox: [] as WsOutboxItem[] })
+  const raw = useLive(
+    async () => {
+      const [notes, outbox] = await Promise.all([
+        offlineDb.wsNotes.toArray(),
+        offlineDb.wsOutbox.orderBy('seq').toArray(),
+      ])
+      return { notes, outbox }
+    },
+    { notes: [] as WsNote[], outbox: [] as WsOutboxItem[] },
+  )
 
   return useMemo(() => {
     const owner = stationOwner()
@@ -90,7 +130,11 @@ export function useStationNotes(lookups: StationLookups): StationNotes {
     const replay = mine.filter((o) => o.status !== 'failed')
     const pending = mine.filter((o) => o.status === 'pending')
     return {
-      notes: applyOps(raw.notes, replay.map((o) => o.op as OfflineOp), lookups),
+      notes: applyOps(
+        raw.notes,
+        replay.map((o) => o.op as OfflineOp),
+        lookups,
+      ),
       pending,
       failed: mine.filter((o) => o.status === 'failed'),
       foreign: raw.outbox.filter((o) => o.owner !== owner && o.status !== 'done').length,
@@ -101,7 +145,9 @@ export function useStationNotes(lookups: StationLookups): StationNotes {
 
 /** Online/offline and whether a sync is running; starts the background sync. */
 export function useStationStatus() {
-  useEffect(() => { startStation() }, [])
+  useEffect(() => {
+    startStation()
+  }, [])
   return useSyncExternalStore(subscribeStation, cachedStatus, serverStatus)
 }
 
@@ -109,10 +155,16 @@ export function useStationStatus() {
 let lastStatus = stationStatus()
 function cachedStatus() {
   const next = stationStatus()
-  if (next.reachable !== lastStatus.reachable || next.syncing !== lastStatus.syncing || next.lastSyncError !== lastStatus.lastSyncError) {
+  if (
+    next.reachable !== lastStatus.reachable ||
+    next.syncing !== lastStatus.syncing ||
+    next.lastSyncError !== lastStatus.lastSyncError
+  ) {
     lastStatus = next
   }
   return lastStatus
 }
 const SERVER_STATUS = { reachable: 'online' as const, syncing: false, lastSyncError: null }
-function serverStatus() { return SERVER_STATUS }
+function serverStatus() {
+  return SERVER_STATUS
+}

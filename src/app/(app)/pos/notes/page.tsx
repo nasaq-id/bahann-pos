@@ -42,7 +42,11 @@ function ServiceNotesStation() {
   const noteId = params.get('note')
   const [chosenOutletId, setChosenOutletId] = useState(() => {
     if (typeof window === 'undefined') return ''
-    try { return localStorage.getItem(OUTLET_KEY) ?? '' } catch { return '' }
+    try {
+      return localStorage.getItem(OUTLET_KEY) ?? ''
+    } catch {
+      return ''
+    }
   })
   const [isNewOpen, setIsNewOpen] = useState(false)
   const [, setTick] = useState(0)
@@ -57,7 +61,10 @@ function ServiceNotesStation() {
 
   // Keep the open shift on this computer as soon as it exists, so cash can still
   // be taken if the internet drops before the next full refresh.
-  const { data: liveShift } = trpc.shifts.getActive.useQuery({ outletId }, { enabled: online && !!outletId, retry: false })
+  const { data: liveShift } = trpc.shifts.getActive.useQuery(
+    { outletId },
+    { enabled: online && !!outletId, retry: false },
+  )
   useEffect(() => {
     if (!liveShift || !outletId) return
     void offlineDb.transaction('rw', offlineDb.wsShifts, async () => {
@@ -73,17 +80,21 @@ function ServiceNotesStation() {
 
   const chooseOutlet = (id: string) => {
     setChosenOutletId(id)
-    try { localStorage.setItem(OUTLET_KEY, id) } catch {}
+    try {
+      localStorage.setItem(OUTLET_KEY, id)
+    } catch {}
   }
 
   // Escape closes the open note, as any dialog, unless a dialog of its own (payment, discount…) is on top:
   // that one closes first.
   useEffect(() => {
     if (!noteId) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !isModalOpen()) go(null) }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isModalOpen()) go(null)
+    }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [noteId])
 
   // Open notes, plus notes paid or cancelled here that the server has not confirmed yet.
@@ -106,9 +117,7 @@ function ServiceNotesStation() {
 
       <SyncStatusBar status={status} notes={station} snapshotAt={catalog.snapshotAt} />
 
-      {neverSynced && (
-        <Banner tone="warning">{t('workshop.offline.neverSynced')}</Banner>
-      )}
+      {neverSynced && <Banner tone="warning">{t('workshop.offline.neverSynced')}</Banner>}
 
       {outlets.length > 1 && (
         <div className="max-w-xs">
@@ -166,10 +175,20 @@ function ServiceNotesStation() {
               </div>
               {note.complaint && <p className="mt-2 line-clamp-2 text-sm text-muted">{note.complaint}</p>}
               <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted">
-                <p className="flex min-w-0 items-center gap-1.5"><User className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{note.customer?.name ?? t('workshop.walkIn')}</span></p>
-                <p className="flex min-w-0 items-center gap-1.5"><Wrench className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{note.mechanic?.name ?? t('workshop.noMechanic')}</span></p>
-                <p className="flex items-center gap-1.5"><Package className="h-3.5 w-3.5 shrink-0" /> {note.items.length} {t('workshop.notes.items')}</p>
-                <p className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 shrink-0" /> {timeAgo(note.openedAt, language)}</p>
+                <p className="flex min-w-0 items-center gap-1.5">
+                  <User className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{note.customer?.name ?? t('workshop.walkIn')}</span>
+                </p>
+                <p className="flex min-w-0 items-center gap-1.5">
+                  <Wrench className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{note.mechanic?.name ?? t('workshop.noMechanic')}</span>
+                </p>
+                <p className="flex items-center gap-1.5">
+                  <Package className="h-3.5 w-3.5 shrink-0" /> {note.items.length} {t('workshop.notes.items')}
+                </p>
+                <p className="flex items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5 shrink-0" /> {timeAgo(note.openedAt, language)}
+                </p>
               </div>
               <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
                 <span className="text-lg font-bold tabular-nums text-fg">{formatCurrency(total)}</span>
@@ -184,19 +203,40 @@ function ServiceNotesStation() {
 
       {/* The open note, over the list (phones: full screen). ?note= keeps a link to it. */}
       {noteId && (
-        <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
-          onClick={(e) => { if (e.target === e.currentTarget) go(null) }}>
-          <div role="dialog" aria-modal="true" aria-label={t('workshop.notes.noteTitle')} data-testid="note-modal"
-            className="flex h-full w-full flex-col overflow-hidden bg-surface-soft shadow-2xl sm:h-[92vh] sm:max-w-5xl sm:rounded-2xl">
+        <div
+          className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) go(null)
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('workshop.notes.noteTitle')}
+            data-testid="note-modal"
+            className="flex h-full w-full flex-col overflow-hidden bg-surface-soft shadow-2xl sm:h-[92vh] sm:max-w-5xl sm:rounded-2xl"
+          >
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-white px-4 py-2.5 md:px-6">
               <p className="text-sm font-semibold text-muted">{t('workshop.notes.noteTitle')}</p>
-              <button type="button" onClick={() => go(null)} aria-label={t('common.close')}
-                className="-mr-2 flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-muted hover:text-fg">
+              <button
+                type="button"
+                onClick={() => go(null)}
+                aria-label={t('common.close')}
+                className="-mr-2 flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-muted hover:text-fg"
+              >
                 <X className="h-5 w-5" />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-4 md:px-6 md:pt-6">
-              <NoteEditor key={noteId} noteId={noteId} catalog={catalog} station={station} online={online} onBack={() => go(null)} inModal />
+              <NoteEditor
+                key={noteId}
+                noteId={noteId}
+                catalog={catalog}
+                station={station}
+                online={online}
+                onBack={() => go(null)}
+                inModal
+              />
               <div className="h-4" />
             </div>
           </div>
@@ -211,7 +251,10 @@ function ServiceNotesStation() {
           catalog={catalog}
           station={station}
           online={online}
-          onOpened={(id) => { setIsNewOpen(false); go(id) }}
+          onOpened={(id) => {
+            setIsNewOpen(false)
+            go(id)
+          }}
         />
       )}
     </div>

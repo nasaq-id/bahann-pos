@@ -1,25 +1,25 @@
-import { type ProductRepository, type ProductRow } from '@/domain/repositories/ProductRepository';
-import { ItemFactory } from '@/domain/services/ItemFactory';
-import type { ItemType } from '@/domain/catalog/value-objects/item-type';
-import type { StockBehavior } from '@/domain/catalog/value-objects/stock-behavior';
-import type { PricingModel } from '@/domain/catalog/value-objects/pricing-model';
+import { type ProductRepository, type ProductRow } from '@/domain/repositories/ProductRepository'
+import { ItemFactory } from '@/domain/services/ItemFactory'
+import type { ItemType } from '@/domain/catalog/value-objects/item-type'
+import type { StockBehavior } from '@/domain/catalog/value-objects/stock-behavior'
+import type { PricingModel } from '@/domain/catalog/value-objects/pricing-model'
 
 export interface CreateProductInput {
-  sku: string;
-  barcode?: string;
-  name: string;
-  category?: string;
-  price?: number;
-  costPrice?: number | null;
-  ownerId: string;
-  tenantId: string;
-  itemType: string;
-  stockBehavior: string;
-  pricingModel: string;
-  pricingTiers?: Array<{ minQuantity: number; pricePerUnit: number }>;
-  durationMinutes?: number;
-  imageUrl?: string | null;
-  image_url?: string | null;
+  sku: string
+  barcode?: string
+  name: string
+  category?: string
+  price?: number
+  costPrice?: number | null
+  ownerId: string
+  tenantId: string
+  itemType: string
+  stockBehavior: string
+  pricingModel: string
+  pricingTiers?: Array<{ minQuantity: number; pricePerUnit: number }>
+  durationMinutes?: number
+  imageUrl?: string | null
+  image_url?: string | null
 }
 
 export class CreateProductUseCase {
@@ -30,7 +30,7 @@ export class CreateProductUseCase {
       input.itemType as ItemType,
       input.stockBehavior as StockBehavior,
       input.pricingModel as PricingModel,
-    );
+    )
 
     return this.productRepo.create({
       sku: input.sku,
@@ -47,6 +47,6 @@ export class CreateProductUseCase {
       pricingTiers: input.pricingTiers ? JSON.stringify(input.pricingTiers) : null,
       durationMinutes: input.durationMinutes || null,
       imageUrl: input.imageUrl ?? input.image_url ?? null,
-    });
+    })
   }
 }

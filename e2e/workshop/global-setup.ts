@@ -6,7 +6,17 @@ import { testAccount, trpcMutation, trpcQuery } from './trpc'
 // tenant with the module on, opens a cashier shift if none is open (paying a note
 // needs one), and saves the session for the tests.
 const SESSION = 'e2e/.auth/workshop.json'
-const SETUP_STEPS = ['businessType', 'outletAddress', 'products', 'stock', 'mechanics', 'payments', 'staff', 'firstSale', 'closeShift']
+const SETUP_STEPS = [
+  'businessType',
+  'outletAddress',
+  'products',
+  'stock',
+  'mechanics',
+  'payments',
+  'staff',
+  'firstSale',
+  'closeShift',
+]
 
 export default async function globalSetup(config: FullConfig) {
   const baseURL = config.projects[0].use.baseURL!
@@ -39,15 +49,17 @@ export default async function globalSetup(config: FullConfig) {
   // The cookies carry the session; the app layout also expects the display copy of
   // the user that the login page keeps in localStorage.
   const state = await api.storageState()
-  state.origins = [{
-    origin: new URL(baseURL).origin,
-    localStorage: [
-      { name: 'user', value: JSON.stringify({ name: user.name, email: user.email, role: user.role }) },
-      // The owner's setup guide opens by itself on a store not yet ready (the test store is one) and covers the page;
-      // marking every step as already seen keeps it shut, as for an owner who has looked at it.
-      { name: `lakupos.setup.seen.${user.email}`, value: SETUP_STEPS.join(',') },
-    ],
-  }]
+  state.origins = [
+    {
+      origin: new URL(baseURL).origin,
+      localStorage: [
+        { name: 'user', value: JSON.stringify({ name: user.name, email: user.email, role: user.role }) },
+        // The owner's setup guide opens by itself on a store not yet ready (the test store is one) and covers the page;
+        // marking every step as already seen keeps it shut, as for an owner who has looked at it.
+        { name: `lakupos.setup.seen.${user.email}`, value: SETUP_STEPS.join(',') },
+      ],
+    },
+  ]
   mkdirSync('e2e/.auth', { recursive: true })
   writeFileSync(SESSION, JSON.stringify(state, null, 2))
   await api.dispose()

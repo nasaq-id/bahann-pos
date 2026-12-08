@@ -32,7 +32,13 @@ export default function NoticesPage() {
   }, [loaded])
 
   useEffect(() => {
-    if (more.data) setOlder((list) => [...list, ...more.data.notices.filter((n) => !list.some((o) => o.at === n.at && o.transactionId === n.transactionId && o.kind === n.kind))])
+    if (more.data)
+      setOlder((list) => [
+        ...list,
+        ...more.data.notices.filter(
+          (n) => !list.some((o) => o.at === n.at && o.transactionId === n.transactionId && o.kind === n.kind),
+        ),
+      ])
   }, [more.data])
 
   const notices = [...(data?.notices ?? []), ...older]
@@ -56,9 +62,11 @@ export default function NoticesPage() {
           </div>
         ) : error ? (
           // Only owners and managers may read notices; anything else is a load failure worth retrying.
-          error.data?.code === 'FORBIDDEN'
-            ? <ErrorState title={t('notices.forbiddenTitle')} description={t('notices.forbidden')} />
-            : <ErrorState onRetry={() => refetch()} />
+          error.data?.code === 'FORBIDDEN' ? (
+            <ErrorState title={t('notices.forbiddenTitle')} description={t('notices.forbidden')} />
+          ) : (
+            <ErrorState onRetry={() => refetch()} />
+          )
         ) : notices.length === 0 ? (
           <EmptyState icon={<BellRing />} title={t('notices.empty')} />
         ) : (
@@ -66,7 +74,9 @@ export default function NoticesPage() {
             <NoticeList notices={notices} />
             {lastPage && lastPage.notices.length === 50 && last && (
               <div className="mt-4 flex justify-center">
-                <Button variant="outline" size="sm" disabled={more.isFetching} onClick={() => setBefore(last.at)}>{t('notices.more')}</Button>
+                <Button variant="outline" size="sm" disabled={more.isFetching} onClick={() => setBefore(last.at)}>
+                  {t('notices.more')}
+                </Button>
               </div>
             )}
           </>

@@ -29,7 +29,7 @@ export interface OfflineTransaction {
     listPrice?: number
     discountReason?: DiscountReason
     discountNote?: string | null
-}>
+  }>
   subtotal: number
   /** All discounts: the promo plus manualDiscount. */
   discount: number
@@ -165,7 +165,13 @@ export interface WsNote {
   id: string
   outletId: string
   status: 'open' | 'paid' | 'cancelled'
-  vehicle: { id: string | null; plateNumber: string; brand: string | null; model: string | null; customerId: string | null }
+  vehicle: {
+    id: string | null
+    plateNumber: string
+    brand: string | null
+    model: string | null
+    customerId: string | null
+  }
   customer: { id: string; name: string; phone: string | null; isMember: boolean; memberCode: string | null } | null
   mechanic: { id: string; name: string } | null
   complaint: string | null
@@ -240,26 +246,31 @@ class OfflineDatabase extends Dexie {
       transactions: '++id, transactionId, outletId, userId, timestamp, synced, syncAttempts',
       products: 'id, sku, barcode, outletId, lastSync',
       outlets: 'id, lastSync',
-      syncQueue: '++id, type, endpoint, timestamp, attempts, priority'
+      syncQueue: '++id, type, endpoint, timestamp, attempts, priority',
     })
 
     // v2: the workshop station tables, and `synced` as 0/1 (see OfflineTransaction).
-    this.version(2).stores({
-      wsProducts: 'id, sku, barcode',
-      wsStock: '[productId+outletId]',
-      wsCustomers: 'id',
-      wsVehicles: 'id, plateNumber, customerId',
-      wsMechanics: 'id',
-      wsOutlets: 'id',
-      wsShifts: 'id, outletId',
-      wsNotes: 'id, outletId, status',
-      wsOutbox: '++seq, opId, noteId, status, owner',
-      wsMeta: 'key',
-    }).upgrade((tx) =>
-      tx.table('transactions').toCollection().modify((t: { synced: unknown }) => {
-        t.synced = t.synced ? 1 : 0
-      }),
-    )
+    this.version(2)
+      .stores({
+        wsProducts: 'id, sku, barcode',
+        wsStock: '[productId+outletId]',
+        wsCustomers: 'id',
+        wsVehicles: 'id, plateNumber, customerId',
+        wsMechanics: 'id',
+        wsOutlets: 'id',
+        wsShifts: 'id, outletId',
+        wsNotes: 'id, outletId, status',
+        wsOutbox: '++seq, opId, noteId, status, owner',
+        wsMeta: 'key',
+      })
+      .upgrade((tx) =>
+        tx
+          .table('transactions')
+          .toCollection()
+          .modify((t: { synced: unknown }) => {
+            t.synced = t.synced ? 1 : 0
+          }),
+      )
 
     // v3: the quick cashier's offline copy of products, outlets and stock (was localStorage).
     this.version(3).stores({
@@ -272,21 +283,18 @@ class OfflineDatabase extends Dexie {
    * Keeps last 30 days of synced transactions
    */
   async cleanup() {
-    const thirtyDaysAgo = Date.now() - (30 * 24 * 60 * 60 * 1000)
+    const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000
 
     // Delete old synced transactions
     await this.transactions
       .where('timestamp')
       .below(thirtyDaysAgo)
-      .filter(item => item.synced === 1)
+      .filter((item) => item.synced === 1)
       .delete()
 
     // Delete old products (> 7 days not synced)
-    const sevenDaysAgo = Date.now() - (7 * 24 * 60 * 60 * 1000)
-    await this.products
-      .where('lastSync')
-      .below(sevenDaysAgo)
-      .delete()
+    const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000
+    await this.products.where('lastSync').below(sevenDaysAgo).delete()
 
     // Delete completed sync queue items
     await this.syncQueue
@@ -306,7 +314,7 @@ class OfflineDatabase extends Dexie {
       return {
         usage: estimate.usage || 0,
         quota: estimate.quota || 0,
-        percentage: estimate.quota ? ((estimate.usage || 0) / estimate.quota) * 100 : 0
+        percentage: estimate.quota ? ((estimate.usage || 0) / estimate.quota) * 100 : 0,
       }
     }
     return null
@@ -329,17 +337,25 @@ class OfflineDatabase extends Dexie {
    */
   async getSyncStats() {
     const [pendingTransactions, failedTransactions, queuedItems, totalProducts] = await Promise.all([
-      this.transactions.where('synced').equals(0).filter((t) => t.failed !== 1).count(), // 0 = false in IndexedDB
-      this.transactions.where('synced').equals(0).filter((t) => t.failed === 1).count(),
+      this.transactions
+        .where('synced')
+        .equals(0)
+        .filter((t) => t.failed !== 1)
+        .count(), // 0 = false in IndexedDB
+      this.transactions
+        .where('synced')
+        .equals(0)
+        .filter((t) => t.failed === 1)
+        .count(),
       this.syncQueue.count(),
-      this.products.count()
+      this.products.count(),
     ])
 
     return {
       pendingTransactions,
       failedTransactions,
       queuedItems,
-      totalProducts
+      totalProducts,
     }
   }
 }
@@ -356,7 +372,10 @@ if (typeof window !== 'undefined') {
   offlineDb.cleanup().catch((err) => logger.error('Failed to cleanup offline database:', err))
 
   // Periodic cleanup (every 24 hours)
-  setInterval(() => {
-    offlineDb.cleanup().catch((err) => logger.error('Failed periodic cleanup:', err))
-  }, 24 * 60 * 60 * 1000)
+  setInterval(
+    () => {
+      offlineDb.cleanup().catch((err) => logger.error('Failed periodic cleanup:', err))
+    },
+    24 * 60 * 60 * 1000,
+  )
 }

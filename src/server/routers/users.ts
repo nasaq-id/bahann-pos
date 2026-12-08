@@ -166,14 +166,16 @@ export const usersRouter = router({
 
     const { data: users, error } = await supabaseAdmin
       .from('users')
-      .select(`
+      .select(
+        `
         id, name, email, role, outlet_id, tenant_id, is_suspended, created_at,
         outlet:outlets!outlet_id(id, name),
         user_role_assignments(
           id, scope_type, outlet_id, outlet_group_id,
           role:roles!role_id(id, key, name)
         )
-      `)
+      `,
+      )
       .eq('tenant_id', tenantId)
       .order('created_at', { ascending: false })
 
@@ -187,9 +189,9 @@ export const usersRouter = router({
       .select('id, name')
       .eq('tenant_id', tenantId)
 
-    const outletGroupNameById = new Map((outletGroups || []).map(group => [group.id, group.name]))
+    const outletGroupNameById = new Map((outletGroups || []).map((group) => [group.id, group.name]))
 
-    return (users || []).map(u => ({
+    return (users || []).map((u) => ({
       id: u.id,
       name: u.name,
       email: u.email,
@@ -233,14 +235,16 @@ export const usersRouter = router({
 
     const { data: groups } = await supabaseAdmin
       .from('outlet_groups')
-      .select(`
+      .select(
+        `
         id, name, description,
         members:outlet_group_members(outlet_id)
-      `)
+      `,
+      )
       .eq('tenant_id', tenantId)
       .order('name')
 
-    return (groups || []).map(g => ({
+    return (groups || []).map((g) => ({
       id: g.id,
       name: g.name,
       description: g.description,
@@ -258,12 +262,16 @@ export const usersRouter = router({
         email: z.string().email(),
         password: z.string().min(8).optional(),
         sendInvite: z.boolean().default(false),
-        whatsappNumber: z.string().min(9).regex(/^[0-9+\-\s()]+$/).optional(),
+        whatsappNumber: z
+          .string()
+          .min(9)
+          .regex(/^[0-9+\-\s()]+$/)
+          .optional(),
         roleKey: roleKeySchema,
         scopeType: scopeTypeSchema.optional(),
         outletId: z.string().uuid().optional(),
         outletGroupId: z.string().uuid().optional(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
@@ -329,16 +337,14 @@ export const usersRouter = router({
       }
 
       // Create RBAC role assignment
-      const { error: assignmentError } = await supabaseAdmin
-        .from('user_role_assignments')
-        .insert({
-          tenant_id: tenantId,
-          user_id: newUser.id,
-          role_id: role.id,
-          scope_type: scopeType,
-          outlet_id: scopeType === 'OUTLET' ? input.outletId : null,
-          outlet_group_id: scopeType === 'OUTLET_GROUP' ? input.outletGroupId : null,
-        })
+      const { error: assignmentError } = await supabaseAdmin.from('user_role_assignments').insert({
+        tenant_id: tenantId,
+        user_id: newUser.id,
+        role_id: role.id,
+        scope_type: scopeType,
+        outlet_id: scopeType === 'OUTLET' ? input.outletId : null,
+        outlet_group_id: scopeType === 'OUTLET_GROUP' ? input.outletGroupId : null,
+      })
 
       if (assignmentError) {
         // Rollback: delete user if assignment fails
@@ -386,7 +392,7 @@ export const usersRouter = router({
         scopeType: scopeTypeSchema.optional(),
         outletId: z.string().uuid().optional(),
         outletGroupId: z.string().uuid().optional(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
@@ -427,23 +433,17 @@ export const usersRouter = router({
       }
 
       // Delete old assignments
-      await supabaseAdmin
-        .from('user_role_assignments')
-        .delete()
-        .eq('user_id', input.userId)
-        .eq('tenant_id', tenantId)
+      await supabaseAdmin.from('user_role_assignments').delete().eq('user_id', input.userId).eq('tenant_id', tenantId)
 
       // Create new assignment
-      const { error } = await supabaseAdmin
-        .from('user_role_assignments')
-        .insert({
-          tenant_id: tenantId,
-          user_id: input.userId,
-          role_id: role.id,
-          scope_type: scopeType,
-          outlet_id: scopeType === 'OUTLET' ? input.outletId : null,
-          outlet_group_id: scopeType === 'OUTLET_GROUP' ? input.outletGroupId : null,
-        })
+      const { error } = await supabaseAdmin.from('user_role_assignments').insert({
+        tenant_id: tenantId,
+        user_id: input.userId,
+        role_id: role.id,
+        scope_type: scopeType,
+        outlet_id: scopeType === 'OUTLET' ? input.outletId : null,
+        outlet_group_id: scopeType === 'OUTLET_GROUP' ? input.outletGroupId : null,
+      })
 
       if (error) {
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
@@ -481,9 +481,12 @@ export const usersRouter = router({
         email: z.string().email(),
         password: z.string().min(8).optional(),
         sendInvite: z.boolean().default(false),
-        whatsappNumber: z.string().min(9).regex(/^[0-9+\-\s()]+$/),
+        whatsappNumber: z
+          .string()
+          .min(9)
+          .regex(/^[0-9+\-\s()]+$/),
         outletId: z.string().uuid(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
@@ -543,15 +546,13 @@ export const usersRouter = router({
 
       // Create RBAC assignment
       if (role) {
-        await supabaseAdmin
-          .from('user_role_assignments')
-          .insert({
-            tenant_id: tenantId,
-            user_id: newUser.id,
-            role_id: role.id,
-            scope_type: 'OUTLET',
-            outlet_id: input.outletId,
-          })
+        await supabaseAdmin.from('user_role_assignments').insert({
+          tenant_id: tenantId,
+          user_id: newUser.id,
+          role_id: role.id,
+          scope_type: 'OUTLET',
+          outlet_id: input.outletId,
+        })
       }
 
       if (input.sendInvite) {
@@ -564,7 +565,9 @@ export const usersRouter = router({
         action: 'CREATE',
         entityType: 'user',
         entityId: newUser.id,
-        changes: { created: { name: input.name, email: input.email, outletId: input.outletId, sendInvite: input.sendInvite } },
+        changes: {
+          created: { name: input.name, email: input.email, outletId: input.outletId, sendInvite: input.sendInvite },
+        },
         metadata: { role: 'CASHIER' },
       })
 
@@ -574,18 +577,16 @@ export const usersRouter = router({
       }
     }),
 
-  getById: protectedProcedure
-    .input(z.object({ id: z.string().uuid() }))
-    .query(async ({ input, ctx }) => {
-      const uc = container.userManagementUseCase()
-      try {
-        return await uc.getById(input.id, ctx.session.tenantId!, ctx.userId, ctx.session?.role)
-      } catch (e) {
-        const msg = (e as Error).message
-        if (msg.includes('own profile')) throw new TRPCError({ code: 'FORBIDDEN', message: msg })
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'User not found' })
-      }
-    }),
+  getById: protectedProcedure.input(z.object({ id: z.string().uuid() })).query(async ({ input, ctx }) => {
+    const uc = container.userManagementUseCase()
+    try {
+      return await uc.getById(input.id, ctx.session.tenantId!, ctx.userId, ctx.session?.role)
+    } catch (e) {
+      const msg = (e as Error).message
+      if (msg.includes('own profile')) throw new TRPCError({ code: 'FORBIDDEN', message: msg })
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'User not found' })
+    }
+  }),
 
   getMyPermissions: protectedProcedure.query(async ({ ctx }) => {
     const uc = container.userManagementUseCase()
@@ -611,7 +612,7 @@ export const usersRouter = router({
           canViewReports: z.boolean().optional(),
           canManageInventory: z.boolean().optional(),
         }),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const uc = container.userManagementUseCase()
@@ -646,12 +647,14 @@ export const usersRouter = router({
   }),
 
   updatePlan: superAdminProcedure
-    .input(z.object({
-      userId: z.string().uuid(),
-      plan: z.enum(['free', 'warung', 'starter', 'professional', 'business', 'enterprise', 'custom']),
-      amount: z.number().int().min(0).optional(),
-      note: z.string().max(500).optional(),
-    }))
+    .input(
+      z.object({
+        userId: z.string().uuid(),
+        plan: z.enum(['free', 'warung', 'starter', 'professional', 'business', 'enterprise', 'custom']),
+        amount: z.number().int().min(0).optional(),
+        note: z.string().max(500).optional(),
+      }),
+    )
     .mutation(async ({ input, ctx }) => {
       const uc = container.userManagementUseCase()
       let result
@@ -668,7 +671,12 @@ export const usersRouter = router({
         entityType: 'user',
         entityId: input.userId,
         changes: { before: { plan: result.before.plan }, after: { plan: result.after.plan } },
-        metadata: { targetEmail: result.before.email, targetName: result.before.name, amount: input.amount, note: input.note },
+        metadata: {
+          targetEmail: result.before.email,
+          targetName: result.before.name,
+          amount: input.amount,
+          note: input.note,
+        },
       })
 
       // Contract clients hear about their plan from us directly, not from a plan-upgrade email.
@@ -693,13 +701,11 @@ export const usersRouter = router({
     }
   }),
 
-  checkPermission: protectedProcedure
-    .input(z.object({ permission: z.string() }))
-    .query(async ({ input, ctx }) => {
-      const uc = container.userManagementUseCase()
-      const hasPermission = await uc.checkPermission(ctx.userId, input.permission, ctx.session?.role)
-      return { hasPermission }
-    }),
+  checkPermission: protectedProcedure.input(z.object({ permission: z.string() })).query(async ({ input, ctx }) => {
+    const uc = container.userManagementUseCase()
+    const hasPermission = await uc.checkPermission(ctx.userId, input.permission, ctx.session?.role)
+    return { hasPermission }
+  }),
 
   /**
    * Set or update PIN code for the current user (kepala toko / admin)
@@ -762,11 +768,7 @@ export const usersRouter = router({
    * Check if current user has a PIN set
    */
   hasPin: protectedProcedure.query(async ({ ctx }) => {
-    const { data: user } = await supabaseAdmin
-      .from('users')
-      .select('pin_code_hash')
-      .eq('id', ctx.userId)
-      .single()
+    const { data: user } = await supabaseAdmin.from('users').select('pin_code_hash').eq('id', ctx.userId).single()
 
     return { hasPin: !!user?.pin_code_hash }
   }),

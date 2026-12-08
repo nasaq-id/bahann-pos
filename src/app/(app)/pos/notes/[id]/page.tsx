@@ -10,6 +10,8 @@ import { useRouter } from 'next/navigation'
 export default function ServiceNoteRedirect({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const router = useRouter()
-  useEffect(() => { router.replace(`/pos/notes?note=${id}`) }, [router, id])
+  useEffect(() => {
+    router.replace(`/pos/notes?note=${id}`)
+  }, [router, id])
   return null
 }

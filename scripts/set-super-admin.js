@@ -18,13 +18,16 @@ if (fs.existsSync(envPath)) {
     const eq = trimmed.indexOf('=')
     if (eq === -1) continue
     const key = trimmed.slice(0, eq).trim()
-    const val = trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, '')
+    const val = trimmed
+      .slice(eq + 1)
+      .trim()
+      .replace(/^["']|["']$/g, '')
     if (!process.env[key]) process.env[key] = val
   }
 }
 
 const DB_CONN = process.env.DIRECT_URL || process.env.DATABASE_URL
-const email   = process.env.SUPER_ADMIN_EMAIL
+const email = process.env.SUPER_ADMIN_EMAIL
 
 if (!DB_CONN) {
   console.error('❌  DIRECT_URL (or DATABASE_URL) is not set in .env.local')
@@ -40,10 +43,7 @@ async function run() {
   const client = new Client({ connectionString: DB_CONN, ssl: { rejectUnauthorized: false } })
   await client.connect()
 
-  const { rows: existing } = await client.query(
-    'SELECT id, email, role FROM users WHERE email = $1',
-    [email]
-  )
+  const { rows: existing } = await client.query('SELECT id, email, role FROM users WHERE email = $1', [email])
 
   if (existing.length === 0) {
     console.error(`❌  User dengan email "${email}" tidak ditemukan.`)
@@ -58,16 +58,13 @@ async function run() {
     return
   }
 
-  await client.query(
-    'UPDATE users SET role = $1 WHERE email = $2',
-    ['super_admin', email]
-  )
+  await client.query('UPDATE users SET role = $1 WHERE email = $2', ['super_admin', email])
 
   console.log(`✅  Role "${user.role}" → "super_admin" untuk ${email} (id: ${user.id})`)
   await client.end()
 }
 
-run().catch(err => {
+run().catch((err) => {
   console.error('❌  Error:', err.message)
   process.exit(1)
 })

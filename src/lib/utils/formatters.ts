@@ -16,10 +16,7 @@
  * formatCurrency(100000) // "Rp 100.000"
  * formatCurrency(1500.50) // "Rp 1.500"
  */
-export function formatCurrency(
-  value: number,
-  options?: Partial<Intl.NumberFormatOptions>
-): string {
+export function formatCurrency(value: number, options?: Partial<Intl.NumberFormatOptions>): string {
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
     currency: 'IDR',
@@ -39,10 +36,7 @@ export function formatCurrency(
  * formatDate('2024-01-15') // "15 Jan 2024"
  * formatDate(new Date(), 'long') // "15 Januari 2024"
  */
-export function formatDate(
-  date: string | Date,
-  format: 'short' | 'medium' | 'long' | 'full' = 'medium'
-): string {
+export function formatDate(date: string | Date, format: 'short' | 'medium' | 'long' | 'full' = 'medium'): string {
   const dateObj = typeof date === 'string' ? new Date(date) : date
 
   const formatOptions: Record<string, Intl.DateTimeFormatOptions> = {

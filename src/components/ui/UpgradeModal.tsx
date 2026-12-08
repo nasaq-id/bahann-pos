@@ -8,18 +8,22 @@ import { getLimits, isUnlimited, type PlanId } from '@/lib/plans'
 const PLAN_ORDER: PlanId[] = ['free', 'warung', 'starter', 'professional', 'business', 'enterprise']
 
 const PLAN_DISPLAY: Record<string, { label: string; badge: string }> = {
-  free:         { label: 'Gratis',     badge: 'bg-gray-100 text-gray-600' },
-  warung:       { label: 'Warung',     badge: 'bg-green-100 text-green-700' },
-  starter:      { label: 'Starter',   badge: 'bg-blue-100 text-blue-700' },
-  professional: { label: 'Pro',       badge: 'bg-purple-100 text-purple-700' },
-  business:     { label: 'Business',  badge: 'bg-orange-100 text-orange-700' },
-  enterprise:   { label: 'Enterprise',badge: 'bg-red-100 text-red-700' },
-  custom:       { label: 'Kontrak',   badge: 'bg-teal-100 text-teal-700' },
+  free: { label: 'Gratis', badge: 'bg-gray-100 text-gray-600' },
+  warung: { label: 'Warung', badge: 'bg-green-100 text-green-700' },
+  starter: { label: 'Starter', badge: 'bg-blue-100 text-blue-700' },
+  professional: { label: 'Pro', badge: 'bg-purple-100 text-purple-700' },
+  business: { label: 'Business', badge: 'bg-orange-100 text-orange-700' },
+  enterprise: { label: 'Enterprise', badge: 'bg-red-100 text-red-700' },
+  custom: { label: 'Kontrak', badge: 'bg-teal-100 text-teal-700' },
 }
 
 export type UpgradeFeature = 'outlets' | 'cashiers' | 'export' | 'pwa'
 
-interface Suggestion { planId: string; label: string; benefit: string }
+interface Suggestion {
+  planId: string
+  label: string
+  benefit: string
+}
 
 function getUpgradeSuggestion(feature: UpgradeFeature, currentPlan: string): Suggestion | null {
   const currentIdx = PLAN_ORDER.indexOf(currentPlan as PlanId)
@@ -61,7 +65,15 @@ interface UpgradeModalProps {
   currentUsage?: { used: number; max: number }
 }
 
-export function UpgradeModal({ isOpen, onClose, feature, currentPlan, title, description, currentUsage }: UpgradeModalProps) {
+export function UpgradeModal({
+  isOpen,
+  onClose,
+  feature,
+  currentPlan,
+  title,
+  description,
+  currentUsage,
+}: UpgradeModalProps) {
   const router = useRouter()
 
   if (!isOpen) return null
@@ -72,21 +84,25 @@ export function UpgradeModal({ isOpen, onClose, feature, currentPlan, title, des
   const suggestDisplay = suggestion ? PLAN_DISPLAY[suggestion.planId] : null
 
   const defaultTitles: Record<UpgradeFeature, string> = {
-    outlets:  'Limit Outlet Tercapai',
+    outlets: 'Limit Outlet Tercapai',
     cashiers: 'Limit Kasir Tercapai',
-    export:   'Fitur Export Terkunci',
-    pwa:      'Fitur PWA Terkunci',
+    export: 'Fitur Export Terkunci',
+    pwa: 'Fitur PWA Terkunci',
   }
 
   const defaultDescriptions: Record<UpgradeFeature, string> = {
-    outlets:  `Plan ${currentDisplay.label} hanya mendukung ${limits.maxOutlets} outlet. Upgrade untuk membuka lebih banyak lokasi.`,
+    outlets: `Plan ${currentDisplay.label} hanya mendukung ${limits.maxOutlets} outlet. Upgrade untuk membuka lebih banyak lokasi.`,
     cashiers: `Plan ${currentDisplay.label} hanya mendukung ${limits.maxCashiers} kasir. Upgrade untuk menambah anggota tim.`,
-    export:   `Fitur export laporan tersedia mulai plan Warung ke atas.`,
-    pwa:      `Fitur install PWA tersedia mulai plan Warung ke atas.`,
+    export: `Fitur export laporan tersedia mulai plan Warung ke atas.`,
+    pwa: `Fitur install PWA tersedia mulai plan Warung ke atas.`,
   }
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+    >
       <div className="w-full max-w-sm bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden">
         <div className="h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500" />
 
@@ -96,12 +112,8 @@ export function UpgradeModal({ isOpen, onClose, feature, currentPlan, title, des
             <div className="mx-auto flex items-center justify-center text-3xl">
               <Lock className="w-7 h-7 text-amber-600" />
             </div>
-            <h2 className="text-lg font-bold text-gray-900">
-              {title ?? defaultTitles[feature]}
-            </h2>
-            <p className="text-sm text-gray-500">
-              {description ?? defaultDescriptions[feature]}
-            </p>
+            <h2 className="text-lg font-bold text-gray-900">{title ?? defaultTitles[feature]}</h2>
+            <p className="text-sm text-gray-500">{description ?? defaultDescriptions[feature]}</p>
           </div>
 
           {/* Current plan badge */}
@@ -124,7 +136,11 @@ export function UpgradeModal({ isOpen, onClose, feature, currentPlan, title, des
               <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
                 <div
                   className="h-full rounded-full bg-red-500 transition-all duration-500"
-                  style={{ width: isUnlimited(currentUsage.max) ? '0%' : `${Math.min((currentUsage.used / currentUsage.max) * 100, 100)}%` }}
+                  style={{
+                    width: isUnlimited(currentUsage.max)
+                      ? '0%'
+                      : `${Math.min((currentUsage.used / currentUsage.max) * 100, 100)}%`,
+                  }}
                 />
               </div>
             </div>
@@ -139,14 +155,26 @@ export function UpgradeModal({ isOpen, onClose, feature, currentPlan, title, des
                   {suggestDisplay.label}
                 </span>
               </div>
-              <p className="flex items-start gap-1.5 text-sm font-semibold text-gray-900"><CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-green-600" /> {suggestion.benefit}</p>
+              <p className="flex items-start gap-1.5 text-sm font-semibold text-gray-900">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-green-600" /> {suggestion.benefit}
+              </p>
             </div>
           )}
 
           {/* Actions */}
           <div className="flex gap-2 pt-1">
-            <Button variant="secondary" onClick={onClose} fullWidth>Nanti Saja</Button>
-            <Button variant="primary" onClick={() => { onClose(); router.push('/settings/subscriptions') }} fullWidth className="gap-1.5">
+            <Button variant="secondary" onClick={onClose} fullWidth>
+              Nanti Saja
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                onClose()
+                router.push('/settings/subscriptions')
+              }}
+              fullWidth
+              className="gap-1.5"
+            >
               <ArrowUpRight className="w-4 h-4" /> Upgrade Plan
             </Button>
           </div>

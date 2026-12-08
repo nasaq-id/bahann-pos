@@ -27,9 +27,7 @@ export default function RevenueLineChartLazy({
 
   if (!data || data.length === 0) {
     return (
-      <div className="flex h-[200px] items-center justify-center text-sm text-muted-soft">
-        No sales data available
-      </div>
+      <div className="flex h-[200px] items-center justify-center text-sm text-muted-soft">No sales data available</div>
     )
   }
 
@@ -37,15 +35,8 @@ export default function RevenueLineChartLazy({
 
   return (
     <ChartContainer height={height} className={className}>
-      <LineChart
-        data={data}
-        margin={{ left: hideMobileYAxis ? -16 : 4, right: 16, top: 8, bottom: 0 }}
-      >
-        <CartesianGrid
-          strokeDasharray="4 4"
-          stroke={CHART_PALETTE.grid}
-          vertical={false}
-        />
+      <LineChart data={data} margin={{ left: hideMobileYAxis ? -16 : 4, right: 16, top: 8, bottom: 0 }}>
+        <CartesianGrid strokeDasharray="4 4" stroke={CHART_PALETTE.grid} vertical={false} />
         <XAxis
           dataKey="date"
           tickFormatter={formatDate}
@@ -65,19 +56,9 @@ export default function RevenueLineChartLazy({
           width={hideMobileYAxis ? 0 : 48}
           hide={hideMobileYAxis}
         />
-        <ReferenceLine
-          y={avg}
-          stroke={CHART_PALETTE.primary}
-          strokeDasharray="4 4"
-          strokeOpacity={0.4}
-        />
+        <ReferenceLine y={avg} stroke={CHART_PALETTE.primary} strokeDasharray="4 4" strokeOpacity={0.4} />
         <Tooltip
-          content={
-            <ChartTooltipContent
-              labelFormatter={formatDate}
-              formatter={formatCurrency}
-            />
-          }
+          content={<ChartTooltipContent labelFormatter={formatDate} formatter={formatCurrency} />}
           cursor={{ stroke: CHART_PALETTE.primary, strokeWidth: 1.5, strokeOpacity: 0.3 }}
         />
         <Line

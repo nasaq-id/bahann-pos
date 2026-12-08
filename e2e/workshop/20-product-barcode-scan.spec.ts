@@ -1,14 +1,19 @@
 import { expect, test } from '@playwright/test'
 import { api, evidence, t } from './helpers'
 
-test('adding a product: a USB scan fills the barcode field wherever the cursor is, and its Enter does not save', async ({ page }) => {
+test('adding a product: a USB scan fills the barcode field wherever the cursor is, and its Enter does not save', async ({
+  page,
+}) => {
   const a = api(page)
   const stamp = Date.now().toString(36).toUpperCase()
   const code = `899${Date.now().toString().slice(-10)}`
   const name = `Scan Barcode ${stamp}`
 
   await page.goto('/products')
-  await page.getByRole('button', { name: /^Tambah$/ }).first().click()
+  await page
+    .getByRole('button', { name: /^Tambah$/ })
+    .first()
+    .click()
   const form = page.getByRole('dialog', { name: t('products.form.titleNew') })
   await expect(form).toBeVisible()
   const nameField = form.getByLabel(t('products.form.name'))
@@ -34,7 +39,10 @@ test('adding a product: a USB scan fills the barcode field wherever the cursor i
   await form.locator('#product-sku').fill(`SCAN-${stamp}`)
   await form.getByRole('button', { name: t('products.form.save') }).click()
   await expect(form).toBeHidden()
-  const saved = await a.q<{ products: { id: string; sku: string; barcode: string | null }[] }>('products.getAll', { search: `SCAN-${stamp}`, limit: 5 })
+  const saved = await a.q<{ products: { id: string; sku: string; barcode: string | null }[] }>('products.getAll', {
+    search: `SCAN-${stamp}`,
+    limit: 5,
+  })
   const row = saved.products.find((p) => p.sku === `SCAN-${stamp}`)
   expect(row?.barcode).toBe(code)
   await a.m('products.delete', { id: row!.id })

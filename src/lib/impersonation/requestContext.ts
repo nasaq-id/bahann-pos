@@ -1,4 +1,4 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
+import { AsyncLocalStorage } from 'node:async_hooks'
 
 /**
  * Request-scoped context for authenticated requests.
@@ -22,19 +22,19 @@ import { AsyncLocalStorage } from 'node:async_hooks';
  */
 export interface RequestAuditContext {
   /** Tenant the request acts within. Null for platform events without one. */
-  tenantId: string | null;
+  tenantId: string | null
   /** The real actor: the session user, or the superadmin while impersonating. */
-  actorUserId: string;
+  actorUserId: string
   /** Set only while a superadmin is impersonating a tenant. */
-  impersonationId: string | null;
+  impersonationId: string | null
 }
 
-const storage = new AsyncLocalStorage<RequestAuditContext>();
+const storage = new AsyncLocalStorage<RequestAuditContext>()
 
 export function runWithRequestContext<T>(context: RequestAuditContext, fn: () => T): T {
-  return storage.run(context, fn);
+  return storage.run(context, fn)
 }
 
 export function getRequestContext(): RequestAuditContext | undefined {
-  return storage.getStore();
+  return storage.getStore()
 }

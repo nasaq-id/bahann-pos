@@ -31,12 +31,21 @@ export function checkOfflineSaleTime(
     throw new DomainException(DomainErrorCode.OFFLINE_SALE_TIME_INVALID, 'An offline sale cannot be in the future')
   }
   if (at < now.getTime() - OFFLINE_SALE_MAX_AGE_MS) {
-    throw new DomainException(DomainErrorCode.OFFLINE_SALE_TIME_INVALID, 'This offline sale is too old to record automatically')
+    throw new DomainException(
+      DomainErrorCode.OFFLINE_SALE_TIME_INVALID,
+      'This offline sale is too old to record automatically',
+    )
   }
   if (shift?.openedAt && at < shift.openedAt.getTime() - OFFLINE_CLOCK_SKEW_MS) {
-    throw new DomainException(DomainErrorCode.OFFLINE_SALE_TIME_INVALID, 'The offline sale is dated before its shift opened')
+    throw new DomainException(
+      DomainErrorCode.OFFLINE_SALE_TIME_INVALID,
+      'The offline sale is dated before its shift opened',
+    )
   }
   if (shift?.closedAt && at > shift.closedAt.getTime() + OFFLINE_CLOCK_SKEW_MS) {
-    throw new DomainException(DomainErrorCode.OFFLINE_SALE_TIME_INVALID, 'The offline sale is dated after its shift closed')
+    throw new DomainException(
+      DomainErrorCode.OFFLINE_SALE_TIME_INVALID,
+      'The offline sale is dated after its shift closed',
+    )
   }
 }

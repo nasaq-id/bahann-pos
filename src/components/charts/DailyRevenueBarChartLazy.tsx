@@ -34,11 +34,7 @@ export default function DailyRevenueBarChartLazy({
         barCategoryGap="35%"
       >
         <GradientDef id="barRevenue" color={CHART_PALETTE.primary} fromOpacity={1} toOpacity={0.75} />
-        <CartesianGrid
-          strokeDasharray="4 4"
-          stroke={CHART_PALETTE.grid}
-          vertical={false}
-        />
+        <CartesianGrid strokeDasharray="4 4" stroke={CHART_PALETTE.grid} vertical={false} />
         <XAxis
           dataKey="date"
           tickFormatter={formatDate}
@@ -59,20 +55,10 @@ export default function DailyRevenueBarChartLazy({
           hide={hideMobileYAxis}
         />
         <Tooltip
-          content={
-            <ChartTooltipContent
-              labelFormatter={formatDate}
-              formatter={formatCurrency}
-            />
-          }
+          content={<ChartTooltipContent labelFormatter={formatDate} formatter={formatCurrency} />}
           cursor={{ fill: CHART_PALETTE.grid, radius: 6 }}
         />
-        <Bar
-          dataKey="revenue"
-          name="Revenue"
-          fill="url(#barRevenue)"
-          radius={[6, 6, 0, 0]}
-        >
+        <Bar dataKey="revenue" name="Revenue" fill="url(#barRevenue)" radius={[6, 6, 0, 0]}>
           {data.map((entry, index) => (
             <Cell
               key={`cell-${index}`}

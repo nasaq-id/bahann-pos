@@ -1,15 +1,31 @@
 import {
-  isValidQris, normalizeReference, parseQrisTags, pickUniqueCode, qrisCrc, qrisMerchant, qrisWithAmount,
+  isValidQris,
+  normalizeReference,
+  parseQrisTags,
+  pickUniqueCode,
+  qrisCrc,
+  qrisMerchant,
+  qrisWithAmount,
 } from '../qrisPayload'
 
 // A made-up static QRIS built the way issuers build them (merchant account in tag 26, NMID in tag 51).
 function staticQris(): string {
   const tlv = (id: string, v: string) => `${id}${String(v.length).padStart(2, '0')}${v}`
-  const body = tlv('00', '01') + tlv('01', '11')
-    + tlv('26', tlv('00', 'ID.CO.EXAMPLE.WWW') + tlv('01', '936000000000000001') + tlv('02', '000000000001') + tlv('03', 'UMI'))
-    + tlv('51', tlv('00', 'ID.CO.QRIS.WWW') + tlv('02', 'ID1020000000001') + tlv('03', 'UMI'))
-    + tlv('52', '5531') + tlv('53', '360') + tlv('58', 'ID') + tlv('59', 'BENGKEL UJI') + tlv('60', 'TANGERANG') + tlv('61', '15111')
-    + '6304'
+  const body =
+    tlv('00', '01') +
+    tlv('01', '11') +
+    tlv(
+      '26',
+      tlv('00', 'ID.CO.EXAMPLE.WWW') + tlv('01', '936000000000000001') + tlv('02', '000000000001') + tlv('03', 'UMI'),
+    ) +
+    tlv('51', tlv('00', 'ID.CO.QRIS.WWW') + tlv('02', 'ID1020000000001') + tlv('03', 'UMI')) +
+    tlv('52', '5531') +
+    tlv('53', '360') +
+    tlv('58', 'ID') +
+    tlv('59', 'BENGKEL UJI') +
+    tlv('60', 'TANGERANG') +
+    tlv('61', '15111') +
+    '6304'
   return body + qrisCrc(body)
 }
 
@@ -44,7 +60,11 @@ describe('qrisPayload', () => {
 
   it('replaces an amount already there instead of adding a second one', () => {
     const q = qrisWithAmount(qrisWithAmount(staticQris(), 1000), 2500)
-    expect(parseQrisTags(q)!.filter((t) => t.id === '54').map((t) => t.value)).toEqual(['2500'])
+    expect(
+      parseQrisTags(q)!
+        .filter((t) => t.id === '54')
+        .map((t) => t.value),
+    ).toEqual(['2500'])
   })
 
   it('refuses an invalid QRIS or a zero amount', () => {

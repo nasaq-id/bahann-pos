@@ -18,8 +18,13 @@ import { formatCurrency } from '@/lib/utils'
 import { friendlyError } from '@/lib/errors/friendlyError'
 
 const EMPTY_FORM = {
-  code: '', name: '', type: 'percentage' as 'fixed' | 'percentage',
-  discountAmount: 0, discountPercentage: 0, minPurchase: 0, maxDiscount: 0,
+  code: '',
+  name: '',
+  type: 'percentage' as 'fixed' | 'percentage',
+  discountAmount: 0,
+  discountPercentage: 0,
+  minPurchase: 0,
+  maxDiscount: 0,
 }
 
 function PromotionFormModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
@@ -44,46 +49,101 @@ function PromotionFormModal({ onClose, onCreated }: { onClose: () => void; onCre
     }
   }
 
-  const field = (key: keyof typeof formData, val: string | number) =>
-    setFormData(prev => ({ ...prev, [key]: val }))
+  const field = (key: keyof typeof formData, val: string | number) => setFormData((prev) => ({ ...prev, [key]: val }))
 
   return (
-    <Modal isOpen onClose={onClose} title={t('promotions.form.title')} size="lg" closeOnBackdropClick={false}
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={t('promotions.form.title')}
+      size="lg"
+      closeOnBackdropClick={false}
       footer={
         <ModalFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={createMutation.isPending}>{t('common.cancel')}</Button>
-          <Button type="submit" form="promotion-form" variant="primary" loading={createMutation.isPending}
-            disabled={!formData.code || !formData.name}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={createMutation.isPending}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            type="submit"
+            form="promotion-form"
+            variant="primary"
+            loading={createMutation.isPending}
+            disabled={!formData.code || !formData.name}
+          >
             {t('promotions.create')}
           </Button>
         </ModalFooter>
-      }>
+      }
+    >
       <form id="promotion-form" onSubmit={handleCreate} className="space-y-3">
         {error && <Banner tone="danger">{error}</Banner>}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Input label={t('promotions.form.code')} value={formData.code}
-            onChange={e => field('code', e.target.value.toUpperCase())} fullWidth required />
-          <Input label={t('promotions.form.name')} value={formData.name}
-            onChange={e => field('name', e.target.value)} fullWidth required />
+          <Input
+            label={t('promotions.form.code')}
+            value={formData.code}
+            onChange={(e) => field('code', e.target.value.toUpperCase())}
+            fullWidth
+            required
+          />
+          <Input
+            label={t('promotions.form.name')}
+            value={formData.name}
+            onChange={(e) => field('name', e.target.value)}
+            fullWidth
+            required
+          />
 
-          <Select label={t('promotions.form.type')} value={formData.type} onChange={e => field('type', e.target.value)} fullWidth
+          <Select
+            label={t('promotions.form.type')}
+            value={formData.type}
+            onChange={(e) => field('type', e.target.value)}
+            fullWidth
             options={[
               { value: 'fixed', label: t('promotions.type.fixed') },
               { value: 'percentage', label: t('promotions.type.percentage') },
-            ]} />
+            ]}
+          />
 
           {formData.type === 'fixed' ? (
-            <Input type="number" inputMode="numeric" min="0" label={t('promotions.form.amount')} value={formData.discountAmount}
-              onChange={e => field('discountAmount', parseFloat(e.target.value) || 0)} fullWidth />
+            <Input
+              type="number"
+              inputMode="numeric"
+              min="0"
+              label={t('promotions.form.amount')}
+              value={formData.discountAmount}
+              onChange={(e) => field('discountAmount', parseFloat(e.target.value) || 0)}
+              fullWidth
+            />
           ) : (
-            <Input type="number" inputMode="decimal" min="0" label={t('promotions.form.percentage')} value={formData.discountPercentage}
-              onChange={e => field('discountPercentage', parseFloat(e.target.value) || 0)} fullWidth />
+            <Input
+              type="number"
+              inputMode="decimal"
+              min="0"
+              label={t('promotions.form.percentage')}
+              value={formData.discountPercentage}
+              onChange={(e) => field('discountPercentage', parseFloat(e.target.value) || 0)}
+              fullWidth
+            />
           )}
 
-          <Input type="number" inputMode="numeric" min="0" label={t('promotions.form.minPurchase')} value={formData.minPurchase}
-            onChange={e => field('minPurchase', parseFloat(e.target.value) || 0)} fullWidth />
-          <Input type="number" inputMode="numeric" min="0" label={t('promotions.form.maxDiscount')} value={formData.maxDiscount}
-            onChange={e => field('maxDiscount', parseFloat(e.target.value) || 0)} fullWidth />
+          <Input
+            type="number"
+            inputMode="numeric"
+            min="0"
+            label={t('promotions.form.minPurchase')}
+            value={formData.minPurchase}
+            onChange={(e) => field('minPurchase', parseFloat(e.target.value) || 0)}
+            fullWidth
+          />
+          <Input
+            type="number"
+            inputMode="numeric"
+            min="0"
+            label={t('promotions.form.maxDiscount')}
+            value={formData.maxDiscount}
+            onChange={(e) => field('maxDiscount', parseFloat(e.target.value) || 0)}
+            fullWidth
+          />
         </div>
       </form>
     </Modal>
@@ -96,9 +156,10 @@ export default function PromotionsPage() {
   const { data: promos, isLoading, isError, refetch } = trpc.promotions.list.useQuery({ activeOnly: false })
 
   type Promo = NonNullable<typeof promos>[number]
-  const discount = (promo: Promo) => promo.type === 'fixed'
-    ? formatCurrency(promo.discount_amount || 0)
-    : t('promotions.percentOff').replace('{n}', String(promo.discount_percentage))
+  const discount = (promo: Promo) =>
+    promo.type === 'fixed'
+      ? formatCurrency(promo.discount_amount || 0)
+      : t('promotions.percentOff').replace('{n}', String(promo.discount_percentage))
   const status = (promo: Promo) => (
     <Pill className={promo.is_active ? 'bg-success-bg text-success' : 'bg-surface-soft text-muted'}>
       {promo.is_active ? t('promotions.status.active') : t('promotions.status.inactive')}
@@ -111,7 +172,12 @@ export default function PromotionsPage() {
         title={t('sidebar.operations.promotions')}
         subtitle={t('promotions.subtitle')}
         action={
-          <Button variant="primary" size="sm" onClick={() => setShowForm(true)} iconLeft={<Plus className="h-4 w-4" aria-hidden />}>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => setShowForm(true)}
+            iconLeft={<Plus className="h-4 w-4" aria-hidden />}
+          >
             {t('promotions.create')}
           </Button>
         }
@@ -122,22 +188,58 @@ export default function PromotionsPage() {
       ) : (
         <DataTable
           rows={promos ?? []}
-          rowKey={promo => promo.id}
+          rowKey={(promo) => promo.id}
           loading={isLoading}
-          title={<>{t('promotions.list.title')} <span className="font-normal text-muted">({(promos?.length ?? 0).toLocaleString('id-ID')})</span></>}
+          title={
+            <>
+              {t('promotions.list.title')}{' '}
+              <span className="font-normal text-muted">({(promos?.length ?? 0).toLocaleString('id-ID')})</span>
+            </>
+          }
           empty={
-            <EmptyState icon={<Tag />} title={t('promotions.empty.title')} description={t('promotions.empty.body')}
-              action={<Button variant="primary" size="sm" onClick={() => setShowForm(true)}>{t('promotions.create')}</Button>} />
+            <EmptyState
+              icon={<Tag />}
+              title={t('promotions.empty.title')}
+              description={t('promotions.empty.body')}
+              action={
+                <Button variant="primary" size="sm" onClick={() => setShowForm(true)}>
+                  {t('promotions.create')}
+                </Button>
+              }
+            />
           }
           columns={[
-            { key: 'code', header: t('promotions.col.code'), cell: promo => promo.code, className: 'font-mono font-bold text-fg' },
-            { key: 'name', header: t('promotions.col.name'), cell: promo => promo.name, className: 'text-fg' },
-            { key: 'discount', header: t('promotions.col.discount'), align: 'right', cell: promo => discount(promo), className: 'whitespace-nowrap tabular-nums text-fg' },
-            { key: 'min', header: t('promotions.col.minPurchase'), align: 'right', cell: promo => promo.min_purchase ? formatCurrency(promo.min_purchase) : '—', className: 'whitespace-nowrap tabular-nums text-muted' },
-            { key: 'status', header: t('promotions.col.status'), cell: promo => status(promo) },
-            { key: 'uses', header: t('promotions.col.uses'), align: 'right', cell: promo => `${promo.uses_count}×`, className: 'tabular-nums font-semibold text-fg' },
+            {
+              key: 'code',
+              header: t('promotions.col.code'),
+              cell: (promo) => promo.code,
+              className: 'font-mono font-bold text-fg',
+            },
+            { key: 'name', header: t('promotions.col.name'), cell: (promo) => promo.name, className: 'text-fg' },
+            {
+              key: 'discount',
+              header: t('promotions.col.discount'),
+              align: 'right',
+              cell: (promo) => discount(promo),
+              className: 'whitespace-nowrap tabular-nums text-fg',
+            },
+            {
+              key: 'min',
+              header: t('promotions.col.minPurchase'),
+              align: 'right',
+              cell: (promo) => (promo.min_purchase ? formatCurrency(promo.min_purchase) : '—'),
+              className: 'whitespace-nowrap tabular-nums text-muted',
+            },
+            { key: 'status', header: t('promotions.col.status'), cell: (promo) => status(promo) },
+            {
+              key: 'uses',
+              header: t('promotions.col.uses'),
+              align: 'right',
+              cell: (promo) => `${promo.uses_count}×`,
+              className: 'tabular-nums font-semibold text-fg',
+            },
           ]}
-          mobile={promo => (
+          mobile={(promo) => (
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="mb-0.5 flex items-center gap-2">
@@ -147,7 +249,9 @@ export default function PromotionsPage() {
                 <p className="text-xs text-muted">{promo.name}</p>
                 <p className="text-xs text-muted">
                   {discount(promo)}
-                  {promo.min_purchase ? ` · ${t('promotions.minShort').replace('{amount}', formatCurrency(promo.min_purchase))}` : ''}
+                  {promo.min_purchase
+                    ? ` · ${t('promotions.minShort').replace('{amount}', formatCurrency(promo.min_purchase))}`
+                    : ''}
                 </p>
               </div>
               <div className="shrink-0 text-right">
@@ -160,7 +264,13 @@ export default function PromotionsPage() {
       )}
 
       {showForm && (
-        <PromotionFormModal onClose={() => setShowForm(false)} onCreated={() => { refetch(); setShowForm(false) }} />
+        <PromotionFormModal
+          onClose={() => setShowForm(false)}
+          onCreated={() => {
+            refetch()
+            setShowForm(false)
+          }}
+        />
       )}
     </div>
   )

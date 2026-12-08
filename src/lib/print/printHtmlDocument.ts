@@ -13,7 +13,11 @@ const PRINT_PAGE_STYLE = `
   body { margin: 0; padding: 0; background: white; }
 `
 
-export async function printHtmlDocument({ title, bodyHtml, pageStyle = PRINT_PAGE_STYLE }: PrintHtmlDocumentOptions): Promise<boolean> {
+export async function printHtmlDocument({
+  title,
+  bodyHtml,
+  pageStyle = PRINT_PAGE_STYLE,
+}: PrintHtmlDocumentOptions): Promise<boolean> {
   if (typeof window === 'undefined' || typeof document === 'undefined' || !bodyHtml.trim()) {
     return false
   }
@@ -98,8 +102,9 @@ export async function printHtmlDocument({ title, bodyHtml, pageStyle = PRINT_PAG
 
 function collectPrintableHead(): string {
   const styleTags = Array.from(document.querySelectorAll('style')).map((styleTag) => styleTag.outerHTML)
-  const stylesheetLinks = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
-    .map((linkTag) => linkTag.outerHTML)
+  const stylesheetLinks = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(
+    (linkTag) => linkTag.outerHTML,
+  )
 
   return [...stylesheetLinks, ...styleTags].join('\n')
 }

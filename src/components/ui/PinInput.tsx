@@ -86,16 +86,14 @@ export function PinInput({
 
   return (
     <div className={className}>
-      {label && (
-        <label className="block text-sm font-semibold text-gray-700 mb-3 text-center">
-          {label}
-        </label>
-      )}
+      {label && <label className="block text-sm font-semibold text-gray-700 mb-3 text-center">{label}</label>}
       <div className="flex justify-center gap-2.5">
         {Array.from({ length }).map((_, i) => (
           <input
             key={i}
-            ref={(el) => { inputRefs.current[i] = el }}
+            ref={(el) => {
+              inputRefs.current[i] = el
+            }}
             type="tel"
             inputMode="numeric"
             maxLength={1}
@@ -118,9 +116,7 @@ export function PinInput({
           />
         ))}
       </div>
-      {error && (
-        <p className="mt-2 text-sm text-red-600 text-center">{error}</p>
-      )}
+      {error && <p className="mt-2 text-sm text-red-600 text-center">{error}</p>}
     </div>
   )
 }

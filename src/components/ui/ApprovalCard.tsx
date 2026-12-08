@@ -56,8 +56,7 @@ export function ApprovalCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-fg leading-tight">
-            {actionType}{' '}
-            <span className="text-text-muted font-normal">— {actorName}</span>
+            {actionType} <span className="text-text-muted font-normal">— {actorName}</span>
           </p>
 
           {/* Reference + amount */}
@@ -107,16 +106,14 @@ export function ApprovalCard({
 
       {details && details.length > 0 && (
         <ul className="mt-2.5 space-y-0.5 text-[13px] text-fg">
-          {details.map((line) => <li key={line}>{line}</li>)}
+          {details.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
         </ul>
       )}
 
       {/* Reason */}
-      {reason && (
-        <p className="mt-2.5 text-[13px] text-text-muted leading-relaxed italic">
-          &ldquo;{reason}&rdquo;
-        </p>
-      )}
+      {reason && <p className="mt-2.5 text-[13px] text-text-muted leading-relaxed italic">&ldquo;{reason}&rdquo;</p>}
     </div>
   )
 }

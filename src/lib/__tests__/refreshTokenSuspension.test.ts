@@ -1,7 +1,15 @@
 /** @jest-environment node */
 import { AccountSuspendedError, createRefreshToken } from '../refreshToken'
 
-type Row = { id: string; email: string; name: string; outlet_id: string | null; role: string; tenant_id: string | null; is_suspended: boolean }
+type Row = {
+  id: string
+  email: string
+  name: string
+  outlet_id: string | null
+  role: string
+  tenant_id: string | null
+  is_suspended: boolean
+}
 const users = new Map<string, Row>()
 const inserted: unknown[] = []
 
@@ -9,12 +17,18 @@ jest.mock('@/infra/supabase/server', () => ({
   supabaseAdmin: {
     from: (table: string) => {
       if (table === 'refresh_tokens') {
-        return { insert: async (row: unknown) => { inserted.push(row); return { error: null } } }
+        return {
+          insert: async (row: unknown) => {
+            inserted.push(row)
+            return { error: null }
+          },
+        }
       }
       return {
         select: () => ({
           eq: (_column: string, id: string) => ({
-            single: async () => (users.has(id) ? { data: users.get(id), error: null } : { data: null, error: { message: 'not found' } }),
+            single: async () =>
+              users.has(id) ? { data: users.get(id), error: null } : { data: null, error: { message: 'not found' } },
             maybeSingle: async () => ({ data: users.get(id) ?? null, error: null }),
           }),
         }),
@@ -25,7 +39,15 @@ jest.mock('@/infra/supabase/server', () => ({
 jest.mock('../jwt', () => ({ signJWT: () => 'signed-access-token' }))
 
 const add = (row: Partial<Row> & { id: string }) =>
-  users.set(row.id, { email: `${row.id}@example.com`, name: row.id, outlet_id: null, role: 'admin', tenant_id: row.id, is_suspended: false, ...row })
+  users.set(row.id, {
+    email: `${row.id}@example.com`,
+    name: row.id,
+    outlet_id: null,
+    role: 'admin',
+    tenant_id: row.id,
+    is_suspended: false,
+    ...row,
+  })
 
 beforeEach(() => {
   users.clear()

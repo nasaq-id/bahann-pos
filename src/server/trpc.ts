@@ -73,7 +73,7 @@ export async function createContext(opts: FetchCreateContextFnOptions) {
 
       // Older tokens may not carry a tenant; fall back to a database lookup.
       if (!session.tenantId) {
-        session.tenantId = await getTenantId(decoded.userId) ?? undefined
+        session.tenantId = (await getTenantId(decoded.userId)) ?? undefined
       }
 
       // Superadmin impersonation ("masuk sebagai tenant").
@@ -86,10 +86,9 @@ export async function createContext(opts: FetchCreateContextFnOptions) {
         const impersonationId = parseImpersonationCookieFromHeader(cookieHeader)
         if (impersonationId) {
           try {
-            const active = await container.impersonationRepo().findActiveContextById(
-              impersonationId,
-              new Date().toISOString(),
-            )
+            const active = await container
+              .impersonationRepo()
+              .findActiveContextById(impersonationId, new Date().toISOString())
 
             // Only the superadmin who opened the session may use it.
             if (active && active.impersonatorId === session.userId) {
@@ -256,7 +255,10 @@ export const protectedProcedure = publicProcedure.use(({ ctx, next }) => {
  * permission settings.manage (OWNER, ADMIN_TENANT). Also used to tell the UI which
  * admin-only actions to show.
  */
-export async function isTenantAdmin(userId: string, session: { role?: string; tenantId?: string | null }): Promise<boolean> {
+export async function isTenantAdmin(
+  userId: string,
+  session: { role?: string; tenantId?: string | null },
+): Promise<boolean> {
   if (session.role === 'admin' || session.role === 'super_admin') return true
   return session.tenantId ? userHasPermission(userId, session.tenantId, 'settings.manage') : false
 }
@@ -293,12 +295,13 @@ export const adminProcedure = publicProcedure.use(async ({ ctx, next }) => {
  * A procedure for one store permission rather than the whole admin role: owners and admins always, and any role the
  * database grants it to, such as a store manager's product.manage or shift.approve (migration 078).
  */
-export const staffProcedure = (permissionKey: string) => protectedProcedure.use(async ({ ctx, next }) => {
-  if (!(await hasStaffPermission(ctx.userId, ctx.session, permissionKey))) {
-    throw new TRPCError({ code: 'FORBIDDEN', message: `Permission denied: ${permissionKey}` })
-  }
-  return next()
-})
+export const staffProcedure = (permissionKey: string) =>
+  protectedProcedure.use(async ({ ctx, next }) => {
+    if (!(await hasStaffPermission(ctx.userId, ctx.session, permissionKey))) {
+      throw new TRPCError({ code: 'FORBIDDEN', message: `Permission denied: ${permissionKey}` })
+    }
+    return next()
+  })
 
 /**
  * Super admin procedure - platform operator only
@@ -320,11 +323,7 @@ export const superAdminProcedure = publicProcedure.use(async ({ ctx, next }) => 
 
   // Read role fresh from DB — not from JWT (JWT role may be stale after promotion)
   const { supabaseAdmin } = await import('@/infra/supabase/server')
-  const { data } = await supabaseAdmin
-    .from('users')
-    .select('role')
-    .eq('id', ctx.userId)
-    .single()
+  const { data } = await supabaseAdmin.from('users').select('role').eq('id', ctx.userId).single()
 
   if (data?.role !== 'super_admin') {
     throw new TRPCError({ code: 'FORBIDDEN', message: 'Super admin only' })
@@ -338,10 +337,7 @@ export const superAdminProcedure = publicProcedure.use(async ({ ctx, next }) => 
  * @param permissionKey - The permission key (e.g., 'pos.transaction.void.approve')
  * @param outletIdExtractor - Optional function to extract outletId from input
  */
-export const requirePermission = (
-  permissionKey: string,
-  outletIdExtractor?: (input: any) => string | undefined,
-) => {
+export const requirePermission = (permissionKey: string, outletIdExtractor?: (input: any) => string | undefined) => {
   return t.middleware(async ({ ctx, next, getRawInput }) => {
     if (!ctx.userId || !ctx.session) {
       throw new TRPCError({
@@ -368,12 +364,7 @@ export const requirePermission = (
     const outletId = outletIdExtractor ? outletIdExtractor(rawInput) : undefined
 
     // Check permission via RBAC
-    const hasPermission = await userHasPermission(
-      ctx.userId,
-      tenantId,
-      permissionKey,
-      outletId,
-    )
+    const hasPermission = await userHasPermission(ctx.userId, tenantId, permissionKey, outletId)
 
     if (!hasPermission) {
       throw new TRPCError({

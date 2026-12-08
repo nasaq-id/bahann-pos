@@ -27,7 +27,10 @@ export function formatWaNumber(number: string): string {
 
 /** Meta refuses variables with new lines, tabs or more than four spaces in a row, and empty ones. */
 export function templateParam(value: string | null | undefined, max = 300): string {
-  const text = (value ?? '').replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim()
+  const text = (value ?? '')
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
   if (!text) return '-'
   return text.length > max ? `${text.slice(0, max - 1)}…` : text
 }
@@ -38,7 +41,13 @@ export function rupiah(value: number): string {
 
 export function waDateTime(at: string | Date): string {
   const parts = new Intl.DateTimeFormat('id-ID', {
-    timeZone: BUSINESS_TIMEZONE, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+    timeZone: BUSINESS_TIMEZONE,
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
   }).formatToParts(new Date(at))
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
   return `${get('day')} ${get('month')} ${get('year')} ${get('hour')}.${get('minute')} WIB`
@@ -47,8 +56,16 @@ export function waDateTime(at: string | Date): string {
 const ACTION_LABEL: Record<string, string> = { void: 'VOID', refund: 'REFUND', exchange: 'TUKAR BARANG' }
 
 const METHOD_LABEL: Record<string, string> = {
-  cash: 'tunai', qris: 'QRIS', bank_transfer: 'transfer bank', transfer: 'transfer bank', debit: 'kartu debit',
-  credit_card: 'kartu kredit', card: 'kartu', ewallet: 'e-wallet', e_wallet: 'e-wallet', split: 'beberapa cara bayar',
+  cash: 'tunai',
+  qris: 'QRIS',
+  bank_transfer: 'transfer bank',
+  transfer: 'transfer bank',
+  debit: 'kartu debit',
+  credit_card: 'kartu kredit',
+  card: 'kartu',
+  ewallet: 'e-wallet',
+  e_wallet: 'e-wallet',
+  split: 'beberapa cara bayar',
 }
 
 export function paymentMethodLabel(code: string | null | undefined): string {
@@ -79,9 +96,10 @@ export interface CorrectionPayload {
  *  Rincian lengkap ada di menu Tembusan Kasir Laku POS."
  */
 export function correctionParams(p: CorrectionPayload): string[] {
-  const amount = p.action === 'exchange'
-    ? `selisih ${rupiah(p.amount)} (barang kembali ${rupiah(p.returned ?? 0)}, barang baru ${rupiah(p.newTotal ?? 0)}${p.newNumber ? `, nota baru ${p.newNumber}` : ''})`
-    : rupiah(p.amount)
+  const amount =
+    p.action === 'exchange'
+      ? `selisih ${rupiah(p.amount)} (barang kembali ${rupiah(p.returned ?? 0)}, barang baru ${rupiah(p.newTotal ?? 0)}${p.newNumber ? `, nota baru ${p.newNumber}` : ''})`
+      : rupiah(p.amount)
   const who = `${p.actor || 'kasir'}${p.direct ? ' (langsung, tanpa PIN)' : p.approvedBy ? ` (disetujui ${p.approvedBy})` : ''}`
   return [
     templateParam(p.store, 60),

@@ -22,10 +22,11 @@ export function PWAProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if ('serviceWorker' in navigator) {
-      const register = () => navigator.serviceWorker
-        .register('/sw.js')
-        .then((reg) => logger.success('SW registered', { scope: reg?.scope }))
-        .catch((err) => logger.error('SW registration failed', err))
+      const register = () =>
+        navigator.serviceWorker
+          .register('/sw.js')
+          .then((reg) => logger.success('SW registered', { scope: reg?.scope }))
+          .catch((err) => logger.error('SW registration failed', err))
       // The effect usually runs after the load event has fired; waiting for it
       // then would never register the worker, and pages would not work offline.
       if (document.readyState === 'complete') void register()
@@ -65,9 +66,7 @@ export function PWAProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <PWAContext.Provider value={{ canInstall: !!deferredPrompt, isInstalled, install }}>
-      {children}
-    </PWAContext.Provider>
+    <PWAContext.Provider value={{ canInstall: !!deferredPrompt, isInstalled, install }}>{children}</PWAContext.Provider>
   )
 }
 

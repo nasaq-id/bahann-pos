@@ -48,11 +48,18 @@ export function PrintPreviewModal({ isOpen, onClose, receiptData, saleId }: Prin
       size="md"
       footer={
         <ModalFooter>
-          <Button variant="outline" onClick={onClose}>Batal</Button>
+          <Button variant="outline" onClick={onClose}>
+            Batal
+          </Button>
           {saleId !== undefined && (
-            <Button variant="outline" data-testid="receipt-send-wa" disabled={!saleId}
-              title={saleId ? undefined : t('print.sendWaLater')} onClick={() => setSending(true)}
-              iconLeft={<MessageCircle className="h-4 w-4" aria-hidden />}>
+            <Button
+              variant="outline"
+              data-testid="receipt-send-wa"
+              disabled={!saleId}
+              title={saleId ? undefined : t('print.sendWaLater')}
+              onClick={() => setSending(true)}
+              iconLeft={<MessageCircle className="h-4 w-4" aria-hidden />}
+            >
               {t('print.sendWa')}
             </Button>
           )}
@@ -62,7 +69,11 @@ export function PrintPreviewModal({ isOpen, onClose, receiptData, saleId }: Prin
         </ModalFooter>
       }
     >
-      {printError && <Banner tone="danger" className="mb-3">{printError}</Banner>}
+      {printError && (
+        <Banner tone="danger" className="mb-3">
+          {printError}
+        </Banner>
+      )}
       <div className="receipt-preview-wrapper rounded-xl border border-border bg-surface-soft p-4">
         <PrintReceipt ref={componentRef} data={receiptData} />
       </div>

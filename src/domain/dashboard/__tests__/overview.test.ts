@@ -10,21 +10,53 @@ const dayOf = (iso: string) => iso.slice(0, 10)
 const hourOf = (iso: string) => Number(iso.slice(11, 13))
 
 const sale = (createdAt: string, total: number, lines: SaleRow['lines'], extra: Partial<SaleRow> = {}): SaleRow => ({
-  id: `${createdAt}-${total}`, total, paymentMethod: 'cash', createdAt, customerId: null, serviceOrderId: null, lines, ...extra,
+  id: `${createdAt}-${total}`,
+  total,
+  paymentMethod: 'cash',
+  createdAt,
+  customerId: null,
+  serviceOrderId: null,
+  lines,
+  ...extra,
 })
-const oil = (qty: number, cost: number | null = 40000) =>
-  ({ productId: 'oil', name: 'Oli', itemType: 'PRODUCT', category: 'Oli', quantity: qty, lineTotal: qty * 55000, unitCost: cost })
-const service = { productId: 'svc', name: 'Servis Ringan', itemType: 'SERVICE', category: 'Jasa', quantity: 1, lineTotal: 50000, unitCost: null }
+const oil = (qty: number, cost: number | null = 40000) => ({
+  productId: 'oil',
+  name: 'Oli',
+  itemType: 'PRODUCT',
+  category: 'Oli',
+  quantity: qty,
+  lineTotal: qty * 55000,
+  unitCost: cost,
+})
+const service = {
+  productId: 'svc',
+  name: 'Servis Ringan',
+  itemType: 'SERVICE',
+  category: 'Jasa',
+  quantity: 1,
+  lineTotal: 50000,
+  unitCost: null,
+}
 
-const build = (rows: SaleRow[], days = 7) => buildOverview({
-  rows, days, today: '2026-11-27', dayOf, hourOf, addDays,
-  customers: new Map([['c1', { name: 'Andi', memberCode: 'M0001' }]]),
-  mechanics: [],
-})
+const build = (rows: SaleRow[], days = 7) =>
+  buildOverview({
+    rows,
+    days,
+    today: '2026-11-27',
+    dayOf,
+    hourOf,
+    addDays,
+    customers: new Map([['c1', { name: 'Andi', memberCode: 'M0001' }]]),
+    mechanics: [],
+  })
 
 describe('buildOverview', () => {
   const rows = [
-    sale('2026-11-27 09', 105000, [oil(1), service], { serviceOrderId: 'so1', customerId: 'c1', paymentMethod: 'qris' }),
+    sale('2026-11-27 09', 105000, [oil(1), service], {
+      serviceOrderId: 'so1',
+      customerId: 'c1',
+      paymentMethod: 'qris',
+    }),
     sale('2026-11-27 14', 110000, [oil(2)]),
     sale('2026-11-21 10', 55000, [oil(1, null)]), // first day of the 7-day window
     sale('2026-11-20 10', 99000, [oil(1)]), // previous period
@@ -47,7 +79,15 @@ describe('buildOverview', () => {
   })
 
   it('has one point per day, with goods and services apart', () => {
-    expect(o.daily.map((d) => d.date)).toEqual(['2026-11-21', '2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27'])
+    expect(o.daily.map((d) => d.date)).toEqual([
+      '2026-11-21',
+      '2026-11-22',
+      '2026-11-23',
+      '2026-11-24',
+      '2026-11-25',
+      '2026-11-26',
+      '2026-11-27',
+    ])
     const today = o.daily[6]
     expect(today).toMatchObject({ transactions: 2, revenue: 215000, goods: 165000, services: 50000 })
   })

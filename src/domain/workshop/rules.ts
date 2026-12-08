@@ -29,8 +29,7 @@ export const DEFAULT_STAMP_CONFIG: StampProgramConfig = {
   voucherValidDays: 90,
 }
 
-const nonNegative = (v: unknown): number | null =>
-  typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null
+const nonNegative = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null)
 
 /**
  * Reads a stored stamp config, filling defaults for anything missing or invalid,
@@ -49,12 +48,14 @@ export function readStampConfig(raw: unknown): StampProgramConfig {
   }
 
   const required = typeof c.requiredStamps === 'number' && Number.isInteger(c.requiredStamps) ? c.requiredStamps : 0
-  const validDays = typeof c.voucherValidDays === 'number' && Number.isInteger(c.voucherValidDays) ? c.voucherValidDays : 0
+  const validDays =
+    typeof c.voucherValidDays === 'number' && Number.isInteger(c.voucherValidDays) ? c.voucherValidDays : 0
   return {
     requiredStamps: required >= 1 && required <= 100 ? required : DEFAULT_STAMP_CONFIG.requiredStamps,
     minSpend: nonNegative(c.minSpend) ?? 0,
     reward,
-    voucherValidDays: c.voucherValidDays === null ? null : validDays >= 1 ? validDays : DEFAULT_STAMP_CONFIG.voucherValidDays,
+    voucherValidDays:
+      c.voucherValidDays === null ? null : validDays >= 1 ? validDays : DEFAULT_STAMP_CONFIG.voucherValidDays,
   }
 }
 
@@ -97,7 +98,10 @@ export function voucherDiscount(reward: VoucherReward, lines: PricedLine[]): num
     case 'free_service': {
       const labour = lines.filter((l) => l.itemType === 'SERVICE' && l.quantity > 0)
       if (labour.length === 0) {
-        throw new DomainException(DomainErrorCode.VOUCHER_NEEDS_SERVICE, 'A free-service voucher needs at least one labour line')
+        throw new DomainException(
+          DomainErrorCode.VOUCHER_NEEDS_SERVICE,
+          'A free-service voucher needs at least one labour line',
+        )
       }
       const dearest = Math.max(...labour.map((l) => l.unitPrice))
       discount = reward.maxValue === null ? dearest : Math.min(dearest, reward.maxValue)

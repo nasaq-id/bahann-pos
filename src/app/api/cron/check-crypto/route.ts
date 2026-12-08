@@ -33,11 +33,7 @@ async function approveRequest(
   // Already approved by someone else (e.g. the user's own "check payment"): grant nothing twice.
   if (!updated || updated.length === 0) return false
 
-  const { data: user } = await supabaseAdmin
-    .from('users')
-    .select('plan, email, name')
-    .eq('id', userId)
-    .single()
+  const { data: user } = await supabaseAdmin.from('users').select('plan, email, name').eq('id', userId).single()
 
   // grant_plan sets a 30-day period, extending a still-valid same plan.
   await supabaseAdmin.rpc('grant_plan', { p_user_id: userId, p_plan: plan })
@@ -112,15 +108,18 @@ export async function GET(request: Request) {
 
   // Check USDC & USDT (SPL token transfers)
   for (const token of ['usdc', 'usdt'] as const) {
-    const requests = pendingRequests.filter(r => r.crypto_token === token)
+    const requests = pendingRequests.filter((r) => r.crypto_token === token)
     if (requests.length === 0) continue
 
     try {
       const transfers = await getRecentTransfers(token, sinceTimestamp)
       for (const transfer of transfers) {
         if (used.has(transfer.signature)) continue
-        const req = requests.find(r =>
-          r.crypto_amount && madeBefore(r, transfer.timestamp) && matchTransferToAmount(transfer.amount, parseFloat(r.crypto_amount))
+        const req = requests.find(
+          (r) =>
+            r.crypto_amount &&
+            madeBefore(r, transfer.timestamp) &&
+            matchTransferToAmount(transfer.amount, parseFloat(r.crypto_amount)),
         )
         if (!req) continue
         used.add(transfer.signature)
@@ -133,14 +132,17 @@ export async function GET(request: Request) {
   }
 
   // Check SOL (native transfers)
-  const solRequests = pendingRequests.filter(r => r.crypto_token === 'sol')
+  const solRequests = pendingRequests.filter((r) => r.crypto_token === 'sol')
   if (solRequests.length > 0) {
     try {
       const transfers = await getRecentSolTransfers(sinceTimestamp)
       for (const transfer of transfers) {
         if (used.has(transfer.signature)) continue
-        const req = solRequests.find(r =>
-          r.crypto_amount && madeBefore(r, transfer.timestamp) && matchTransferToAmount(transfer.amount, parseFloat(r.crypto_amount), 0.000001)
+        const req = solRequests.find(
+          (r) =>
+            r.crypto_amount &&
+            madeBefore(r, transfer.timestamp) &&
+            matchTransferToAmount(transfer.amount, parseFloat(r.crypto_amount), 0.000001),
         )
         if (!req) continue
         used.add(transfer.signature)

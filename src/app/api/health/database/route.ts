@@ -17,10 +17,7 @@ export async function GET() {
 
     // Test 1: Simple query
     const queryStart = Date.now()
-    const { data: products, error: productsError } = await supabase
-      .from('products')
-      .select('id')
-      .limit(1)
+    const { data: products, error: productsError } = await supabase.from('products').select('id').limit(1)
     const queryTime = Date.now() - queryStart
 
     if (productsError) {
@@ -29,9 +26,7 @@ export async function GET() {
 
     // Test 2: Count query
     const countStart = Date.now()
-    const { count, error: countError } = await supabase
-      .from('products')
-      .select('*', { count: 'exact', head: true })
+    const { count, error: countError } = await supabase.from('products').select('*', { count: 'exact', head: true })
     const countTime = Date.now() - countStart
 
     if (countError) {
@@ -44,10 +39,7 @@ export async function GET() {
 
     for (const table of tables) {
       try {
-        const { error } = await supabase
-          .from(table)
-          .select('*')
-          .limit(1)
+        const { error } = await supabase.from(table).select('*').limit(1)
         tableChecks[table] = !error
       } catch {
         tableChecks[table] = false
@@ -57,39 +49,42 @@ export async function GET() {
     const allTablesExist = Object.values(tableChecks).every(Boolean)
     const totalTime = Date.now() - startTime
 
-    return NextResponse.json({
-      status: allTablesExist ? 'healthy' : 'degraded',
-      message: allTablesExist
-        ? 'Database connection successful'
-        : 'Some tables missing or inaccessible',
-      timestamp: new Date().toISOString(),
-      performance: {
-        query: `${queryTime}ms`,
-        count: `${countTime}ms`,
-        total: `${totalTime}ms`,
+    return NextResponse.json(
+      {
+        status: allTablesExist ? 'healthy' : 'degraded',
+        message: allTablesExist ? 'Database connection successful' : 'Some tables missing or inaccessible',
+        timestamp: new Date().toISOString(),
+        performance: {
+          query: `${queryTime}ms`,
+          count: `${countTime}ms`,
+          total: `${totalTime}ms`,
+        },
+        details: {
+          productsCount: count,
+          tables: tableChecks,
+        },
       },
-      details: {
-        productsCount: count,
-        tables: tableChecks,
+      {
+        status: allTablesExist ? 200 : 503,
+        headers: {
+          'Cache-Control': 'no-store, max-age=0',
+        },
       },
-    }, {
-      status: allTablesExist ? 200 : 503,
-      headers: {
-        'Cache-Control': 'no-store, max-age=0',
-      },
-    })
-
+    )
   } catch (error) {
-    return NextResponse.json({
-      status: 'unhealthy',
-      message: 'Database connection failed',
-      error: error instanceof Error ? error.message : 'Unknown error',
-      timestamp: new Date().toISOString(),
-    }, {
-      status: 503,
-      headers: {
-        'Cache-Control': 'no-store, max-age=0',
+    return NextResponse.json(
+      {
+        status: 'unhealthy',
+        message: 'Database connection failed',
+        error: error instanceof Error ? error.message : 'Unknown error',
+        timestamp: new Date().toISOString(),
       },
-    })
+      {
+        status: 503,
+        headers: {
+          'Cache-Control': 'no-store, max-age=0',
+        },
+      },
+    )
   }
 }
