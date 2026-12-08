@@ -35,6 +35,9 @@ coming in) and was refused; it now records the opening 20 as goods received.
 | 2 | Seed `scripts/workshop-test-tenant.mjs` against it | account, plan custom, workshop module, 5 products, 2 mechanics, stamp card, member + motor | ✅ |
 | 3 | Full workshop suite from a checkout without `.env.local` (`scripts/ci-e2e.sh`) | 21/21, specs 15 and 17 not skipped | ✅ 21 passed (4.3 min) |
 | 4 | Production `users` after the run | no `@lakupos.test` account | ✅ 0 |
+| 5 | CI run 2a1d5fe on the mirror | E2E job green | ❌ `ubuntu-latest` is now 26.04, Playwright 1.56 has no browser for it → job pinned to `ubuntu-24.04` (0001aad) |
+| 6 | CI run 0001aad | E2E job green | ❌ the seed read `supabase db query` as JSON, but the CLI prints a table outside an agent session → `--agent no -o json` (246f5d8) |
+| 7 | CI run 246f5d8 (run 48070871494) | every job green, 21/21 | ✅ 21 passed (4.1 min), job 6.5 min; Lint, Format, Typecheck, Test, Build green |
 
 ## 2026-12-08 · Prettier on the whole repo (formatting only)
 
