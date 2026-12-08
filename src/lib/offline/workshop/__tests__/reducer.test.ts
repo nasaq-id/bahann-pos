@@ -1,4 +1,4 @@
-import { applyOps, lineTotal, type StationLookups } from '@/lib/offline/workshop/reducer';
+import { applyOps, lineTotal, noteTotal, type StationLookups } from '@/lib/offline/workshop/reducer';
 import type { OfflineOp } from '@/shared/schemas/workshopOffline';
 import type { WsNote } from '@/lib/offline/database';
 
@@ -113,6 +113,9 @@ describe('workshop station reducer', () => {
       op('note.setDiscount', { noteId: NOTE, amount: 5_000, reason: 'ROUNDING', note: null }),
     ], lookups);
     expect(withDiscount[0].discount).toEqual({ amount: 5_000, reason: 'ROUNDING', note: null });
+    // The card shows what the customer pays, as the note's editor does.
+    expect(lineTotal(withDiscount[0])).toBe(50_000);
+    expect(noteTotal(withDiscount[0])).toBe(45_000);
 
     const cleared = applyOps(withDiscount, [op('note.setDiscount', { noteId: NOTE, amount: 0 })], lookups);
     expect(cleared[0].discount).toBeNull();
@@ -125,5 +128,6 @@ describe('workshop station reducer', () => {
     expect(paid.status).toBe('paid');
     expect(paid.discount?.amount).toBe(5_000);
     expect(paid.paid).toMatchObject({ total: 45_000, change: 5_000 });
+    expect(noteTotal(paid)).toBe(45_000);
   });
 });

@@ -20,6 +20,22 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-08 · Audit fixes: Escape in a service note, the note card total, recent sales at the counter, phone sidebar
+
+From the determinism audit of 8 Dec 2026 (P0 A2–A4 and the `/notices` finding). Each finding was checked in the code
+first. A1 (CI runs only on the nasaq-id mirror) needs a GitHub billing or Vercel decision, not code, and is not
+changed here.
+
+| # | Finding, as found in the code | Fix | Check | Result |
+|---|---|---|---|---|
+| A2 | `pos/notes/page.tsx`: a document Escape listener closed the open note whatever was on top, so one Escape closed the payment dialog and the note | The note closes on Escape only while no `Modal` is open (`isModalOpen()` in `Modal.tsx`, its stack of open dialogs) | Spec 12: open Bayar, Escape → payment dialog gone, note still open; second Escape closes the note | ✅ |
+| A3 | Note cards showed `lineTotal` (lines before the cashier's amount off), higher than the note's own total | `noteTotal()` in the station reducer: the lines less the amount off, or the amount paid once paid; the card uses it (a voucher is chosen at payment, so it is not on the card before then) | Reducer unit test (50.000 − 5.000 → 45.000; paid → 45.000); spec 12: the card of a note with 70.000 of lines and 5.000 off shows Rp 65.000 | ✅ |
+| A4 | The counter's recent sales asked for every status, so a voided or unpaid sale showed as sold | `statuses: ['completed']`, as the daily report already does; the history page keeps every status with its pill | tsc, spec 01 (counter) in the full suite | ✅ |
+| — | On phones the top bar shows Tembusan Kasir, Persetujuan and Alert Stok only while their count is above 0, and the sidebar left them out for owners, so at 0 they could not be opened on a phone | The sidebar lists them on phones only (`md:hidden`) for owners; for others as before | Spec 14: `/notices` in the sidebar, hidden on desk, opens; phone screenshot (iPhone 13): the three items under Penjualan and Barang; desk: not shown | ✅ |
+
+Full workshop suite 21/21 passed (5.0 min). tsc 0 errors. lint 0 errors. jest 315 passed. Contrast QA 0 findings
+desk (30 pages, 10 open states) and phone (30 pages, 9 open states).
+
 ## 2026-12-07 · Login goes back to the page that sent you there
 
 - Opened the store home preview on production signed out: `superAdmin.storeHomePreview` → 401, the app sent the browser

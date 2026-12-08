@@ -18,6 +18,16 @@ export function lineTotal(note: Pick<WsNote, 'items'>): number {
   return note.items.reduce((sum, i) => sum + (i.unitPrice ?? i.listPrice) * i.quantity, 0)
 }
 
+/**
+ * What the customer pays, as the note's card shows it: the amount paid once it is paid, else the
+ * lines less the cashier's amount off the note. A voucher is chosen at payment, so it is not in here
+ * until then.
+ */
+export function noteTotal(note: Pick<WsNote, 'items' | 'discount' | 'paid'>): number {
+  if (note.paid) return note.paid.total
+  return Math.max(0, lineTotal(note) - (note.discount?.amount ?? 0))
+}
+
 /** The reason kept on a line: only while it is charged below its list price. */
 function lineReason(unitPrice: number | null, listPrice: number, op: { priceReason?: WsNote['items'][number]['priceReason']; priceNote?: string | null }, saved?: WsNote['items'][number]) {
   if (unitPrice === null || unitPrice >= listPrice) return { priceReason: null, priceNote: null }

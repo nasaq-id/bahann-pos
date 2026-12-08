@@ -57,6 +57,21 @@ test('service note: a lowered price and a discount on the note need a reason, pr
   await expect(page.getByText(t('discount.applied').replace('{amount}', 'Rp 5.000').replace('{reason}', reason('OTHER')))).toBeVisible()
   await expect(page.getByText(rupiah(65_000)).first()).toBeVisible()
 
+  // Escape closes the payment dialog only; the note stays open under it.
+  await page.getByRole('button', { name: t('workshop.note.pay'), exact: true }).click()
+  await expect(page.getByRole('button', { name: /^Cash/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: /^Cash/ })).toBeHidden()
+  await expect(page.getByTestId('note-modal')).toBeVisible()
+
+  // A second Escape closes the note; its card shows what the customer pays, the discount taken off.
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('note-modal')).toBeHidden()
+  const card = page.getByTestId('note-card').filter({ hasText: plate })
+  await expect(card.getByText(rupiah(65_000))).toBeVisible()
+  await card.click()
+  await expect(page.getByTestId('note-modal')).toBeVisible()
+
   await payCash(page)
   const receipt = receiptDialog(page)
   await expect(receipt.getByText('Normal Rp 25.000, hemat Rp 5.000')).toBeVisible()

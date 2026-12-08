@@ -34,6 +34,11 @@ const sizeClasses = {
 // Open dialogs, newest last: Escape closes only the top one, and the page scrolls again when the last one closes.
 const stack: string[] = []
 
+/** Whether a Modal is open, for a page's own overlay that closes on Escape and must leave it to the Modal. */
+export function isModalOpen(): boolean {
+  return stack.length > 0
+}
+
 export function Modal({
   isOpen,
   onClose,

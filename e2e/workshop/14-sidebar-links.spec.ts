@@ -39,6 +39,11 @@ test('sidebar: every menu opens a live page and its API calls answer', async ({ 
   const aside = page.locator('aside')
   await expect(aside.getByRole('link', { name: t('sidebar.pos.sales'), exact: true })).toBeAttached()
 
+  // Cashier notices: an icon in the desk top bar, a sidebar item on phones only (the phone top bar hides it at 0).
+  // It appears once the notices query answers.
+  await expect(aside.locator('a[href="/notices"]')).toBeAttached()
+  await expect(aside.locator('a[href="/notices"]')).toBeHidden()
+
   // The trimmed sidebar (audit 4 Dec 2026): no placeholder Payments page, no one-item Customers group,
   // Profile only through the name at the top, About only from the Help page.
   const links = await sidebarLinks(page)

@@ -25,10 +25,12 @@ import { SetupBrand, SetupRailButton } from '@/components/setup/SetupStatus'
 import { useSetupGuide } from '@/components/setup/SetupGuideContext'
 import { GUIDE_ICON } from '@/components/setup/setupSteps'
 
-function SidebarItem({ href, icon, label, badge, isCollapsed, activePrefix }: {
+function SidebarItem({ href, icon, label, badge, isCollapsed, activePrefix, phoneOnly }: {
   href: string; icon: ReactNode; label: string; badge?: string; isCollapsed: boolean
   /** Also active under this path, for an item whose page has tabs (Stok, Laporan Penjualan). */
   activePrefix?: string
+  /** Listed on phones only: from md up the top bar always shows it. */
+  phoneOnly?: boolean
 }) {
   const pathname = usePathname()
   const isActive = pathname === href || pathname.startsWith(href + '/')
@@ -45,7 +47,7 @@ function SidebarItem({ href, icon, label, badge, isCollapsed, activePrefix }: {
       aria-current={isActive ? 'page' : undefined}
       className={`
         group relative flex items-center rounded-lg text-[14px] font-medium
-        transition-colors duration-150
+        transition-colors duration-150 ${phoneOnly ? 'md:hidden' : ''}
         ${isCollapsed ? 'mx-auto h-10 w-10 justify-center' : 'gap-3 px-3 py-2.5 md:py-2'}
         ${isActive
           ? 'bg-primary/[0.09] text-primary-hover'
@@ -164,7 +166,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   const { data: planData } = trpc.auth.getPlan.useQuery(undefined, { retry: false, staleTime: 5 * 60 * 1000 })
-  const { alertCount, pendingApprovalsCount, canApprove, canUseInventory, canUseWorkshop } = useOpsBadges()
+  const { alertCount, pendingApprovalsCount, canApprove, canUseInventory, canUseWorkshop, canSeeNotices, unreadNotices } = useOpsBadges()
   const setupGuide = useSetupGuide()
   // The store's own name and logo when its owner set them (Pengaturan → Jenis Usaha), else Laku POS.
   const { data: branding } = trpc.businessProfile.branding.useQuery(undefined, { retry: false, staleTime: 5 * 60 * 1000 })
@@ -393,8 +395,9 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
             )}
 
             {/* Grouped by the job, as POS back offices are (Square, majoo, Moka). Stock alerts, approvals and the
-                cashier notices live in the top bar with their counts; the sidebar lists them only for someone the
-                top bar does not show them to (a cashier follows a request on Persetujuan). */}
+                cashier notices live in the top bar with their counts; the sidebar lists them for someone the top bar
+                does not show them to (a cashier follows a request on Persetujuan), and on phones, where the top bar
+                shows them only while their count is above 0. */}
 
             {/* ═══ SELL ═══ */}
             <SidebarSection sectionKey="sell" title={t('sidebar.group.sell')} isCollapsed={showCollapsed} activePaths={['/pos/sales', '/pos/notes', '/members']}>
@@ -409,15 +412,16 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
 
             {/* ═══ SALES — what was sold and paid, its promotions, the day's close ═══ */}
             <SidebarSection sectionKey="sales" title={t('sidebar.group.sales')} isCollapsed={showCollapsed}
-              activePaths={['/transactions', '/promotions', '/approvals']}
+              activePaths={['/transactions', '/promotions', '/approvals', '/notices']}
               badge={canApprove ? 0 : pendingApprovalsCount}>
               <SidebarItem href="/transactions" icon={<ArrowLeftRight />} label={t('sidebar.operations.transactions')} isCollapsed={showCollapsed} />
               {canManagePromotions && (
                 // Promotions are prices at the moment of sale (audit U6), next to the sales they apply to.
                 <SidebarItem href="/promotions" icon={<Ticket />} label={t('sidebar.operations.promotions')} isCollapsed={showCollapsed} />
               )}
-              {!canApprove && (
-                <SidebarItem href="/approvals"  icon={<CheckCircle />}    label={t('sidebar.operations.approvals')}    isCollapsed={showCollapsed} badge={pendingApprovalsCount > 0 ? String(pendingApprovalsCount) : undefined} />
+              <SidebarItem href="/approvals"  icon={<CheckCircle />}    label={t('sidebar.operations.approvals')}    isCollapsed={showCollapsed} badge={pendingApprovalsCount > 0 ? String(pendingApprovalsCount) : undefined} phoneOnly={canApprove} />
+              {canSeeNotices && (
+                <SidebarItem href="/notices" icon={<Inbox />} label={t('sidebar.operations.notices')} isCollapsed={showCollapsed} badge={unreadNotices > 0 ? String(unreadNotices) : undefined} phoneOnly />
               )}
             </SidebarSection>
 
@@ -432,9 +436,7 @@ export function Sidebar({ mobileOpen, setMobileOpen, desktopOpen = true, onToggl
                 // Levels, recording goods in and out, and the history are tabs of one page (audit U3).
                 <SidebarItem href="/warehouse/inventory" icon={<Package />} label={t('sidebar.goods.stock')} isCollapsed={showCollapsed} activePrefix="/warehouse" />
               )}
-              {!canUseInventory && (
-                <SidebarItem href="/alerts" icon={<Bell />} label={t('sidebar.operations.alerts')} isCollapsed={showCollapsed} badge={alertCount > 0 ? String(alertCount) : undefined} />
-              )}
+              <SidebarItem href="/alerts" icon={<Bell />} label={t('sidebar.operations.alerts')} isCollapsed={showCollapsed} badge={alertCount > 0 ? String(alertCount) : undefined} phoneOnly={canUseInventory} />
             </SidebarSection>
 
             {/* ═══ REPORTS ═══ */}

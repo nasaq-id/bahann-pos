@@ -290,7 +290,7 @@ export default function SalesTransactionPage() {
     setCachedInventoryList(inventoryList as CachedInventoryItem[])
   }, [inventoryList, selectedOutletId])
 
-  const { data: recentTransactions, refetch: refetchTransactions } = trpc.dashboard.getRecentTransactions.useQuery({ limit: 5 })
+  const { data: recentTransactions, refetch: refetchTransactions } = trpc.dashboard.getRecentTransactions.useQuery({ limit: 5, statuses: ['completed'] })
 
   const validatePromoMutation = trpc.promotions.validate.useMutation()
 

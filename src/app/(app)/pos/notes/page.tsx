@@ -10,13 +10,14 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { Banner } from '@/components/ui/Banner'
 import { NewServiceNoteModal } from '@/components/workshop/NewServiceNoteModal'
+import { isModalOpen } from '@/components/ui/Modal'
 import { NoteEditor } from '@/components/workshop/station/NoteEditor'
 import { SyncStatusBar } from '@/components/workshop/station/SyncStatusBar'
 import { useStationCatalog, useStationNotes, useStationStatus } from '@/lib/offline/workshop/useStation'
 import { offlineDb } from '@/lib/offline/database'
 import { trpc } from '@/lib/trpc/client'
 import { formatCurrency } from '@/lib/utils'
-import { lineTotal } from '@/lib/offline/workshop/reducer'
+import { noteTotal } from '@/lib/offline/workshop/reducer'
 
 const OUTLET_KEY = 'lakupos-outlet'
 
@@ -75,10 +76,11 @@ function ServiceNotesStation() {
     try { localStorage.setItem(OUTLET_KEY, id) } catch {}
   }
 
-  // Escape closes the open note, as any dialog.
+  // Escape closes the open note, as any dialog, unless a dialog of its own (payment, discount…) is on top:
+  // that one closes first.
   useEffect(() => {
     if (!noteId) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') go(null) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !isModalOpen()) go(null) }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -131,7 +133,7 @@ function ServiceNotesStation() {
         {notes.map((note) => {
           const unsynced = station.unsyncedNoteIds.has(note.id)
           const label = [note.vehicle.brand, note.vehicle.model].filter(Boolean).join(' ')
-          const total = lineTotal(note)
+          const total = noteTotal(note)
           return (
             <button
               key={note.id}
