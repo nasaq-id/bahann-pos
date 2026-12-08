@@ -17,6 +17,10 @@
     {
       "path": "/api/cron/whatsapp",
       "schedule": "30 1 * * *"
+    },
+    {
+      "path": "/api/cron/audit-retry",
+      "schedule": "45 1 * * *"
     }
   ],
   "headers": [

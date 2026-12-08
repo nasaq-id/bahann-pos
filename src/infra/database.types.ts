@@ -32,6 +32,39 @@ export type Database = {
         }
         Relationships: []
       }
+      audit_log_failures: {
+        Row: {
+          attempts: number
+          audit_id: string
+          entry: Json
+          error_code: string | null
+          error_message: string | null
+          failed_at: string
+          last_tried_at: string
+          written_at: string | null
+        }
+        Insert: {
+          attempts?: number
+          audit_id: string
+          entry: Json
+          error_code?: string | null
+          error_message?: string | null
+          failed_at?: string
+          last_tried_at?: string
+          written_at?: string | null
+        }
+        Update: {
+          attempts?: number
+          audit_id?: string
+          entry?: Json
+          error_code?: string | null
+          error_message?: string | null
+          failed_at?: string
+          last_tried_at?: string
+          written_at?: string | null
+        }
+        Relationships: []
+      }
       audit_logs: {
         Row: {
           action: string

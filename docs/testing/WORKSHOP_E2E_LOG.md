@@ -20,6 +20,27 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-08 · Audit entries are no longer lost (082)
+
+Audit finding B4: a refused audit insert was only an error line, the entry gone. Checked first on production:
+`audit_logs` had 0 reconciliation entries and 0 product entries without an entity, although every suite run imports
+a catalogue in bulk. Five callers pass a reference that is not a uuid to the uuid column `entity_id`
+(`products.ts` 'bulk' ×2 and 'batch' ×2, `superAdmin.runReconciliation` 'all', `workshopOffline` a device id such as
+'e2e' or 'station'), so the database refused each of those entries every time.
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| 1 | Unit tests `src/lib/__tests__/audit.test.ts` (11) | non-uuid reference moves to `metadata.entityRef`; transient failure tried 3 times; duplicate id counts as written; refused value not tried again; refused entry kept whole under its id; never throws | ✅ |
+| 2 | Migration 082 on production, recorded in `_migrations` | `audit_log_failures` with RLS on, anon/authenticated without select/insert | ✅ |
+| 3 | Smoke: spec 01 right after the migration | passes | ✅ 1 passed |
+| 4 | Full workshop suite on the new code | 21/21 | ✅ 21 passed (5.7 min) |
+| 5 | Production `audit_logs` after the suite | entries with `entityRef` written | ✅ product CREATE 'bulk' 15, UPDATE 'bulk' 1, DELETE 'batch' 5; offline_sync 'e2e' 2, 'e2e-reminders' 1 |
+| 6 | `audit_log_failures` waiting after the suite | 0 | ✅ 0 |
+| 7 | `/api/cron/audit-retry` without or with a wrong secret | 401 | ✅ 401 / 401 |
+
+jest 326 passed. tsc 0 errors. lint 0 errors. Not seen on screen: the superadmin card, which shows only while
+entries wait (none do) and needs the superadmin login.
+
 ## 2026-12-08 · Audit fixes: Escape in a service note, the note card total, recent sales at the counter, phone sidebar
 
 From the determinism audit of 8 Dec 2026 (P0 A2–A4 and the `/notices` finding). Each finding was checked in the code

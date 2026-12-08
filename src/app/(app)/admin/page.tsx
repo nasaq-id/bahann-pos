@@ -20,6 +20,32 @@ const PLAN_COLORS: Record<string, string> = {
   enterprise: 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300',
 }
 
+/** Audit entries the database refused, kept and written again nightly (migration 082). Shown only while some wait. */
+function AuditFailuresCard() {
+  const { t } = useLanguage()
+  const utils = trpc.useUtils()
+  const { data } = trpc.superAdmin.auditFailures.useQuery()
+  const retry = trpc.superAdmin.retryAuditFailures.useMutation({ onSuccess: () => utils.superAdmin.auditFailures.invalidate() })
+  if (!data || data.waiting === 0) return null
+  return (
+    <div className="glass-surface rounded-xl border border-amber-200 bg-amber-50 p-4 shadow-sm md:p-5" data-testid="audit-failures">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-bold text-gray-900">{t('admin.auditFailures.title').replace('{n}', String(data.waiting))}</h2>
+          <p className="mt-0.5 text-xs text-gray-700">
+            {t('admin.auditFailures.body').replace('{time}', data.oldest ? new Date(data.oldest).toLocaleString('id-ID') : '-')}
+          </p>
+          {data.lastError && <p className="mt-1 break-all text-xs text-gray-600">{data.lastError}</p>}
+        </div>
+        <button onClick={() => retry.mutate()} disabled={retry.isPending}
+          className="shrink-0 rounded-lg bg-white px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50">
+          {retry.isPending ? '...' : t('admin.auditFailures.retry')}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 /** The latest nightly check of each tenant: projections that no longer agree with the sales (migration 068). */
 function ReconciliationCard() {
   const { t } = useLanguage()
@@ -175,6 +201,7 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
+      <AuditFailuresCard />
       <ReconciliationCard />
 
       {/* Recent Tenants */}

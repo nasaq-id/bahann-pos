@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { TRPCError } from '@trpc/server'
 import { router, superAdminProcedure } from '../trpc'
 import { container } from '@/infra/container'
-import { createAuditLog } from '@/lib/audit'
+import { createAuditLog, retryFailedAuditLogs } from '@/lib/audit'
 import { AppError } from '@/shared/exceptions/AppError'
 import { normalizeDomain, storeDomain } from '@/lib/business/storeHosts'
 import { attachDomain, detachDomain, domainStatus, recommendedRecords, vercelAutomation } from '@/server/lib/storeDomains'
@@ -279,6 +279,22 @@ export const superAdminRouter = router({
     })
     return data as { tenantsChecked: number; tenantsWithIssues: number }
   }),
+
+  /** Audit entries the database refused, waiting to be written again (migration 082). */
+  auditFailures: superAdminProcedure.query(async () => {
+    const { supabaseAdmin } = await import('@/infra/supabase/server')
+    const { data, count, error } = await supabaseAdmin
+      .from('audit_log_failures')
+      .select('failed_at, error_message', { count: 'exact' })
+      .is('written_at', null)
+      .order('failed_at', { ascending: true })
+      .limit(1)
+    if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
+    return { waiting: count ?? 0, oldest: data?.[0]?.failed_at ?? null, lastError: data?.[0]?.error_message ?? null }
+  }),
+
+  /** Writes the waiting audit entries again now (it also runs nightly). */
+  retryAuditFailures: superAdminProcedure.mutation(() => retryFailedAuditLogs()),
 
   getGrowthChart: superAdminProcedure
     .input(z.object({ days: z.number().default(30) }).optional())
