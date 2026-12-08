@@ -116,7 +116,8 @@ jobs:
   # settings or keys. Not needed by Build while it settles in.
   e2e:
     name: E2E (workshop)
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest became 26.04, which Playwright 1.56 has no browser build for.
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
       PUPPETEER_SKIP_DOWNLOAD: '1'
