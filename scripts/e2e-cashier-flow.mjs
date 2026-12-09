@@ -46,11 +46,15 @@ if (!types.length || types.some((t) => !['RETAIL', 'FNB', 'SERVICE'].includes(t)
 const results = []
 
 function sql(q) {
-  const out = execSync(`supabase db query --linked --project-ref ${PROJECT_REF} ${JSON.stringify(q)}`, {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-  })
-  return JSON.parse(out.slice(out.indexOf('{'))).rows
+  // --agent no -o json: the same JSON array of rows everywhere (the CLI answers an agent differently, and a table in CI).
+  const out = execSync(
+    `supabase db query --linked --project-ref ${PROJECT_REF} --agent no -o json ${JSON.stringify(q)}`,
+    {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    },
+  )
+  return JSON.parse(out.slice(out.indexOf('[')))
 }
 
 class Client {
