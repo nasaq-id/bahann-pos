@@ -14,13 +14,19 @@ test('quick cashier: a sale made offline is sent when the connection is back', a
   await context.setOffline(true)
   await page.getByRole('button', { name: /Bayar/ }).last().click()
 
+  // Offline the cashier still enters the cash received (cash only), then gets the receipt.
+  const pay = page.getByRole('dialog', { name: 'Bayar tunai (offline)' })
+  await expect(pay).toBeVisible()
+  await pay.getByRole('button', { name: 'Uang Pas' }).click()
+  await pay.getByRole('button', { name: /^Konfirmasi/ }).click()
+
   const receipt = receiptDialog(page)
   await expect(receipt).toBeVisible()
   const number = (await receipt
     .locator('.receipt-row', { hasText: 'No. Transaksi:' })
     .locator('.receipt-value')
     .textContent())!.trim()
-  await receipt.getByRole('button', { name: 'Batal' }).click()
+  await receipt.getByRole('button', { name: 'Tutup', exact: true }).last().click()
 
   // Waiting in IndexedDB (this count was always 0 before `synced` became 0/1).
   await expect

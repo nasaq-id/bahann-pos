@@ -52,5 +52,5 @@ test('quick cashier: a member picked for a sale is kept on it, and a labour line
   if (filled) expect(after.vouchers.length).toBe(before.vouchers.length + 1)
   evidence('quick member sale', { number, member: member.memberCode, stamps: [card.balance, after.stampCard!.balance] })
 
-  await receipt.getByRole('button', { name: 'Batal' }).click()
+  await receipt.getByRole('button', { name: 'Tutup', exact: true }).last().click()
 })

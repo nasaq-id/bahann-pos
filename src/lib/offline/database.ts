@@ -44,6 +44,8 @@ export interface OfflineTransaction {
   notes?: string
   promotionId?: string
   promotionName?: string
+  /** The number printed on the receipt, when the sale was sent again under another one (see SyncManager). */
+  receiptNumber?: string
   timestamp: number
   /**
    * 0 = waiting, 1 = sent. A number, not a boolean: IndexedDB cannot index

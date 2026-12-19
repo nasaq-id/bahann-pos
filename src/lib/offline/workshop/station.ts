@@ -241,6 +241,8 @@ export function sync(options: { snapshot?: boolean } = {}): Promise<void> {
     }
     syncing = null
     notify()
+    // The outbox counts may have changed: the device sync status is reported again (SyncManager).
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('ws-outbox-changed'))
   })()
   return syncing
 }

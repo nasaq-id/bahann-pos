@@ -52,9 +52,12 @@ test('store manager: runs the store (catalogue, reports, approvals) but not its 
     expect(links).not.toContain(href)
   await expect(manager.getByRole('link', { name: 'Buka pengaturan' })).toHaveCount(0)
 
-  // The store's settings send them back to the dashboard.
+  // The store's settings send them back to the dashboard. The app redirects on the client while the page is still
+  // loading, which aborts the navigation itself (net::ERR_ABORTED): that abort is the redirect, not a failure.
   for (const href of ['/settings/business', '/settings/payments', '/settings/users', '/outlets']) {
-    await manager.goto(href)
+    await manager.goto(href, { waitUntil: 'commit' }).catch((err: Error) => {
+      if (!/ERR_ABORTED|NS_BINDING_ABORTED|interrupted by another navigation/i.test(err.message)) throw err
+    })
     await expect(manager, `${href} sends a manager back`).toHaveURL(/\/dashboard$/)
   }
 

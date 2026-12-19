@@ -50,7 +50,7 @@ test('internet down: open a note, add items, take cash, print; it syncs once the
     .locator('.receipt-row', { hasText: 'No. Transaksi:' })
     .locator('.receipt-value')
     .textContent())!.trim()
-  await receipt.getByRole('button', { name: 'Batal' }).click()
+  await receipt.getByRole('button', { name: 'Tutup', exact: true }).last().click()
 
   // Still offline: the list shows it paid and not sent; the server knows nothing yet.
   const card = page.getByRole('button', { name: new RegExp(plate) })

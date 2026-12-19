@@ -164,7 +164,7 @@ test('service note: a lowered price and a discount on the note need a reason, pr
     ['sale', 5_000, 'OTHER'],
   ])
 
-  await receipt.getByRole('button', { name: 'Batal' }).click()
+  await receipt.getByRole('button', { name: 'Tutup', exact: true }).last().click()
   await page.goto('/warehouse/reports')
   await expect(page.getByText(t('reports.discounts.title'), { exact: true })).toBeVisible()
   await expect(page.getByRole('row').filter({ hasText: number }).first()).toBeVisible()
@@ -237,7 +237,7 @@ test('quick cashier: price change and percent discount with reasons; void needs 
     .locator('.receipt-row', { hasText: 'No. Transaksi:' })
     .locator('.receipt-value')
     .textContent())!.trim()
-  await receipt.getByRole('button', { name: 'Batal' }).click()
+  await receipt.getByRole('button', { name: 'Tutup', exact: true }).last().click()
 
   const sale = (await findSale(page, number))!
   expect(sale).toMatchObject({

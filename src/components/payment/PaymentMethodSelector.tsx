@@ -58,24 +58,31 @@ export function PaymentMethodSelector({ value, onChange, amount, disabled = fals
     return icons[type] || <DollarSign className="w-6 h-6" />
   }
 
-  const fallbackMethods: PaymentMethodOption[] = [
-    { id: 'cash', type: 'cash', name: 'Cash', icon: <Banknote className="w-6 h-6" />, isActive: true },
+  // Cash needs no setup and must always be there, first, whatever the store's list holds (an empty list, a list
+  // without cash, or a cash row switched off).
+  const cashOption: PaymentMethodOption = {
+    id: 'cash',
+    type: 'cash',
+    name: t('payment.title.cash'),
+    icon: getMethodIcon('cash'),
+    isActive: true,
+  }
+  const listed: PaymentMethodOption[] = (data ?? []).map((method) => {
+    const mappedType = mapDatabaseCodeToType(method.code)
+    return {
+      id: method.id,
+      type: mappedType,
+      name: method.name,
+      icon: getMethodIcon(mappedType),
+      description: method.instructions ?? undefined,
+      isActive: method.is_active === true,
+    }
+  })
+  const listedCash = listed.find((m) => m.type === 'cash')
+  const methods: PaymentMethodOption[] = [
+    listedCash ? { ...listedCash, isActive: true } : cashOption,
+    ...listed.filter((m) => m.type !== 'cash'),
   ]
-
-  const methods: PaymentMethodOption[] =
-    data && data.length > 0
-      ? data.map((method) => {
-          const mappedType = mapDatabaseCodeToType(method.code)
-          return {
-            id: method.id,
-            type: mappedType,
-            name: method.name,
-            icon: getMethodIcon(mappedType),
-            description: method.instructions ?? undefined,
-            isActive: method.is_active === true,
-          }
-        })
-      : fallbackMethods
 
   if (isLoading) {
     return (

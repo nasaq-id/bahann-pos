@@ -71,5 +71,5 @@ test('receipt: sent by WhatsApp straight from the receipt, and the number kept o
     )
     .toBe('081234500019')
   evidence('receipt whatsapp', { customer: customer.id, member: customer.memberCode })
-  await receipt.getByRole('button', { name: 'Batal' }).click()
+  await receipt.getByRole('button', { name: 'Tutup', exact: true }).last().click()
 })

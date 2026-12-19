@@ -12,6 +12,7 @@
 
 import { useState } from 'react'
 import { Check } from 'lucide-react'
+import { TRPCClientError } from '@trpc/client'
 import { Modal } from '@/components/ui/Modal'
 import { Banner } from '@/components/ui/Banner'
 import { Button } from '@/components/ui/Button'
@@ -24,6 +25,8 @@ import { EWalletDisplay } from './EWalletDisplay'
 import { trpc } from '@/lib/trpc/client'
 import type { DiscountReason, ManualDiscount } from '@/domain/sales/manualDiscount'
 import { friendlyError } from '@/lib/errors/friendlyError'
+import type { AttemptEvent } from '@/lib/pos/saleAttempt'
+import { formatCurrency } from '@/lib/utils'
 
 type CheckoutItem = {
   productId: string
@@ -63,6 +66,16 @@ export interface PaidTransaction {
   change: number
 }
 
+/** A checkout left waiting (QRIS/transfer/e-wallet), handed to onAbandonPending. */
+export interface AbandonedCheckout {
+  method: PaymentMethod
+  transactionId: string
+  transactionNumber: string
+  amount: number
+  /** The server holds another sale under this number (see `carriedOver`): not this cart's checkout. */
+  otherSale?: boolean
+}
+
 interface PaymentModalProps {
   transactionId: string
   outletId: string
@@ -83,8 +96,20 @@ interface PaymentModalProps {
   voucherCode?: string
   /** A member chosen at the quick cashier. */
   customerId?: string
-  /** Called when the cashier leaves without paying a checkout that was already started. */
-  onAbandonPending?: (paymentId: string) => void
+  /**
+   * Called when the cashier leaves without paying a checkout that was already started. The modal waits for a
+   * returned promise (the cancellation) before it lets the cashier pick a method again.
+   */
+  onAbandonPending?: (paymentId: string, checkout: AbandonedCheckout) => void | Promise<void>
+  /** What happens to the transaction number (sent, refused, waiting, used up): see src/lib/pos/saleAttempt.ts. */
+  onAttemptChange?: (event: AttemptEvent) => void
+  /**
+   * The number was kept from a cart that has changed since (its checkout got no answer). A server answer with
+   * another total means that earlier sale got through: the number is retired and the cashier confirms again.
+   */
+  carriedOver?: boolean
+  /** Offered while a payment waits for the connection: record it as an offline cash sale instead (same number). */
+  onSwitchOffline?: () => void
   isOpen: boolean
   onClose: () => void
   onSuccess: (
@@ -124,6 +149,9 @@ export function PaymentModal({
   voucherCode,
   customerId,
   onAbandonPending,
+  onAttemptChange,
+  carriedOver,
+  onSwitchOffline,
   isOpen,
   onClose,
   onSuccess,
@@ -138,14 +166,41 @@ export function PaymentModal({
   const startCheckout = trpc.payments.startCheckout.useMutation()
   const confirmCheckout = trpc.payments.confirmCheckout.useMutation()
 
+  // Opened again: start from the methods, unless a payment is still on its way (it keeps its screen and outcome).
+  const [wasOpen, setWasOpen] = useState(isOpen)
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen)
+    if (isOpen && !loading) {
+      setStep('method')
+      setSelectedMethod('cash')
+      setPaymentResult(null)
+      setError('')
+    }
+  }
+
   if (!isOpen) return null
+
+  // A request waits for the connection (React Query pauses mutations while offline and sends them when it is back).
+  const waitingForNetwork = startCheckout.isPaused || confirmCheckout.isPaused
 
   const startPayment = async (method: PaymentMethod, amountPaid?: number) => {
     if (!outletId || !shiftId) {
       throw new Error('Shift kasir belum aktif. Buka shift sebelum checkout online.')
     }
 
-    return startCheckout.mutateAsync({
+    const number = transactionId
+    onAttemptChange?.({ type: 'sent', number, method })
+    try {
+      return await sendCheckout(method, amountPaid)
+    } catch (err) {
+      // The server answered and refused: nothing is recorded under this number. No answer: it may be.
+      if (answered(err)) onAttemptChange?.({ type: 'refused', number })
+      throw err
+    }
+  }
+
+  const sendCheckout = (method: PaymentMethod, amountPaid?: number) =>
+    startCheckout.mutateAsync({
       transactionId,
       outletId,
       shiftId,
@@ -163,6 +218,43 @@ export function PaymentModal({
       voucherCode,
       customerId,
     })
+
+  /**
+   * Checks the server's answer belongs to this cart. Returns false (and says why) when the number holds something
+   * else: a sale of another total recorded by an earlier, unanswered attempt, or a waiting checkout of another
+   * method that a cash or card payment cannot complete.
+   */
+  const acceptResult = async (result: PaymentResult, method: PaymentMethod): Promise<boolean> => {
+    const number = transactionId
+    const checkout: AbandonedCheckout = {
+      method,
+      transactionId: result.transactionId,
+      transactionNumber: result.transactionNumber,
+      amount: Number(result.amount),
+    }
+    if (carriedOver && Math.abs(Number(result.amount) - amount) >= 1) {
+      if (result.status === 'pending') await onAbandonPending?.(result.paymentId, { ...checkout, otherSale: true })
+      onAttemptChange?.({ type: 'retired', number })
+      setError(
+        t('payment.attempt.otherSale')
+          .replace('{number}', result.transactionNumber || number)
+          .replace('{amount}', formatCurrency(Number(result.amount))),
+      )
+      return false
+    }
+    const instant = method === 'cash' || method === 'debit' || method === 'credit'
+    if (instant && result.status !== 'paid') {
+      // This number already holds a QRIS/transfer checkout: it is cancelled (or turns out paid), then the cart
+      // gets a new number.
+      if (result.status === 'pending') await onAbandonPending?.(result.paymentId, checkout)
+      onAttemptChange?.({ type: 'retired', number })
+      setError(t('payment.attempt.replacedPending'))
+      return false
+    }
+    if (!instant && result.status === 'pending') {
+      onAttemptChange?.({ type: 'pending', number, method, paymentId: result.paymentId })
+    }
+    return true
   }
 
   const handleMethodSelect = async (method: PaymentMethod) => {
@@ -188,6 +280,7 @@ export function PaymentModal({
     try {
       const amountPaid = cashGiven ?? amount
       const result = await startPayment(method, amountPaid)
+      if (!(await acceptResult(result, method))) return
 
       setPaymentResult(result)
       setStep('completed')
@@ -205,10 +298,13 @@ export function PaymentModal({
           },
           result.loyalty,
         )
+        resetState()
         onClose()
       }, 1000)
     } catch (err: unknown) {
-      const errorMsg = getErrorMessage(err, 'Gagal memproses pembayaran')
+      const errorMsg = answered(err)
+        ? getErrorMessage(err, 'Gagal memproses pembayaran')
+        : t('payment.attempt.unknown').replace('{number}', transactionId)
       setError(errorMsg)
       onError?.(errorMsg)
     } finally {
@@ -222,6 +318,7 @@ export function PaymentModal({
 
     try {
       const result = await startPayment('qris')
+      if (!(await acceptResult(result, 'qris'))) return
 
       setPaymentResult(result)
       setStep('qris')
@@ -240,6 +337,7 @@ export function PaymentModal({
 
     try {
       const result = await startPayment('bank_transfer')
+      if (!(await acceptResult(result, 'bank_transfer'))) return
 
       setPaymentResult(result)
       setStep('bank_transfer')
@@ -258,6 +356,7 @@ export function PaymentModal({
 
     try {
       const result = await startPayment('ewallet')
+      if (!(await acceptResult(result, 'ewallet'))) return
 
       setPaymentResult(result)
       setStep('ewallet')
@@ -296,6 +395,7 @@ export function PaymentModal({
           },
           confirmed.loyalty,
         )
+        resetState()
         onClose()
       }, 1500)
     } catch (err: unknown) {
@@ -307,18 +407,37 @@ export function PaymentModal({
     }
   }
 
-  const handleCancel = () => {
-    if (paymentResult && paymentResult.status !== 'paid' && step !== 'completed') {
-      onAbandonPending?.(paymentResult.paymentId)
-    }
+  // Back to the first step with nothing kept. The modal stays mounted between sales (it only renders null while
+  // closed), so a finished payment must not be left in state: the next sale's Bayar would open on the old
+  // "Pembayaran berhasil" screen.
+  const resetState = () => {
     setStep('method')
     setSelectedMethod('cash')
     setPaymentResult(null)
     setError('')
   }
 
+  const handleCancel = async () => {
+    const waiting = paymentResult && paymentResult.status !== 'paid' && step !== 'completed' ? paymentResult : null
+    resetState()
+    if (!waiting) return
+    setLoading(true)
+    try {
+      await onAbandonPending?.(waiting.paymentId, {
+        method: waiting.method,
+        transactionId: waiting.transactionId,
+        transactionNumber: waiting.transactionNumber,
+        amount: Number(waiting.amount),
+      })
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, t('payment.attempt.cancelFailed')))
+    } finally {
+      setLoading(false)
+    }
+  }
+
   const handleClose = () => {
-    handleCancel()
+    void handleCancel()
     onClose()
   }
 
@@ -340,6 +459,21 @@ export function PaymentModal({
 
   return (
     <Modal isOpen onClose={handleClose} title={titles[step]} size="xl">
+      {waitingForNetwork && (
+        <Banner
+          tone="warning"
+          className="relative z-20 mb-4"
+          action={
+            onSwitchOffline && startCheckout.isPaused && selectedMethod === 'cash' ? (
+              <Button variant="outline" size="sm" onClick={onSwitchOffline}>
+                {t('payment.attempt.recordOffline')}
+              </Button>
+            ) : undefined
+          }
+        >
+          {t('payment.attempt.waitingNetwork').replace('{number}', transactionId)}
+        </Banner>
+      )}
       {error && (
         <Banner tone="danger" className="mb-4">
           {error}
@@ -423,10 +557,18 @@ export function PaymentModal({
         <div className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-white/80">
           <div className="text-center">
             <div className="mx-auto mb-4 h-14 w-14 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-            <p className="font-medium text-muted">{t('payment.processing')}</p>
+            <p className="font-medium text-muted">
+              {waitingForNetwork ? t('payment.attempt.waitingShort') : t('payment.processing')}
+            </p>
           </div>
         </div>
       )}
     </Modal>
   )
+}
+
+/** Whether the server answered (with an HTTP status): no answer means the request may or may not have been recorded. */
+function answered(err: unknown): boolean {
+  if (err instanceof TRPCClientError) return !!(err.data as { httpStatus?: number } | undefined)?.httpStatus
+  return !(err instanceof TypeError)
 }

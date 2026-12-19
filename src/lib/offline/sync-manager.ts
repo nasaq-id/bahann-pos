@@ -8,10 +8,16 @@
 import { TRPCClientError } from '@trpc/client'
 import { offlineDb, type OfflineTransaction } from './database'
 import { stationId, stationOwner } from './workshop/station'
+import { flushPendingCancels } from './pendingCancels'
 import { vanillaTrpc } from '@/lib/trpc/client'
 import { logger } from '@/lib/logger'
+import { generateTransactionId } from '@/lib/utils'
+import { isOtherSale } from '@/lib/pos/saleAttempt'
 
 export type SyncStatus = 'idle' | 'syncing' | 'success' | 'error'
+
+/** Wait after the last change before reporting the device status, so a burst of changes sends one report. */
+const REPORT_DEBOUNCE_MS = 2000
 
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Unknown error'
@@ -62,6 +68,13 @@ export class SyncManager {
   private onlineListener: (() => void) | null = null
   private offlineListener: (() => void) | null = null
   private statusListeners: Set<(status: SyncStatus) => void> = new Set()
+  private reportTimer: ReturnType<typeof setTimeout> | null = null
+  /** What the server was last told (see reportStatus), so an unchanged state is not sent again. */
+  private lastReported: string | null = null
+  /** A forced report is waiting in the debounce: a later unforced change must not drop the force. */
+  private reportForced = false
+  private changeListener: (() => void) | null = null
+  private visibilityListener: (() => void) | null = null
 
   /**
    * Start the sync manager
@@ -74,6 +87,7 @@ export class SyncManager {
       logger.info('Network restored - starting sync')
       this.notifyStatus('idle')
       this.syncAll()
+      this.scheduleReport(true)
     }
 
     this.offlineListener = () => {
@@ -83,6 +97,16 @@ export class SyncManager {
 
     window.addEventListener('online', this.onlineListener)
     window.addEventListener('offline', this.offlineListener)
+
+    // The device status follows every change of the queues: a sale queued or sent, a workshop operation sent
+    // (the workshop outbox flushes on its own loop, after this sync may have reported), and a return to the page.
+    this.changeListener = () => this.scheduleReport(false)
+    window.addEventListener('offline-queue-updated', this.changeListener)
+    window.addEventListener('ws-outbox-changed', this.changeListener)
+    this.visibilityListener = () => {
+      if (document.visibilityState === 'visible') this.scheduleReport(true)
+    }
+    document.addEventListener('visibilitychange', this.visibilityListener)
 
     // Periodic sync every 30 seconds when online
     this.syncInterval = setInterval(() => {
@@ -112,6 +136,14 @@ export class SyncManager {
     if (this.syncInterval) {
       clearInterval(this.syncInterval)
     }
+    if (this.changeListener) {
+      window.removeEventListener('offline-queue-updated', this.changeListener)
+      window.removeEventListener('ws-outbox-changed', this.changeListener)
+    }
+    if (this.visibilityListener) {
+      document.removeEventListener('visibilitychange', this.visibilityListener)
+    }
+    if (this.reportTimer) clearTimeout(this.reportTimer)
 
     logger.info('Sync manager stopped')
   }
@@ -148,18 +180,23 @@ export class SyncManager {
       // 1. Sync pending transactions (highest priority)
       const syncedTransactions = await this.syncTransactions()
 
-      // 2. Sync queue items
+      // 2. Cancel quick-cashier QRIS/transfer checkouts left unpaid while offline (returns their stock)
+      await flushPendingCancels().catch((error) =>
+        logger.warn('Kept checkout cancellations not sent', { error: getErrorMessage(error) }),
+      )
+
+      // 3. Sync queue items
       const syncedQueue = await this.syncQueue()
 
-      // 3. Pull latest product data (if needed)
+      // 4. Pull latest product data (if needed)
       await this.pullProducts()
 
-      // 4. Cleanup old data
+      // 5. Cleanup old data
       await offlineDb.cleanup()
 
       logger.success(`Sync completed: ${syncedTransactions} transactions, ${syncedQueue} queue items`)
       this.notifyStatus('success')
-      await this.reportStatus()
+      await this.reportStatus(false)
 
       // Dispatch event for UI updates
       if (typeof window !== 'undefined') {
@@ -204,7 +241,22 @@ export class SyncManager {
     for (const transaction of pendingTransactions) {
       try {
         // The promotion travels with the sale and is recorded in the same checkout.
-        await vanillaTrpc.transactions.create.mutate(toTransactionCreateInput(transaction))
+        const result = await vanillaTrpc.transactions.create.mutate(toTransactionCreateInput(transaction))
+
+        // The number was kept from an online checkout whose answer was lost (src/lib/pos/saleAttempt.ts). If the
+        // server holds another sale under it (another total, or a QRIS still waiting), that earlier checkout got
+        // through and this cash sale is not recorded yet: it is sent again under a new number.
+        if (isOtherSale(result, transaction.total)) {
+          const renumbered = generateTransactionId()
+          await offlineDb.transactions.update(transaction.id!, {
+            transactionId: renumbered,
+            receiptNumber: transaction.receiptNumber ?? transaction.transactionId,
+            notes: [transaction.notes, `Offline receipt ${transaction.transactionId}`].filter(Boolean).join(' | '),
+            syncAttempts: transaction.syncAttempts + 1,
+          })
+          logger.warn(`Number ${transaction.transactionId} holds another sale; resending as ${renumbered}`)
+          continue
+        }
 
         await offlineDb.transactions.update(transaction.id!, {
           synced: 1,
@@ -243,10 +295,27 @@ export class SyncManager {
   }
 
   /**
-   * Tells the server what this device still holds (device_sync_status), so the owner can see unsent or refused
-   * sales on a device. Best effort: a failure here never stops the sync.
+   * Reports the device status shortly after a change (debounced). `force` sends it even when the counts are the
+   * ones already reported, to refresh "last seen" after coming back online or to the page.
    */
-  private async reportStatus(): Promise<void> {
+  private scheduleReport(force: boolean) {
+    if (typeof window === 'undefined') return
+    if (this.reportTimer) clearTimeout(this.reportTimer)
+    const forced = force || this.reportForced
+    this.reportForced = forced
+    this.reportTimer = setTimeout(() => {
+      this.reportTimer = null
+      this.reportForced = false
+      if (navigator.onLine) void this.reportStatus(forced)
+    }, REPORT_DEBOUNCE_MS)
+  }
+
+  /**
+   * Tells the server what this device still holds (device_sync_status), so the owner can see unsent or refused
+   * sales on a device. Sent when the counts differ from the last report, or when forced. Best effort: a failure
+   * here never stops the sync.
+   */
+  private async reportStatus(force: boolean): Promise<void> {
     try {
       const owner = stationOwner()
       const waiting = await offlineDb.transactions.where('synced').equals(0).toArray()
@@ -271,7 +340,7 @@ export class SyncManager {
         waiting[0]?.outletId ??
         (typeof localStorage !== 'undefined' ? localStorage.getItem('lakupos-outlet') : null) ??
         undefined
-      await vanillaTrpc.posDevices.reportSync.mutate({
+      const report = {
         deviceKey: await stationId(),
         outletId: outletId || undefined,
         pendingSales: pending.length,
@@ -279,7 +348,11 @@ export class SyncManager {
         pendingOps,
         failedOps,
         oldestPendingAt: oldest ? new Date(oldest).toISOString() : undefined,
-      })
+      }
+      const signature = JSON.stringify(report)
+      if (!force && signature === this.lastReported) return
+      await vanillaTrpc.posDevices.reportSync.mutate(report)
+      this.lastReported = signature
     } catch (error) {
       logger.warn('Could not report the sync status', { error: getErrorMessage(error) })
     }

@@ -12,12 +12,25 @@ import { PrintPreviewModal } from '@/components/print/PrintPreviewModal'
 import { PrintReceipt, ReceiptData } from '@/components/print/PrintReceipt'
 import { BarcodeScanner } from '@/components/barcode/BarcodeScanner'
 import { PaymentModal } from '@/components/payment'
-import type { PaidTransaction } from '@/components/payment/PaymentModal'
+import type { AbandonedCheckout, PaidTransaction } from '@/components/payment/PaymentModal'
+import { OfflineCashPaymentModal } from '@/components/payment/OfflineCashPaymentModal'
 import { printHtmlDocument } from '@/lib/print/printHtmlDocument'
 import { formatCurrency, generateTransactionId } from '@/lib/utils'
 import { offlineDb } from '@/lib/offline/database'
 import { readPosCache, writePosCache } from '@/lib/offline/posCache'
 import { useOffline } from '@/hooks/useOffline'
+import { cancelPendingCheckout } from '@/lib/offline/pendingCancels'
+import {
+  afterEvent,
+  attemptForCheckout,
+  attemptForOfflineCash,
+  cartFingerprint,
+  isCurrentAttempt,
+  loadAttempt,
+  saveAttempt,
+  type AttemptEvent,
+  type SaleAttempt,
+} from '@/lib/pos/saleAttempt'
 import {
   AlertTriangle,
   BadgePercent,
@@ -195,7 +208,15 @@ export default function SalesTransactionPage() {
   const [isPromoExpanded, setIsPromoExpanded] = useState(false)
   const [isScannerOpen, setIsScannerOpen] = useState(false)
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false)
-  const [pendingTransactionId, setPendingTransactionId] = useState<string>('')
+  const [isOfflinePayOpen, setIsOfflinePayOpen] = useState(false)
+  // The number this cart is paid under, kept from the first Bayar until the sale is confirmed (see
+  // src/lib/pos/saleAttempt.ts): retries, the offline fallback and the queue all use it, so the server records one
+  // sale. Kept in localStorage with the cart, so a reload keeps it. The ref is read by late answers and handlers.
+  const [saleAttempt, setSaleAttempt] = useState<SaleAttempt | null>(() => loadAttempt())
+  const attemptRef = useRef<SaleAttempt | null>(saleAttempt)
+  // The last receipt was paid offline and is still in the device's queue.
+  const [receiptNotSent, setReceiptNotSent] = useState(false)
+  const [notice, setNotice] = useState('')
   const [productSearch, setProductSearch] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('')
   const [productPageState, setProductPageState] = useState({ key: '', page: 1 })
@@ -245,6 +266,37 @@ export default function SalesTransactionPage() {
       localStorage.removeItem('lakupos-outlet')
     }
   }, [selectedOutletId])
+
+  // An offline receipt says "not sent yet" until its sale reaches the server.
+  const notSentNumber = receiptNotSent ? receiptData?.transactionId : undefined
+  useEffect(() => {
+    if (!notSentNumber) return
+    const check = async () => {
+      // A row sent again under a new number (see SyncManager) keeps the receipt's number in receiptNumber.
+      const row =
+        (await offlineDb.transactions.where('transactionId').equals(notSentNumber).first()) ??
+        (await offlineDb.transactions.filter((tx) => tx.receiptNumber === notSentNumber).first())
+      // Gone (cleaned up) or sent: no longer waiting.
+      if (!row || row.synced === 1) setReceiptNotSent(false)
+    }
+    void check()
+    window.addEventListener('sync-completed', check)
+    window.addEventListener('offline-queue-updated', check)
+    return () => {
+      window.removeEventListener('sync-completed', check)
+      window.removeEventListener('offline-queue-updated', check)
+    }
+  }, [notSentNumber])
+
+  // A QRIS/transfer cancelled while offline turned out to be paid: the cashier must know (it stays a paid sale).
+  useEffect(() => {
+    const onPaid = (event: Event) => {
+      const number = (event as CustomEvent<{ number?: string }>).detail?.number ?? ''
+      setError(t('pos.offline.paidAfterCancel').replace('{number}', number))
+    }
+    window.addEventListener('checkout-paid-after-cancel', onPaid)
+    return () => window.removeEventListener('checkout-paid-after-cancel', onPaid)
+  }, [t])
 
   const handleDirectPrint = async () => {
     if (!receiptData) return
@@ -576,7 +628,10 @@ export default function SalesTransactionPage() {
   }
 
   // A scan with no text field focused (the USB scanner types like a keyboard).
-  useBarcodeWedge(handleBarcodeScan, !!selectedOutletId && !isPaymentModalOpen && !isShiftModalOpen)
+  useBarcodeWedge(
+    handleBarcodeScan,
+    !!selectedOutletId && !isPaymentModalOpen && !isOfflinePayOpen && !isShiftModalOpen,
+  )
 
   /**
    * Enter in the product search: a scanned or typed barcode/SKU goes straight into the cart, and so does the only
@@ -640,11 +695,27 @@ export default function SalesTransactionPage() {
   const cartTotal = cartSubtotal - totalDiscount
   const discountProblem = manualCut > 0 && manualCut > cartSubtotal - discountAmount
   const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0)
+  const currentFingerprint = cartFingerprint({
+    outletId: selectedOutletId,
+    items: cart.map((item) => ({ productId: item.productId, quantity: item.quantity, unitPrice: item.unitPrice })),
+    discount: totalDiscount,
+    promoCode: appliedPromo?.promoCode,
+    customerId: member?.id,
+    total: cartTotal,
+  })
+  // The number was kept from a changed cart whose checkout got no answer (see PaymentModal's carriedOver).
+  const attemptCarriedOver =
+    !!saleAttempt && saleAttempt.status !== 'fresh' && saleAttempt.fingerprint !== currentFingerprint
   // No open shift: the checkout buttons open the shift form instead of staying disabled.
   const needsShift = !!selectedOutletId && !isOffline && shiftChecked && !activeShift
   const checkoutDisabled =
     !needsShift &&
-    (isPaymentModalOpen || cart.length === 0 || !selectedOutletId || (!isOffline && !activeShift) || discountProblem)
+    (isPaymentModalOpen ||
+      isOfflinePayOpen ||
+      cart.length === 0 ||
+      !selectedOutletId ||
+      (!isOffline && !activeShift) ||
+      discountProblem)
   const checkoutLabel = !selectedOutletId
     ? t('pos.checkout.pickOutlet')
     : !isOffline && !activeShift
@@ -715,61 +786,128 @@ export default function SalesTransactionPage() {
       setError(t('pos.checkout.noShift'))
       return
     }
-    const transactionId = generateTransactionId()
-    setPendingTransactionId(transactionId)
     if (isOffline) {
-      await handlePaymentSuccess('offline-cash', 'cash', {
-        id: transactionId,
-        number: transactionId,
-        amountPaid: cartTotal,
-        change: 0,
-      })
+      // Offline: cash only, with the amount received and the change, queued under this cart's number.
+      setIsOfflinePayOpen(true)
       return
     }
+    updateAttempt(attemptForCheckout(attemptRef.current, currentFingerprint, generateTransactionId))
     setIsPaymentModalOpen(true)
   }
 
+  const updateAttempt = (next: SaleAttempt | null) => {
+    attemptRef.current = next
+    saveAttempt(next)
+    setSaleAttempt(next)
+  }
+
+  const handleAttemptChange = (event: AttemptEvent) => {
+    updateAttempt(afterEvent(attemptRef.current, event, generateTransactionId))
+  }
+
+  const mapToBackendPaymentMethod = (method: string): 'cash' | 'card' | 'transfer' | 'ewallet' => {
+    const mapping: Record<string, 'cash' | 'card' | 'transfer' | 'ewallet'> = {
+      cash: 'cash',
+      qris: 'transfer',
+      bank_transfer: 'transfer',
+      debit: 'card',
+      credit: 'card',
+      ewallet: 'ewallet',
+    }
+    return mapping[method] || 'cash'
+  }
+
+  const makeReceipt = (number: string, paymentMethod: string, amountPaid: number, change: number, offline = false) => {
+    const now = new Date()
+    const thanks = `Terima kasih telah berbelanja di ${selectedOutlet?.name || 'Laku POS'}`
+    const receipt: ReceiptData = {
+      transactionId: number,
+      date: now.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }),
+      time: now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      cashier: getUserName(),
+      outlet: {
+        name: selectedOutlet?.name || 'Laku POS',
+        address: selectedOutlet?.address || '',
+        phone: userProfile?.whatsappNumber || '',
+        email: userProfile?.email || '',
+      },
+      items: cart.map((item) => ({
+        name: item.productName,
+        sku: item.productSku,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        total: item.total,
+        listPrice: item.listPrice,
+      })),
+      subtotal: cartSubtotal,
+      tax: 0,
+      discount: totalDiscount,
+      total: cartTotal,
+      payment: { method: paymentMethod, amount: amountPaid, change },
+      notes: [appliedPromo ? `Promo: ${appliedPromo.promoName} • ${thanks}!` : thanks]
+        .concat(offline ? [t('workshop.offline.receiptNote')] : [])
+        .join(' • '),
+    }
+    return receipt
+  }
+
+  /** The sale is done (online or queued): show its receipt and start an empty cart. */
+  const finishSale = (receipt: ReceiptData, saleId: string | null, notSent: boolean) => {
+    // The paid cart leaves storage now, not after the 500 ms debounce: a reload right after paying must not bring
+    // it back to be paid again under a new number.
+    if (cartDebounceRef.current) clearTimeout(cartDebounceRef.current)
+    localStorage.removeItem('lakupos-cart')
+    updateAttempt(null)
+    setReceiptData(receipt)
+    setReceiptSaleId(saleId)
+    setReceiptNotSent(notSent)
+    setIsPrintModalOpen(true)
+    setShowSuccess(true)
+    refetchTransactions()
+    setCart([])
+    setPromoCode('')
+    setAppliedPromo(null)
+    setManualDiscount(null)
+    setMember(null)
+    refetchPlanUsage()
+    setTimeout(() => setShowSuccess(false), 3000)
+  }
+
   const handlePaymentSuccess = async (paymentId: string, paymentMethod: string, transaction?: PaidTransaction) => {
+    // A late answer for a number this cart no longer pays under (already queued offline, or finished): the server
+    // holds one sale for it, nothing more to show.
+    if (transaction?.number && !isCurrentAttempt(attemptRef.current, transaction.number)) return
     try {
       setIsPaymentModalOpen(false)
-      const mapToBackendPaymentMethod = (method: string): 'cash' | 'card' | 'transfer' | 'ewallet' => {
-        const mapping: Record<string, 'cash' | 'card' | 'transfer' | 'ewallet'> = {
-          cash: 'cash',
-          qris: 'transfer',
-          bank_transfer: 'transfer',
-          debit: 'card',
-          credit: 'card',
-          ewallet: 'ewallet',
-        }
-        return mapping[method] || 'cash'
+      const number = transaction?.number || attemptRef.current?.number || generateTransactionId()
+      // The checkout already recorded the promotion with the sale.
+      const receipt = makeReceipt(number, paymentMethod, transaction?.amountPaid ?? cartTotal, transaction?.change ?? 0)
+      finishSale(receipt, transaction?.id && transaction.id !== number ? transaction.id : null, false)
+    } catch (err: unknown) {
+      const message = friendlyError(err, 'Gagal mencatat penjualan')
+      if (message.includes('PLAN_LIMIT_REACHED')) setShowUpgradeModal(true)
+      else setError(message)
+    }
+  }
+
+  /** Cash taken while offline: queued on the device under this cart's number and sent when the connection is back. */
+  const handleOfflineCash = async (cashGiven: number) => {
+    try {
+      const previous = attemptRef.current
+      const { attempt, cancelPaymentId } = attemptForOfflineCash(previous, currentFingerprint, generateTransactionId)
+      if (cancelPaymentId) {
+        // The customer pays cash instead of the QRIS/transfer started online: that checkout is cancelled once online.
+        void cancelPendingCheckout({ paymentId: cancelPaymentId, number: previous?.number }).catch(() => undefined)
       }
-
-      const stableTransactionId = transaction?.number || pendingTransactionId || generateTransactionId()
-
-      const transactionPayload = {
-        transactionId: stableTransactionId,
-        outletId: selectedOutletId,
-        items: cart.map((item) => ({
-          productId: item.productId,
-          productName: item.productName,
-          productSku: item.productSku,
-          quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          priceOverride: priceOverrideOf(item),
-        })),
-        paymentMethod: mapToBackendPaymentMethod(paymentMethod),
-        amountPaid: cartTotal,
-        discountAmount,
-        notes: appliedPromo
-          ? `Promo applied: ${appliedPromo.promoName} | Payment ID: ${paymentId}`
-          : `Payment ID: ${paymentId}`,
-      }
-
-      let result: { transactionId: string; transaction: { id: string } }
-
-      if (isOffline) {
+      updateAttempt(attempt)
+      const number = attempt.number
+      const change = Math.max(0, cashGiven - cartTotal)
+      const notes = appliedPromo ? `Promo applied: ${appliedPromo.promoName} | Offline cash` : 'Offline cash'
+      // One row per number: paying the same cart again never queues a second sale.
+      const queued = await offlineDb.transactions.where('transactionId').equals(number).first()
+      if (!queued) {
         await offlineDb.transactions.add({
-          transactionId: stableTransactionId,
+          transactionId: number,
           outletId: selectedOutletId,
           userId: getUserId(),
           shiftId: activeShift?.id,
@@ -793,87 +931,59 @@ export default function SalesTransactionPage() {
           manualDiscount,
           customerId: member?.id ?? null,
           total: cartTotal,
-          paymentMethod: transactionPayload.paymentMethod,
-          amountPaid: cartTotal,
-          change: 0,
-          notes: transactionPayload.notes,
+          paymentMethod: mapToBackendPaymentMethod('cash'),
+          amountPaid: cashGiven,
+          change,
+          notes,
           promotionId: appliedPromo?.promoId,
           promotionName: appliedPromo?.promoName,
           timestamp: Date.now(),
           synced: 0,
           syncAttempts: 0,
         })
-
         window.dispatchEvent(new CustomEvent('offline-queue-updated'))
-        result = { transactionId: stableTransactionId, transaction: { id: stableTransactionId } }
-      } else {
-        // The checkout already recorded the promotion with the sale.
-        result = {
-          transactionId: stableTransactionId,
-          transaction: { id: transaction?.id ?? stableTransactionId },
-        }
       }
-      const now = new Date()
-      const receipt: ReceiptData = {
-        transactionId: result.transactionId,
-        date: now.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }),
-        time: now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-        cashier: getUserName(),
-        outlet: {
-          name: selectedOutlet?.name || 'Laku POS',
-          address: selectedOutlet?.address || '',
-          phone: userProfile?.whatsappNumber || '',
-          email: userProfile?.email || '',
-        },
-        items: cart.map((item) => ({
-          name: item.productName,
-          sku: item.productSku,
-          quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          total: item.total,
-          listPrice: item.listPrice,
-        })),
-        subtotal: cartSubtotal,
-        tax: 0,
-        discount: totalDiscount,
-        total: cartTotal,
-        payment: {
-          method: paymentMethod,
-          amount: transaction?.amountPaid ?? cartTotal,
-          change: transaction?.change ?? 0,
-        },
-        notes: appliedPromo
-          ? `Promo: ${appliedPromo.promoName} • Terima kasih telah berbelanja di ${selectedOutlet?.name || 'Laku POS'}!`
-          : `Terima kasih telah berbelanja di ${selectedOutlet?.name || 'Laku POS'}`,
-      }
-      setReceiptData(receipt)
-      setReceiptSaleId(!isOffline && transaction?.id && transaction.id !== stableTransactionId ? transaction.id : null)
-      setIsPrintModalOpen(true)
-      setShowSuccess(true)
-      refetchTransactions()
-      setCart([])
-      setPromoCode('')
-      setAppliedPromo(null)
-      setManualDiscount(null)
-      setMember(null)
-      setPendingTransactionId('')
-      refetchPlanUsage()
-      setTimeout(() => setShowSuccess(false), 3000)
+      setIsOfflinePayOpen(false)
+      finishSale(makeReceipt(number, 'cash', cashGiven, change, true), null, true)
     } catch (err: unknown) {
-      const message = friendlyError(err, 'Gagal mencatat penjualan')
-      if (message.includes('PLAN_LIMIT_REACHED')) setShowUpgradeModal(true)
-      else setError(message)
+      setError(friendlyError(err, 'Gagal mencatat penjualan'))
     }
+  }
+
+  /**
+   * The cashier left a QRIS/transfer/e-wallet checkout unpaid: it is cancelled so its reserved stock comes back
+   * (kept and sent later when offline). If the customer had paid meanwhile, the sale is shown as paid instead.
+   */
+  const handleAbandonPending = async (paymentId: string, checkout: AbandonedCheckout) => {
+    const number = checkout.transactionNumber
+    const outcome = await cancelPendingCheckout({ paymentId, number, reason: 'Ditutup kasir sebelum dibayar' })
+    if (outcome?.alreadyPaid) {
+      if (checkout.otherSale) {
+        setError(t('pos.offline.paidAfterCancel').replace('{number}', number))
+        return
+      }
+      await handlePaymentSuccess(paymentId, checkout.method, {
+        id: outcome.transactionId,
+        number,
+        amountPaid: checkout.amount,
+        change: 0,
+      })
+      return
+    }
+    setNotice(outcome ? t('pos.offline.cancelled') : t('pos.offline.cancelKept'))
+    setTimeout(() => setNotice(''), 5000)
+    // The number now belongs to a cancelled checkout: this cart gets a new one.
+    if (number) handleAttemptChange({ type: 'retired', number })
   }
 
   return (
     <div className="flex flex-col rounded-xl border border-white/70 bg-white/25 shadow-[0_20px_45px_-35px_rgba(28,25,23,0.45)] md:h-[calc(100vh-4rem)] md:overflow-hidden">
-      {(error || showSuccess) && (
+      {(error || showSuccess || notice) && (
         <div
           role={error ? 'alert' : 'status'}
           className={`shrink-0 rounded-t-xl px-4 py-2 text-sm font-semibold ${error ? 'border-b border-danger-border bg-danger-bg text-danger-fg' : 'border-b border-success-border bg-success-bg text-success-fg'}`}
         >
-          {error ? error : t('pos.checkout.saved')}
+          {error ? error : showSuccess ? t('pos.checkout.saved') : notice}
         </div>
       )}
 
@@ -1560,7 +1670,17 @@ export default function SalesTransactionPage() {
             {receiptData && (
               <div className="shrink-0 space-y-1.5 border-t border-border pt-2">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-semibold text-fg">{t('pos.receipt.last')}</p>
+                  <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-fg">
+                    {t('pos.receipt.last')}
+                    {receiptNotSent && (
+                      <span
+                        className="inline-flex items-center gap-1 rounded-full bg-warning-bg px-2 py-0.5 text-xs font-medium text-warning-fg"
+                        data-testid="receipt-not-sent"
+                      >
+                        <CloudOff className="h-3 w-3" aria-hidden /> {t('pos.offline.notSent')}
+                      </span>
+                    )}
+                  </p>
                   <div className="flex gap-1.5">
                     <Button
                       size="icon"
@@ -1611,7 +1731,7 @@ export default function SalesTransactionPage() {
           /* Post-payment: show print/preview actions */
           <>
             <div className="flex-1 min-w-0">
-              <p className="text-xs text-muted">{t('pos.checkout.done')}</p>
+              <p className="text-xs text-muted">{receiptNotSent ? t('pos.offline.notSent') : t('pos.checkout.done')}</p>
               <p className="text-base font-bold leading-tight tabular-nums text-success">
                 {formatCurrency(receiptData.total)}
               </p>
@@ -2030,6 +2150,7 @@ export default function SalesTransactionPage() {
           onClose={() => setIsPrintModalOpen(false)}
           receiptData={receiptData}
           saleId={receiptSaleId}
+          notSent={receiptNotSent}
         />
       )}
 
@@ -2063,11 +2184,16 @@ export default function SalesTransactionPage() {
       {isScannerOpen && <BarcodeScanner onScan={handleBarcodeScan} onClose={() => setIsScannerOpen(false)} />}
       <PaymentModal
         isOpen={isPaymentModalOpen}
-        onClose={() => {
+        // Closing keeps the sale's number: paying this cart again is the same sale (see saleAttempt.ts).
+        onClose={() => setIsPaymentModalOpen(false)}
+        transactionId={saleAttempt?.number ?? ''}
+        carriedOver={attemptCarriedOver}
+        onAttemptChange={handleAttemptChange}
+        onAbandonPending={handleAbandonPending}
+        onSwitchOffline={() => {
           setIsPaymentModalOpen(false)
-          setPendingTransactionId('')
+          setIsOfflinePayOpen(true)
         }}
-        transactionId={pendingTransactionId}
         outletId={selectedOutletId}
         shiftId={activeShift?.id ?? ''}
         deviceId={activeShift?.device_id ?? undefined}
@@ -2087,11 +2213,14 @@ export default function SalesTransactionPage() {
         notes={appliedPromo ? `Promo applied: ${appliedPromo.promoName}` : undefined}
         customerName={selectedOutlet?.name}
         onSuccess={handlePaymentSuccess}
-        onError={(error) => {
-          setError(error)
-          setIsPaymentModalOpen(false)
-        }}
       />
+      {isOfflinePayOpen && (
+        <OfflineCashPaymentModal
+          amount={cartTotal}
+          onConfirm={(cashGiven) => void handleOfflineCash(cashGiven)}
+          onClose={() => setIsOfflinePayOpen(false)}
+        />
+      )}
     </div>
   )
 }
