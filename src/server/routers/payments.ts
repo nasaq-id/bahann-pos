@@ -8,7 +8,7 @@ import { assertOutletAccessible, discountCheckFor, requirePermission } from '@/s
 import { offlinePlanCeiling } from '@/domain/sales/offlineSale'
 import { createAuditLog } from '@/lib/audit'
 import { MONTHLY_TRANSACTION_LIMITS } from '@/lib/plans'
-import { pickUniqueCode, qrisWithAmount } from '@/lib/payment/qrisPayload'
+import { normalizeReference, qrisWithAmount } from '@/lib/payment/qrisPayload'
 import { manualDiscountInput, priceOverrideInput } from '@/shared/schemas/manualDiscount'
 import { readNoteCheckout, workshopCheckoutError, type NoteCheckout } from '@/server/lib/workshopSale'
 import { assertSaleCustomer } from '@/server/lib/saleCustomer'
@@ -21,7 +21,7 @@ const checkoutItemSchema = z.object({
   productId: z.string().uuid(),
   productName: z.string().optional(),
   productSku: z.string().optional(),
-  quantity: z.number().positive(),
+  quantity: z.number().int().positive(),
   unitPrice: z.number().nonnegative().optional(),
   /** Sold below the catalogue price by the cashier, with the reason. */
   priceOverride: priceOverrideInput.optional(),
@@ -104,40 +104,25 @@ export type StartCheckoutInput = z.infer<typeof startCheckoutInput>
 
 /**
  * The rupiah added to a QRIS payment's amount so it differs from every other QRIS payment of the store still waiting
- * (migration 074). A retried checkout keeps the code it got; 0 when nothing waiting has the same amount.
+ * (migration 074). Picked in the database under a per-store lock (pos_assign_qris_code, migration 083), so checkouts
+ * of the same amount at the same moment never get the same code. A retried checkout keeps the code it got.
  */
-async function assignQrisUniqueCode(
-  tenantId: string,
-  paymentId: string,
-  methodId: string | null,
-  amount: number,
-): Promise<number> {
-  const { data: current } = await supabaseAdmin
-    .from('payments')
-    .select('unique_code, status')
-    .eq('id', paymentId)
-    .maybeSingle()
-  const existing = Number((current as { unique_code?: number } | null)?.unique_code ?? 0)
-  if (existing > 0 || (current as { status?: string } | null)?.status !== 'pending') return existing
-  const since = new Date(Date.now() - 30 * 60 * 1000).toISOString()
-  let query = supabaseAdmin
-    .from('payments')
-    .select('amount, unique_code')
-    .eq('tenant_id', tenantId)
-    .eq('status', 'pending')
-    .neq('id', paymentId)
-    .gte('created_at', since)
-  if (methodId) query = query.eq('payment_method_id', methodId)
-  const { data: waiting } = await query
-  const code = pickUniqueCode(
-    amount,
-    ((waiting ?? []) as { amount: number; unique_code: number | null }[]).map(
-      (w) => Number(w.amount) + Number(w.unique_code ?? 0),
-    ),
-  )
-  if (code > 0)
-    await supabaseAdmin.from('payments').update({ unique_code: code }).eq('id', paymentId).eq('status', 'pending')
-  return code
+async function assignQrisUniqueCode(tenantId: string, paymentId: string): Promise<number> {
+  const { data, error } = await supabaseAdmin.rpc('pos_assign_qris_code', {
+    p_tenant_id: tenantId,
+    p_payment_id: paymentId,
+  })
+  if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message, cause: error })
+  return Number(data ?? 0)
+}
+
+/**
+ * Ends the store's QRIS / transfer checkouts past their expiry: the sale is voided and its held stock comes back
+ * (pos_expire_checkouts, migration 083). Best effort: a failure here never blocks a sale.
+ */
+async function expireStaleCheckouts(tenantId: string): Promise<void> {
+  const { error } = await supabaseAdmin.rpc('pos_expire_checkouts', { p_tenant_id: tenantId })
+  if (error) console.warn('[payments] expiring stale checkouts failed:', error.message)
 }
 
 interface CheckoutContext {
@@ -254,6 +239,8 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
   if (input.customerId && !note) await assertSaleCustomer(tenantId, input.customerId)
 
   const instant = isInstantMethod(input.method)
+  // Waiting checkouts hold stock (migration 083): give back the ones nobody paid before taking more.
+  if (!instant) await expireStaleCheckouts(tenantId)
   let transactionResult: Awaited<ReturnType<ReturnType<typeof container.createTransactionUseCase>['execute']>>
   try {
     transactionResult = await container.createTransactionUseCase().execute({
@@ -324,7 +311,7 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
   let qrisPayload: string | undefined
   let uniqueCode = 0
   if (input.method === 'qris') {
-    uniqueCode = await assignQrisUniqueCode(tenantId, payment.id, paymentMethod?.id ?? null, Number(payment.amount))
+    uniqueCode = await assignQrisUniqueCode(tenantId, payment.id)
     const stored = typeof accountDetails.qrisPayload === 'string' ? accountDetails.qrisPayload : ''
     if (stored) {
       try {
@@ -357,6 +344,8 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
     amount: payment.amount,
     transactionId: transactionResult.transaction.id,
     transactionNumber: transactionResult.transaction.transactionId,
+    /** True when this number was already recorded: the stored sale is returned, nothing new was written. */
+    replayed: transactionResult.replayed,
     qrisImage: qrisImage ?? undefined,
     /** The QRIS to draw, with the amount in it; absent when only the store's image is known. */
     qrisString: qrisPayload,
@@ -371,6 +360,53 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
 }
 
 export const paymentsRouter = router({
+  /**
+   * The cashier cancels a QRIS / transfer / e-wallet checkout the customer did not pay: the sale is voided and its
+   * held stock comes back (pos_cancel_checkout, migration 083). If the payment was confirmed meanwhile nothing is
+   * cancelled and alreadyPaid says so, so the screen shows the receipt instead.
+   */
+  cancelCheckout: protectedProcedure
+    .input(z.object({ paymentId: z.string().uuid(), reason: z.string().max(200).optional() }))
+    .mutation(async ({ input, ctx }) => {
+      const tenantId = ctx.session.tenantId!
+      const { data: payment } = await supabaseAdmin
+        .from('payments')
+        .select('id, transaction_id, status, transactions(outlet_id)')
+        .eq('id', input.paymentId)
+        .eq('tenant_id', tenantId)
+        .maybeSingle()
+      if (!payment) throw new TRPCError({ code: 'NOT_FOUND', message: 'Payment not found' })
+      const outletId = (payment as { transactions?: { outlet_id?: string } | null }).transactions?.outlet_id
+      if (outletId) {
+        await assertOutletAccessible(ctx.userId, tenantId, outletId)
+        await requirePermission(ctx.userId, tenantId, 'pos.transaction.create', outletId)
+      }
+
+      const { data, error } = await supabaseAdmin.rpc('pos_cancel_checkout', {
+        p_tenant_id: tenantId,
+        p_payment_id: input.paymentId,
+        p_actor_id: ctx.userId,
+        p_reason: input.reason ?? '',
+      })
+      if (error) {
+        if (error.message === 'Payment not found') throw new TRPCError({ code: 'NOT_FOUND', message: error.message })
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message, cause: error })
+      }
+      const result = data as { cancelled: boolean; alreadyPaid: boolean; transactionId: string }
+      if (result.cancelled) {
+        await createAuditLog({
+          userId: ctx.userId,
+          userEmail: ctx.session.email || 'unknown',
+          action: 'UPDATE',
+          entityType: 'payment',
+          entityId: input.paymentId,
+          changes: { before: { status: 'pending' }, after: { status: 'cancelled' } },
+          metadata: { transactionId: result.transactionId, reason: input.reason ?? null },
+        })
+      }
+      return result
+    }),
+
   getActiveMethods: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = ctx.session.tenantId!
     const { data, error } = await supabaseAdmin
@@ -391,6 +427,23 @@ export const paymentsRouter = router({
       .map((template) => rows.find((m) => m.tenant_id === tenantId && m.code === template.code) ?? template)
       .filter((m) => m.is_active)
       .filter((m) => !TENANT_CONFIGURED_CODES.has(m.code) || m.tenant_id === tenantId)
+
+    // Cash is always offered unless the store switched it off: a database without the cash template row must not
+    // leave the counter without its most used method.
+    if (!rows.some((m) => m.code === 'cash')) {
+      methods.unshift({
+        id: 'cash',
+        code: 'cash',
+        name: 'Cash',
+        type: 'cash',
+        is_active: true,
+        requires_confirmation: false,
+        icon: 'cash',
+        instructions: null,
+        display_order: 0,
+        tenant_id: null,
+      })
+    }
 
     return methods.map((method) => ({
       id: method.id,
@@ -421,7 +474,7 @@ export const paymentsRouter = router({
       const tenantId = ctx.session.tenantId!
       const { data: payment, error: paymentError } = await supabaseAdmin
         .from('payments')
-        .select('id, tenant_id, transaction_id, amount, status, expired_at, payment_method_id')
+        .select('id, tenant_id, transaction_id, amount, status, expired_at, payment_method_id, reference_code')
         .eq('id', input.paymentId)
         .eq('tenant_id', tenantId)
         .single()
@@ -431,7 +484,18 @@ export const paymentsRouter = router({
       }
 
       if (payment.status === 'paid') {
+        // Confirmed already: the same reference (or none) is a harmless retry; another one is a second payment
+        // notification that belongs to some other sale, and saying "success" would hide it.
+        const stored = (payment as { reference_code?: string | null }).reference_code ?? null
+        const typed = normalizeReference(input.reference)
+        if (stored && typed && typed !== stored) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: `QRIS_ALREADY_CONFIRMED:${stored}` })
+        }
         return { success: true, loyalty: null }
+      }
+
+      if (payment.status === 'cancelled') {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'PAYMENT_CANCELLED' })
       }
 
       if (payment.status === 'expired' || (payment.expired_at && new Date(payment.expired_at).getTime() < Date.now())) {
@@ -484,9 +548,8 @@ export const paymentsRouter = router({
         })
       } catch (err) {
         const message = err instanceof Error ? err.message : ''
-        if (/QRIS_REFERENCE_(REQUIRED|USED)/.test(message)) {
-          throw new TRPCError({ code: 'BAD_REQUEST', message: message.slice(message.indexOf('QRIS_REFERENCE_')) })
-        }
+        const qrisCode = /QRIS_(REFERENCE_REQUIRED|REFERENCE_USED|ALREADY_CONFIRMED)\S*/.exec(message)
+        if (qrisCode) throw new TRPCError({ code: 'BAD_REQUEST', message: qrisCode[0] })
         if (message === 'Payment not found') throw new TRPCError({ code: 'NOT_FOUND', message })
         if (/^Payment (has expired|is not pending|is not linked)/.test(message))
           throw new TRPCError({ code: 'BAD_REQUEST', message })
@@ -518,6 +581,7 @@ export const paymentsRouter = router({
       throw new TRPCError({
         code: 'INTERNAL_SERVER_ERROR',
         message: error instanceof Error ? error.message : 'Failed to fetch payment settings',
+        cause: error,
       })
     }
   }),
@@ -539,6 +603,7 @@ export const paymentsRouter = router({
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',
           message: error instanceof Error ? error.message : 'Failed to update bank transfer settings',
+          cause: error,
         })
       }
     }),
@@ -558,6 +623,7 @@ export const paymentsRouter = router({
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',
           message: error instanceof Error ? error.message : 'Failed to update e-wallet settings',
+          cause: error,
         })
       }
     }),
@@ -586,6 +652,7 @@ export const paymentsRouter = router({
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',
           message: error instanceof Error ? error.message : 'Failed to update QRIS settings',
+          cause: error,
         })
       }
     }),

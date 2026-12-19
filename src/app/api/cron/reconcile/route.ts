@@ -5,13 +5,18 @@ import { logger } from '@/lib/logger'
 // Vercel Cron calls this nightly with Authorization: Bearer <CRON_SECRET>.
 //
 // Checks that daily sales, stock, payments, sale history and refunds still agree with the sales themselves
-// (public.reconcile_all, migration 068) and keeps the result per tenant in reconciliation_runs, where the
+// (public.reconcile_all, migrations 068 and 083) and keeps the result per tenant in reconciliation_runs, where the
 // superadmin panel shows it. It reads only; differences are for a person to look at.
 export async function GET(request: Request) {
   const cronSecret = process.env.CRON_SECRET
   if (!cronSecret || request.headers.get('authorization') !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+
+  // QRIS / transfer checkouts past their expiry give their held stock back first (migration 083).
+  const expired = await supabaseAdmin.rpc('pos_expire_checkouts', {})
+  if (expired.error) logger.error('reconcile cron: expiring checkouts failed', { error: expired.error.message })
+  else if (Number(expired.data) > 0) logger.info('reconcile cron: expired checkouts', { count: expired.data })
 
   const { data, error } = await supabaseAdmin.rpc('reconcile_all')
   if (error) {

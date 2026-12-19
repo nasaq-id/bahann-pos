@@ -3170,6 +3170,7 @@ export type Database = {
           service_order_id: string | null
           shift_id: string | null
           status: string
+          stock_reserved: boolean
           subtotal: number
           tax_amount: number | null
           tenant_id: string
@@ -3206,6 +3207,7 @@ export type Database = {
           service_order_id?: string | null
           shift_id?: string | null
           status?: string
+          stock_reserved?: boolean
           subtotal: number
           tax_amount?: number | null
           tenant_id: string
@@ -3242,6 +3244,7 @@ export type Database = {
           service_order_id?: string | null
           shift_id?: string | null
           status?: string
+          stock_reserved?: boolean
           subtotal?: number
           tax_amount?: number | null
           tenant_id?: string
@@ -3971,6 +3974,18 @@ export type Database = {
       pos_reset_trial_tenant: {
         Args: { p_tenant_id: string }
         Returns: Json
+      }
+      pos_assign_qris_code: {
+        Args: { p_payment_id: string; p_tenant_id: string }
+        Returns: number
+      }
+      pos_cancel_checkout: {
+        Args: { p_actor_id: string; p_payment_id: string; p_reason: string; p_tenant_id: string }
+        Returns: Json
+      }
+      pos_expire_checkouts: {
+        Args: { p_tenant_id?: string }
+        Returns: number
       }
       pos_void_sale: {
         Args: { p_id: string; p_operation_id?: string; p_reason: string; p_tenant_id: string; p_voided_by: string }
