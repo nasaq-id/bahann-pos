@@ -1,0 +1,136 @@
+{
+  "run": "lt140447",
+  "pass": "3",
+  "tenantId": "60a5f41d-bc54-4bb2-95ee-153beefcf76e",
+  "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+  "checkouts": {
+    "attempted": 73,
+    "succeededCalls": 66,
+    "uniqueSales": 62,
+    "refusedExpected": 5,
+    "refusedUnexpected4xx": 0,
+    "failed5xx": 2
+  },
+  "responseMs": {
+    "avg": 472,
+    "max": 1205
+  },
+  "byStatus": {
+    "voided": 1,
+    "completed": 61
+  },
+  "byMethod": {
+    "cash": {
+      "count": 45,
+      "rupiah": 945500
+    },
+    "bank_transfer": {
+      "count": 17,
+      "rupiah": 298500
+    }
+  },
+  "totalRupiahAllSales": 1244000,
+  "totalRupiahNetOfVoid": 1197500,
+  "unexpectedErrors": [
+    {
+      "label": "E-underpay",
+      "http": 500,
+      "code": "INTERNAL_SERVER_ERROR",
+      "error": "Insufficient payment amount"
+    },
+    {
+      "label": "E-qty-fraction",
+      "http": 500,
+      "code": "INTERNAL_SERVER_ERROR",
+      "error": "Failed to check out: invalid input syntax for type integer: \"1.5\""
+    }
+  ],
+  "expectedCash": 1193000,
+  "db": {
+    "dbTx": 62,
+    "sumDb": 1244000,
+    "levels": {
+      "undefined": 134,
+      "D": 0,
+      "C": 35,
+      "B": 35,
+      "A": 35
+    },
+    "want": {
+      "A": 35,
+      "B": 35,
+      "C": 35,
+      "D": 0
+    },
+    "events": {
+      "APPROVAL_REJECTED": 1,
+      "APPROVAL_REQUESTED": 4,
+      "PAYMENT_CONFIRMED": 17,
+      "PAYMENT_RECORDED": 62,
+      "REFUND_ISSUED": 2,
+      "SALE_COMPLETED": 17,
+      "SALE_CREATED": 62,
+      "SALE_VOIDED": 1
+    },
+    "movements": [
+      {
+        "reference_type": "receive",
+        "movement_type": "IN",
+        "n": 4,
+        "q": 310
+      },
+      {
+        "reference_type": "refund",
+        "movement_type": "RETURN",
+        "n": 1,
+        "q": 1
+      },
+      {
+        "reference_type": "sale",
+        "movement_type": "OUT",
+        "n": 128,
+        "q": 215
+      },
+      {
+        "reference_type": "void",
+        "movement_type": "RETURN",
+        "n": 3,
+        "q": 9
+      }
+    ],
+    "payments": [
+      {
+        "status": "paid",
+        "n": 62,
+        "a": 1244000
+      }
+    ],
+    "refunds": [
+      {
+        "amount": 5000,
+        "cash_amount": 5000,
+        "payment_method": "cash",
+        "shift_id": "75d89daf-aea1-4d89-8cee-55eb584f6bb4"
+      },
+      {
+        "amount": 1000,
+        "cash_amount": 1000,
+        "payment_method": "cash",
+        "shift_id": "75d89daf-aea1-4d89-8cee-55eb584f6bb4"
+      }
+    ],
+    "shift": {
+      "status": "closed",
+      "expected_cash": 1193000,
+      "actual_cash": 1193000,
+      "cash_difference": 0,
+      "closed_at": "2026-12-19T07:09:58.800944+00:00"
+    }
+  },
+  "reconcile": [],
+  "checks": {
+    "passed": 40,
+    "total": 40,
+    "failed": []
+  }
+}

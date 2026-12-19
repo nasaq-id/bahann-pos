@@ -1,0 +1,4488 @@
+{
+  "RUN": "lt140447",
+  "ctx": {
+    "tenantId": "60a5f41d-bc54-4bb2-95ee-153beefcf76e",
+    "outlet": {
+      "id": "331ce66c-8525-44af-9c9f-356be10efa4d",
+      "name": "LT Toko Retail lt140447",
+      "created_at": "2026-12-19T07:04:47.246077+00:00",
+      "owner_id": "60a5f41d-bc54-4bb2-95ee-153beefcf76e",
+      "tenant_id": "60a5f41d-bc54-4bb2-95ee-153beefcf76e",
+      "address": null
+    },
+    "opening": 300000,
+    "shift": {
+      "id": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+      "tenant_id": "60a5f41d-bc54-4bb2-95ee-153beefcf76e",
+      "outlet_id": "331ce66c-8525-44af-9c9f-356be10efa4d",
+      "device_id": null,
+      "cashier_user_id": "60a5f41d-bc54-4bb2-95ee-153beefcf76e",
+      "status": "open",
+      "opening_cash": 300000,
+      "cash_sales": 0,
+      "cash_refunds": 0,
+      "cash_in": 0,
+      "cash_out": 0,
+      "expected_cash": null,
+      "actual_cash": null,
+      "cash_difference": null,
+      "cashier_note": null,
+      "manager_note": null,
+      "opened_at": "2026-12-19T07:09:42.541539+00:00",
+      "closed_at": null,
+      "submitted_at": null,
+      "approved_by": null,
+      "approved_at": null
+    },
+    "voided": {
+      "label": "S1",
+      "method": "cash",
+      "items": "Ax3 Bx3 Cx3",
+      "expectedTotal": 46500,
+      "amountPaid": 46500,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 3
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 3
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 3
+          }
+        ],
+        "amountPaid": 46500
+      },
+      "ms": 553,
+      "ok": true,
+      "status": "paid",
+      "amount": 46500,
+      "transactionId": "2bb0dc64-ad86-4a98-abc2-f1a0d02b2158",
+      "transactionNumber": "TRX-1797664182865-P7MB70TXV",
+      "paymentId": "57de8f33-c9cc-4c60-b2d1-23565c3991c7",
+      "raw": {
+        "paymentId": "57de8f33-c9cc-4c60-b2d1-23565c3991c7",
+        "status": "paid",
+        "method": "cash",
+        "amount": 46500,
+        "transactionId": "2bb0dc64-ad86-4a98-abc2-f1a0d02b2158",
+        "transactionNumber": "TRX-1797664182865-P7MB70TXV",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    "refunded": {
+      "label": "S2",
+      "method": "cash",
+      "items": "Cx1 Bx1 Ax3",
+      "expectedTotal": 25500,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 1
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 1
+          },
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 3
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 793,
+      "ok": true,
+      "status": "paid",
+      "amount": 25500,
+      "transactionId": "f590bdcf-8c64-43cd-ada3-78b608b88a3b",
+      "transactionNumber": "TRX-1797664183697-X5XP90VRA",
+      "paymentId": "f59cc697-d1bf-4693-ae25-fa4997d54aba",
+      "raw": {
+        "paymentId": "f59cc697-d1bf-4693-ae25-fa4997d54aba",
+        "status": "paid",
+        "method": "cash",
+        "amount": 25500,
+        "transactionId": "f590bdcf-8c64-43cd-ada3-78b608b88a3b",
+        "transactionNumber": "TRX-1797664183697-X5XP90VRA",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    "amountRefunded": {
+      "label": "S3",
+      "method": "cash",
+      "items": "Cx3 Ax3 Bx3",
+      "expectedTotal": 46500,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 3
+          },
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 3
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 3
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 444,
+      "ok": true,
+      "status": "paid",
+      "amount": 46500,
+      "transactionId": "701db19a-729a-40ab-a221-fbafeb3d93bc",
+      "transactionNumber": "TRX-1797664184252-M6CQPE94X",
+      "paymentId": "4a3c3a09-21f1-482d-91fb-49a5e509f6d5",
+      "raw": {
+        "paymentId": "4a3c3a09-21f1-482d-91fb-49a5e509f6d5",
+        "status": "paid",
+        "method": "cash",
+        "amount": 46500,
+        "transactionId": "701db19a-729a-40ab-a221-fbafeb3d93bc",
+        "transactionNumber": "TRX-1797664184252-M6CQPE94X",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    "refundLine": {
+      "id": "11066444-ae45-424d-a341-f1ab0803c7ea",
+      "product_id": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+      "quantity": 3,
+      "unit_price": 5000,
+      "line_total": 15000
+    },
+    "itemRefundOk": true,
+    "amountRefundOk": true,
+    "wrongPinApproval": "b33a68a7-f6bc-4a8d-aeb4-51c5c709ae16",
+    "expectedCash": 1193000,
+    "reconcile": [],
+    "db": {
+      "dbTx": 62,
+      "sumDb": 1244000,
+      "levels": {
+        "undefined": 134,
+        "D": 0,
+        "C": 35,
+        "B": 35,
+        "A": 35
+      },
+      "want": {
+        "A": 35,
+        "B": 35,
+        "C": 35,
+        "D": 0
+      },
+      "events": {
+        "APPROVAL_REJECTED": 1,
+        "APPROVAL_REQUESTED": 4,
+        "PAYMENT_CONFIRMED": 17,
+        "PAYMENT_RECORDED": 62,
+        "REFUND_ISSUED": 2,
+        "SALE_COMPLETED": 17,
+        "SALE_CREATED": 62,
+        "SALE_VOIDED": 1
+      },
+      "movements": [
+        {
+          "reference_type": "receive",
+          "movement_type": "IN",
+          "n": 4,
+          "q": 310
+        },
+        {
+          "reference_type": "refund",
+          "movement_type": "RETURN",
+          "n": 1,
+          "q": 1
+        },
+        {
+          "reference_type": "sale",
+          "movement_type": "OUT",
+          "n": 128,
+          "q": 215
+        },
+        {
+          "reference_type": "void",
+          "movement_type": "RETURN",
+          "n": 3,
+          "q": 9
+        }
+      ],
+      "payments": [
+        {
+          "status": "paid",
+          "n": 62,
+          "a": 1244000
+        }
+      ],
+      "refunds": [
+        {
+          "amount": 5000,
+          "cash_amount": 5000,
+          "payment_method": "cash",
+          "shift_id": "75d89daf-aea1-4d89-8cee-55eb584f6bb4"
+        },
+        {
+          "amount": 1000,
+          "cash_amount": 1000,
+          "payment_method": "cash",
+          "shift_id": "75d89daf-aea1-4d89-8cee-55eb584f6bb4"
+        }
+      ],
+      "shift": {
+        "status": "closed",
+        "expected_cash": 1193000,
+        "actual_cash": 1193000,
+        "cash_difference": 0,
+        "closed_at": "2026-12-19T07:09:58.800944+00:00"
+      }
+    }
+  },
+  "sales": [
+    {
+      "label": "S1",
+      "method": "cash",
+      "items": "Ax3 Bx3 Cx3",
+      "expectedTotal": 46500,
+      "amountPaid": 46500,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 3
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 3
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 3
+          }
+        ],
+        "amountPaid": 46500
+      },
+      "ms": 553,
+      "ok": true,
+      "status": "paid",
+      "amount": 46500,
+      "transactionId": "2bb0dc64-ad86-4a98-abc2-f1a0d02b2158",
+      "transactionNumber": "TRX-1797664182865-P7MB70TXV",
+      "paymentId": "57de8f33-c9cc-4c60-b2d1-23565c3991c7",
+      "raw": {
+        "paymentId": "57de8f33-c9cc-4c60-b2d1-23565c3991c7",
+        "status": "paid",
+        "method": "cash",
+        "amount": 46500,
+        "transactionId": "2bb0dc64-ad86-4a98-abc2-f1a0d02b2158",
+        "transactionNumber": "TRX-1797664182865-P7MB70TXV",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S2",
+      "method": "cash",
+      "items": "Cx1 Bx1 Ax3",
+      "expectedTotal": 25500,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 1
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 1
+          },
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 3
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 793,
+      "ok": true,
+      "status": "paid",
+      "amount": 25500,
+      "transactionId": "f590bdcf-8c64-43cd-ada3-78b608b88a3b",
+      "transactionNumber": "TRX-1797664183697-X5XP90VRA",
+      "paymentId": "f59cc697-d1bf-4693-ae25-fa4997d54aba",
+      "raw": {
+        "paymentId": "f59cc697-d1bf-4693-ae25-fa4997d54aba",
+        "status": "paid",
+        "method": "cash",
+        "amount": 25500,
+        "transactionId": "f590bdcf-8c64-43cd-ada3-78b608b88a3b",
+        "transactionNumber": "TRX-1797664183697-X5XP90VRA",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S3",
+      "method": "cash",
+      "items": "Cx3 Ax3 Bx3",
+      "expectedTotal": 46500,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 3
+          },
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 3
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 3
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 444,
+      "ok": true,
+      "status": "paid",
+      "amount": 46500,
+      "transactionId": "701db19a-729a-40ab-a221-fbafeb3d93bc",
+      "transactionNumber": "TRX-1797664184252-M6CQPE94X",
+      "paymentId": "4a3c3a09-21f1-482d-91fb-49a5e509f6d5",
+      "raw": {
+        "paymentId": "4a3c3a09-21f1-482d-91fb-49a5e509f6d5",
+        "status": "paid",
+        "method": "cash",
+        "amount": 46500,
+        "transactionId": "701db19a-729a-40ab-a221-fbafeb3d93bc",
+        "transactionNumber": "TRX-1797664184252-M6CQPE94X",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S4",
+      "method": "bank_transfer",
+      "items": "Bx3 Cx3",
+      "expectedTotal": 31500,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "bank_transfer",
+        "items": [
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 3
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 3
+          }
+        ]
+      },
+      "ms": 473,
+      "ok": true,
+      "status": "pending",
+      "amount": 31500,
+      "transactionId": "9dd06927-16c2-484d-af4d-e5c7355fd2a6",
+      "transactionNumber": "TRX-1797664184803-RXE547QYD",
+      "paymentId": "c54da1a0-1a9b-44d3-b576-af23b1222bb6",
+      "raw": {
+        "paymentId": "c54da1a0-1a9b-44d3-b576-af23b1222bb6",
+        "status": "pending",
+        "method": "bank_transfer",
+        "amount": 31500,
+        "transactionId": "9dd06927-16c2-484d-af4d-e5c7355fd2a6",
+        "transactionNumber": "TRX-1797664184803-RXE547QYD",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": "e8e458af-ed27-4dcb-b0e8-d24dadc76642",
+        "displayDetails": {
+          "bankName": "BCA",
+          "accountNumber": "91797664181673",
+          "accountHolder": "LT Retail"
+        },
+        "expiresAt": "2026-12-20T07:09:44.500Z",
+        "loyalty": null
+      },
+      "confirmed": true,
+      "confirmMs": 110
+    },
+    {
+      "label": "S5",
+      "method": "cash",
+      "items": "Cx2",
+      "expectedTotal": 5000,
+      "amountPaid": 5000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 2
+          }
+        ],
+        "amountPaid": 5000
+      },
+      "ms": 252,
+      "ok": true,
+      "status": "paid",
+      "amount": 5000,
+      "transactionId": "15cd58da-912a-45e6-ab23-5465b7412294",
+      "transactionNumber": "TRX-1797664185041-BYWLBILHM",
+      "paymentId": "0d8a533c-bcc2-4ee9-9ec5-bde10b654099",
+      "raw": {
+        "paymentId": "0d8a533c-bcc2-4ee9-9ec5-bde10b654099",
+        "status": "paid",
+        "method": "cash",
+        "amount": 5000,
+        "transactionId": "15cd58da-912a-45e6-ab23-5465b7412294",
+        "transactionNumber": "TRX-1797664185041-BYWLBILHM",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S6",
+      "method": "cash",
+      "items": "Bx2 Cx2 Ax3 Bx1",
+      "expectedTotal": 44000,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 2
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 2
+          },
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 3
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 645,
+      "ok": true,
+      "status": "paid",
+      "amount": 44000,
+      "transactionId": "6e5e85fc-c4db-44fc-977e-1a16e07fb246",
+      "transactionNumber": "TRX-1797664185555-N3C4N7FRV",
+      "paymentId": "6da51401-f20d-4455-820a-ea4f4c8a8b76",
+      "raw": {
+        "paymentId": "6da51401-f20d-4455-820a-ea4f4c8a8b76",
+        "status": "paid",
+        "method": "cash",
+        "amount": 44000,
+        "transactionId": "6e5e85fc-c4db-44fc-977e-1a16e07fb246",
+        "transactionNumber": "TRX-1797664185555-N3C4N7FRV",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S7",
+      "method": "cash",
+      "items": "Ax2 Bx3 Cx1 Ax1",
+      "expectedTotal": 41500,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 2
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 3
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 1
+          },
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 662,
+      "ok": true,
+      "status": "paid",
+      "amount": 41500,
+      "transactionId": "a44e4176-f759-4641-8351-ef0f3bfc120b",
+      "transactionNumber": "TRX-1797664186432-ZR2VH7FRS",
+      "paymentId": "4c005960-36e5-455c-8522-03b89689b15a",
+      "raw": {
+        "paymentId": "4c005960-36e5-455c-8522-03b89689b15a",
+        "status": "paid",
+        "method": "cash",
+        "amount": 41500,
+        "transactionId": "a44e4176-f759-4641-8351-ef0f3bfc120b",
+        "transactionNumber": "TRX-1797664186432-ZR2VH7FRS",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S8",
+      "method": "bank_transfer",
+      "items": "Cx2 Bx1 Ax1 Cx1",
+      "expectedTotal": 20500,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "bank_transfer",
+        "items": [
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 2
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 1
+          },
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 1
+          }
+        ]
+      },
+      "ms": 590,
+      "ok": true,
+      "status": "pending",
+      "amount": 20500,
+      "transactionId": "060df540-372e-44b9-be30-aead40f832a2",
+      "transactionNumber": "TRX-1797664186986-M5ZB058CP",
+      "paymentId": "58e4d38b-4134-40f7-9c4c-a1070623d7f6",
+      "raw": {
+        "paymentId": "58e4d38b-4134-40f7-9c4c-a1070623d7f6",
+        "status": "pending",
+        "method": "bank_transfer",
+        "amount": 20500,
+        "transactionId": "060df540-372e-44b9-be30-aead40f832a2",
+        "transactionNumber": "TRX-1797664186986-M5ZB058CP",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": "e8e458af-ed27-4dcb-b0e8-d24dadc76642",
+        "displayDetails": {
+          "bankName": "BCA",
+          "accountNumber": "91797664181673",
+          "accountHolder": "LT Retail"
+        },
+        "expiresAt": "2026-12-20T07:09:46.648Z",
+        "loyalty": null
+      },
+      "confirmed": true,
+      "confirmMs": 279
+    },
+    {
+      "label": "S9",
+      "method": "cash",
+      "items": "Cx2 Bx3 Ax2 Cx1",
+      "expectedTotal": 41500,
+      "amountPaid": 41500,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 2
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 3
+          },
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 2
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 41500
+      },
+      "ms": 367,
+      "ok": true,
+      "status": "paid",
+      "amount": 41500,
+      "transactionId": "7915e2d5-b7ff-45ed-8d44-05592898b609",
+      "transactionNumber": "TRX-1797664187663-FW3X4ZDE7",
+      "paymentId": "9ae3d17c-4ffd-4b2c-b27c-7d38ca5c9db3",
+      "raw": {
+        "paymentId": "9ae3d17c-4ffd-4b2c-b27c-7d38ca5c9db3",
+        "status": "paid",
+        "method": "cash",
+        "amount": 41500,
+        "transactionId": "7915e2d5-b7ff-45ed-8d44-05592898b609",
+        "transactionNumber": "TRX-1797664187663-FW3X4ZDE7",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S10",
+      "method": "cash",
+      "items": "Ax1 Bx1 Cx1 Ax1",
+      "expectedTotal": 20500,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 1
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 1
+          },
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 357,
+      "ok": true,
+      "status": "paid",
+      "amount": 20500,
+      "transactionId": "8904f675-44f1-472b-8417-9dc2ac6f4778",
+      "transactionNumber": "TRX-1797664188058-2YZSGRC56",
+      "paymentId": "f17df89e-62cf-4520-ae44-488bb41ae94f",
+      "raw": {
+        "paymentId": "f17df89e-62cf-4520-ae44-488bb41ae94f",
+        "status": "paid",
+        "method": "cash",
+        "amount": 20500,
+        "transactionId": "8904f675-44f1-472b-8417-9dc2ac6f4778",
+        "transactionNumber": "TRX-1797664188058-2YZSGRC56",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S11",
+      "method": "cash",
+      "items": "Ax1 Bx2 Cx1 Ax1",
+      "expectedTotal": 28500,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 2
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 1
+          },
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 135,
+      "ok": true,
+      "status": "paid",
+      "amount": 28500,
+      "transactionId": "a5b40368-f9eb-4ffb-b32c-693d109fb112",
+      "transactionNumber": "TRX-1797664188237-SX5NTY47G",
+      "paymentId": "c1222dbe-aae1-4b6d-aea0-3c140999af09",
+      "raw": {
+        "paymentId": "c1222dbe-aae1-4b6d-aea0-3c140999af09",
+        "status": "paid",
+        "method": "cash",
+        "amount": 28500,
+        "transactionId": "a5b40368-f9eb-4ffb-b32c-693d109fb112",
+        "transactionNumber": "TRX-1797664188237-SX5NTY47G",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S12",
+      "method": "bank_transfer",
+      "items": "Cx2",
+      "expectedTotal": 5000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "bank_transfer",
+        "items": [
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 2
+          }
+        ]
+      },
+      "ms": 100,
+      "ok": true,
+      "status": "pending",
+      "amount": 5000,
+      "transactionId": "367ddcd6-23ac-4b71-8301-448bef99291e",
+      "transactionNumber": "TRX-1797664188344-HEX054X34",
+      "paymentId": "06ab0e75-cac5-426d-ac18-b91e9cfc377b",
+      "raw": {
+        "paymentId": "06ab0e75-cac5-426d-ac18-b91e9cfc377b",
+        "status": "pending",
+        "method": "bank_transfer",
+        "amount": 5000,
+        "transactionId": "367ddcd6-23ac-4b71-8301-448bef99291e",
+        "transactionNumber": "TRX-1797664188344-HEX054X34",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": "e8e458af-ed27-4dcb-b0e8-d24dadc76642",
+        "displayDetails": {
+          "bankName": "BCA",
+          "accountNumber": "91797664181673",
+          "accountHolder": "LT Retail"
+        },
+        "expiresAt": "2026-12-20T07:09:48.309Z",
+        "loyalty": null
+      },
+      "confirmed": true,
+      "confirmMs": 71
+    },
+    {
+      "label": "S13",
+      "method": "cash",
+      "items": "Cx2 Bx2 Ax2 Cx1",
+      "expectedTotal": 33500,
+      "amountPaid": 33500,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 2
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 2
+          },
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 2
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 33500
+      },
+      "ms": 68,
+      "ok": true,
+      "status": "paid",
+      "amount": 33500,
+      "transactionId": "d69f9698-1c6d-4cb4-a0a7-6a0c346e59c6",
+      "transactionNumber": "TRX-1797664188477-YFSGSPLM6",
+      "paymentId": "65196cd0-2ab0-4cc9-8b2f-b2504387e118",
+      "raw": {
+        "paymentId": "65196cd0-2ab0-4cc9-8b2f-b2504387e118",
+        "status": "paid",
+        "method": "cash",
+        "amount": 33500,
+        "transactionId": "d69f9698-1c6d-4cb4-a0a7-6a0c346e59c6",
+        "transactionNumber": "TRX-1797664188477-YFSGSPLM6",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S14",
+      "method": "cash",
+      "items": "Ax1",
+      "expectedTotal": 5000,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 51,
+      "ok": true,
+      "status": "paid",
+      "amount": 5000,
+      "transactionId": "0c940ebe-6a8a-4ef5-99a8-fa1ce293bc4e",
+      "transactionNumber": "TRX-1797664188540-A6MHFVZF3",
+      "paymentId": "66d5f097-ac9d-4e35-bc6f-8f72e6d8ffd0",
+      "raw": {
+        "paymentId": "66d5f097-ac9d-4e35-bc6f-8f72e6d8ffd0",
+        "status": "paid",
+        "method": "cash",
+        "amount": 5000,
+        "transactionId": "0c940ebe-6a8a-4ef5-99a8-fa1ce293bc4e",
+        "transactionNumber": "TRX-1797664188540-A6MHFVZF3",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S15",
+      "method": "cash",
+      "items": "Ax2 Bx2 Cx2",
+      "expectedTotal": 31000,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 2
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 2
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 2
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 65,
+      "ok": true,
+      "status": "paid",
+      "amount": 31000,
+      "transactionId": "e5a56761-c661-43eb-b263-c7fd0801ec83",
+      "transactionNumber": "TRX-1797664188602-B1UB0QUJF",
+      "paymentId": "dd77b5e5-9a8c-43d8-b670-fc0dcaf2a6ee",
+      "raw": {
+        "paymentId": "dd77b5e5-9a8c-43d8-b670-fc0dcaf2a6ee",
+        "status": "paid",
+        "method": "cash",
+        "amount": 31000,
+        "transactionId": "e5a56761-c661-43eb-b263-c7fd0801ec83",
+        "transactionNumber": "TRX-1797664188602-B1UB0QUJF",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S16",
+      "method": "bank_transfer",
+      "items": "Cx2",
+      "expectedTotal": 5000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "bank_transfer",
+        "items": [
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 2
+          }
+        ]
+      },
+      "ms": 41,
+      "ok": true,
+      "status": "pending",
+      "amount": 5000,
+      "transactionId": "c5788fe8-4de4-47f3-9eb8-dc12cbcfbcee",
+      "transactionNumber": "TRX-1797664188651-VEPFZK0TR",
+      "paymentId": "ece8936e-4648-454d-bc36-179fcf5475d0",
+      "raw": {
+        "paymentId": "ece8936e-4648-454d-bc36-179fcf5475d0",
+        "status": "pending",
+        "method": "bank_transfer",
+        "amount": 5000,
+        "transactionId": "c5788fe8-4de4-47f3-9eb8-dc12cbcfbcee",
+        "transactionNumber": "TRX-1797664188651-VEPFZK0TR",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": "e8e458af-ed27-4dcb-b0e8-d24dadc76642",
+        "displayDetails": {
+          "bankName": "BCA",
+          "accountNumber": "91797664181673",
+          "accountHolder": "LT Retail"
+        },
+        "expiresAt": "2026-12-20T07:09:48.642Z",
+        "loyalty": null
+      },
+      "confirmed": true,
+      "confirmMs": 38
+    },
+    {
+      "label": "S17",
+      "method": "cash",
+      "items": "Ax2 Bx1",
+      "expectedTotal": 18000,
+      "amountPaid": 18000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 2
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 18000
+      },
+      "ms": 56,
+      "ok": true,
+      "status": "paid",
+      "amount": 18000,
+      "transactionId": "0c659e8f-9007-4e45-a17d-d580e8537b44",
+      "transactionNumber": "TRX-1797664188741-MZO0ES2O2",
+      "paymentId": "4b3adac6-34d5-437b-bb8a-b8c9b042d281",
+      "raw": {
+        "paymentId": "4b3adac6-34d5-437b-bb8a-b8c9b042d281",
+        "status": "paid",
+        "method": "cash",
+        "amount": 18000,
+        "transactionId": "0c659e8f-9007-4e45-a17d-d580e8537b44",
+        "transactionNumber": "TRX-1797664188741-MZO0ES2O2",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S18",
+      "method": "cash",
+      "items": "Ax1 Bx1 Cx3 Ax1",
+      "expectedTotal": 25500,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 1
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 3
+          },
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 46,
+      "ok": true,
+      "status": "paid",
+      "amount": 25500,
+      "transactionId": "e4cfdb7b-fbbe-42be-80c1-fdd10ef940d6",
+      "transactionNumber": "TRX-1797664188790-O23W2V5Z8",
+      "paymentId": "ab25d94d-3ee1-4ad5-847a-eafa7eacf047",
+      "raw": {
+        "paymentId": "ab25d94d-3ee1-4ad5-847a-eafa7eacf047",
+        "status": "paid",
+        "method": "cash",
+        "amount": 25500,
+        "transactionId": "e4cfdb7b-fbbe-42be-80c1-fdd10ef940d6",
+        "transactionNumber": "TRX-1797664188790-O23W2V5Z8",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S19",
+      "method": "cash",
+      "items": "Bx3 Ax2 Cx1",
+      "expectedTotal": 36500,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 3
+          },
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 2
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 57,
+      "ok": true,
+      "status": "paid",
+      "amount": 36500,
+      "transactionId": "ffa4ec41-fc40-4811-b1f3-ca50b1407c59",
+      "transactionNumber": "TRX-1797664188835-11A8AO65J",
+      "paymentId": "c94f64f9-7335-499e-a2dd-1867264538ce",
+      "raw": {
+        "paymentId": "c94f64f9-7335-499e-a2dd-1867264538ce",
+        "status": "paid",
+        "method": "cash",
+        "amount": 36500,
+        "transactionId": "ffa4ec41-fc40-4811-b1f3-ca50b1407c59",
+        "transactionNumber": "TRX-1797664188835-11A8AO65J",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S20",
+      "method": "bank_transfer",
+      "items": "Bx2 Cx1",
+      "expectedTotal": 18500,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "bank_transfer",
+        "items": [
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 2
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 1
+          }
+        ]
+      },
+      "ms": 47,
+      "ok": true,
+      "status": "pending",
+      "amount": 18500,
+      "transactionId": "ced09345-778a-4877-91df-67792a9f6b9d",
+      "transactionNumber": "TRX-1797664188888-RGREPE7PZ",
+      "paymentId": "10ff46f7-65a0-4052-b2ea-abb66ecc7d52",
+      "raw": {
+        "paymentId": "10ff46f7-65a0-4052-b2ea-abb66ecc7d52",
+        "status": "pending",
+        "method": "bank_transfer",
+        "amount": 18500,
+        "transactionId": "ced09345-778a-4877-91df-67792a9f6b9d",
+        "transactionNumber": "TRX-1797664188888-RGREPE7PZ",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": "e8e458af-ed27-4dcb-b0e8-d24dadc76642",
+        "displayDetails": {
+          "bankName": "BCA",
+          "accountNumber": "91797664181673",
+          "accountHolder": "LT Retail"
+        },
+        "expiresAt": "2026-12-20T07:09:48.877Z",
+        "loyalty": null
+      },
+      "confirmed": true,
+      "confirmMs": 31
+    },
+    {
+      "label": "S21",
+      "method": "cash",
+      "items": "Ax1",
+      "expectedTotal": 5000,
+      "amountPaid": 5000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 5000
+      },
+      "ms": 40,
+      "ok": true,
+      "status": "paid",
+      "amount": 5000,
+      "transactionId": "b01305c5-afb2-49a0-9010-1f8d332642c5",
+      "transactionNumber": "TRX-1797664188967-VKCECJBLO",
+      "paymentId": "9e2e54f5-7dd6-4d69-8228-711a4a1ffb17",
+      "raw": {
+        "paymentId": "9e2e54f5-7dd6-4d69-8228-711a4a1ffb17",
+        "status": "paid",
+        "method": "cash",
+        "amount": 5000,
+        "transactionId": "b01305c5-afb2-49a0-9010-1f8d332642c5",
+        "transactionNumber": "TRX-1797664188967-VKCECJBLO",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S22",
+      "method": "cash",
+      "items": "Ax2 Bx2 Cx2 Ax1",
+      "expectedTotal": 36000,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 2
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 2
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 2
+          },
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 48,
+      "ok": true,
+      "status": "paid",
+      "amount": 36000,
+      "transactionId": "fe5a1af5-378b-4a0d-9805-00ba98391ccf",
+      "transactionNumber": "TRX-1797664189010-K1UNADC2B",
+      "paymentId": "1e73d04f-167c-4376-b6bf-339e7edbf15d",
+      "raw": {
+        "paymentId": "1e73d04f-167c-4376-b6bf-339e7edbf15d",
+        "status": "paid",
+        "method": "cash",
+        "amount": 36000,
+        "transactionId": "fe5a1af5-378b-4a0d-9805-00ba98391ccf",
+        "transactionNumber": "TRX-1797664189010-K1UNADC2B",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S23",
+      "method": "cash",
+      "items": "Cx1 Bx1 Ax3",
+      "expectedTotal": 25500,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 1
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 1
+          },
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 3
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 68,
+      "ok": true,
+      "status": "paid",
+      "amount": 25500,
+      "transactionId": "37f273d0-2fc7-4f1c-99b0-9e7885d65151",
+      "transactionNumber": "TRX-1797664189078-OLT96OFJI",
+      "paymentId": "2f02c276-ca6e-4211-a9a3-09360752506a",
+      "raw": {
+        "paymentId": "2f02c276-ca6e-4211-a9a3-09360752506a",
+        "status": "paid",
+        "method": "cash",
+        "amount": 25500,
+        "transactionId": "37f273d0-2fc7-4f1c-99b0-9e7885d65151",
+        "transactionNumber": "TRX-1797664189078-OLT96OFJI",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S24",
+      "method": "bank_transfer",
+      "items": "Bx3 Cx1 Ax1",
+      "expectedTotal": 31500,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "bank_transfer",
+        "items": [
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 3
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 1
+          },
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          }
+        ]
+      },
+      "ms": 110,
+      "ok": true,
+      "status": "pending",
+      "amount": 31500,
+      "transactionId": "0e4ba7bc-0d9b-4fa2-bbd9-14ed39121f32",
+      "transactionNumber": "TRX-1797664189189-JEG5DYE94",
+      "paymentId": "5cc342c5-cf74-4586-ba30-f1b66f803e9b",
+      "raw": {
+        "paymentId": "5cc342c5-cf74-4586-ba30-f1b66f803e9b",
+        "status": "pending",
+        "method": "bank_transfer",
+        "amount": 31500,
+        "transactionId": "0e4ba7bc-0d9b-4fa2-bbd9-14ed39121f32",
+        "transactionNumber": "TRX-1797664189189-JEG5DYE94",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": "e8e458af-ed27-4dcb-b0e8-d24dadc76642",
+        "displayDetails": {
+          "bankName": "BCA",
+          "accountNumber": "91797664181673",
+          "accountHolder": "LT Retail"
+        },
+        "expiresAt": "2026-12-20T07:09:49.114Z",
+        "loyalty": null
+      },
+      "confirmed": true,
+      "confirmMs": 81
+    },
+    {
+      "label": "S25",
+      "method": "cash",
+      "items": "Ax1 Bx3 Cx3",
+      "expectedTotal": 36500,
+      "amountPaid": 36500,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 3
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 3
+          }
+        ],
+        "amountPaid": 36500
+      },
+      "ms": 183,
+      "ok": true,
+      "status": "paid",
+      "amount": 36500,
+      "transactionId": "38e454a1-6ff8-415c-8242-330b94c01753",
+      "transactionNumber": "TRX-1797664189422-HKDL7DS5E",
+      "paymentId": "de9385f9-3282-476a-badf-f922e33a02d4",
+      "raw": {
+        "paymentId": "de9385f9-3282-476a-badf-f922e33a02d4",
+        "status": "paid",
+        "method": "cash",
+        "amount": 36500,
+        "transactionId": "38e454a1-6ff8-415c-8242-330b94c01753",
+        "transactionNumber": "TRX-1797664189422-HKDL7DS5E",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S26",
+      "method": "cash",
+      "items": "Cx1",
+      "expectedTotal": 2500,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 163,
+      "ok": true,
+      "status": "paid",
+      "amount": 2500,
+      "transactionId": "ea9aa7f7-13c8-41a1-a14c-dd513e843bf6",
+      "transactionNumber": "TRX-1797664189590-FP1EHCMNS",
+      "paymentId": "563f3fb6-0b42-4565-bea6-69ea49c6dd38",
+      "raw": {
+        "paymentId": "563f3fb6-0b42-4565-bea6-69ea49c6dd38",
+        "status": "paid",
+        "method": "cash",
+        "amount": 2500,
+        "transactionId": "ea9aa7f7-13c8-41a1-a14c-dd513e843bf6",
+        "transactionNumber": "TRX-1797664189590-FP1EHCMNS",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S27",
+      "method": "cash",
+      "items": "Cx1 Bx2",
+      "expectedTotal": 18500,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 1
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 2
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 216,
+      "ok": true,
+      "status": "paid",
+      "amount": 18500,
+      "transactionId": "189cb74e-d2c4-4fc8-98c2-22e5236ab7ac",
+      "transactionNumber": "TRX-1797664189772-S5D94K69Z",
+      "paymentId": "5cd400ad-fb99-48a1-9c00-ea29940c20a6",
+      "raw": {
+        "paymentId": "5cd400ad-fb99-48a1-9c00-ea29940c20a6",
+        "status": "paid",
+        "method": "cash",
+        "amount": 18500,
+        "transactionId": "189cb74e-d2c4-4fc8-98c2-22e5236ab7ac",
+        "transactionNumber": "TRX-1797664189772-S5D94K69Z",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S28",
+      "method": "bank_transfer",
+      "items": "Ax1",
+      "expectedTotal": 5000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "bank_transfer",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          }
+        ]
+      },
+      "ms": 69,
+      "ok": true,
+      "status": "pending",
+      "amount": 5000,
+      "transactionId": "66d7eb8d-228d-4a77-bc2f-09daf67727b1",
+      "transactionNumber": "TRX-1797664189900-99V9W4U09",
+      "paymentId": "64717575-d7d8-466e-936d-c5832c9f39f2",
+      "raw": {
+        "paymentId": "64717575-d7d8-466e-936d-c5832c9f39f2",
+        "status": "pending",
+        "method": "bank_transfer",
+        "amount": 5000,
+        "transactionId": "66d7eb8d-228d-4a77-bc2f-09daf67727b1",
+        "transactionNumber": "TRX-1797664189900-99V9W4U09",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": "e8e458af-ed27-4dcb-b0e8-d24dadc76642",
+        "displayDetails": {
+          "bankName": "BCA",
+          "accountNumber": "91797664181673",
+          "accountHolder": "LT Retail"
+        },
+        "expiresAt": "2026-12-20T07:09:49.881Z",
+        "loyalty": null
+      },
+      "confirmed": true,
+      "confirmMs": 146
+    },
+    {
+      "label": "S29",
+      "method": "cash",
+      "items": "Cx2 Bx2 Ax3",
+      "expectedTotal": 36000,
+      "amountPaid": 36000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 2
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 2
+          },
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 3
+          }
+        ],
+        "amountPaid": 36000
+      },
+      "ms": 59,
+      "ok": true,
+      "status": "paid",
+      "amount": 36000,
+      "transactionId": "5a8e56c1-a695-491f-88ac-26012befec56",
+      "transactionNumber": "TRX-1797664190105-QJ2C3S420",
+      "paymentId": "8eb689a9-9d25-402b-ba8d-1114ab88df15",
+      "raw": {
+        "paymentId": "8eb689a9-9d25-402b-ba8d-1114ab88df15",
+        "status": "paid",
+        "method": "cash",
+        "amount": 36000,
+        "transactionId": "5a8e56c1-a695-491f-88ac-26012befec56",
+        "transactionNumber": "TRX-1797664190105-QJ2C3S420",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S30",
+      "method": "cash",
+      "items": "Ax3 Cx3 Bx2",
+      "expectedTotal": 38500,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 3
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 3
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 2
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 73,
+      "ok": true,
+      "status": "paid",
+      "amount": 38500,
+      "transactionId": "c1c6c40a-8ce9-4a3e-a741-7af7ac1001f5",
+      "transactionNumber": "TRX-1797664190165-YSP0X7H9W",
+      "paymentId": "70f76f48-0ae8-42d7-a3c5-c464e9fa3f8f",
+      "raw": {
+        "paymentId": "70f76f48-0ae8-42d7-a3c5-c464e9fa3f8f",
+        "status": "paid",
+        "method": "cash",
+        "amount": 38500,
+        "transactionId": "c1c6c40a-8ce9-4a3e-a741-7af7ac1001f5",
+        "transactionNumber": "TRX-1797664190165-YSP0X7H9W",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S31",
+      "method": "cash",
+      "items": "Bx2",
+      "expectedTotal": 16000,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 2
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 50,
+      "ok": true,
+      "status": "paid",
+      "amount": 16000,
+      "transactionId": "5a671464-31b7-4d77-84b4-bec46ea58607",
+      "transactionNumber": "TRX-1797664190232-Q9U7ZN731",
+      "paymentId": "a3287282-31fe-47b0-9e7e-6499d7c70ca0",
+      "raw": {
+        "paymentId": "a3287282-31fe-47b0-9e7e-6499d7c70ca0",
+        "status": "paid",
+        "method": "cash",
+        "amount": 16000,
+        "transactionId": "5a671464-31b7-4d77-84b4-bec46ea58607",
+        "transactionNumber": "TRX-1797664190232-Q9U7ZN731",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "S32",
+      "method": "bank_transfer",
+      "items": "Ax3 Bx1 Cx2 Ax1",
+      "expectedTotal": 33000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "bank_transfer",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 3
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 1
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 2
+          },
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          }
+        ]
+      },
+      "ms": 61,
+      "ok": true,
+      "status": "pending",
+      "amount": 33000,
+      "transactionId": "4e37f1a0-7d71-4a61-a3b7-9f8245bbb54c",
+      "transactionNumber": "TRX-1797664190290-FYRI7IMZ4",
+      "paymentId": "01fa6303-0d16-49b5-b565-3a4ab85fb386",
+      "raw": {
+        "paymentId": "01fa6303-0d16-49b5-b565-3a4ab85fb386",
+        "status": "pending",
+        "method": "bank_transfer",
+        "amount": 33000,
+        "transactionId": "4e37f1a0-7d71-4a61-a3b7-9f8245bbb54c",
+        "transactionNumber": "TRX-1797664190290-FYRI7IMZ4",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": "e8e458af-ed27-4dcb-b0e8-d24dadc76642",
+        "displayDetails": {
+          "bankName": "BCA",
+          "accountNumber": "91797664181673",
+          "accountHolder": "LT Retail"
+        },
+        "expiresAt": "2026-12-20T07:09:50.274Z",
+        "loyalty": null
+      },
+      "confirmed": true,
+      "confirmMs": 37
+    },
+    {
+      "label": "E-underpay",
+      "method": "cash",
+      "items": "Ax2",
+      "expectedTotal": 10000,
+      "amountPaid": 5000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 2
+          }
+        ],
+        "amountPaid": 5000
+      },
+      "ms": 56,
+      "ok": false,
+      "http": 500,
+      "code": "INTERNAL_SERVER_ERROR",
+      "error": "Insufficient payment amount"
+    },
+    {
+      "label": "E-tamper-price",
+      "method": "cash",
+      "items": "Bx1",
+      "expectedTotal": 8000,
+      "amountPaid": 8000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 1,
+            "unitPrice": 1
+          }
+        ],
+        "amountPaid": 8000
+      },
+      "ms": 58,
+      "ok": true,
+      "status": "paid",
+      "amount": 8000,
+      "transactionId": "9d693029-e6c5-44b3-ab48-dc6201c87d34",
+      "transactionNumber": "TRX-1797664190433-EEXDSZT79",
+      "paymentId": "3b71156b-97f7-4695-a710-390d63a554cb",
+      "raw": {
+        "paymentId": "3b71156b-97f7-4695-a710-390d63a554cb",
+        "status": "paid",
+        "method": "cash",
+        "amount": 8000,
+        "transactionId": "9d693029-e6c5-44b3-ab48-dc6201c87d34",
+        "transactionNumber": "TRX-1797664190433-EEXDSZT79",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "E-qty-fraction",
+      "method": "cash",
+      "items": "Ax1.5",
+      "expectedTotal": 7500,
+      "amountPaid": 10000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1.5
+          }
+        ],
+        "amountPaid": 10000
+      },
+      "ms": 54,
+      "ok": false,
+      "http": 500,
+      "code": "INTERNAL_SERVER_ERROR",
+      "error": "Failed to check out: invalid input syntax for type integer: \"1.5\""
+    },
+    {
+      "label": "E-qty-zero",
+      "method": "cash",
+      "items": "Ax0",
+      "expectedTotal": 0,
+      "amountPaid": 10000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 0
+          }
+        ],
+        "amountPaid": 10000
+      },
+      "ms": 21,
+      "ok": false,
+      "http": 400,
+      "code": "BAD_REQUEST",
+      "error": "[\n  {\n    \"origin\": \"number\",\n    \"code\": \"too_small\",\n    \"minimum\": 0,\n    \"inclusive\": false,\n    \"path\": [\n      \"items\",\n      0,\n      \"quantity\"\n    ],\n    \"message\": \"Too small: expected number to be >0\"\n  }\n]"
+    },
+    {
+      "label": "E-oversell-A",
+      "method": "cash",
+      "items": "Ax1000",
+      "expectedTotal": 5000000,
+      "amountPaid": 10000000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1000
+          }
+        ],
+        "amountPaid": 10000000
+      },
+      "ms": 51,
+      "ok": false,
+      "http": 400,
+      "code": "BAD_REQUEST",
+      "error": "Insufficient stock for \"Air Mineral 600ml\": 47 available, 1000 requested"
+    },
+    {
+      "label": "E-idem-1",
+      "method": "cash",
+      "items": "Cx2",
+      "expectedTotal": 5000,
+      "amountPaid": 5000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 2
+          }
+        ],
+        "amountPaid": 5000,
+        "transactionId": "LT-lt140447-3-IDEM1"
+      },
+      "ms": 94,
+      "ok": true,
+      "status": "paid",
+      "amount": 5000,
+      "transactionId": "624867a0-3ab0-483b-9ab3-6bcacab38397",
+      "transactionNumber": "LT-lt140447-3-IDEM1",
+      "paymentId": "4b7c7976-0c38-47cc-b520-9ca0b879d9b4",
+      "raw": {
+        "paymentId": "4b7c7976-0c38-47cc-b520-9ca0b879d9b4",
+        "status": "paid",
+        "method": "cash",
+        "amount": 5000,
+        "transactionId": "624867a0-3ab0-483b-9ab3-6bcacab38397",
+        "transactionNumber": "LT-lt140447-3-IDEM1",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "E-idem-2",
+      "method": "cash",
+      "items": "Cx2",
+      "expectedTotal": 5000,
+      "amountPaid": 5000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 2
+          }
+        ],
+        "amountPaid": 5000,
+        "transactionId": "LT-lt140447-3-IDEM1"
+      },
+      "ms": 71,
+      "ok": true,
+      "status": "paid",
+      "amount": 5000,
+      "transactionId": "624867a0-3ab0-483b-9ab3-6bcacab38397",
+      "transactionNumber": "LT-lt140447-3-IDEM1",
+      "paymentId": "4b7c7976-0c38-47cc-b520-9ca0b879d9b4",
+      "raw": {
+        "paymentId": "4b7c7976-0c38-47cc-b520-9ca0b879d9b4",
+        "status": "paid",
+        "method": "cash",
+        "amount": 5000,
+        "transactionId": "624867a0-3ab0-483b-9ab3-6bcacab38397",
+        "transactionNumber": "LT-lt140447-3-IDEM1",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "E-idem-par-2",
+      "method": "cash",
+      "items": "Cx1",
+      "expectedTotal": 2500,
+      "amountPaid": 2500,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 2500,
+        "transactionId": "LT-lt140447-3-IDEM2"
+      },
+      "ms": 273,
+      "ok": true,
+      "status": "paid",
+      "amount": 2500,
+      "transactionId": "b507f1b5-72f8-47fd-8482-582fe59727fd",
+      "transactionNumber": "LT-lt140447-3-IDEM2",
+      "paymentId": "aa17c77c-e301-406e-95bf-3354412005a6",
+      "raw": {
+        "paymentId": "aa17c77c-e301-406e-95bf-3354412005a6",
+        "status": "paid",
+        "method": "cash",
+        "amount": 2500,
+        "transactionId": "b507f1b5-72f8-47fd-8482-582fe59727fd",
+        "transactionNumber": "LT-lt140447-3-IDEM2",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "E-idem-par-3",
+      "method": "cash",
+      "items": "Cx1",
+      "expectedTotal": 2500,
+      "amountPaid": 2500,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 2500,
+        "transactionId": "LT-lt140447-3-IDEM2"
+      },
+      "ms": 273,
+      "ok": true,
+      "status": "paid",
+      "amount": 2500,
+      "transactionId": "b507f1b5-72f8-47fd-8482-582fe59727fd",
+      "transactionNumber": "LT-lt140447-3-IDEM2",
+      "paymentId": "aa17c77c-e301-406e-95bf-3354412005a6",
+      "raw": {
+        "paymentId": "aa17c77c-e301-406e-95bf-3354412005a6",
+        "status": "paid",
+        "method": "cash",
+        "amount": 2500,
+        "transactionId": "b507f1b5-72f8-47fd-8482-582fe59727fd",
+        "transactionNumber": "LT-lt140447-3-IDEM2",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "E-idem-par-1",
+      "method": "cash",
+      "items": "Cx1",
+      "expectedTotal": 2500,
+      "amountPaid": 2500,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 2500,
+        "transactionId": "LT-lt140447-3-IDEM2"
+      },
+      "ms": 274,
+      "ok": true,
+      "status": "paid",
+      "amount": 2500,
+      "transactionId": "b507f1b5-72f8-47fd-8482-582fe59727fd",
+      "transactionNumber": "LT-lt140447-3-IDEM2",
+      "paymentId": "aa17c77c-e301-406e-95bf-3354412005a6",
+      "raw": {
+        "paymentId": "aa17c77c-e301-406e-95bf-3354412005a6",
+        "status": "paid",
+        "method": "cash",
+        "amount": 2500,
+        "transactionId": "b507f1b5-72f8-47fd-8482-582fe59727fd",
+        "transactionNumber": "LT-lt140447-3-IDEM2",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "E-idem-par-4",
+      "method": "cash",
+      "items": "Cx1",
+      "expectedTotal": 2500,
+      "amountPaid": 2500,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 2500,
+        "transactionId": "LT-lt140447-3-IDEM2"
+      },
+      "ms": 274,
+      "ok": true,
+      "status": "paid",
+      "amount": 2500,
+      "transactionId": "b507f1b5-72f8-47fd-8482-582fe59727fd",
+      "transactionNumber": "LT-lt140447-3-IDEM2",
+      "paymentId": "aa17c77c-e301-406e-95bf-3354412005a6",
+      "raw": {
+        "paymentId": "aa17c77c-e301-406e-95bf-3354412005a6",
+        "status": "paid",
+        "method": "cash",
+        "amount": 2500,
+        "transactionId": "b507f1b5-72f8-47fd-8482-582fe59727fd",
+        "transactionNumber": "LT-lt140447-3-IDEM2",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "B1-0",
+      "method": "cash",
+      "items": "Ax1",
+      "expectedTotal": 5000,
+      "amountPaid": 5000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 5000
+      },
+      "ms": 1136,
+      "ok": true,
+      "status": "paid",
+      "amount": 5000,
+      "transactionId": "b00eae65-f170-4d56-b9ab-696e7a56dec9",
+      "transactionNumber": "TRX-1797664192059-RFY6X0YGT",
+      "paymentId": "ca6b68e3-a4d4-41da-b39c-3fa0ddd645f0",
+      "raw": {
+        "paymentId": "ca6b68e3-a4d4-41da-b39c-3fa0ddd645f0",
+        "status": "paid",
+        "method": "cash",
+        "amount": 5000,
+        "transactionId": "b00eae65-f170-4d56-b9ab-696e7a56dec9",
+        "transactionNumber": "TRX-1797664192059-RFY6X0YGT",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "B1-1",
+      "method": "cash",
+      "items": "Ax1",
+      "expectedTotal": 5000,
+      "amountPaid": 5000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 5000
+      },
+      "ms": 1151,
+      "ok": true,
+      "status": "paid",
+      "amount": 5000,
+      "transactionId": "4d574ad0-a59b-450a-b5d3-75650143d4d5",
+      "transactionNumber": "TRX-1797664192070-DX6PGJ1SO",
+      "paymentId": "2d831727-cdc4-49d8-99fb-ef07eba8d75e",
+      "raw": {
+        "paymentId": "2d831727-cdc4-49d8-99fb-ef07eba8d75e",
+        "status": "paid",
+        "method": "cash",
+        "amount": 5000,
+        "transactionId": "4d574ad0-a59b-450a-b5d3-75650143d4d5",
+        "transactionNumber": "TRX-1797664192070-DX6PGJ1SO",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "B1-3",
+      "method": "cash",
+      "items": "Ax1",
+      "expectedTotal": 5000,
+      "amountPaid": 5000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 5000
+      },
+      "ms": 1154,
+      "ok": true,
+      "status": "paid",
+      "amount": 5000,
+      "transactionId": "7a7747d5-d383-434c-9519-8c0bcc57597d",
+      "transactionNumber": "TRX-1797664192056-VNKAZCDES",
+      "paymentId": "1c357027-6e93-4787-b056-becf266d4879",
+      "raw": {
+        "paymentId": "1c357027-6e93-4787-b056-becf266d4879",
+        "status": "paid",
+        "method": "cash",
+        "amount": 5000,
+        "transactionId": "7a7747d5-d383-434c-9519-8c0bcc57597d",
+        "transactionNumber": "TRX-1797664192056-VNKAZCDES",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "B1-4",
+      "method": "cash",
+      "items": "Ax1",
+      "expectedTotal": 5000,
+      "amountPaid": 5000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 5000
+      },
+      "ms": 1162,
+      "ok": true,
+      "status": "paid",
+      "amount": 5000,
+      "transactionId": "45919539-e070-427c-a95e-722481c8ad89",
+      "transactionNumber": "TRX-1797664192076-V3JZJUDC0",
+      "paymentId": "664998c0-94c2-45f8-b3b0-bb5d5a078bf1",
+      "raw": {
+        "paymentId": "664998c0-94c2-45f8-b3b0-bb5d5a078bf1",
+        "status": "paid",
+        "method": "cash",
+        "amount": 5000,
+        "transactionId": "45919539-e070-427c-a95e-722481c8ad89",
+        "transactionNumber": "TRX-1797664192076-V3JZJUDC0",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "B1-2",
+      "method": "cash",
+      "items": "Ax1",
+      "expectedTotal": 5000,
+      "amountPaid": 5000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 5000
+      },
+      "ms": 1172,
+      "ok": true,
+      "status": "paid",
+      "amount": 5000,
+      "transactionId": "84a6c175-8d5b-462b-aadc-5f048c5d62cc",
+      "transactionNumber": "TRX-1797664192064-X7SP3APVC",
+      "paymentId": "69dc6910-202c-4375-b022-972d66ad9ad6",
+      "raw": {
+        "paymentId": "69dc6910-202c-4375-b022-972d66ad9ad6",
+        "status": "paid",
+        "method": "cash",
+        "amount": 5000,
+        "transactionId": "84a6c175-8d5b-462b-aadc-5f048c5d62cc",
+        "transactionNumber": "TRX-1797664192064-X7SP3APVC",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "B1-6",
+      "method": "cash",
+      "items": "Ax1",
+      "expectedTotal": 5000,
+      "amountPaid": 5000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 5000
+      },
+      "ms": 1174,
+      "ok": true,
+      "status": "paid",
+      "amount": 5000,
+      "transactionId": "e7899080-04ae-4c68-b6fc-e7f25c243a79",
+      "transactionNumber": "TRX-1797664192108-K0PUAZ7K1",
+      "paymentId": "6cdee682-c9d1-4329-9bab-b8a36a69c3e0",
+      "raw": {
+        "paymentId": "6cdee682-c9d1-4329-9bab-b8a36a69c3e0",
+        "status": "paid",
+        "method": "cash",
+        "amount": 5000,
+        "transactionId": "e7899080-04ae-4c68-b6fc-e7f25c243a79",
+        "transactionNumber": "TRX-1797664192108-K0PUAZ7K1",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "B1-7",
+      "method": "cash",
+      "items": "Ax1",
+      "expectedTotal": 5000,
+      "amountPaid": 5000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 5000
+      },
+      "ms": 1180,
+      "ok": true,
+      "status": "paid",
+      "amount": 5000,
+      "transactionId": "1d1f7f12-7068-46b1-9132-190abea67a85",
+      "transactionNumber": "TRX-1797664192130-PUPHX6MN3",
+      "paymentId": "c1b3181b-a4b9-453e-8b8a-22339ca99996",
+      "raw": {
+        "paymentId": "c1b3181b-a4b9-453e-8b8a-22339ca99996",
+        "status": "paid",
+        "method": "cash",
+        "amount": 5000,
+        "transactionId": "1d1f7f12-7068-46b1-9132-190abea67a85",
+        "transactionNumber": "TRX-1797664192130-PUPHX6MN3",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "B1-5",
+      "method": "cash",
+      "items": "Ax1",
+      "expectedTotal": 5000,
+      "amountPaid": 5000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 5000
+      },
+      "ms": 1182,
+      "ok": true,
+      "status": "paid",
+      "amount": 5000,
+      "transactionId": "c49300e6-11a4-4e92-8899-fd4dbd5c4511",
+      "transactionNumber": "TRX-1797664192097-D3AOHGEMD",
+      "paymentId": "3810ac70-38df-4473-aa50-f9277895e92f",
+      "raw": {
+        "paymentId": "3810ac70-38df-4473-aa50-f9277895e92f",
+        "status": "paid",
+        "method": "cash",
+        "amount": 5000,
+        "transactionId": "c49300e6-11a4-4e92-8899-fd4dbd5c4511",
+        "transactionNumber": "TRX-1797664192097-D3AOHGEMD",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "B1-8",
+      "method": "cash",
+      "items": "Ax1",
+      "expectedTotal": 5000,
+      "amountPaid": 5000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 5000
+      },
+      "ms": 1203,
+      "ok": true,
+      "status": "paid",
+      "amount": 5000,
+      "transactionId": "dd26ac46-62cb-4d26-a3b7-348eeff520f0",
+      "transactionNumber": "TRX-1797664192118-D1H8D26DA",
+      "paymentId": "bc211808-c32d-4c89-a7ae-e40098739605",
+      "raw": {
+        "paymentId": "bc211808-c32d-4c89-a7ae-e40098739605",
+        "status": "paid",
+        "method": "cash",
+        "amount": 5000,
+        "transactionId": "dd26ac46-62cb-4d26-a3b7-348eeff520f0",
+        "transactionNumber": "TRX-1797664192118-D1H8D26DA",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "B1-9",
+      "method": "cash",
+      "items": "Ax1",
+      "expectedTotal": 5000,
+      "amountPaid": 5000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 5000
+      },
+      "ms": 1205,
+      "ok": true,
+      "status": "paid",
+      "amount": 5000,
+      "transactionId": "3e99994f-a4d7-415f-9930-c8a7be3114ad",
+      "transactionNumber": "TRX-1797664192161-P2YFOOD4B",
+      "paymentId": "f5e3afaa-b091-4ca2-91c3-efcb508eadc8",
+      "raw": {
+        "paymentId": "f5e3afaa-b091-4ca2-91c3-efcb508eadc8",
+        "status": "paid",
+        "method": "cash",
+        "amount": 5000,
+        "transactionId": "3e99994f-a4d7-415f-9930-c8a7be3114ad",
+        "transactionNumber": "TRX-1797664192161-P2YFOOD4B",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "B2-3",
+      "method": "cash",
+      "items": "Dx2",
+      "expectedTotal": 37000,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "57eeb7b7-6e15-4290-9cea-cb91ab9cf25a",
+            "quantity": 2
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 691,
+      "ok": false,
+      "http": 400,
+      "code": "BAD_REQUEST",
+      "error": "Insufficient stock for \"Minyak Goreng 1L\": 0 available, 2 requested"
+    },
+    {
+      "label": "B2-4",
+      "method": "cash",
+      "items": "Dx2",
+      "expectedTotal": 37000,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "57eeb7b7-6e15-4290-9cea-cb91ab9cf25a",
+            "quantity": 2
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 715,
+      "ok": false,
+      "http": 400,
+      "code": "BAD_REQUEST",
+      "error": "Insufficient stock for \"Minyak Goreng 1L\": 0 available, 2 requested"
+    },
+    {
+      "label": "B2-2",
+      "method": "cash",
+      "items": "Dx2",
+      "expectedTotal": 37000,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "57eeb7b7-6e15-4290-9cea-cb91ab9cf25a",
+            "quantity": 2
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 716,
+      "ok": false,
+      "http": 400,
+      "code": "BAD_REQUEST",
+      "error": "Insufficient stock for \"Minyak Goreng 1L\": 0 available, 2 requested"
+    },
+    {
+      "label": "B2-7",
+      "method": "cash",
+      "items": "Dx2",
+      "expectedTotal": 37000,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "57eeb7b7-6e15-4290-9cea-cb91ab9cf25a",
+            "quantity": 2
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 716,
+      "ok": true,
+      "status": "paid",
+      "amount": 37000,
+      "transactionId": "385e4f98-1a9d-43ad-9a58-478df83e04ab",
+      "transactionNumber": "TRX-1797664193934-RU1B0OFKD",
+      "paymentId": "019bebac-8d59-4b74-89cc-72eb81b0308d",
+      "raw": {
+        "paymentId": "019bebac-8d59-4b74-89cc-72eb81b0308d",
+        "status": "paid",
+        "method": "cash",
+        "amount": 37000,
+        "transactionId": "385e4f98-1a9d-43ad-9a58-478df83e04ab",
+        "transactionNumber": "TRX-1797664193934-RU1B0OFKD",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "B2-0",
+      "method": "cash",
+      "items": "Dx2",
+      "expectedTotal": 37000,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "57eeb7b7-6e15-4290-9cea-cb91ab9cf25a",
+            "quantity": 2
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 721,
+      "ok": true,
+      "status": "paid",
+      "amount": 37000,
+      "transactionId": "016b35ab-5a79-421c-ac90-3f517a576648",
+      "transactionNumber": "TRX-1797664193930-FU4J9502P",
+      "paymentId": "6af0d6ce-ef59-4517-934d-e7df87857778",
+      "raw": {
+        "paymentId": "6af0d6ce-ef59-4517-934d-e7df87857778",
+        "status": "paid",
+        "method": "cash",
+        "amount": 37000,
+        "transactionId": "016b35ab-5a79-421c-ac90-3f517a576648",
+        "transactionNumber": "TRX-1797664193930-FU4J9502P",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "B2-1",
+      "method": "cash",
+      "items": "Dx2",
+      "expectedTotal": 37000,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "57eeb7b7-6e15-4290-9cea-cb91ab9cf25a",
+            "quantity": 2
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 718,
+      "ok": true,
+      "status": "paid",
+      "amount": 37000,
+      "transactionId": "fe267342-c3ea-41a4-9007-8fb325189487",
+      "transactionNumber": "TRX-1797664193936-JNHAX5D08",
+      "paymentId": "59ed82cb-dfd3-497b-b3b5-f2a37238c64f",
+      "raw": {
+        "paymentId": "59ed82cb-dfd3-497b-b3b5-f2a37238c64f",
+        "status": "paid",
+        "method": "cash",
+        "amount": 37000,
+        "transactionId": "fe267342-c3ea-41a4-9007-8fb325189487",
+        "transactionNumber": "TRX-1797664193936-JNHAX5D08",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "B2-6",
+      "method": "cash",
+      "items": "Dx2",
+      "expectedTotal": 37000,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "57eeb7b7-6e15-4290-9cea-cb91ab9cf25a",
+            "quantity": 2
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 717,
+      "ok": true,
+      "status": "paid",
+      "amount": 37000,
+      "transactionId": "f617ddfd-9d5b-418c-b8de-1093cf6d8569",
+      "transactionNumber": "TRX-1797664193939-G4ATAEQNZ",
+      "paymentId": "ff0f6bfb-8597-42d6-a8a0-104873be9d98",
+      "raw": {
+        "paymentId": "ff0f6bfb-8597-42d6-a8a0-104873be9d98",
+        "status": "paid",
+        "method": "cash",
+        "amount": 37000,
+        "transactionId": "f617ddfd-9d5b-418c-b8de-1093cf6d8569",
+        "transactionNumber": "TRX-1797664193939-G4ATAEQNZ",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "B2-5",
+      "method": "cash",
+      "items": "Dx2",
+      "expectedTotal": 37000,
+      "amountPaid": 50000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "57eeb7b7-6e15-4290-9cea-cb91ab9cf25a",
+            "quantity": 2
+          }
+        ],
+        "amountPaid": 50000
+      },
+      "ms": 718,
+      "ok": true,
+      "status": "paid",
+      "amount": 37000,
+      "transactionId": "fa890ffa-f3d8-466d-ad1c-a8c9071efaf2",
+      "transactionNumber": "TRX-1797664193934-OPWJ0XJRG",
+      "paymentId": "cfe7523a-1bbc-49db-9589-b009f08d19ec",
+      "raw": {
+        "paymentId": "cfe7523a-1bbc-49db-9589-b009f08d19ec",
+        "status": "paid",
+        "method": "cash",
+        "amount": 37000,
+        "transactionId": "fa890ffa-f3d8-466d-ad1c-a8c9071efaf2",
+        "transactionNumber": "TRX-1797664193934-OPWJ0XJRG",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "B3-4",
+      "method": "cash",
+      "items": "Bx1 Cx1",
+      "expectedTotal": 10500,
+      "amountPaid": 20000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 1
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 20000
+      },
+      "ms": 467,
+      "ok": true,
+      "status": "paid",
+      "amount": 10500,
+      "transactionId": "c0286e95-9d97-4776-904d-3aa1df587057",
+      "transactionNumber": "TRX-1797664194325-N5312VPG4",
+      "paymentId": "bc38e917-10dd-4d27-b495-95a2f378de26",
+      "raw": {
+        "paymentId": "bc38e917-10dd-4d27-b495-95a2f378de26",
+        "status": "paid",
+        "method": "cash",
+        "amount": 10500,
+        "transactionId": "c0286e95-9d97-4776-904d-3aa1df587057",
+        "transactionNumber": "TRX-1797664194325-N5312VPG4",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "B3-2",
+      "method": "cash",
+      "items": "Bx1 Cx1",
+      "expectedTotal": 10500,
+      "amountPaid": 20000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 1
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 20000
+      },
+      "ms": 502,
+      "ok": true,
+      "status": "paid",
+      "amount": 10500,
+      "transactionId": "7450687e-49aa-4be0-83ff-029362e255f5",
+      "transactionNumber": "TRX-1797664194330-ZG45LSIDR",
+      "paymentId": "5ff87beb-1a75-4496-a91a-40f9bfb30675",
+      "raw": {
+        "paymentId": "5ff87beb-1a75-4496-a91a-40f9bfb30675",
+        "status": "paid",
+        "method": "cash",
+        "amount": 10500,
+        "transactionId": "7450687e-49aa-4be0-83ff-029362e255f5",
+        "transactionNumber": "TRX-1797664194330-ZG45LSIDR",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "B3-0",
+      "method": "cash",
+      "items": "Bx1 Cx1",
+      "expectedTotal": 10500,
+      "amountPaid": 20000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "cash",
+        "items": [
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 1
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 1
+          }
+        ],
+        "amountPaid": 20000
+      },
+      "ms": 512,
+      "ok": true,
+      "status": "paid",
+      "amount": 10500,
+      "transactionId": "fd4688ef-a586-4317-a39f-ffd050d8e182",
+      "transactionNumber": "TRX-1797664194341-AALYVSGU1",
+      "paymentId": "967ecd67-4101-4094-af03-da15fb1cbc6a",
+      "raw": {
+        "paymentId": "967ecd67-4101-4094-af03-da15fb1cbc6a",
+        "status": "paid",
+        "method": "cash",
+        "amount": 10500,
+        "transactionId": "fd4688ef-a586-4317-a39f-ffd050d8e182",
+        "transactionNumber": "TRX-1797664194341-AALYVSGU1",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": null,
+        "displayDetails": null,
+        "expiresAt": null,
+        "loyalty": null
+      }
+    },
+    {
+      "label": "B3-3",
+      "method": "bank_transfer",
+      "items": "Bx2 Cx3",
+      "expectedTotal": 23500,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "bank_transfer",
+        "items": [
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 2
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 3
+          }
+        ]
+      },
+      "ms": 474,
+      "ok": true,
+      "status": "pending",
+      "amount": 23500,
+      "transactionId": "5db0fd75-096a-4aa7-a6f1-0201e08c84b3",
+      "transactionNumber": "TRX-1797664194322-PJ7M863BO",
+      "paymentId": "5fcadd8a-8edc-4878-aba1-465f740bde89",
+      "raw": {
+        "paymentId": "5fcadd8a-8edc-4878-aba1-465f740bde89",
+        "status": "pending",
+        "method": "bank_transfer",
+        "amount": 23500,
+        "transactionId": "5db0fd75-096a-4aa7-a6f1-0201e08c84b3",
+        "transactionNumber": "TRX-1797664194322-PJ7M863BO",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": "e8e458af-ed27-4dcb-b0e8-d24dadc76642",
+        "displayDetails": {
+          "bankName": "BCA",
+          "accountNumber": "91797664181673",
+          "accountHolder": "LT Retail"
+        },
+        "expiresAt": "2026-12-20T07:09:54.214Z",
+        "loyalty": null
+      },
+      "confirmed": true,
+      "confirmMs": 230
+    },
+    {
+      "label": "B3-5",
+      "method": "bank_transfer",
+      "items": "Bx2 Cx3",
+      "expectedTotal": 23500,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "bank_transfer",
+        "items": [
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 2
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 3
+          }
+        ]
+      },
+      "ms": 484,
+      "ok": true,
+      "status": "pending",
+      "amount": 23500,
+      "transactionId": "dd36ec26-4730-42f6-821b-3059124c7d1e",
+      "transactionNumber": "TRX-1797664194328-TQPSNCN88",
+      "paymentId": "43969c98-436d-49f9-8202-5e4fa81aeba2",
+      "raw": {
+        "paymentId": "43969c98-436d-49f9-8202-5e4fa81aeba2",
+        "status": "pending",
+        "method": "bank_transfer",
+        "amount": 23500,
+        "transactionId": "dd36ec26-4730-42f6-821b-3059124c7d1e",
+        "transactionNumber": "TRX-1797664194328-TQPSNCN88",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": "e8e458af-ed27-4dcb-b0e8-d24dadc76642",
+        "displayDetails": {
+          "bankName": "BCA",
+          "accountNumber": "91797664181673",
+          "accountHolder": "LT Retail"
+        },
+        "expiresAt": "2026-12-20T07:09:54.224Z",
+        "loyalty": null
+      },
+      "confirmed": true,
+      "confirmMs": 229
+    },
+    {
+      "label": "B3-1",
+      "method": "bank_transfer",
+      "items": "Bx2 Cx3",
+      "expectedTotal": 23500,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "bank_transfer",
+        "items": [
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 2
+          },
+          {
+            "productId": "92c1f95a-f061-4e51-80a7-e2ddc70fc432",
+            "quantity": 3
+          }
+        ]
+      },
+      "ms": 478,
+      "ok": true,
+      "status": "pending",
+      "amount": 23500,
+      "transactionId": "9d218172-56e4-4071-9eb6-c37c8b8e3c7c",
+      "transactionNumber": "TRX-1797664194329-GDOPYQ2R3",
+      "paymentId": "8d4f94af-ac9d-429d-8075-ecc1aa84a5ef",
+      "raw": {
+        "paymentId": "8d4f94af-ac9d-429d-8075-ecc1aa84a5ef",
+        "status": "pending",
+        "method": "bank_transfer",
+        "amount": 23500,
+        "transactionId": "9d218172-56e4-4071-9eb6-c37c8b8e3c7c",
+        "transactionNumber": "TRX-1797664194329-GDOPYQ2R3",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": "e8e458af-ed27-4dcb-b0e8-d24dadc76642",
+        "displayDetails": {
+          "bankName": "BCA",
+          "accountNumber": "91797664181673",
+          "accountHolder": "LT Retail"
+        },
+        "expiresAt": "2026-12-20T07:09:54.213Z",
+        "loyalty": null
+      },
+      "confirmed": true,
+      "confirmMs": 247
+    },
+    {
+      "label": "B4-2",
+      "method": "bank_transfer",
+      "items": "Ax1 Bx1",
+      "expectedTotal": 13000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "bank_transfer",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 1
+          }
+        ],
+        "noConfirm": true
+      },
+      "ms": 925,
+      "ok": true,
+      "status": "pending",
+      "amount": 13000,
+      "transactionId": "1daafd78-7c64-4ea0-b39c-e2fda25426b1",
+      "transactionNumber": "TRX-1797664195586-TVTKB0P0W",
+      "paymentId": "33196ac0-04d5-43bf-a023-015096c812ad",
+      "raw": {
+        "paymentId": "33196ac0-04d5-43bf-a023-015096c812ad",
+        "status": "pending",
+        "method": "bank_transfer",
+        "amount": 13000,
+        "transactionId": "1daafd78-7c64-4ea0-b39c-e2fda25426b1",
+        "transactionNumber": "TRX-1797664195586-TVTKB0P0W",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": "e8e458af-ed27-4dcb-b0e8-d24dadc76642",
+        "displayDetails": {
+          "bankName": "BCA",
+          "accountNumber": "91797664181673",
+          "accountHolder": "LT Retail"
+        },
+        "expiresAt": "2026-12-20T07:09:55.374Z",
+        "loyalty": null
+      },
+      "confirmed": true
+    },
+    {
+      "label": "B4-3",
+      "method": "bank_transfer",
+      "items": "Ax1 Bx1",
+      "expectedTotal": 13000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "bank_transfer",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 1
+          }
+        ],
+        "noConfirm": true
+      },
+      "ms": 937,
+      "ok": true,
+      "status": "pending",
+      "amount": 13000,
+      "transactionId": "d4a7e736-04e6-4825-8224-6d2af81de4fc",
+      "transactionNumber": "TRX-1797664195579-PG4YHLY4B",
+      "paymentId": "40bb9a39-a3fd-4220-acf5-264f1d47ddd6",
+      "raw": {
+        "paymentId": "40bb9a39-a3fd-4220-acf5-264f1d47ddd6",
+        "status": "pending",
+        "method": "bank_transfer",
+        "amount": 13000,
+        "transactionId": "d4a7e736-04e6-4825-8224-6d2af81de4fc",
+        "transactionNumber": "TRX-1797664195579-PG4YHLY4B",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": "e8e458af-ed27-4dcb-b0e8-d24dadc76642",
+        "displayDetails": {
+          "bankName": "BCA",
+          "accountNumber": "91797664181673",
+          "accountHolder": "LT Retail"
+        },
+        "expiresAt": "2026-12-20T07:09:55.375Z",
+        "loyalty": null
+      },
+      "confirmed": true
+    },
+    {
+      "label": "B4-0",
+      "method": "bank_transfer",
+      "items": "Ax1 Bx1",
+      "expectedTotal": 13000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "bank_transfer",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 1
+          }
+        ],
+        "noConfirm": true
+      },
+      "ms": 939,
+      "ok": true,
+      "status": "pending",
+      "amount": 13000,
+      "transactionId": "5885200c-f9c3-402a-8617-8f36dc78f9be",
+      "transactionNumber": "TRX-1797664195580-GALQO1M7O",
+      "paymentId": "8fc34a2a-6485-493d-8979-6f6739b74c2e",
+      "raw": {
+        "paymentId": "8fc34a2a-6485-493d-8979-6f6739b74c2e",
+        "status": "pending",
+        "method": "bank_transfer",
+        "amount": 13000,
+        "transactionId": "5885200c-f9c3-402a-8617-8f36dc78f9be",
+        "transactionNumber": "TRX-1797664195580-GALQO1M7O",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": "e8e458af-ed27-4dcb-b0e8-d24dadc76642",
+        "displayDetails": {
+          "bankName": "BCA",
+          "accountNumber": "91797664181673",
+          "accountHolder": "LT Retail"
+        },
+        "expiresAt": "2026-12-20T07:09:55.373Z",
+        "loyalty": null
+      },
+      "confirmed": true
+    },
+    {
+      "label": "B4-4",
+      "method": "bank_transfer",
+      "items": "Ax1 Bx1",
+      "expectedTotal": 13000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "bank_transfer",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 1
+          }
+        ],
+        "noConfirm": true
+      },
+      "ms": 941,
+      "ok": true,
+      "status": "pending",
+      "amount": 13000,
+      "transactionId": "07f8a09f-7080-4689-84e8-3d7ef8b7b096",
+      "transactionNumber": "TRX-1797664195581-3NDU80B61",
+      "paymentId": "ff40843f-3e3e-4f46-a9d2-1b24e7335ef0",
+      "raw": {
+        "paymentId": "ff40843f-3e3e-4f46-a9d2-1b24e7335ef0",
+        "status": "pending",
+        "method": "bank_transfer",
+        "amount": 13000,
+        "transactionId": "07f8a09f-7080-4689-84e8-3d7ef8b7b096",
+        "transactionNumber": "TRX-1797664195581-3NDU80B61",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": "e8e458af-ed27-4dcb-b0e8-d24dadc76642",
+        "displayDetails": {
+          "bankName": "BCA",
+          "accountNumber": "91797664181673",
+          "accountHolder": "LT Retail"
+        },
+        "expiresAt": "2026-12-20T07:09:55.376Z",
+        "loyalty": null
+      },
+      "confirmed": true
+    },
+    {
+      "label": "B4-1",
+      "method": "bank_transfer",
+      "items": "Ax1 Bx1",
+      "expectedTotal": 13000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "bank_transfer",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 1
+          }
+        ],
+        "noConfirm": true
+      },
+      "ms": 945,
+      "ok": true,
+      "status": "pending",
+      "amount": 13000,
+      "transactionId": "b2152e87-96ab-4781-840d-8c11759299ca",
+      "transactionNumber": "TRX-1797664195585-FT829RSFO",
+      "paymentId": "0b0aa968-9d5c-40ee-8b5a-a3cb0ea00792",
+      "raw": {
+        "paymentId": "0b0aa968-9d5c-40ee-8b5a-a3cb0ea00792",
+        "status": "pending",
+        "method": "bank_transfer",
+        "amount": 13000,
+        "transactionId": "b2152e87-96ab-4781-840d-8c11759299ca",
+        "transactionNumber": "TRX-1797664195585-FT829RSFO",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": "e8e458af-ed27-4dcb-b0e8-d24dadc76642",
+        "displayDetails": {
+          "bankName": "BCA",
+          "accountNumber": "91797664181673",
+          "accountHolder": "LT Retail"
+        },
+        "expiresAt": "2026-12-20T07:09:55.375Z",
+        "loyalty": null
+      },
+      "confirmed": true
+    },
+    {
+      "label": "B4-5",
+      "method": "bank_transfer",
+      "items": "Ax1 Bx1",
+      "expectedTotal": 13000,
+      "input": {
+        "outletId": "331ce66c-8525-44af-9c9f-356be10efa4d",
+        "shiftId": "75d89daf-aea1-4d89-8cee-55eb584f6bb4",
+        "method": "bank_transfer",
+        "items": [
+          {
+            "productId": "f7857ee3-b6a0-4709-81dc-7297c847f490",
+            "quantity": 1
+          },
+          {
+            "productId": "d35ac433-8da3-41f5-bba3-5560e3fe7780",
+            "quantity": 1
+          }
+        ],
+        "noConfirm": true
+      },
+      "ms": 948,
+      "ok": true,
+      "status": "pending",
+      "amount": 13000,
+      "transactionId": "1646a78f-6ccb-4e75-acac-ddd0b2b01089",
+      "transactionNumber": "TRX-1797664195592-GSYU2AHYI",
+      "paymentId": "52ba5975-a346-4f29-ae71-101b2eb0ac5a",
+      "raw": {
+        "paymentId": "52ba5975-a346-4f29-ae71-101b2eb0ac5a",
+        "status": "pending",
+        "method": "bank_transfer",
+        "amount": 13000,
+        "transactionId": "1646a78f-6ccb-4e75-acac-ddd0b2b01089",
+        "transactionNumber": "TRX-1797664195592-GSYU2AHYI",
+        "qrisImage": null,
+        "qrisString": null,
+        "qrisAmount": null,
+        "uniqueCode": null,
+        "bankAccountId": "e8e458af-ed27-4dcb-b0e8-d24dadc76642",
+        "displayDetails": {
+          "bankName": "BCA",
+          "accountNumber": "91797664181673",
+          "accountHolder": "LT Retail"
+        },
+        "expiresAt": "2026-12-20T07:09:55.469Z",
+        "loyalty": null
+      },
+      "confirmed": true
+    }
+  ],
+  "checks": [
+    {
+      "name": "login sets auth_token",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "business type RETAIL",
+      "ok": true,
+      "detail": "RETAIL"
+    },
+    {
+      "name": "shift open",
+      "ok": true,
+      "detail": "75d89daf-aea1-4d89-8cee-55eb584f6bb4"
+    },
+    {
+      "name": "idempotent retry returns same transaction",
+      "ok": true,
+      "detail": "624867a0-3ab0-483b-9ab3-6bcacab38397 / 624867a0-3ab0-483b-9ab3-6bcacab38397"
+    },
+    {
+      "name": "parallel same-number retries collapse into one sale",
+      "ok": true,
+      "detail": "4 ok, ids b507f1b5-72f8-47fd-8482-582fe59727fd; errors: "
+    },
+    {
+      "name": "D stock is 10 before the oversell burst",
+      "ok": true,
+      "detail": "10"
+    },
+    {
+      "name": "oversell burst: at most 5 of 8 accepted (stock 10, qty 2 each)",
+      "ok": true,
+      "detail": "5 accepted"
+    },
+    {
+      "name": "oversell burst: refusals are 4xx, not 5xx",
+      "ok": true,
+      "detail": "400 Insufficient stock for \"Minyak Goreng 1L\": 0 available, 2 requested | 400 Insufficient stock for \"Minyak Goreng 1L\": 0 available, 2 requested | 400 Insufficient stock for \"Minyak Goreng 1L\": 0 available, 2 requested"
+    },
+    {
+      "name": "parallel confirms (non-duplicate) all succeed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "duplicate confirm does not 500",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "second void of a voided sale refused",
+      "ok": true,
+      "detail": "400 Can only request approval for completed transactions"
+    },
+    {
+      "name": "over-refund refused cleanly",
+      "ok": true,
+      "detail": "400 REFUND_TOO_LARGE:45500.00"
+    },
+    {
+      "name": "wrong PIN refused cleanly",
+      "ok": true,
+      "detail": "401 PIN salah"
+    },
+    {
+      "name": "compute_expected_cash = opening + cash sales - cash refunds",
+      "ok": true,
+      "detail": "db 1193000 vs mine 1193000 (opening 300000 + cash 899000 - refunds 6000)"
+    },
+    {
+      "name": "shift closed with expected cash recorded",
+      "ok": true,
+      "detail": "{\"status\":\"closed\",\"expected_cash\":1193000,\"actual_cash\":1193000,\"cash_difference\":0,\"closed_at\":\"2026-12-19T07:09:58.800944+00:00\"}"
+    },
+    {
+      "name": "every accepted sale total = catalogue price x qty",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "transactions count = accepted unique sales",
+      "ok": true,
+      "detail": "db 62 vs mine 62"
+    },
+    {
+      "name": "per-sale total/status/change match",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "sum(total_amount) matches",
+      "ok": true,
+      "detail": "db 1244000 vs mine 1244000"
+    },
+    {
+      "name": "transaction_items sum = header total",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "unit_cost = product cost price on every line",
+      "ok": true,
+      "detail": "0 lines differ"
+    },
+    {
+      "name": "stock A (Air Mineral 600ml) = initial - sold + restocked",
+      "ok": true,
+      "detail": "db 35 vs expected 35"
+    },
+    {
+      "name": "stock B (Roti Coklat) = initial - sold + restocked",
+      "ok": true,
+      "detail": "db 35 vs expected 35"
+    },
+    {
+      "name": "stock C (Kopi Sachet) = initial - sold + restocked",
+      "ok": true,
+      "detail": "db 35 vs expected 35"
+    },
+    {
+      "name": "stock D (Minyak Goreng 1L) = initial - sold + restocked",
+      "ok": true,
+      "detail": "db 0 vs expected 0"
+    },
+    {
+      "name": "stock never negative",
+      "ok": true,
+      "detail": "[{\"product_id\":\"11a1db32-6430-4db5-91a2-e1a9ec82016e\",\"stock\":35,\"stock_date\":\"2026-12-19\"},{\"product_id\":\"2ca8407e-d258-4325-a4e5-c7601da64a55\",\"stock\":136,\"stock_date\":\"2026-12-19\"},{\"product_id\":\"454d8dfa-f59e-45c8-bbdf-53cef23c2460\",\"stock\":135,\"stock_date\":\"2026-12-19\"},{\"product_id\":\"4a7ac051-d148-430d-bc2c-0f3203436713\",\"stock\":4,\"stock_date\":\"2026-12-19\"},{\"product_id\":\"54088ee4-9907-4735-8725-08fd1fbdd2d9\",\"stock\":34,\"stock_date\":\"2026-12-19\"},{\"product_id\":\"57eeb7b7-6e15-4290-9cea-cb91ab9cf25a\",\"stock\":0,\"stock_date\":\"2026-12-19\"},{\"product_id\":\"73bc82b7-6153-47ed-a5dc-aeae1fdccb1f\",\"stock\":36,\"stock_date\":\"2026-12-19\"},{\"product_id\":\"9165a1ce-e835-49ee-9cd2-44bd34997b36\",\"stock\":0,\"stock_date\":\"2026-12-19\"},{\"product_id\":\"92c1f95a-f061-4e51-80a7-e2ddc70fc432\",\"stock\":35,\"stock_date\":\"2026-12-19\"},{\"product_id\":\"afae7315-de5b-4e37-a055-827be0302d83\",\"stock\":134,\"stock_date\":\"2026-12-19\"},{\"product_id\":\"d35ac433-8da3-41f5-bba3-5560e3fe7780\",\"stock\":35,\"stock_date\":\"2026-12-19\"},{\"product_id\":\"f7857ee3-b6a0-4709-81dc-7297c847f490\",\"stock\":35,\"stock_date\":\"2026-12-19\"}]"
+    },
+    {
+      "name": "stock_movements form an unbroken chain",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "last stock_movement of A = current level",
+      "ok": true,
+      "detail": "movement 35 vs level 35"
+    },
+    {
+      "name": "last stock_movement of B = current level",
+      "ok": true,
+      "detail": "movement 35 vs level 35"
+    },
+    {
+      "name": "last stock_movement of C = current level",
+      "ok": true,
+      "detail": "movement 35 vs level 35"
+    },
+    {
+      "name": "last stock_movement of D = current level",
+      "ok": true,
+      "detail": "movement 0 vs level 0"
+    },
+    {
+      "name": "SALE_CREATED events = sales",
+      "ok": true,
+      "detail": "62 vs 62"
+    },
+    {
+      "name": "SALE_COMPLETED events = transfers confirmed later (cash sales are created completed)",
+      "ok": true,
+      "detail": "17 vs 17"
+    },
+    {
+      "name": "every cash sale has SALE_CREATED with status completed",
+      "ok": true,
+      "detail": "45 vs 45"
+    },
+    {
+      "name": "PAYMENT_RECORDED events = sales",
+      "ok": true,
+      "detail": "62 vs 62"
+    },
+    {
+      "name": "PAYMENT_CONFIRMED events = confirmed transfers",
+      "ok": true,
+      "detail": "17 vs 17"
+    },
+    {
+      "name": "REFUND_ISSUED events = 2",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "SALE_VOIDED events = 1",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "no STOCK_SHORTAGE events",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "reconcile_tenant returns no differences",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "calls": [
+    {
+      "path": "auth.login",
+      "ms": 674,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "businessProfile.getMyProfile",
+      "ms": 385,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "outlets.getAll",
+      "ms": 57,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "products.create",
+      "ms": 252,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "stock.record",
+      "ms": 236,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "products.create",
+      "ms": 88,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "stock.record",
+      "ms": 129,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "products.create",
+      "ms": 60,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "stock.record",
+      "ms": 76,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "products.create",
+      "ms": 79,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "stock.record",
+      "ms": 130,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.updateBankTransfer",
+      "ms": 107,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "users.setPin",
+      "ms": 517,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "shifts.open",
+      "ms": 304,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 373,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 790,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 443,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 471,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 110,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 250,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 644,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 660,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 588,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 278,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 365,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 357,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 134,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 100,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 71,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 67,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 51,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 65,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 41,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 37,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 56,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 46,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 57,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 47,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 31,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 40,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 47,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 67,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 110,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 81,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 182,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 161,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 216,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 68,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 146,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 59,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 72,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 50,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 60,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 37,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 53,
+      "http": 500,
+      "ok": false,
+      "code": "INTERNAL_SERVER_ERROR",
+      "msg": "Insufficient payment amount"
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 58,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 53,
+      "http": 500,
+      "ok": false,
+      "code": "INTERNAL_SERVER_ERROR",
+      "msg": "Failed to check out: invalid input syntax for type integer: \"1.5\""
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 21,
+      "http": 400,
+      "ok": false,
+      "code": "BAD_REQUEST",
+      "msg": "[\n  {\n    \"origin\": \"number\",\n    \"code\": \"too_small\",\n    \"minimum\": 0,\n    \"inclusive\": false,\n    \"path\": [\n      \"items\",\n      0,\n      \"quantity\"\n    ],\n    \"message\": \"Too small: expected number to be >0\"\n  }\n]"
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 51,
+      "http": 400,
+      "ok": false,
+      "code": "BAD_REQUEST",
+      "msg": "Insufficient stock for \"Air Mineral 600ml\": 47 available, 1000 requested"
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 94,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 70,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 269,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 273,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 274,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 274,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 1134,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 1149,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 1154,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 1162,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 1172,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 1174,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 1179,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 1181,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 1203,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 1205,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 685,
+      "http": 400,
+      "ok": false,
+      "code": "BAD_REQUEST",
+      "msg": "Insufficient stock for \"Minyak Goreng 1L\": 0 available, 2 requested"
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 715,
+      "http": 400,
+      "ok": false,
+      "code": "BAD_REQUEST",
+      "msg": "Insufficient stock for \"Minyak Goreng 1L\": 0 available, 2 requested"
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 716,
+      "http": 400,
+      "ok": false,
+      "code": "BAD_REQUEST",
+      "msg": "Insufficient stock for \"Minyak Goreng 1L\": 0 available, 2 requested"
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 716,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 721,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 718,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 717,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 718,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 467,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 473,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 477,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 483,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 502,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 512,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 230,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 229,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 246,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 924,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 936,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 939,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 941,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 945,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 948,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 260,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 283,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 286,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 288,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 290,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 293,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 333,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "transactions.void",
+      "ms": 202,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "transactionApprovals.approve",
+      "ms": 262,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "transactions.void",
+      "ms": 38,
+      "http": 400,
+      "ok": false,
+      "code": "BAD_REQUEST",
+      "msg": "Can only request approval for completed transactions"
+    },
+    {
+      "path": "transactions.refund",
+      "ms": 84,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "transactionApprovals.approve",
+      "ms": 202,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "transactions.refund",
+      "ms": 138,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "transactionApprovals.approve",
+      "ms": 736,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "transactions.refund",
+      "ms": 225,
+      "http": 400,
+      "ok": false,
+      "code": "BAD_REQUEST",
+      "msg": "REFUND_TOO_LARGE:45500.00"
+    },
+    {
+      "path": "transactions.void",
+      "ms": 296,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "transactionApprovals.approve",
+      "ms": 175,
+      "http": 401,
+      "ok": false,
+      "code": "UNAUTHORIZED",
+      "msg": "PIN salah"
+    },
+    {
+      "path": "transactionApprovals.reject",
+      "ms": 76,
+      "http": 200,
+      "ok": true
+    },
+    {
+      "path": "shifts.submit",
+      "ms": 37,
+      "http": 200,
+      "ok": true
+    }
+  ]
+}

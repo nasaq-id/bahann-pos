@@ -1,0 +1,3 @@
+{"time":"2026-12-19T07:32:48.317Z","source":"console.warning","who":"owner","spec":"zz-agent/sales.spec.ts","step":"open /pos/sales (owner)","url":"http://localhost:3123/pos/sales","message":"Service Worker registration blocked by Playwright"}
+{"time":"2026-12-19T07:33:21.045Z","source":"console.warning","who":"owner-notes","spec":"zz-agent/sales.spec.ts","step":"#12 nota N1 plat E2EN1U3OMRB","url":"http://localhost:3123/pos/notes","message":"Service Worker registration blocked by Playwright"}
+{"time":"2026-12-19T07:33:37.599Z","source":"console.warning","who":"cashier","spec":"zz-agent/sales.spec.ts","step":"cashier opens shift","url":"http://localhost:3123/pos/sales","message":"Service Worker registration blocked by Playwright"}

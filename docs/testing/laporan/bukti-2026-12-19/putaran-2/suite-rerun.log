@@ -1,0 +1,71 @@
+
+Running 21 tests using 1 worker
+
+  [evidence] walk-in {"plate":"E2EWU3QL1M","noteId":"7ad76dc4-9c7c-4d68-a8b6-08c0f442e177","transactionId":"f19155a6-d98d-4838-ae97-58b2146bb635","paidTotal":110000,"plugs":[22,20]}
+  ✓   1 [chromium] › e2e/workshop/01-walk-in.spec.ts:17:5 › walk-in customer on a new motor: open a note, agree a price, pay cash (7.0s)
+  [evidence] guard {"plate":"E2EGU3QQ2P","noteId":"9b6751d7-47c3-4941-babc-14c69a11e45a","status":"cancelled"}
+  ✓   2 [chromium] › e2e/workshop/02-open-note-guard.spec.ts:4:5 › a motor with an unpaid note cannot get a second one; the open note can be cancelled (4.7s)
+  [evidence] member {"noteId":"3ecb1322-8777-492b-83cd-6ff0c18ccb5a","stamps":[3,4],"required":10,"vouchers":[0,0]}
+  ✓   3 [chromium] › e2e/workshop/03-member-stamps.spec.ts:15:5 › a paid member visit earns a stamp, and a full card turns into a voucher (13.6s)
+  [evidence] voucher {"noteId":"a4872bad-a03f-4de8-b7d4-1e2af4b87e06","voucher":"VCR-40CD6C9D","paidTotal":55000}
+  ✓   4 [chromium] › e2e/workshop/04-voucher.spec.ts:15:5 › a free-service voucher takes the labour off the bill and is used up (10.9s)
+  ✓   5 [chromium] › e2e/workshop/05-labels.spec.ts:4:5 › select products, print A4 labels, and lay out a custom sheet (11.9s)
+  [evidence] bulk-barcodes {"part":"2000000000053","service":null}
+  ✓   6 [chromium] › e2e/workshop/06-bulk-barcodes.spec.ts:4:5 › "fill missing barcodes" covers goods but leaves services alone (3.7s)
+  [evidence] offline {"plate":"E2EOU3RPA4","noteId":"7d95a33d-3bb0-45cb-a839-e835ae071832","receiptNumber":"TRX-MXU3RQ6T-YRTN8","paidTotal":40000,"plugs":[20,19]}
+  ✓   7 [chromium] › e2e/workshop/07-offline.spec.ts:15:5 › internet down: open a note, add items, take cash, print; it syncs once the connection is back (19.2s)
+  [evidence] offline-push {"plate":"E2EPU3S4HD","noteId":"1a1a8260-336e-4c15-b6f2-af2d30004d1f","number":"E2E-OFF-1797665763505","transaction":{"transactionId":"f1b166a5-21d3-4fcb-8953-43e70311ca5e","transactionNumber":"E2E-OFF-1797665763505","loyalty":null}}
+  ✓   8 [chromium] › e2e/workshop/08-offline-push.spec.ts:7:5 › offline push: a replayed batch does nothing twice, a refused operation stays refused (3.6s)
+  [evidence] offline-reload {"plate":"E2ERU3S9UR","noteId":"63a2d9a7-8cba-456f-9f6d-fc837f85603d"}
+  ✓   9 [chromium] › e2e/workshop/09-offline-reload.spec.ts:7:5 › the station page reloads with no internet and keeps the work done offline (12.2s)
+  [evidence] pos-offline {"number":"TRX-MXU3SIBZ-HS9R0"}
+  ✓  10 [chromium] › e2e/workshop/10-pos-offline.spec.ts:6:5 › quick cashier: a sale made offline is sent when the connection is back (7.8s)
+  [evidence] catalog-import {"tag":"IMP3SLJ0","first":{"created":940,"updated":0,"skipped":0,"failed":0,"stocked":810},"again":{"created":0,"updated":0,"skipped":940,"failed":0,"stocked":0},"updated":940,"sample":{"sku":"IMP3SLJ0-0007","barcode":"2978748200007"}}
+  ✓  11 [chromium] › e2e/workshop/11-catalog-import.spec.ts:82:5 › import ~950 rows from a shop-style Excel file, then re-import to skip and to update (21.5s)
+  [evidence] note-discount {"plate":"E2EDSCU3T2NF","number":"TRX-MXU3T83K-6NFLP","total":65000,"reportTotal":20000}
+  ✓  12 [chromium] › e2e/workshop/12-manual-discount.spec.ts:61:5 › service note: a lowered price and a discount on the note need a reason, print on the receipt and reach the report (20.7s)
+  [evidence] pos-discount-void {"number":"TRX-MXU3TKNW-32EQX","total":19800,"voidReason":"Salah input harga 32EQX","stockBefore":17}
+  ✓  13 [chromium] › e2e/workshop/12-manual-discount.spec.ts:174:5 › quick cashier: price change and percent discount with reasons; void needs the cashier reason and only a PIN to approve (20.6s)
+  [evidence] quick member sale {"number":"TRX-MXU3U04U-LUS4H","member":"M0001","stamps":[5,6]}
+  ✓  14 [chromium] › e2e/workshop/13-quick-member.spec.ts:4:5 › quick cashier: a member picked for a sale is kept on it, and a labour line earns the stamp (6.2s)
+  ✘  15 [chromium] › e2e/workshop/14-sidebar-links.spec.ts:46:5 › sidebar: every menu opens a live page and its API calls answer (39.5s)
+  [evidence] cashier access {"links":["/alerts","/approvals","/expenses","/help","/members","/pos/notes","/pos/sales","/products","/profile","/transactions","/warehouse/inventory"],"sentBack":["/dashboard","/reports/sales","/reports/daily","/reports/history","/promotions","/outlets","/settings/payments","/settings/users","/warehouse/stock","/warehouse/movements"],"shifts":6,"products":5}
+  ✓  16 [chromium] › e2e/workshop/15-cashier-access.spec.ts:25:5 › cashier: only the counter pages, and the store figures stay closed (1.2m)
+  [evidence] shift modal {"status":"pending_approval","counted":45000,"expected":50000}
+  ✓  17 [chromium] › e2e/workshop/16-shift-modal.spec.ts:6:5 › shift: opened and closed from the top bar, a blind count shows the difference afterwards (6.3s)
+  [evidence] manager access {"userId":"02ccb3b5-e1cb-4d85-af4a-c40566418113","links":["/alerts","/approvals","/dashboard","/expenses","/help","/members","/pos/notes","/pos/sales","/products","/profile","/promotions","/reports/sales","/settings/audit-logs","/transactions","/warehouse/inventory"],"product":"E2E-KEPALA-MXU3X1FC","shiftChecked":"097f6421-cd7c-41d1-abe1-63547d5c6e7c"}
+  ✓  18 [chromium] › e2e/workshop/17-manager-access.spec.ts:14:5 › store manager: runs the store (catalogue, reports, approvals) but not its settings (22.4s)
+  [evidence] service reminder {"plate":"E2ERU3X99C","noteId":"2e2cba1b-fe9f-4647-9750-994e9bf889b3","count":1}
+  ✓  19 [chromium] › e2e/workshop/18-service-reminders.spec.ts:25:5 › service reminders: a motor due for service is listed with its WhatsApp message, then marked sent (13.3s)
+  [evidence] receipt whatsapp {"customer":"fcccbada-a52d-47c1-940a-66a6495fe104","member":"M0003"}
+  ✓  20 [chromium] › e2e/workshop/19-receipt-whatsapp.spec.ts:4:5 › receipt: sent by WhatsApp straight from the receipt, and the number kept on a customer who had none (8.9s)
+  [evidence] product barcode scan {"sku":"SCAN-MXU3XPV8","barcode":"8997666024500"}
+  ✓  21 [chromium] › e2e/workshop/20-product-barcode-scan.spec.ts:4:5 › adding a product: a USB scan fills the barcode field wherever the cursor is, and its Enter does not save (4.0s)
+
+
+  1) [chromium] › e2e/workshop/14-sidebar-links.spec.ts:46:5 › sidebar: every menu opens a live page and its API calls answer 
+
+    Error: locator.evaluateAll: Target crashed 
+
+      100 |       .getByTestId('page-tabs')
+      101 |       .locator('a[href^="/"]')
+    > 102 |       .evaluateAll((as) => as.map((a) => a.getAttribute('href')!))
+          |        ^
+      103 |     for (const tab of tabs) if (!queue.includes(tab)) queue.push(tab)
+      104 |   }
+      105 |
+        at /Users/gofur/pribadi/bahann-pos-e2e/e2e/workshop/14-sidebar-links.spec.ts:102:8
+
+    Error: browserContext.close: Target page, context or browser has been closed
+
+    attachment #1: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/14-sidebar-links-sidebar-e-836c6-ge-and-its-API-calls-answer-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/14-sidebar-links-sidebar-e-836c6-ge-and-its-API-calls-answer-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/workshop/14-sidebar-links.spec.ts:46:5 › sidebar: every menu opens a live page and its API calls answer 
+  20 passed (5.7m)

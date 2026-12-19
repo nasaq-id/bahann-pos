@@ -1,0 +1,804 @@
+RUN d51522  owner ci+sim-retail-d51522@lakupos.test  date 2026-12-19  start 2026-12-19T08:22:22.770Z
+#0001 OK   owner  auth.register   378ms
+#0002 OK   owner  auth.verifyEmail   168ms
+#0003 OK   owner  auth.login   102ms
+tenant 7dc61457-36fc-427b-8137-98581004d6a1 owner 7dc61457-36fc-427b-8137-98581004d6a1
+#0004 OK   owner  auth.getPlan   37ms
+plan {"plan":"starter","storedPlan":"starter","isTrial":true,"periodEndsAt":"2027-01-02T08:22:23.398+00:00","accessEndsAt":"2027-01-05T08:22:23.398Z","inGrace":false,"daysLeft":14}
+#0005 OK   owner  outlets.getAll   24ms
+#0006 OK   owner  transactions.getPlanUsage   34ms
+plan usage at start {"plan":"starter","limit":null,"count":0,"remaining":null,"isAtLimit":false}
+#0007 TOLAK(benar) owner  outlets.create second outlet 403 FORBIDDEN "Plan kamu hanya mendukung 1 outlet. Upgrade untuk menambah lebih banyak." 25ms
+created 25 products with opening stock
+#0058 OK   owner  payments.updateBankTransfer   18ms
+#0059 OK   owner  payments.updateQRIS   17ms
+#0060 OK   owner  users.setPin   124ms
+#0061 OK   owner  shifts.setCashPresets   18ms
+#0062 OK   owner  promotions.create   22ms
+promo {"id":"cdd1926c-fc3f-4116-bbf8-62bbc0a1bae6","code":"HEMAT51522","maxUses":5}
+#0063 OK   owner  users.createCashier   480ms
+#0064 OK   kasir1 auth.login   344ms
+#0065 OK   owner  users.createCashier   336ms
+#0066 OK   kasir2 auth.login   316ms
+#0067 OK   owner  users.createCashier   315ms
+#0068 OK   kasir3 auth.login   315ms
+#0069 TOLAK(benar) owner  users.createCashier 4th cashier (plan limit 3) 403 FORBIDDEN "Plan kamu hanya mendukung 3 kasir. Upgrade untuk menambah lebih banyak." 44ms
+cashiers: kasir1=4bf02e42-c6e1-4553-a621-b02a02daefeb, kasir2=774a360a-aa2f-44c3-b2fd-8650b5d8e769, kasir3=f4c74df7-0200-4eaa-b02f-15e686ae9524; 4th cashier: Plan kamu hanya mendukung 3 kasir. Upgrade untuk menambah lebih banyak.
+#0070 OK   kasir1 shifts.cashPresets   23ms
+cash presets [50000,100000,200000,300000,500000]
+#0071 OK   kasir1 shifts.open   37ms
+  kasir1 opened shift f1d4a521-14da-41e5-b9e6-6aa99125d830 with Rp100.000
+#0072 OK   kasir2 shifts.open   45ms
+  kasir2 opened shift 34031d4e-2de8-4912-a9df-11fbb9c4984a with Rp200.000
+#0073 OK   kasir3 shifts.open   29ms
+  kasir3 opened shift 3b6521ef-50ac-4bac-a2d5-30d5548ddd7a with Rp150.000
+#0074 TOLAK(benar) kasir1 shifts.open second open shift 409 CONFLICT "Gagal buka shift — masih ada shift open yang belum ditutup" 19ms
+#0075 TOLAK(benar) kasir3 cash          TRX-SIMD51522-3-0003 Rp72.500 [Susux1,Minyakx1,Cokelatx1]  -> 400 BAD_REQUEST "Insufficient payment amount"  91ms
+#0076 OK   kasir2 cash          TRX-SIMD51522-2-0002 Rp18.000 bayar Rp18.000 kembali Rp0 paid [Airx3,Kopix3]  179ms
+#0077 OK   kasir1 cash          TRX-SIMD51522-1-0001 Rp242.000 bayar Rp242.000 kembali Rp0 paid [Minyakx3,Popokx1]  181ms
+#0078 OK   kasir3 cash          TRX-SIMD51522-3-0004 Rp234.500 bayar Rp300.000 kembali Rp65.500 paid [Kecapx3,Deterjenx2,Berasx1,Cokelatx2,Tehx2]  129ms
+#0079 OK   kasir2 cash          TRX-SIMD51522-2-0006 Rp125.000 bayar Rp200.000 kembali Rp75.000 paid [Popokx1]  189ms
+#0080 OK   kasir1 cash          TRX-SIMD51522-1-0005 Rp162.000 bayar Rp165.000 kembali Rp3.000 paid [Sabunx3,Kecapx3,Bateraix2,Shampox3,Airx2]  202ms
+#0081 OK   kasir3 qris          TRX-SIMD51522-3-0007 Rp23.500 pending [Deterjenx1]  148ms
+#0082 OK   kasir2 bank_transfer TRX-SIMD51522-2-0008 Rp4.000 pending [Kopix2]  90ms
+#0083 OK   kasir3 debit         TRX-SIMD51522-3-0010 Rp173.500 paid [Tehx3,Tisux3,Mix1,Bateraix1,Telurx3]  74ms
+#0084 OK   kasir1 cash          TRX-SIMD51522-1-0009 Rp121.000 bayar Rp130.000 kembali Rp9.000 paid [Snackx3,Berasx1,Pastax1]  120ms
+#0085 OK   kasir2 qris          TRX-SIMD51522-2-0011 Rp224.000 pending [Tehx2,Kecapx3,Airx3,Berasx1,Mix3,Minyakx1]  62ms
+#0086 OK   kasir3 cash          TRX-SIMD51522-3-0012 Rp99.000 bayar Rp99.000 kembali Rp0 paid [Cokelatx3,Deterjenx2,Pastax1]  80ms
+#0087 OK   kasir1 debit         TRX-SIMD51522-1-0013 Rp260.000 paid [Telurx2,Kecapx1,Berasx1,Bateraix1,Pastax3,Cokelatx2]  94ms
+#0088 OK   kasir2 qris          TRX-SIMD51522-2-0014 Rp119.500 pending [Gulax3,Bateraix2]  68ms
+#0089 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0014 ref SIMD51522R1  55ms
+#0090 OK   kasir3 cash          TRX-SIMD51522-3-0015 Rp221.000 bayar Rp221.000 kembali Rp0 paid [Bateraix2,Susux1,Tisux2,Deterjenx2,Rotix1,Kecapx2]  104ms
+#0091 OK   kasir1 cash          TRX-SIMD51522-1-0016 Rp249.500 bayar Rp249.500 kembali Rp0 paid [Minyakx3,Berasx1,Mix2,Kecapx1,Susux1,Kopix1]  82ms
+#0092 OK   kasir2 cash          TRX-SIMD51522-2-0017 Rp33.500 bayar Rp200.000 kembali Rp166.500 paid [Susux1,Cokelatx1]  64ms
+#0093 OK   kasir2 debit         TRX-SIMD51522-2-0019 Rp139.500 paid [Bateraix3,Pastax3]  61ms
+#0094 OK   kasir1 cash          TRX-SIMD51522-1-0018 Rp298.000 bayar Rp298.000 kembali Rp0 paid [Shampox2,Popokx1,Berasx1,Telurx2,Tisux3]  77ms
+#0095 OK   kasir3 debit         TRX-SIMD51522-3-0020 Rp99.000 paid [Sabunx1,Snackx3,Gulax1,Tehx1,Susux2]  57ms
+#0096 OK   kasir2 cash          TRX-SIMD51522-2-0021 Rp14.500 bayar Rp100.000 kembali Rp85.500 paid [Shampox2,Sabunx1,Airx2]  41ms
+#0097 OK   kasir1 cash          TRX-SIMD51522-1-0022 Rp49.000 bayar Rp100.000 kembali Rp51.000 paid [Kecapx2]  51ms
+#0098 OK   kasir3 qris          TRX-SIMD51522-3-0023 Rp47.500 pending [Deterjenx1,Tisux2]  51ms
+#0099 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0023 ref SIMD51522R2  60ms
+#0100 OK   kasir2 cash          TRX-SIMD51522-2-0024 Rp24.500 bayar Rp100.000 kembali Rp75.500 paid [Susux1,Mix1]  78ms
+#0101 OK   kasir1 cash          TRX-SIMD51522-1-0025 Rp18.500 bayar Rp20.000 kembali Rp1.500 paid [Gulax1]  77ms
+#0102 OK   kasir2 cash          TRX-SIMD51522-2-0027 Rp108.500 bayar Rp108.500 kembali Rp0 paid [Kopix2,Gulax3,Kecapx2]  71ms
+#0103 OK   kasir3 cash          TRX-SIMD51522-3-0026 Rp173.000 bayar Rp173.000 kembali Rp0 paid [Pastax2,Berasx1,Shampox2,Tisux3,Snackx2,Sabunx2]  82ms
+#0104 OK   kasir1 cash          TRX-SIMD51522-1-0028 Rp36.000 bayar Rp36.000 kembali Rp0 paid [Tisux3]  61ms
+#0105 OK   kasir1 bank_transfer TRX-SIMD51522-1-0030 Rp180.000 pending [Tehx2,Telurx3,Minyakx1,Cokelatx3,Mix2]  83ms
+#0106 OK   kasir3 cash          TRX-SIMD51522-3-0029 Rp209.500 bayar Rp209.500 kembali Rp0 paid [Tehx2,Kopix1,Mix1,Pastax2,Popokx1,Minyakx1]  88ms
+#0107 OK   kasir2 debit         TRX-SIMD51522-2-0031 Rp132.500 paid [Rotix3,Kecapx1,Susux1,Minyakx1]  57ms
+#0108 OK   kasir3 cash          TRX-SIMD51522-3-0033 Rp32.000 bayar Rp100.000 kembali Rp68.000 paid [Shampox3,Pastax2]  93ms
+#0109 OK   kasir2 cash          TRX-SIMD51522-2-0032 Rp171.500 bayar Rp171.500 kembali Rp0 paid [Shampox2,Deterjenx3,Bateraix2,Tisux2,Tehx2]  109ms
+#0110 OK   kasir1 cash          TRX-SIMD51522-1-0034 Rp190.500 bayar Rp190.500 kembali Rp0 paid [Shampox3,Popokx1,Tehx2,Rotix3,Mix1]  81ms
+#0111 OK   kasir3 cash          TRX-SIMD51522-3-0035 Rp53.000 bayar Rp100.000 kembali Rp47.000 paid [Gulax2,Rotix1]  63ms
+#0112 OK   kasir2 cash          TRX-SIMD51522-2-0036 Rp221.500 bayar Rp300.000 kembali Rp78.500 paid [Cokelatx1,Gulax3,Telurx1,Popokx1]  69ms
+#0113 OK   kasir1 cash          TRX-SIMD51522-1-0037 Rp49.000 bayar Rp49.000 kembali Rp0 paid [Deterjenx2,Kopix1]  56ms
+#0114 OK   kasir3 cash          TRX-SIMD51522-3-0038 Rp21.000 bayar Rp40.000 kembali Rp19.000 paid [Susux1]  44ms
+#0115 OK   kasir2 cash          TRX-SIMD51522-2-0039 Rp142.500 bayar Rp200.000 kembali Rp57.500 paid [Gulax3,Minyakx1,Sabunx1,Pastax3]  60ms
+#0116 OK   kasir1 cash          TRX-SIMD51522-1-0040 Rp65.500 bayar Rp200.000 kembali Rp134.500 paid [Gulax1,Deterjenx2]  54ms
+#0117 OK   kasir3 cash          TRX-SIMD51522-3-0041 Rp38.000 bayar Rp40.000 kembali Rp2.000 paid [Pastax2,Sabunx2]  47ms
+#0118 OK   kasir2 cash          TRX-SIMD51522-2-0042 Rp240.000 bayar Rp250.000 kembali Rp10.000 paid [Gulax2,Berasx1,Popokx1]  50ms
+#0119 OK   kasir1 cash          TRX-SIMD51522-1-0043 Rp23.500 bayar Rp100.000 kembali Rp76.500 paid [Deterjenx1]  39ms
+#0120 OK   kasir3 debit         TRX-SIMD51522-3-0044 Rp202.000 paid [Cokelatx3,Tehx1,Mix3,Minyakx2,Deterjenx3]  63ms
+#0121 OK   kasir2 cash          TRX-SIMD51522-2-0046 Rp64.000 bayar Rp64.000 kembali Rp0 paid [Bateraix2]  53ms
+#0122 OK   kasir1 cash          TRX-SIMD51522-1-0045 Rp47.000 bayar Rp47.000 kembali Rp0 paid [Pastax2,Kopix3,Airx3]  56ms
+#0123 OK   kasir3 cash          TRX-SIMD51522-3-0047 Rp151.000 bayar Rp155.000 kembali Rp4.000 paid [Telurx3,Susux2,Deterjenx1]  82ms
+#0124 OK   kasir1 debit         TRX-SIMD51522-1-0048 Rp29.000 paid [Pastax2]  89ms
+#0125 OK   kasir2 qris          TRX-SIMD51522-2-0049 Rp61.500 pending [Mix2,Gulax1,Tisux3]  184ms
+#0126 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0049 ref SIMD51522R3  367ms
+#0127 TOLAK(benar) kasir1 cash          TRX-SIMD51522-1-0051 Rp47.500 [Gulax2,Mix3]  -> 400 BAD_REQUEST "Insufficient payment amount"  411ms
+#0128 OK   kasir3 bank_transfer TRX-SIMD51522-3-0050 Rp63.000 pending [Susux1,Tisux3,Kopix3]  500ms
+#0129 OK   kasir1 cash          TRX-SIMD51522-1-0053 Rp85.500 bayar Rp100.000 kembali Rp14.500 paid [Telurx3]  89ms
+#0130 OK   kasir2 cash          TRX-SIMD51522-2-0052 Rp28.500 bayar Rp40.000 kembali Rp11.500 paid [Telurx1]  108ms
+#0131 OK   kasir3 cash          TRX-SIMD51522-3-0054 Rp127.000 bayar Rp127.000 kembali Rp0 paid [Berasx1,Kecapx2]  86ms
+#0132 OK   kasir3 cash          TRX-SIMD51522-3-0056 Rp83.500 bayar Rp83.500 kembali Rp0 paid [Airx2,Kecapx1,Telurx1,Shampox2,Mix2,Sabunx3]  78ms
+#0133 OK   kasir2 bank_transfer TRX-SIMD51522-2-0055 Rp41.000 pending [Shampox2,Tehx1,Rotix1,Sabunx3,Kopix2]  81ms
+#0134 OK   kasir1 bank_transfer TRX-SIMD51522-1-0057 Rp119.500 pending [Airx2,Susux2,Telurx1,Bateraix1,Mix1,Tehx1]  73ms
+#0135 OK   kasir2 cash          TRX-SIMD51522-2-0058 Rp52.000 bayar Rp52.000 kembali Rp0 paid [Kecapx2,Kopix1,Shampox1]  69ms
+#0136 OK   kasir1 cash          TRX-SIMD51522-1-0060 Rp100.500 bayar Rp100.500 kembali Rp0 paid [Sabunx1,Snackx1,Minyakx1,Gulax2,Mix3]  59ms
+#0137 OK   kasir3 qris          TRX-SIMD51522-3-0059 Rp298.000 pending [Telurx3,Popokx1,Sabunx2,Pastax1,Cokelatx2,Minyakx1]  74ms
+#0138 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0059 ref SIMD51522R4  36ms
+#0139 OK   kasir1 cash          TRX-SIMD51522-1-0061 Rp72.500 bayar Rp72.500 kembali Rp0 paid [Kopix1,Deterjenx3]  70ms
+#0140 OK   kasir2 cash          TRX-SIMD51522-2-0062 Rp44.500 bayar Rp100.000 kembali Rp55.500 paid [Mix2,Cokelatx3]  70ms
+#0141 OK   kasir3 cash          TRX-SIMD51522-3-0063 Rp85.000 bayar Rp85.000 kembali Rp0 paid [Snackx1,Sabunx2,Gulax1,Mix3,Cokelatx3]  58ms
+#0142 TOLAK(benar) kasir2 cash          TRX-SIMD51522-2-0065 Rp52.000 [Tisux3,Rotix1]  -> 400 BAD_REQUEST "Insufficient payment amount"  56ms
+#0143 OK   kasir1 cash          TRX-SIMD51522-1-0066 Rp179.000 bayar Rp200.000 kembali Rp21.000 paid [Tisux1,Popokx1,Susux2]  75ms
+#0144 OK   kasir3 cash          TRX-SIMD51522-3-0064 Rp194.000 bayar Rp195.000 kembali Rp1.000 paid [Rotix2,Kecapx2,Tisux1,Deterjenx3,Cokelatx2,Tehx1]  88ms
+#0145 OK   kasir2 cash          TRX-SIMD51522-2-0067 Rp135.000 bayar Rp135.000 kembali Rp0 paid [Berasx1,Telurx2]  57ms
+#0146 OK   kasir1 cash          TRX-SIMD51522-1-0068 Rp159.500 bayar Rp200.000 kembali Rp40.500 paid [Kopix3,Telurx1,Popokx1]  60ms
+#0147 OK   kasir3 qris          TRX-SIMD51522-3-0069 Rp12.000 pending [Tisux1]  44ms
+#0148 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0069 ref SIMD51522R5  56ms
+#0149 OK   kasir2 debit         TRX-SIMD51522-2-0071 Rp8.000 paid [Shampox2,Kopix3]  65ms
+#0150 OK   kasir1 cash          TRX-SIMD51522-1-0070 Rp167.500 bayar Rp200.000 kembali Rp32.500 paid [Susux1,Mix2,Popokx1,Shampox2,Cokelatx1]  78ms
+#0151 OK   kasir3 cash          TRX-SIMD51522-3-0072 Rp96.500 bayar Rp96.500 kembali Rp0 paid [Gulax1,Berasx1]  69ms
+#0152 OK   kasir2 debit         TRX-SIMD51522-2-0073 Rp110.500 paid [Airx1,Snackx3,Berasx1]  60ms
+#0153 OK   kasir1 cash          TRX-SIMD51522-1-0074 Rp124.000 bayar Rp124.000 kembali Rp0 paid [Kecapx1,Minyakx1,Sabunx3,Deterjenx2]  54ms
+#0154 OK   kasir2 cash          TRX-SIMD51522-2-0075 Rp169.000 bayar Rp169.000 kembali Rp0 paid [Kecapx2,Snackx1,Pastax1,Bateraix3]  64ms
+#0155 OK   kasir1 bank_transfer TRX-SIMD51522-1-0076 Rp186.000 pending [Airx3,Gulax3,Rotix1,Kecapx1,Berasx1]  56ms
+#0156 OK   kasir3 cash          TRX-SIMD51522-3-0077 Rp201.000 bayar Rp201.000 kembali Rp0 paid [Minyakx3,Snackx3,Gulax3]  48ms
+#0157 OK   kasir1 cash          TRX-SIMD51522-1-0079 Rp206.000 bayar Rp210.000 kembali Rp4.000 paid [Airx3,Pastax3,Sabunx1,Susux1,Popokx1]  63ms
+#0158 OK   kasir2 qris          TRX-SIMD51522-2-0078 Rp146.500 pending [Mix1,Minyakx1,Telurx1,Cokelatx2,Tisux3,Pastax1]  70ms
+#0159 OK   kasir3 cash          TRX-SIMD51522-3-0080 Rp68.500 bayar Rp68.500 kembali Rp0 paid [Gulax2,Mix2,Kecapx1]  54ms
+#0160 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0078 ref SIMD51522R6  28ms
+#0161 OK   kasir1 debit         TRX-SIMD51522-1-0081 Rp27.500 paid [Mix2,Rotix1,Sabunx1]  49ms
+#0162 OK   kasir2 cash          TRX-SIMD51522-2-0082 Rp89.000 bayar Rp89.000 kembali Rp0 paid [Minyakx2,Tehx2]  51ms
+#0163 TOLAK(benar) kasir3 cash          TRX-SIMD51522-3-0083 Rp36.000 [Tisux3]  -> 400 BAD_REQUEST "Insufficient payment amount"  30ms
+#0164 OK   kasir1 cash          TRX-SIMD51522-1-0084 Rp238.500 bayar Rp238.500 kembali Rp0 paid [Minyakx1,Tehx1,Bateraix3,Susux2,Gulax1,Cokelatx3]  65ms
+#0165 OK   kasir2 cash          TRX-SIMD51522-2-0085 Rp266.000 bayar Rp300.000 kembali Rp34.000 paid [Tisux3,Kopix1,Bateraix1,Shampox1,Minyakx3,Berasx1]  62ms
+#0166 OK   kasir3 qris          TRX-SIMD51522-3-0086 Rp78.000 pending [Berasx1]  44ms
+#0167 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0086 ref SIMD51522R7  46ms
+#0168 OK   kasir1 cash          TRX-SIMD51522-1-0087 Rp23.000 bayar Rp23.000 kembali Rp0 paid [Shampox3,Kopix2,Rotix1]  57ms
+#0169 OK   kasir2 cash          TRX-SIMD51522-2-0088 Rp72.500 bayar Rp200.000 kembali Rp127.500 paid [Pastax2,Shampox3,Tisux1,Snackx3]  61ms
+#0170 OK   kasir1 bank_transfer TRX-SIMD51522-1-0090 Rp78.000 pending [Berasx1]  42ms
+#0171 OK   kasir3 bank_transfer TRX-SIMD51522-3-0089 Rp126.500 pending [Gulax1,Susux3,Shampox2,Tehx2,Rotix2]  52ms
+#0172 OK   kasir2 cash          TRX-SIMD51522-2-0091 Rp78.000 bayar Rp100.000 kembali Rp22.000 paid [Berasx1]  58ms
+#0173 OK   kasir1 cash          TRX-SIMD51522-1-0093 Rp62.000 bayar Rp200.000 kembali Rp138.000 paid [Cokelatx3,Kecapx1]  50ms
+#0174 OK   kasir3 debit         TRX-SIMD51522-3-0092 Rp108.500 paid [Telurx2,Snackx1,Susux2]  59ms
+#0175 OK   kasir3 bank_transfer TRX-SIMD51522-3-0094 Rp73.500 pending [Kecapx3]  104ms
+#0176 OK   kasir2 cash          TRX-SIMD51522-2-0095 Rp39.000 bayar Rp100.000 kembali Rp61.000 paid [Minyakx1]  96ms
+#0177 OK   kasir1 cash          TRX-SIMD51522-1-0096 Rp195.000 bayar Rp200.000 kembali Rp5.000 paid [Popokx1,Airx1,Telurx1,Susux1,Kopix1,Pastax1]  79ms
+#0178 OK   kasir3 cash          TRX-SIMD51522-3-0097 Rp110.500 bayar Rp110.500 kembali Rp0 paid [Snackx3,Cokelatx2,Telurx2]  95ms
+#0179 OK   kasir2 cash          TRX-SIMD51522-2-0098 Rp118.000 bayar Rp118.000 kembali Rp0 paid [Shampox3,Pastax2,Susux3,Mix2,Rotix1]  86ms
+#0180 OK   kasir1 debit         TRX-SIMD51522-1-0099 Rp77.000 paid [Susux1,Tehx3,Cokelatx3,Shampox2]  74ms
+#0181 OK   kasir3 cash          TRX-SIMD51522-3-0101 Rp32.000 bayar Rp35.000 kembali Rp3.000 paid [Rotix2]  81ms
+#0182 OK   kasir1 cash          TRX-SIMD51522-1-0100 Rp101.500 bayar Rp101.500 kembali Rp0 paid [Kopix1,Cokelatx2,Sabunx3,Kecapx2,Airx3]  96ms
+#0183 OK   kasir2 bank_transfer TRX-SIMD51522-2-0102 Rp119.500 pending [Gulax3,Shampox1,Susux3]  77ms
+#0184 OK   kasir3 cash          TRX-SIMD51522-3-0103 Rp348.500 bayar Rp348.500 kembali Rp0 paid [Popokx1,Susux3,Minyakx3,Pastax3]  84ms
+#0185 OK   kasir2 cash          TRX-SIMD51522-2-0105 Rp214.500 bayar Rp300.000 kembali Rp85.500 paid [Gulax3,Mix1,Snackx1,Tehx2,Minyakx2,Telurx2]  79ms
+#0186 OK   kasir1 qris          TRX-SIMD51522-1-0104 Rp298.500 pending [Minyakx2,Cokelatx2,Berasx1,Snackx3,Rotix2,Telurx2]  84ms
+#0187 OK   kasir3 bank_transfer TRX-SIMD51522-3-0106 Rp236.500 pending [Popokx1,Kecapx3,Airx1,Mix3,Deterjenx1]  49ms
+#0188 OK   kasir2 cash          TRX-SIMD51522-2-0107 Rp26.000 bayar Rp26.000 kembali Rp0 paid [Mix2,Snackx2]  80ms
+#0189 OK   kasir1 cash          TRX-SIMD51522-1-0108 Rp68.000 bayar Rp68.000 kembali Rp0 paid [Deterjenx2,Susux1]  83ms
+#0190 OK   kasir3 cash          TRX-SIMD51522-3-0109 Rp25.000 bayar Rp50.000 kembali Rp25.000 paid [Cokelatx2]  56ms
+#0191 OK   kasir2 cash          TRX-SIMD51522-2-0110 Rp334.000 bayar Rp500.000 kembali Rp166.000 paid [Deterjenx1,Minyakx3,Cokelatx3,Kecapx3,Bateraix2,Gulax1]  49ms
+#0192 OK   kasir1 qris          TRX-SIMD51522-1-0111 Rp110.000 pending [Rotix2,Berasx1]  86ms
+#0193 OK   kasir3 qris          TRX-SIMD51522-3-0112 Rp258.500 pending [Berasx1,Popokx1,Gulax3]  94ms
+#0194 OK   kasir2 cash          TRX-SIMD51522-2-0113 Rp37.500 bayar Rp40.000 kembali Rp2.500 paid [Cokelatx3]  88ms
+#0195 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0111 ref SIMD51522R8  55ms
+#0196 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0112 ref SIMD51522R9  36ms
+#0197 OK   kasir1 bank_transfer TRX-SIMD51522-1-0115 Rp69.500 pending [Snackx1,Tehx3,Pastax3]  61ms
+#0198 OK   kasir2 cash          TRX-SIMD51522-2-0116 Rp129.000 bayar Rp300.000 kembali Rp171.000 paid [Minyakx3,Airx3]  59ms
+#0199 OK   kasir3 qris          TRX-SIMD51522-3-0114 Rp175.000 pending [Telurx1,Sabunx2,Tehx2,Minyakx3,Snackx1]  80ms
+#0200 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0114 ref SIMD51522R10  27ms
+#0201 OK   kasir2 cash          TRX-SIMD51522-2-0117 Rp89.000 bayar Rp89.000 kembali Rp0 paid [Deterjenx2,Susux2]  61ms
+#0202 OK   kasir1 cash          TRX-SIMD51522-1-0119 Rp13.500 bayar Rp13.500 kembali Rp0 paid [Sabunx3]  49ms
+#0203 OK   kasir3 qris          TRX-SIMD51522-3-0118 Rp67.500 pending [Tehx1,Rotix3,Snackx1,Sabunx1]  60ms
+#0204 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0118 ref SIMD51522R11  25ms
+#0205 OK   kasir2 cash          TRX-SIMD51522-2-0120 Rp117.000 bayar Rp200.000 kembali Rp83.000 paid [Sabunx2,Rotix2,Minyakx1,Gulax2]  120ms
+#0206 OK   kasir3 cash          TRX-SIMD51522-3-0121 Rp280.000 bayar Rp280.000 kembali Rp0 paid [Berasx1,Popokx1,Bateraix1,Gulax2,Airx2]  217ms
+#0207 OK   kasir1 cash          TRX-SIMD51522-1-0122 Rp116.500 bayar Rp120.000 kembali Rp3.500 paid [Deterjenx2,Tehx3,Kecapx1,Telurx1]  221ms
+#0208 OK   kasir2 qris          TRX-SIMD51522-2-0123 Rp211.000 pending [Mix3,Tisux1,Kopix3,Bateraix2,Deterjenx3,Rotix3]  256ms
+#0209 OK   kasir3 cash          TRX-SIMD51522-3-0125 Rp1.000 bayar Rp100.000 kembali Rp99.000 paid [Shampox1]  188ms
+#0210 OK   kasir1 cash          TRX-SIMD51522-1-0124 Rp6.000 bayar Rp100.000 kembali Rp94.000 paid [Kopix3]  194ms
+#0211 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0123 ref SIMD51522R12  42ms
+#0212 OK   kasir2 cash          TRX-SIMD51522-2-0126 Rp14.500 bayar Rp14.500 kembali Rp0 paid [Pastax1]  72ms
+#0213 OK   kasir3 debit         TRX-SIMD51522-3-0127 Rp242.000 paid [Minyakx3,Popokx1]  72ms
+#0214 OK   kasir1 cash          TRX-SIMD51522-1-0128 Rp30.500 bayar Rp50.000 kembali Rp19.500 paid [Snackx3,Kopix1]  76ms
+#0215 OK   kasir2 cash          TRX-SIMD51522-2-0129 Rp204.500 bayar Rp204.500 kembali Rp0 paid [Pastax1,Minyakx2,Kecapx2,Susux3]  107ms
+#0216 OK   kasir3 debit         TRX-SIMD51522-3-0130 Rp129.500 paid [Sabunx1,Popokx1]  96ms
+#0217 OK   kasir1 cash          TRX-SIMD51522-1-0131 Rp185.000 bayar Rp190.000 kembali Rp5.000 paid [Shampox1,Sabunx3,Telurx3,Berasx1,Mix2]  91ms
+#0218 OK   kasir2 qris          TRX-SIMD51522-2-0133 Rp28.500 pending [Snackx3]  68ms
+#0219 OK   kasir3 qris          TRX-SIMD51522-3-0132 Rp33.500 pending [Sabunx1,Pastax2]  72ms
+#0220 OK   kasir1 cash          TRX-SIMD51522-1-0134 Rp48.000 bayar Rp48.000 kembali Rp0 paid [Rotix3]  60ms
+#0221 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0132 ref SIMD51522R14  40ms
+#0222 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0133 ref SIMD51522R13  44ms
+#0223 OK   kasir3 bank_transfer TRX-SIMD51522-3-0135 Rp207.000 pending [Minyakx2,Pastax1,Cokelatx1,Bateraix3,Kopix3]  44ms
+#0224 TOLAK(benar) kasir1 cash          TRX-SIMD51522-1-0137 Rp199.500 [Deterjenx2,Bateraix3,Rotix2,Kecapx1]  -> 400 BAD_REQUEST "Insufficient payment amount"  38ms
+#0225 OK   kasir2 cash          TRX-SIMD51522-2-0136 Rp55.000 bayar Rp100.000 kembali Rp45.000 paid [Kopix1,Gulax2,Rotix1]  55ms
+#0226 OK   kasir3 cash          TRX-SIMD51522-3-0138 Rp230.000 bayar Rp300.000 kembali Rp70.000 paid [Deterjenx1,Telurx2,Sabunx1,Berasx1,Bateraix2,Shampox3]  50ms
+#0227 OK   kasir2 bank_transfer TRX-SIMD51522-2-0140 Rp237.500 pending [Popokx1,Bateraix2,Tehx1,Gulax2,Kopix3]  71ms
+#0228 OK   kasir1 cash          TRX-SIMD51522-1-0139 Rp100.500 bayar Rp300.000 kembali Rp199.500 paid [Snackx3,Shampox1,Rotix3,Airx3,Tehx2]  73ms
+#0229 OK   kasir3 cash          TRX-SIMD51522-3-0141 Rp223.000 bayar Rp225.000 kembali Rp2.000 paid [Gulax1,Shampox2,Susux3,Telurx2,Sabunx1,Berasx1]  57ms
+#0230 OK   kasir2 cash          TRX-SIMD51522-2-0142 Rp153.000 bayar Rp153.000 kembali Rp0 paid [Tisux2,Kecapx3,Gulax3]  70ms
+#0231 OK   kasir1 cash          TRX-SIMD51522-1-0143 Rp41.000 bayar Rp41.000 kembali Rp0 paid [Tehx1,Mix2,Snackx3]  64ms
+#0232 OK   kasir3 bank_transfer TRX-SIMD51522-3-0144 Rp188.000 pending [Susux3,Popokx1]  59ms
+#0233 OK   kasir1 cash          TRX-SIMD51522-1-0145 Rp249.000 bayar Rp300.000 kembali Rp51.000 paid [Ricex1] barang mahal stok sedikit  44ms
+#0234 OK   kasir2 cash          TRX-SIMD51522-2-0146 Rp185.000 bayar Rp200.000 kembali Rp15.000 paid [Kipasx1] barang mahal stok sedikit  52ms
+#0235 OK   kasir3 cash          TRX-SIMD51522-3-0147 Rp65.000 bayar Rp100.000 kembali Rp35.000 paid [Termosx1] barang mahal stok sedikit  65ms
+#0236 OK   kasir1 cash          TRX-SIMD51522-1-0148-DBL Rp35.500 bayar Rp35.500 kembali Rp0 paid [Tehx1,Shampox1,Pastax2] double-tap A  66ms
+#0237 OK   kasir1 cash          TRX-SIMD51522-1-0148-DBL Rp35.500 bayar Rp35.500 kembali Rp0 paid [Tehx1,Shampox1,Pastax2] double-tap B  66ms
+PASS double-tap: one sale for one number — db rows 1; A ok 8352a9ed-6fc2-4e72-ac86-b0db3d36478e; B ok 8352a9ed-6fc2-4e72-ac86-b0db3d36478e
+PASS double-tap: neither tap gets a 5xx — 200 / 200
+#0238 TOLAK(benar) kasir2 cash          TRX-SIMD51522-2-0149-TO25 Rp51.000 [Deterjenx1,Tisux1,Shampox3,Cokelatx1] timeout 25ms -> 0  "CLIENT_ABORTED (simulated client timeout)"  28ms
+#0239 OK   kasir2 cash          TRX-SIMD51522-2-0149-TO25 Rp51.000 bayar Rp51.000 kembali Rp0 paid [Deterjenx1,Tisux1,Shampox3,Cokelatx1] retry after timeout  38ms
+PASS timeout 25ms then retry: one sale, retry ok — db rows 1; first CLIENT_ABORTED (simulated client timeout); retry ok e46048dc-070e-4237-aee7-4300a44d2edc
+#0240 OK   kasir2 cash          TRX-SIMD51522-2-0150-TO60 Rp142.000 bayar Rp160.000 kembali Rp18.000 paid [Shampox3,Pastax2,Bateraix1,Minyakx2] timeout 60ms  55ms
+#0241 OK   kasir2 cash          TRX-SIMD51522-2-0150-TO60 Rp142.000 bayar Rp142.000 kembali Rp0 paid [Shampox3,Pastax2,Bateraix1,Minyakx2] retry after timeout  75ms
+PASS timeout 60ms then retry: one sale, retry ok — db rows 1; first ok; retry ok 2f755efe-abee-4f04-9fe9-6305d19e08fe
+#0242 OK   kasir2 cash          TRX-SIMD51522-2-0151-TO120 Rp125.000 bayar Rp130.000 kembali Rp5.000 paid [Rotix1,Kecapx3,Susux1,Pastax1] timeout 120ms  54ms
+#0243 OK   kasir2 cash          TRX-SIMD51522-2-0151-TO120 Rp125.000 bayar Rp125.000 kembali Rp0 paid [Rotix1,Kecapx3,Susux1,Pastax1] retry after timeout  57ms
+PASS timeout 120ms then retry: one sale, retry ok — db rows 1; first ok; retry ok b99f244c-47b6-42e9-9494-6aafef30b26f
+#0244 TOLAK(benar) kasir3 cash          TRX-SIMD51522-3-0152 Rp126.000 [Rotix3,Berasx1] uang kurang -> 400 BAD_REQUEST "Insufficient payment amount"  34ms
+#0245 OK   kasir3 qris          TRX-SIMD51522-3-0153 Rp24.000 pending [Rotix1,Airx2] QRIS sama nominal #1  135ms
+#0246 OK   kasir3 qris          TRX-SIMD51522-3-0154 Rp24.000 kode unik +1 (QRIS Rp24.001) pending [Rotix1,Airx2] QRIS sama nominal #2  114ms
+#0247 OK   kasir1 qris          TRX-SIMD51522-1-0155 Rp24.000 kode unik +2 (QRIS Rp24.002) pending [Rotix1,Airx2] QRIS sama nominal #3  97ms
+#0248 OK   kasir3 qris          TRX-SIMD51522-3-0156 Rp24.000 kode unik +3 (QRIS Rp24.003) pending [Rotix1,Airx2] QRIS sama nominal #4  65ms
+PASS QRIS same amount, sequential: every waiting payment has a different QRIS amount — 24000,24001,24002,24003
+#0249 OK   kasir2 qris          TRX-SIMD51522-2-0161 Rp23.000 kode unik +1 (QRIS Rp23.001) pending [Susux1,Kopix1] QRIS sama nominal bersamaan #5  140ms
+#0250 OK   kasir2 qris          TRX-SIMD51522-2-0158 Rp23.000 kode unik +1 (QRIS Rp23.001) pending [Susux1,Kopix1] QRIS sama nominal bersamaan #2  142ms
+#0251 OK   kasir1 qris          TRX-SIMD51522-1-0157 Rp23.000 kode unik +1 (QRIS Rp23.001) pending [Susux1,Kopix1] QRIS sama nominal bersamaan #1  143ms
+#0252 OK   kasir1 qris          TRX-SIMD51522-1-0160 Rp23.000 kode unik +1 (QRIS Rp23.001) pending [Susux1,Kopix1] QRIS sama nominal bersamaan #4  144ms
+#0253 OK   kasir3 qris          TRX-SIMD51522-3-0159 Rp23.000 kode unik +1 (QRIS Rp23.001) pending [Susux1,Kopix1] QRIS sama nominal bersamaan #3  145ms
+FAIL QRIS same amount, concurrent: every waiting payment has a different QRIS amount — 23001,23001,23001,23001,23001
+#0254 TOLAK(benar) kasir3 payments.confirmCheckout QRIS without reference 400 BAD_REQUEST "QRIS_REFERENCE_REQUIRED" 31ms
+#0255 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0153 ref SIMD51522DUP1  40ms
+#0256 TOLAK(benar) kasir3 payments.confirmCheckout reused reference (other case/dash) 400 BAD_REQUEST "QRIS_REFERENCE_USED:TRX-SIMD51522-3-0153" 24ms
+PASS QRIS reused reference refused — QRIS_REFERENCE_USED:TRX-SIMD51522-3-0153
+#0257 OK   kasir3 payments.confirmCheckout confirm the same QRIS again  12ms
+#0258 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0154 ref SIMD51522R15  30ms
+#0259 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0155 ref SIMD51522R16  32ms
+#0260 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0156 ref SIMD51522R17  27ms
+#0261 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0157 ref SIMD51522R18  27ms
+#0262 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0158 ref SIMD51522R19  29ms
+#0263 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0159 ref SIMD51522R20  27ms
+#0264 OK   kasir1 cash          TRX-SIMD51522-1-0162 Rp101.000 bayar Rp105.000 kembali Rp4.000 paid [Tehx1,Minyakx2,Tisux1,Mix3] diskon Rp5.000 diskon manual kecil (5%)  50ms
+#0265 TOLAK(benar) kasir2 cash          TRX-SIMD51522-2-0163 Rp82.500 [Mix3,Susux2,Bateraix2] diskon manual besar (30%) oleh kasir -> 403 FORBIDDEN "Discounts above 10% of the sale need a manager"  30ms
+#0266 TOLAK(benar) kasir3 cash          TRX-SIMD51522-3-0164 Rp128.000 [Telurx3,Pastax3] diskon OTHER tanpa catatan -> 400 BAD_REQUEST "Describe the reason for this discount"  38ms
+#0267 OK   kasir1 transactions.void TRX-SIMD51522-1-0001  36ms
+#0268 OK   owner  transactionApprovals.approve void TRX-SIMD51522-1-0001  114ms
+#0269 OK   kasir2 transactions.void TRX-SIMD51522-2-0002  33ms
+#0270 OK   owner  transactionApprovals.approve void TRX-SIMD51522-2-0002  112ms
+#0271 OK   kasir3 transactions.void TRX-SIMD51522-3-0004  37ms
+#0272 OK   owner  transactionApprovals.approve void TRX-SIMD51522-3-0004  112ms
+#0273 OK   kasir1 transactions.void TRX-SIMD51522-1-0005  66ms
+#0274 TOLAK(benar) owner  transactionApprovals.approve wrong PIN 401 UNAUTHORIZED "PIN salah" 86ms
+PASS wrong PIN refused cleanly — 401 PIN salah
+PASS wrong PIN does not log the owner out
+#0275 OK   kasir1 users.setPin cashier sets own PIN  364ms
+#0276 TOLAK(benar) kasir1 transactionApprovals.approve cashier approves own void 403 FORBIDDEN "Permission denied: pos.transaction.void.approve" 106ms
+PASS cashier cannot approve own void — 403 Permission denied: pos.transaction.void.approve
+#0277 OK   owner  transactionApprovals.approve right PIN after wrong  119ms
+#0278 TOLAK(benar) kasir1 transactions.void void a voided sale 400 BAD_REQUEST "Can only request approval for completed transactions" 25ms
+#0279 OK   kasir2 transactions.refund refund nominal 2000  42ms
+#0280 OK   owner  transactionApprovals.approve refund nominal 2000  135ms
+#0281 OK   kasir3 transactions.refund refund item restock  33ms
+#0282 OK   owner  transactionApprovals.approve refund item restock  132ms
+#0283 OK   kasir1 transactions.refund refund item rusak tanpa restock  31ms
+#0284 OK   owner  transactionApprovals.approve refund item rusak tanpa restock  102ms
+#0285 OK   kasir2 transactions.refund refund nominal kedua 1500  35ms
+#0286 OK   owner  transactionApprovals.approve refund nominal kedua 1500  105ms
+#0287 TOLAK(benar) kasir2 transactions.refund over-refund request 400 BAD_REQUEST "REFUND_TOO_LARGE:30000.00" 32ms
+PASS over-refund refused cleanly — 400 REFUND_TOO_LARGE:30000.00
+#0288 TOLAK(benar) kasir3 transactions.void void after refund 400 BAD_REQUEST "VOID_AFTER_REFUND" 24ms
+  sellout target Senter LED stock now 6
+#0289 OK   kasir1 cash          TRX-SIMD51522-1-0165 Rp59.500 bayar Rp100.000 kembali Rp40.500 paid [Senterx1,Pastax1] habis saat ramai  210ms
+#0290 OK   kasir2 cash          TRX-SIMD51522-2-0166 Rp46.000 bayar Rp100.000 kembali Rp54.000 paid [Senterx1,Shampox1] habis saat ramai  214ms
+#0291 TOLAK(benar) kasir3 cash          TRX-SIMD51522-3-0170 Rp61.000 [Senterx1,Rotix1] habis saat ramai -> 400 BAD_REQUEST "Insufficient stock for "Senter LED": 0 available, 1 requested"  217ms
+#0292 TOLAK(benar) kasir1 cash          TRX-SIMD51522-1-0174 Rp47.000 [Senterx1,Kopix1] habis saat ramai -> 400 BAD_REQUEST "Insufficient stock for "Senter LED": 0 available, 1 requested"  217ms
+#0293 TOLAK(benar) kasir3 cash          TRX-SIMD51522-3-0173 Rp170.000 [Senterx1,Popokx1] habis saat ramai -> 400 BAD_REQUEST "Insufficient stock for "Senter LED": 0 available, 1 requested"  218ms
+#0294 OK   kasir2 cash          TRX-SIMD51522-2-0169 Rp57.000 bayar Rp200.000 kembali Rp143.000 paid [Senterx1,Tisux1] habis saat ramai  220ms
+#0295 TOLAK(benar) kasir2 cash          TRX-SIMD51522-2-0172 Rp69.500 [Senterx1,Kecapx1] habis saat ramai -> 400 BAD_REQUEST "Insufficient stock for "Senter LED": 0 available, 1 requested"  220ms
+#0296 TOLAK(benar) kasir3 cash          TRX-SIMD51522-3-0176 Rp57.000 [Senterx1,Tisux1] habis saat ramai -> 400 BAD_REQUEST "Insufficient stock for "Senter LED": 0 available, 1 requested"  221ms
+#0297 TOLAK(benar) kasir2 cash          TRX-SIMD51522-2-0175 Rp170.000 [Senterx1,Popokx1] habis saat ramai -> 400 BAD_REQUEST "Insufficient stock for "Senter LED": 0 available, 1 requested"  222ms
+#0298 OK   kasir3 cash          TRX-SIMD51522-3-0167 Rp49.500 bayar Rp200.000 kembali Rp150.500 paid [Senterx1,Sabunx1] habis saat ramai  229ms
+#0299 OK   kasir1 cash          TRX-SIMD51522-1-0168 Rp59.500 bayar Rp100.000 kembali Rp40.500 paid [Senterx1,Pastax1] habis saat ramai  230ms
+#0300 OK   kasir1 cash          TRX-SIMD51522-1-0171 Rp69.500 bayar Rp100.000 kembali Rp30.500 paid [Senterx1,Kecapx1] habis saat ramai  231ms
+PASS sellout: accepted 6 <= stock 6, stock never below 0 — accepted 6, after 0
+PASS sellout: refusals are 4xx with a clear message — 400 Insufficient stock for "Senter LED": 0 available, 1 requested | 400 Insufficient stock for "Senter LED": 0 available, 1 requested | 400 Insufficient stock for "Senter LED": 0 available, 1 requested
+#0301 OK   kasir1 qris          TRX-SIMD51522-1-0177 Rp110.000 pending [Payungx2] QRIS menunggu, barang stok sedikit  108ms
+#0302 OK   kasir3 cash          TRX-SIMD51522-3-0185 Rp55.000 bayar Rp100.000 kembali Rp45.000 paid [Payungx1] jual sisa stok saat QRIS menunggu  381ms
+#0303 OK   kasir2 cash          TRX-SIMD51522-2-0180 Rp55.000 bayar Rp100.000 kembali Rp45.000 paid [Payungx1] jual sisa stok saat QRIS menunggu  383ms
+#0304 OK   kasir2 cash          TRX-SIMD51522-2-0182 Rp55.000 bayar Rp100.000 kembali Rp45.000 paid [Payungx1] jual sisa stok saat QRIS menunggu  392ms
+#0305 OK   kasir3 cash          TRX-SIMD51522-3-0183 Rp55.000 bayar Rp100.000 kembali Rp45.000 paid [Payungx1] jual sisa stok saat QRIS menunggu  415ms
+#0306 OK   kasir2 cash          TRX-SIMD51522-2-0178 Rp55.000 bayar Rp200.000 kembali Rp145.000 paid [Payungx1] jual sisa stok saat QRIS menunggu  417ms
+#0307 OK   kasir3 cash          TRX-SIMD51522-3-0179 Rp55.000 bayar Rp100.000 kembali Rp45.000 paid [Payungx1] jual sisa stok saat QRIS menunggu  419ms
+#0308 OK   kasir2 cash          TRX-SIMD51522-2-0184 Rp55.000 bayar Rp100.000 kembali Rp45.000 paid [Payungx1] jual sisa stok saat QRIS menunggu  420ms
+#0309 OK   kasir3 cash          TRX-SIMD51522-3-0181 Rp55.000 bayar Rp100.000 kembali Rp45.000 paid [Payungx1] jual sisa stok saat QRIS menunggu  422ms
+#0310 OK   kasir3 cash          TRX-SIMD51522-3-0187 Rp55.000 bayar Rp100.000 kembali Rp45.000 paid [Payungx1] jual sisa stok saat QRIS menunggu  422ms
+#0311 OK   kasir2 cash          TRX-SIMD51522-2-0186 Rp55.000 bayar Rp100.000 kembali Rp45.000 paid [Payungx1] jual sisa stok saat QRIS menunggu  423ms
+#0312 OK   kasir1 payments.confirmCheckout konfirmasi QRIS setelah stok habis  37ms
+  pending-reserve test {"product":"Payung Lipat","stockBefore":10,"qrisQty":2,"cashSoldWhileWaiting":10,"stockAfterCash":0,"confirm":"ok","stockAfterConfirm":-2,"stockShortageEvents":1}
+FAIL QRIS paid after its goods were sold for cash: stock not below 0 — {"product":"Payung Lipat","stockBefore":10,"qrisQty":2,"cashSoldWhileWaiting":10,"stockAfterCash":0,"confirm":"ok","stockAfterConfirm":-2,"stockShortageEvents":1}
+#0313 OK   kasir1 cash          TRX-SIMD51522-1-0191 Rp39.500 bayar Rp100.000 kembali Rp60.500 paid [Minyakx1,Tehx1] promo HEMAT51522 promo kuota 5  209ms
+#0314 OK   kasir2 cash          TRX-SIMD51522-2-0192 Rp39.500 bayar Rp200.000 kembali Rp160.500 paid [Minyakx1,Tehx1] promo HEMAT51522 promo kuota 5  213ms
+#0315 OK   kasir1 cash          TRX-SIMD51522-1-0194 Rp39.500 bayar Rp100.000 kembali Rp60.500 paid [Minyakx1,Tehx1] promo HEMAT51522 promo kuota 5  217ms
+#0316 OK   kasir1 cash          TRX-SIMD51522-1-0188 Rp39.500 bayar Rp100.000 kembali Rp60.500 paid [Minyakx1,Tehx1] promo HEMAT51522 promo kuota 5  222ms
+#0317 TOLAK(benar) kasir2 cash          TRX-SIMD51522-2-0189 Rp39.500 [Minyakx1,Tehx1] promo kuota 5 -> 400 BAD_REQUEST "Promotion usage limit reached"  224ms
+#0318 TOLAK(benar) kasir2 cash          TRX-SIMD51522-2-0195 Rp39.500 [Minyakx1,Tehx1] promo kuota 5 -> 400 BAD_REQUEST "Promotion usage limit reached"  225ms
+#0319 OK   kasir3 cash          TRX-SIMD51522-3-0193 Rp39.500 bayar Rp200.000 kembali Rp160.500 paid [Minyakx1,Tehx1] promo HEMAT51522 promo kuota 5  227ms
+#0320 TOLAK(benar) kasir3 cash          TRX-SIMD51522-3-0196 Rp39.500 [Minyakx1,Tehx1] promo kuota 5 -> 400 BAD_REQUEST "Promotion usage limit reached"  228ms
+#0321 TOLAK(benar) kasir3 cash          TRX-SIMD51522-3-0190 Rp39.500 [Minyakx1,Tehx1] promo kuota 5 -> 400 BAD_REQUEST "Promotion usage limit reached"  229ms
+#0322 TOLAK(benar) kasir1 cash          TRX-SIMD51522-1-0197 Rp39.500 [Minyakx1,Tehx1] promo kuota 5 -> 400 BAD_REQUEST "Promotion usage limit reached"  230ms
+PASS promo quota: accepted <= 5 and uses_count = usage rows = accepted — accepted 5, uses_count 5/5, usage rows 5
+#0323 OK   kasir1 debit         TRX-SIMD51522-1-0207 Rp36.000 paid [Tisux3] ramai 1  613ms
+#0324 OK   kasir1 bank_transfer TRX-SIMD51522-1-0201 Rp117.000 pending [Minyakx3] ramai 1  615ms
+#0325 OK   kasir3 cash          TRX-SIMD51522-3-0200 Rp7.000 bayar Rp20.000 kembali Rp13.000 paid [Mix2] ramai 1  616ms
+#0326 OK   kasir3 cash          TRX-SIMD51522-3-0209 Rp49.000 bayar Rp49.000 kembali Rp0 paid [Airx3,Gulax2] ramai 1  646ms
+#0327 OK   kasir3 cash          TRX-SIMD51522-3-0203 Rp156.000 bayar Rp160.000 kembali Rp4.000 paid [Mix2,Tisux2,Popokx1] ramai 1  654ms
+#0328 OK   kasir1 cash          TRX-SIMD51522-1-0198 Rp151.000 bayar Rp160.000 kembali Rp9.000 paid [Mix2,Snackx2,Popokx1] ramai 1  663ms
+#0329 OK   kasir2 cash          TRX-SIMD51522-2-0208 Rp93.000 bayar Rp100.000 kembali Rp7.000 paid [Mix2,Cokelatx1,Kecapx3] ramai 1  664ms
+#0330 OK   kasir2 debit         TRX-SIMD51522-2-0205 Rp49.000 paid [Tehx3,Telurx1,Kopix2] ramai 1  666ms
+#0331 OK   kasir3 bank_transfer TRX-SIMD51522-3-0212 Rp66.000 pending [Deterjenx1,Sabunx3,Pastax2] ramai 1  679ms
+#0332 OK   kasir2 cash          TRX-SIMD51522-2-0199 Rp247.500 bayar Rp247.500 kembali Rp0 paid [Susux3,Tisux3,Deterjenx3,Berasx1] ramai 1  682ms
+#0333 OK   kasir1 cash          TRX-SIMD51522-1-0213 Rp45.500 bayar Rp45.500 kembali Rp0 paid [Mix2,Tisux2,Pastax1] ramai 1  686ms
+#0334 OK   kasir3 qris          TRX-SIMD51522-3-0206 Rp56.500 pending [Pastax1,Kopix3,Rotix2,Airx1] ramai 1  693ms
+#0335 OK   kasir2 cash          TRX-SIMD51522-2-0214 Rp232.500 bayar Rp240.000 kembali Rp7.500 paid [Deterjenx3,Gulax2,Popokx1] ramai 1  694ms
+#0336 OK   kasir2 cash          TRX-SIMD51522-2-0217 Rp75.000 bayar Rp100.000 kembali Rp25.000 paid [Airx3,Susux3] ramai 1  698ms
+#0337 OK   kasir2 cash          TRX-SIMD51522-2-0202 Rp168.000 bayar Rp300.000 kembali Rp132.000 paid [Airx1,Susux1,Kopix3,Shampox1,Popokx1,Tehx2] ramai 1  700ms
+#0338 OK   kasir1 cash          TRX-SIMD51522-1-0210 Rp262.500 bayar Rp262.500 kembali Rp0 paid [Sabunx1,Minyakx1,Rotix1,Popokx1,Berasx1] ramai 1  700ms
+#0339 OK   kasir3 qris          TRX-SIMD51522-3-0215 Rp127.000 pending [Popokx1,Kopix1] ramai 1  704ms
+#0340 OK   kasir2 cash          TRX-SIMD51522-2-0211 Rp314.000 bayar Rp314.000 kembali Rp0 paid [Popokx1,Sabunx2,Kecapx2,Rotix1,Berasx1,Gulax2] ramai 1  720ms
+#0341 OK   kasir1 qris          TRX-SIMD51522-1-0204 Rp300.500 pending [Rotix1,Snackx3,Susux1,Popokx1,Bateraix1,Berasx1] ramai 1  725ms
+#0342 OK   kasir3 cash          TRX-SIMD51522-3-0218 Rp56.000 bayar Rp56.000 kembali Rp0 paid [Mix2,Rotix3,Shampox1] ramai 1  729ms
+#0343 OK   kasir1 cash          TRX-SIMD51522-1-0219 Rp74.500 bayar Rp100.000 kembali Rp25.500 paid [Mix2,Sabunx1,Deterjenx1,Snackx3,Tehx2] ramai 1  738ms
+#0344 OK   kasir2 cash          TRX-SIMD51522-2-0223 Rp33.000 bayar Rp33.000 kembali Rp0 paid [Mix2,Tehx3,Snackx1] ramai 1  742ms
+#0345 OK   kasir1 cash          TRX-SIMD51522-1-0216 Rp178.500 bayar Rp200.000 kembali Rp21.500 paid [Deterjenx1,Cokelatx2,Airx1,Rotix3,Berasx1] ramai 1  745ms
+#0346 OK   kasir1 cash          TRX-SIMD51522-1-0222 Rp147.500 bayar Rp147.500 kembali Rp0 paid [Kopix1,Bateraix2,Mix1,Minyakx2] ramai 1  746ms
+#0347 OK   kasir2 cash          TRX-SIMD51522-2-0220 Rp134.500 bayar Rp134.500 kembali Rp0 paid [Airx3,Kecapx3,Snackx3,Kopix1,Gulax1] ramai 1  747ms
+#0348 OK   kasir3 cash          TRX-SIMD51522-3-0221 Rp218.500 bayar Rp220.000 kembali Rp1.500 paid [Bateraix3,Telurx2,Sabunx1,Gulax3,Tehx1] ramai 1  770ms
+#0349 OK   kasir3 cash          TRX-SIMD51522-3-0224 Rp205.500 bayar Rp205.500 kembali Rp0 paid [Shampox2,Susux1,Gulax1,Minyakx2,Cokelatx1,Kecapx3] ramai 1  780ms
+#0350 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0206 ref SIMD51522R22  106ms
+#0351 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0215 ref SIMD51522R23  96ms
+  burst 1: 27 checkouts in 802ms
+#0352 OK   owner  stock.record barang datang saat ramai  310ms
+#0353 OK   kasir3 bank_transfer TRX-SIMD51522-3-0236 Rp42.000 pending [Susux2] ramai 2  512ms
+#0354 OK   kasir1 cash          TRX-SIMD51522-1-0231 Rp117.000 bayar Rp200.000 kembali Rp83.000 paid [Minyakx3] ramai 2  520ms
+#0355 OK   kasir2 cash          TRX-SIMD51522-2-0238 Rp149.000 bayar Rp149.000 kembali Rp0 paid [Popokx1,Tisux2] ramai 2  522ms
+#0356 OK   kasir2 cash          TRX-SIMD51522-2-0232 Rp48.000 bayar Rp48.000 kembali Rp0 paid [Rotix3] ramai 2  523ms
+#0357 OK   kasir3 bank_transfer TRX-SIMD51522-3-0233 Rp19.500 pending [Shampox3,Tehx3] ramai 2  529ms
+#0358 OK   kasir3 cash          TRX-SIMD51522-3-0230 Rp50.000 bayar Rp60.000 kembali Rp10.000 paid [Mix2,Shampox1,Susux2] ramai 2  530ms
+#0359 OK   kasir1 debit         TRX-SIMD51522-1-0240 Rp51.000 paid [Mix2,Gulax2,Mix2] ramai 2  532ms
+#0360 OK   kasir2 cash          TRX-SIMD51522-2-0244 Rp71.000 bayar Rp100.000 kembali Rp29.000 paid [Susux3,Airx2] ramai 2  533ms
+#0361 OK   kasir2 debit         TRX-SIMD51522-2-0235 Rp45.000 paid [Mix2,Bateraix1,Kopix3] ramai 2  539ms
+#0362 OK   kasir1 cash          TRX-SIMD51522-1-0237 Rp133.500 bayar Rp133.500 kembali Rp0 paid [Kopix2,Sabunx1,Popokx1] ramai 2  540ms
+#0363 OK   kasir3 debit         TRX-SIMD51522-3-0239 Rp143.500 paid [Kopix2,Popokx1,Pastax1] ramai 2  550ms
+#0364 OK   kasir3 cash          TRX-SIMD51522-3-0227 Rp150.500 bayar Rp155.000 kembali Rp4.500 paid [Snackx1,Mix3,Tehx1,Popokx1] ramai 2  551ms
+#0365 OK   kasir3 cash          TRX-SIMD51522-3-0245 Rp105.500 bayar Rp105.500 kembali Rp0 paid [Mix2,Kecapx3,Cokelatx2] ramai 2  552ms
+#0366 OK   kasir1 cash          TRX-SIMD51522-1-0225 Rp80.000 bayar Rp100.000 kembali Rp20.000 paid [Mix2,Rotix1,Telurx2] ramai 2  554ms
+#0367 OK   kasir1 cash          TRX-SIMD51522-1-0234 Rp140.000 bayar Rp140.000 kembali Rp0 paid [Deterjenx3,Rotix2,Cokelatx3] ramai 2  559ms
+#0368 OK   kasir2 cash          TRX-SIMD51522-2-0226 Rp215.000 bayar Rp300.000 kembali Rp85.000 paid [Tehx3,Minyakx3,Berasx1,Mix1] ramai 2  563ms
+#0369 OK   kasir2 cash          TRX-SIMD51522-2-0250 Rp89.000 bayar Rp89.000 kembali Rp0 paid [Mix2,Airx1,Minyakx2] ramai 2  563ms
+#0370 OK   kasir1 cash          TRX-SIMD51522-1-0228 Rp228.000 bayar Rp300.000 kembali Rp72.000 paid [Telurx1,Airx3,Deterjenx3,Minyakx3] ramai 2  565ms
+#0371 OK   kasir1 cash          TRX-SIMD51522-1-0243 Rp165.000 bayar Rp165.000 kembali Rp0 paid [Tehx2,Gulax2,Minyakx3] ramai 2  570ms
+#0372 OK   kasir2 cash          TRX-SIMD51522-2-0229 Rp198.000 bayar Rp198.000 kembali Rp0 paid [Deterjenx2,Airx1,Berasx1,Susux1,Rotix3] ramai 2  573ms
+#0373 OK   kasir3 cash          TRX-SIMD51522-3-0251 Rp261.000 bayar Rp261.000 kembali Rp0 paid [Pastax2,Bateraix3,Tehx2,Popokx1] ramai 2  574ms
+#0374 OK   kasir3 cash          TRX-SIMD51522-3-0242 Rp75.000 bayar Rp75.000 kembali Rp0 paid [Snackx2,Rotix1,Gulax1,Mix2,Pastax1] ramai 2  576ms
+#0375 OK   kasir3 cash          TRX-SIMD51522-3-0248 Rp368.000 bayar Rp370.000 kembali Rp2.000 paid [Berasx1,Tehx3,Popokx1,Minyakx2,Deterjenx3] ramai 2  577ms
+#0376 OK   kasir2 bank_transfer TRX-SIMD51522-2-0241 Rp315.500 pending [Gulax2,Susux3,Deterjenx2,Popokx1,Pastax3] ramai 2  578ms
+#0377 OK   kasir1 cash          TRX-SIMD51522-1-0246 Rp161.500 bayar Rp180.000 kembali Rp18.500 paid [Susux3,Sabunx3,Pastax3,Airx1,Cokelatx3] ramai 2  578ms
+#0378 OK   kasir2 cash          TRX-SIMD51522-2-0247 Rp108.500 bayar Rp108.500 kembali Rp0 paid [Bateraix2,Pastax1,Shampox1,Kopix2,Cokelatx2] ramai 2  583ms
+#0379 OK   kasir1 debit         TRX-SIMD51522-1-0249 Rp265.000 paid [Berasx1,Bateraix3,Deterjenx2,Shampox3,Pastax2,Tisux1] ramai 2  583ms
+  burst 2: 27 checkouts in 584ms
+#0380 TOLAK(benar) owner  stock.record penyesuaian tanpa alasan 400 BAD_REQUEST "An adjustment needs a reason" 652ms
+#0381 OK   owner  stock.record penyesuaian stok  675ms
+#0382 OK   kasir2 cash          TRX-SIMD51522-2-0256 Rp125.000 bayar Rp130.000 kembali Rp5.000 paid [Popokx1] ramai 3  881ms
+#0383 OK   kasir1 cash          TRX-SIMD51522-1-0258 Rp78.000 bayar Rp78.000 kembali Rp0 paid [Berasx1] ramai 3  882ms
+#0384 OK   kasir3 cash          TRX-SIMD51522-3-0275 Rp37.000 bayar Rp37.000 kembali Rp0 paid [Gulax2] ramai 3  889ms
+#0385 OK   kasir3 cash          TRX-SIMD51522-3-0269 Rp43.500 bayar Rp200.000 kembali Rp156.500 paid [Pastax3] ramai 3  894ms
+#0386 OK   kasir1 cash          TRX-SIMD51522-1-0255 Rp29.000 bayar Rp29.000 kembali Rp0 paid [Cokelatx1,Tehx3] ramai 3  896ms
+#0387 OK   kasir1 cash          TRX-SIMD51522-1-0261 Rp102.500 bayar Rp200.000 kembali Rp97.500 paid [Bateraix1,Deterjenx3] ramai 3  896ms
+#0388 OK   kasir1 cash          TRX-SIMD51522-1-0273 Rp129.500 bayar Rp150.000 kembali Rp20.500 paid [Minyakx3,Cokelatx1] ramai 3  903ms
+#0389 OK   kasir2 cash          TRX-SIMD51522-2-0271 Rp20.000 bayar Rp20.000 kembali Rp0 paid [Airx2,Tisux1] ramai 3  904ms
+#0390 OK   kasir2 cash          TRX-SIMD51522-2-0253 Rp15.000 bayar Rp15.000 kembali Rp0 paid [Shampox3,Tisux1] ramai 3  906ms
+#0391 OK   kasir2 cash          TRX-SIMD51522-2-0265 Rp107.000 bayar Rp107.000 kembali Rp0 paid [Pastax2,Minyakx2] ramai 3  914ms
+#0392 OK   kasir3 cash          TRX-SIMD51522-3-0257 Rp63.000 bayar Rp100.000 kembali Rp37.000 paid [Mix2,Bateraix1,Tisux2] ramai 3  919ms
+#0393 OK   kasir2 cash          TRX-SIMD51522-2-0259 Rp181.000 bayar Rp181.000 kembali Rp0 paid [Popokx1,Mix2,Kecapx2] ramai 3  926ms
+#0394 OK   kasir3 cash          TRX-SIMD51522-3-0254 Rp197.500 bayar Rp200.000 kembali Rp2.500 paid [Popokx1,Bateraix2,Tehx1,Shampox3] ramai 3  928ms
+#0395 OK   kasir2 cash          TRX-SIMD51522-2-0262 Rp32.500 bayar Rp32.500 kembali Rp0 paid [Mix2,Snackx1,Rotix1] ramai 3  928ms
+#0396 OK   kasir2 cash          TRX-SIMD51522-2-0268 Rp55.500 bayar Rp60.000 kembali Rp4.500 paid [Pastax1,Cokelatx1,Telurx1] ramai 3  930ms
+#0397 OK   kasir1 cash          TRX-SIMD51522-1-0267 Rp34.500 bayar Rp100.000 kembali Rp65.500 paid [Mix2,Shampox3,Kecapx1] ramai 3  932ms
+#0398 OK   kasir1 debit         TRX-SIMD51522-1-0252 Rp98.500 paid [Mix2,Kopix3,Telurx3] ramai 3  933ms
+#0399 OK   kasir2 debit         TRX-SIMD51522-2-0277 Rp80.500 paid [Mix2,Cokelatx3,Tisux3] ramai 3  933ms
+#0400 OK   kasir1 cash          TRX-SIMD51522-1-0264 Rp207.000 bayar Rp220.000 kembali Rp13.000 paid [Gulax2,Minyakx1,Kopix3,Popokx1] ramai 3  934ms
+#0401 OK   kasir2 qris          TRX-SIMD51522-2-0274 Rp15.500 pending [Shampox1,Pastax1] ramai 3  934ms
+#0402 OK   kasir3 cash          TRX-SIMD51522-3-0272 Rp107.500 bayar Rp107.500 kembali Rp0 paid [Mix2,Cokelatx3,Susux3] ramai 3  935ms
+#0403 OK   kasir3 debit         TRX-SIMD51522-3-0260 Rp209.000 paid [Pastax2,Tisux1,Gulax2,Kecapx3,Mix3,Deterjenx2] ramai 3  945ms
+#0404 OK   kasir1 cash          TRX-SIMD51522-1-0270 Rp113.000 bayar Rp200.000 kembali Rp87.000 paid [Gulax2,Airx2,Tehx2,Snackx3,Kecapx1,Kopix2] ramai 3  947ms
+#0405 OK   kasir3 qris          TRX-SIMD51522-3-0263 Rp85.000 pending [Pastax2,Sabunx2,Deterjenx2] ramai 3  948ms
+#0406 OK   kasir1 cash          TRX-SIMD51522-1-0276 Rp241.000 bayar Rp241.000 kembali Rp0 paid [Telurx2,Cokelatx3,Rotix2,Bateraix3,Gulax1] ramai 3  949ms
+#0407 OK   kasir3 cash          TRX-SIMD51522-3-0278 Rp194.500 bayar Rp200.000 kembali Rp5.500 paid [Tehx1,Airx2,Gulax1,Cokelatx3,Popokx1] ramai 3  952ms
+#0408 OK   kasir3 cash          TRX-SIMD51522-3-0266 Rp246.000 bayar Rp400.000 kembali Rp154.000 paid [Minyakx3,Telurx1,Shampox2,Kecapx3,Snackx2,Kopix3] ramai 3  958ms
+#0409 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0274 ref SIMD51522R24  57ms
+#0410 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0263 ref SIMD51522R25  44ms
+  burst 3: 27 checkouts in 993ms
+#0411 OK   kasir3 bank_transfer TRX-SIMD51522-3-0302 Rp49.000 pending [Kecapx2] ramai 4  510ms
+#0412 OK   kasir1 cash          TRX-SIMD51522-1-0288 Rp47.000 bayar Rp100.000 kembali Rp53.000 paid [Deterjenx2] ramai 4  517ms
+#0413 OK   kasir3 bank_transfer TRX-SIMD51522-3-0305 Rp78.000 pending [Berasx1] ramai 4  519ms
+#0414 OK   kasir3 bank_transfer TRX-SIMD51522-3-0281 Rp125.000 pending [Popokx1] ramai 4  521ms
+#0415 OK   kasir3 cash          TRX-SIMD51522-3-0290 Rp42.500 bayar Rp45.000 kembali Rp2.500 paid [Rotix2,Mix3] ramai 4  534ms
+#0416 OK   kasir2 cash          TRX-SIMD51522-2-0289 Rp46.000 bayar Rp46.000 kembali Rp0 paid [Mix2,Shampox3,Tisux3] ramai 4  539ms
+#0417 OK   kasir1 cash          TRX-SIMD51522-1-0279 Rp61.000 bayar Rp61.000 kembali Rp0 paid [Mix2,Pastax3,Mix3] ramai 4  540ms
+#0418 OK   kasir3 cash          TRX-SIMD51522-3-0284 Rp83.500 bayar Rp83.500 kembali Rp0 paid [Mix2,Rotix3,Telurx1] ramai 4  541ms
+#0419 OK   kasir3 cash          TRX-SIMD51522-3-0293 Rp186.000 bayar Rp186.000 kembali Rp0 paid [Rotix3,Susux2,Bateraix3] ramai 4  551ms
+#0420 OK   kasir2 cash          TRX-SIMD51522-2-0286 Rp35.500 bayar Rp100.000 kembali Rp64.500 paid [Snackx3,Shampox3,Kopix2] ramai 4  553ms
+#0421 OK   kasir1 bank_transfer TRX-SIMD51522-1-0285 Rp153.000 pending [Popokx1,Cokelatx2,Shampox3] ramai 4  555ms
+#0422 OK   kasir3 cash          TRX-SIMD51522-3-0287 Rp36.000 bayar Rp40.000 kembali Rp4.000 paid [Tehx1,Gulax1,Tisux1] ramai 4  555ms
+#0423 OK   kasir1 debit         TRX-SIMD51522-1-0294 Rp94.500 paid [Mix2,Telurx3,Shampox2] ramai 4  557ms
+#0424 OK   kasir1 cash          TRX-SIMD51522-1-0303 Rp96.500 bayar Rp100.000 kembali Rp3.500 paid [Gulax3,Mix1,Cokelatx3] ramai 4  560ms
+#0425 OK   kasir3 cash          TRX-SIMD51522-3-0299 Rp181.000 bayar Rp200.000 kembali Rp19.000 paid [Mix2,Kecapx2,Popokx1] ramai 4  562ms
+#0426 OK   kasir2 bank_transfer TRX-SIMD51522-2-0298 Rp88.000 pending [Rotix3,Telurx1,Kopix3,Tehx1] ramai 4  566ms
+#0427 OK   kasir1 qris          TRX-SIMD51522-1-0282 Rp128.000 pending [Popokx1,Shampox3] ramai 4  568ms
+#0428 OK   kasir2 cash          TRX-SIMD51522-2-0304 Rp113.500 bayar Rp120.000 kembali Rp6.500 paid [Mix2,Berasx1,Snackx3] ramai 4  568ms
+#0429 OK   kasir2 cash          TRX-SIMD51522-2-0292 Rp100.500 bayar Rp100.500 kembali Rp0 paid [Rotix2,Cokelatx2,Kecapx1,Snackx2] ramai 4  573ms
+#0430 OK   kasir2 cash          TRX-SIMD51522-2-0301 Rp163.000 bayar Rp170.000 kembali Rp7.000 paid [Susux2,Pastax3,Minyakx1,Sabunx3,Cokelatx2] ramai 4  575ms
+#0431 OK   kasir2 cash          TRX-SIMD51522-2-0295 Rp34.500 bayar Rp34.500 kembali Rp0 paid [Shampox2,Mix1,Airx2,Tisux1,Sabunx2] ramai 4  577ms
+#0432 OK   kasir2 cash          TRX-SIMD51522-2-0280 Rp146.000 bayar Rp200.000 kembali Rp54.000 paid [Telurx2,Minyakx1,Rotix1,Sabunx2,Cokelatx2] ramai 4  579ms
+#0433 OK   kasir2 cash          TRX-SIMD51522-2-0283 Rp101.500 bayar Rp101.500 kembali Rp0 paid [Airx1,Minyakx1,Kecapx1,Bateraix1,Kopix1] ramai 4  580ms
+#0434 OK   kasir1 debit         TRX-SIMD51522-1-0300 Rp277.500 paid [Minyakx1,Kopix1,Telurx1,Cokelatx1,Deterjenx3,Popokx1] ramai 4  585ms
+#0435 OK   kasir1 cash          TRX-SIMD51522-1-0297 Rp184.000 bayar Rp184.000 kembali Rp0 paid [Bateraix2,Mix1,Susux1,Pastax2,Tehx2,Gulax3] ramai 4  586ms
+#0436 OK   kasir3 cash          TRX-SIMD51522-3-0296 Rp170.000 bayar Rp170.000 kembali Rp0 paid [Pastax1,Gulax1,Kecapx3,Tehx3,Cokelatx3,Snackx1] ramai 4  588ms
+#0437 OK   kasir1 qris          TRX-SIMD51522-1-0291 Rp315.500 pending [Snackx2,Popokx1,Deterjenx1,Kecapx2,Berasx1,Susux1] ramai 4  591ms
+#0438 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0282 ref SIMD51522R26  58ms
+#0439 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0291 ref SIMD51522R27  38ms
+  burst 4: 27 checkouts in 631ms
+PASS kasir1 shift 1: compute_expected_cash = my count — db 7456500 vs mine 7456500
+#0440 OK   kasir1 shifts.submit   21ms
+PASS short count: shift closed, waiting for owner, difference -7000 — {"status":"pending_approval","expected_cash":7456500,"actual_cash":7449500,"cash_difference":-7000,"closed_at":"2026-12-19T08:22:43.450497+00:00"}
+#0441 TOLAK(benar) kasir1 cash          TRX-SIMD51522-1-0306 Rp32.000 [Bateraix1] jual di shift yang sudah tutup -> 400 BAD_REQUEST "Shift is not open"  19ms
+#0442 TOLAK(benar) kasir1 shifts.approve cashier approves own shift 403 FORBIDDEN "Permission denied: shift.approve" 16ms
+#0443 OK   kasir1 shifts.open   21ms
+  kasir1 opened shift 2 809d8916-74bf-42fd-95fb-349563900c43 with Rp50.000 (shift 1 f1d4a521-14da-41e5-b9e6-6aa99125d830)
+#0444 OK   owner  shifts.approve   22ms
+PASS owner approved the short shift — {"status":"closed","expected_cash":7456500,"cash_difference":-7000,"approved_by":"7dc61457-36fc-427b-8137-98581004d6a1"}
+#0445 OK   kasir2 cash          TRX-SIMD51522-2-0307 Rp21.000 bayar Rp21.000 kembali Rp0 paid [Susux1] sebelum ganti harga  36ms
+#0446 OK   owner  products.update harga naik 21000 -> 23500  25ms
+#0447 OK   kasir3 cash          TRX-SIMD51522-3-0308 Rp23.500 bayar Rp23.500 kembali Rp0 paid [Susux1] sesudah ganti harga  41ms
+PASS price change: sale before keeps the old price, after uses the new one — before 21000, after 23500
+PASS price change keeps the cost price — 17500
+#0448 OK   kasir1 cash          TRX-SIMD51522-1-0309 Rp39.000 bayar Rp50.000 kembali Rp11.000 paid [Minyakx1]  165ms
+#0449 OK   kasir2 cash          TRX-SIMD51522-2-0312 Rp5.500 bayar Rp50.000 kembali Rp44.500 paid [Tehx1]  169ms
+#0450 OK   kasir2 cash          TRX-SIMD51522-2-0314 Rp24.500 bayar Rp25.000 kembali Rp500 paid [Kecapx1]  181ms
+#0451 OK   kasir3 cash          TRX-SIMD51522-3-0315 Rp55.500 bayar Rp60.000 kembali Rp4.500 paid [Bateraix1,Susux1]  185ms
+#0452 OK   kasir1 cash          TRX-SIMD51522-1-0311 Rp183.500 bayar Rp183.500 kembali Rp0 paid [Bateraix3,Gulax3,Rotix2]  186ms
+#0453 OK   kasir3 cash          TRX-SIMD51522-3-0317 Rp107.000 bayar Rp107.000 kembali Rp0 paid [Rotix1,Airx3,Gulax3,Susux1]  196ms
+#0454 OK   kasir3 cash          TRX-SIMD51522-3-0316 Rp125.500 bayar Rp125.500 kembali Rp0 paid [Telurx1,Airx3,Deterjenx2,Shampox2,Tisux3]  206ms
+#0455 OK   kasir1 debit         TRX-SIMD51522-1-0310 Rp327.000 paid [Bateraix3,Telurx3,Berasx1,Airx3,Rotix2,Susux1]  207ms
+#0456 OK   kasir2 qris          TRX-SIMD51522-2-0313 Rp137.500 pending [Minyakx1,Tisux2,Airx1,Deterjenx3]  220ms
+#0457 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0313 ref SIMD51522R28  125ms
+#0458 OK   kasir2 cash          TRX-SIMD51522-2-0319 Rp62.000 bayar Rp100.000 kembali Rp38.000 paid [Rotix3,Airx3,Shampox2]  205ms
+#0459 OK   kasir1 cash          TRX-SIMD51522-1-0318 Rp9.000 bayar Rp9.000 kembali Rp0 paid [Mix1,Tehx1]  210ms
+#0460 OK   kasir1 qris          TRX-SIMD51522-1-0322 Rp61.500 pending [Cokelatx3,Tisux2]  220ms
+#0461 OK   kasir2 cash          TRX-SIMD51522-2-0320 Rp144.000 bayar Rp144.000 kembali Rp0 paid [Tehx2,Gulax3,Shampox2,Tisux2,Minyakx1,Cokelatx1]  243ms
+#0462 OK   kasir1 cash          TRX-SIMD51522-1-0325 Rp11.000 bayar Rp200.000 kembali Rp189.000 paid [Sabunx2,Kopix1]  227ms
+#0463 OK   kasir3 cash          TRX-SIMD51522-3-0323 Rp144.500 bayar Rp150.000 kembali Rp5.500 paid [Deterjenx2,Kecapx3,Shampox1,Rotix1,Mix2]  256ms
+#0464 OK   kasir3 bank_transfer TRX-SIMD51522-3-0321 Rp184.500 pending [Sabunx1,Minyakx2,Berasx1,Kopix2,Rotix1,Airx1]  271ms
+#0465 OK   kasir3 qris          TRX-SIMD51522-3-0324 Rp280.500 pending [Berasx1,Telurx1,Bateraix2,Rotix2,Minyakx2]  276ms
+#0466 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0322 ref SIMD51522R29  148ms
+#0467 OK   kasir2 debit         TRX-SIMD51522-2-0326 Rp185.000 paid [Tehx2,Susux2,Popokx1,Kopix1]  226ms
+#0468 OK   kasir1 debit         TRX-SIMD51522-1-0328 Rp70.500 paid [Susux3]  206ms
+#0469 OK   kasir2 cash          TRX-SIMD51522-2-0327 Rp155.500 bayar Rp160.000 kembali Rp4.500 paid [Kecapx1,Popokx1,Kopix3]  218ms
+#0470 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0324 ref SIMD51522R30  132ms
+#0471 OK   kasir2 bank_transfer TRX-SIMD51522-2-0329 Rp7.000 pending [Mix2]  212ms
+#0472 OK   kasir3 qris          TRX-SIMD51522-3-0331 Rp82.500 pending [Sabunx1,Minyakx2]  331ms
+#0473 OK   kasir1 qris          TRX-SIMD51522-1-0330 Rp76.500 pending [Gulax1,Tehx1,Minyakx1,Sabunx3]  382ms
+#0474 OK   kasir3 cash          TRX-SIMD51522-3-0332 Rp115.500 bayar Rp200.000 kembali Rp84.500 paid [Airx3,Shampox1,Tehx3,Cokelatx1,Kecapx3]  378ms
+#0475 OK   kasir1 debit         TRX-SIMD51522-1-0333 Rp141.000 paid [Cokelatx2,Mix2,Pastax3,Telurx1,Gulax2]  538ms
+#0476 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0331 ref SIMD51522R31  310ms
+#0477 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0330 ref SIMD51522R32  286ms
+#0478 OK   kasir1 cash          TRX-SIMD51522-1-0335 Rp121.500 bayar Rp121.500 kembali Rp0 paid [Pastax3,Berasx1]  528ms
+#0479 OK   kasir2 qris          TRX-SIMD51522-2-0334 Rp83.000 pending [Susux1,Cokelatx1,Tehx2,Tisux3]  546ms
+#0480 OK   kasir3 cash          TRX-SIMD51522-3-0337 Rp64.000 bayar Rp64.000 kembali Rp0 paid [Bateraix2]  506ms
+#0481 OK   kasir2 bank_transfer TRX-SIMD51522-2-0336 Rp130.000 pending [Berasx1,Kopix2,Rotix3]  533ms
+#0482 OK   kasir2 debit         TRX-SIMD51522-2-0338 Rp21.500 paid [Tehx1,Shampox1,Sabunx2,Kopix3]  565ms
+#0483 OK   kasir3 cash          TRX-SIMD51522-3-0339 Rp115.000 bayar Rp150.000 kembali Rp35.000 paid [Kopix3,Cokelatx1,Telurx2,Airx3,Mix1,Tisux2]  436ms
+#0484 TOLAK(benar) kasir3 cash          TRX-SIMD51522-3-0341 Rp37.500 [Cokelatx3]  -> 400 BAD_REQUEST "Insufficient payment amount"  178ms
+#0485 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0334 ref SIMD51522R33  161ms
+#0486 OK   kasir1 cash          TRX-SIMD51522-1-0342 Rp52.500 bayar Rp55.000 kembali Rp2.500 paid [Telurx1,Tisux2]  241ms
+#0487 OK   kasir1 cash          TRX-SIMD51522-1-0340 Rp86.000 bayar Rp100.000 kembali Rp14.000 paid [Mix1,Susux3,Airx3]  254ms
+#0488 OK   kasir1 bank_transfer TRX-SIMD51522-1-0343 Rp182.500 pending [Airx3,Susux3,Snackx1,Cokelatx1,Berasx1]  251ms
+#0489 OK   kasir3 cash          TRX-SIMD51522-3-0344 Rp188.000 bayar Rp200.000 kembali Rp12.000 paid [Kopix2,Telurx2,Minyakx2,Kecapx2]  244ms
+#0490 OK   kasir2 cash          TRX-SIMD51522-2-0345 Rp250.000 bayar Rp260.000 kembali Rp10.000 paid [Popokx1,Tehx2,Rotix1,Susux2,Tisux1,Minyakx1]  272ms
+#0491 OK   kasir2 cash          TRX-SIMD51522-2-0346 Rp47.000 bayar Rp50.000 kembali Rp3.000 paid [Shampox2,Tehx3,Telurx1]  204ms
+#0492 OK   kasir3 cash          TRX-SIMD51522-3-0347 Rp173.500 bayar Rp180.000 kembali Rp6.500 paid [Cokelatx2,Minyakx2,Deterjenx3]  207ms
+#0493 TOLAK(benar) kasir1 cash          TRX-SIMD51522-1-0352 Rp253.000 [Deterjenx1,Pastax3,Popokx1,Kecapx2,Airx3]  -> 400 BAD_REQUEST "Insufficient payment amount"  138ms
+#0494 OK   kasir3 cash          TRX-SIMD51522-3-0348 Rp257.500 bayar Rp257.500 kembali Rp0 paid [Sabunx2,Shampox1,Deterjenx3,Popokx1,Tisux3,Rotix1]  227ms
+#0495 OK   kasir2 qris          TRX-SIMD51522-2-0349 Rp206.000 pending [Rotix3,Bateraix1,Mix3,Tisux3,Kecapx3,Kopix3]  227ms
+#0496 OK   kasir1 debit         TRX-SIMD51522-1-0350 Rp101.500 paid [Susux1,Berasx1]  185ms
+#0497 OK   kasir1 debit         TRX-SIMD51522-1-0351 Rp295.500 paid [Telurx2,Cokelatx3,Deterjenx3,Tehx1,Popokx1]  230ms
+#0498 OK   kasir2 cash          TRX-SIMD51522-2-0354 Rp12.500 bayar Rp100.000 kembali Rp87.500 paid [Cokelatx1]  181ms
+#0499 OK   kasir3 cash          TRX-SIMD51522-3-0353 Rp142.000 bayar Rp200.000 kembali Rp58.000 paid [Snackx2,Gulax1,Susux3,Mix3,Deterjenx1]  222ms
+#0500 OK   kasir2 debit         TRX-SIMD51522-2-0355 Rp202.500 paid [Tehx1,Minyakx3,Kopix1,Berasx1]  196ms
+#0501 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0349 ref SIMD51522R34  146ms
+#0502 OK   kasir3 cash          TRX-SIMD51522-3-0356 Rp84.000 bayar Rp100.000 kembali Rp16.000 paid [Berasx1,Kopix3]  223ms
+#0503 OK   kasir1 cash          TRX-SIMD51522-1-0357 Rp65.000 bayar Rp65.000 kembali Rp0 paid [Kecapx2,Mix2,Sabunx2]  253ms
+#0504 OK   kasir1 cash          TRX-SIMD51522-1-0359 Rp1.000 bayar Rp10.000 kembali Rp9.000 paid [Shampox1]  236ms
+#0505 OK   kasir3 debit         TRX-SIMD51522-3-0358 Rp125.500 paid [Kopix1,Gulax2,Rotix1,Deterjenx3]  267ms
+#0506 OK   kasir1 cash          TRX-SIMD51522-1-0360 Rp24.500 bayar Rp40.000 kembali Rp15.500 paid [Kecapx1]  225ms
+#0507 OK   kasir2 cash          TRX-SIMD51522-2-0361 Rp25.000 bayar Rp100.000 kembali Rp75.000 paid [Cokelatx2]  224ms
+#0508 OK   kasir3 cash          TRX-SIMD51522-3-0362 Rp11.000 bayar Rp11.000 kembali Rp0 paid [Tehx2]  221ms
+#0509 OK   kasir2 bank_transfer TRX-SIMD51522-2-0363 Rp263.000 pending [Gulax1,Pastax3,Bateraix3,Telurx2,Rotix3]  282ms
+#0510 OK   kasir2 qris          TRX-SIMD51522-2-0364 Rp53.500 pending [Tisux3,Tehx1,Kopix2,Mix2,Shampox1]  264ms
+#0511 OK   kasir3 cash          TRX-SIMD51522-3-0365 Rp310.000 bayar Rp350.000 kembali Rp40.000 paid [Snackx3,Tisux1,Bateraix3,Telurx3,Kecapx3,Pastax1]  225ms
+#0512 OK   kasir1 qris          TRX-SIMD51522-1-0366 Rp16.000 pending [Rotix1]  192ms
+#0513 OK   kasir3 debit         TRX-SIMD51522-3-0368 Rp102.000 paid [Airx2,Telurx2,Gulax2]  197ms
+#0514 OK   kasir1 cash          TRX-SIMD51522-1-0367 Rp301.000 bayar Rp310.000 kembali Rp9.000 paid [Pastax1,Minyakx2,Mix1,Susux3,Snackx1,Popokx1]  228ms
+#0515 OK   kasir1 cash          TRX-SIMD51522-1-0369 Rp55.500 bayar Rp60.000 kembali Rp4.500 paid [Susux1,Rotix2]  201ms
+#0516 OK   kasir3 cash          TRX-SIMD51522-3-0371 Rp85.000 bayar Rp85.000 kembali Rp0 paid [Kecapx2,Tisux3]  198ms
+#0517 OK   kasir2 bank_transfer TRX-SIMD51522-2-0370 Rp122.000 pending [Berasx1,Bateraix1,Airx3]  202ms
+#0518 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0366 ref SIMD51522R35  121ms
+#0519 TOLAK(benar) kasir3 cash          TRX-SIMD51522-3-0374 Rp101.500 [Snackx3,Tehx1,Bateraix2,Mix1]  -> 400 BAD_REQUEST "Insufficient payment amount"  155ms
+#0520 OK   kasir2 cash          TRX-SIMD51522-2-0372 Rp90.000 bayar Rp90.000 kembali Rp0 paid [Pastax3,Cokelatx3,Shampox3,Kopix3]  209ms
+#0521 OK   kasir3 bank_transfer TRX-SIMD51522-3-0375 Rp85.500 pending [Telurx3]  200ms
+#0522 OK   kasir2 qris          TRX-SIMD51522-2-0373 Rp182.500 pending [Tisux3,Berasx1,Kopix2,Pastax2,Tehx3,Snackx2]  252ms
+#0523 OK   kasir2 debit         TRX-SIMD51522-2-0379 Rp19.000 paid [Snackx2]  211ms
+#0524 OK   kasir1 cash          TRX-SIMD51522-1-0376 Rp231.500 bayar Rp240.000 kembali Rp8.500 paid [Tehx2,Gulax2,Deterjenx3,Kecapx2,Telurx2,Mix2]  236ms
+#0525 OK   kasir3 debit         TRX-SIMD51522-3-0378 Rp103.000 paid [Telurx2,Kopix1,Airx3,Rotix2]  227ms
+#0526 OK   kasir1 cash          TRX-SIMD51522-1-0377 Rp99.500 bayar Rp99.500 kembali Rp0 paid [Pastax1,Airx1,Sabunx3,Kecapx2,Gulax1]  244ms
+#0527 OK   kasir1 cash          TRX-SIMD51522-1-0380 Rp179.500 bayar Rp179.500 kembali Rp0 paid [Berasx1,Deterjenx1,Minyakx2]  192ms
+#0528 OK   kasir3 cash          TRX-SIMD51522-3-0381 Rp294.000 bayar Rp294.000 kembali Rp0 paid [Deterjenx2,Pastax3,Susux3,Popokx1,Airx2]  218ms
+#0529 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0373 ref SIMD51522R36  134ms
+#0530 OK   kasir2 debit         TRX-SIMD51522-2-0382 Rp166.000 paid [Berasx1,Kecapx2,Minyakx1]  233ms
+#0531 TOLAK(benar) kasir3 cash          TRX-SIMD51522-3-0386 Rp127.000 [Kecapx1,Deterjenx3,Snackx3,Mix1]  -> 400 BAD_REQUEST "Insufficient payment amount"  210ms
+#0532 OK   kasir3 cash          TRX-SIMD51522-3-0383 Rp168.500 bayar Rp168.500 kembali Rp0 paid [Pastax1,Bateraix3,Susux2,Sabunx2,Shampox2]  288ms
+#0533 OK   kasir1 cash          TRX-SIMD51522-1-0387 Rp73.500 bayar Rp80.000 kembali Rp6.500 paid [Kecapx3]  263ms
+#0534 OK   kasir2 cash          TRX-SIMD51522-2-0384 Rp192.000 bayar Rp200.000 kembali Rp8.000 paid [Minyakx1,Berasx1,Susux1,Mix1,Deterjenx1,Kecapx1]  306ms
+#0535 OK   kasir1 cash          TRX-SIMD51522-1-0388 Rp102.500 bayar Rp200.000 kembali Rp97.500 paid [Berasx1,Shampox1,Deterjenx1]  278ms
+#0536 OK   kasir2 cash          TRX-SIMD51522-2-0390 Rp150.000 bayar Rp200.000 kembali Rp50.000 paid [Snackx2,Kopix3,Popokx1]  254ms
+#0537 OK   kasir2 cash          TRX-SIMD51522-2-0391 Rp117.000 bayar Rp117.000 kembali Rp0 paid [Minyakx3]  253ms
+#0538 OK   kasir1 cash          TRX-SIMD51522-1-0385 Rp86.000 bayar Rp200.000 kembali Rp114.000 paid [Shampox1,Gulax3,Sabunx1,Cokelatx2]  418ms
+#0539 TOLAK(benar) kasir3 cash          TRX-SIMD51522-3-0393 Rp174.000 [Mix2,Minyakx2,Rotix2,Telurx2]  -> 400 BAD_REQUEST "Insufficient payment amount"  198ms
+#0540 OK   kasir3 cash          TRX-SIMD51522-3-0389 Rp199.500 bayar Rp199.500 kembali Rp0 paid [Sabunx1,Tisux3,Kopix1,Kecapx3,Berasx1,Tehx1]  364ms
+#0541 OK   kasir3 bank_transfer TRX-SIMD51522-3-0392 Rp178.500 pending [Deterjenx2,Snackx3,Susux1,Kecapx3,Kopix3]  384ms
+#0542 OK   kasir2 debit         TRX-SIMD51522-2-0395 Rp80.000 paid [Berasx1,Kopix1]  365ms
+#0543 OK   kasir1 cash          TRX-SIMD51522-1-0396 Rp29.000 bayar Rp29.000 kembali Rp0 paid [Tehx1,Susux1]  356ms
+#0544 OK   kasir1 bank_transfer TRX-SIMD51522-1-0394 Rp222.000 pending [Minyakx2,Gulax3,Tehx3,Telurx1,Pastax3]  386ms
+#0545 OK   kasir2 cash          TRX-SIMD51522-2-0397 Rp165.000 bayar Rp165.000 kembali Rp0 paid [Gulax1,Pastax2,Deterjenx1,Rotix1,Berasx1]  488ms
+#0546 OK   kasir2 qris          TRX-SIMD51522-2-0398 Rp84.500 pending [Deterjenx1,Snackx2,Tisux3,Kopix3]  491ms
+#0547 OK   kasir3 cash          TRX-SIMD51522-3-0401 Rp106.500 bayar Rp110.000 kembali Rp3.500 paid [Berasx1,Telurx1]  408ms
+#0548 OK   kasir3 qris          TRX-SIMD51522-3-0400 Rp35.000 pending [Bateraix1,Shampox3]  471ms
+#0549 OK   kasir1 cash          TRX-SIMD51522-1-0399 Rp219.500 bayar Rp300.000 kembali Rp80.500 paid [Susux3,Deterjenx2,Snackx1,Pastax1,Berasx1]  478ms
+#0550 OK   kasir3 cash          TRX-SIMD51522-3-0402 Rp144.500 bayar Rp200.000 kembali Rp55.500 paid [Popokx1,Shampox2,Tehx1,Airx3]  518ms
+#0551 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0398 ref SIMD51522R37  294ms
+#0552 OK   kasir1 cash          TRX-SIMD51522-1-0404 Rp242.000 bayar Rp260.000 kembali Rp18.000 paid [Berasx1,Popokx1,Minyakx1]  672ms
+#0553 OK   kasir2 cash          TRX-SIMD51522-2-0406 Rp11.000 bayar Rp20.000 kembali Rp9.000 paid [Tehx2]  537ms
+#0554 OK   kasir1 qris          TRX-SIMD51522-1-0405 Rp55.000 pending [Pastax1,Kopix1,Airx1,Tehx2,Susux1]  730ms
+#0555 OK   kasir2 qris          TRX-SIMD51522-2-0403 Rp392.000 pending [Berasx1,Telurx3,Sabunx2,Minyakx2,Tehx3,Popokx1]  741ms
+#0556 OK   kasir3 cash          TRX-SIMD51522-3-0407 Rp99.000 bayar Rp99.000 kembali Rp0 paid [Snackx2,Berasx1,Kopix1]  572ms
+#0557 OK   kasir3 cash          TRX-SIMD51522-3-0408 Rp57.000 bayar Rp57.000 kembali Rp0 paid [Cokelatx2,Shampox3,Pastax2]  547ms
+#0558 OK   kasir1 qris          TRX-SIMD51522-1-0409 Rp356.500 pending [Gulax2,Popokx1,Mix2,Minyakx3,Deterjenx3]  595ms
+#0559 OK   kasir3 cash          TRX-SIMD51522-3-0410 Rp117.500 bayar Rp150.000 kembali Rp32.500 paid [Berasx1,Tisux2,Shampox1,Pastax1]  427ms
+#0560 OK   kasir2 cash          TRX-SIMD51522-2-0411 Rp98.000 bayar Rp100.000 kembali Rp2.000 paid [Minyakx2,Mix1,Tehx3]  408ms
+#0561 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0405 ref SIMD51522R38  173ms
+#0562 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0403 ref SIMD51522R39  178ms
+#0563 OK   kasir1 cash          TRX-SIMD51522-1-0412 Rp86.000 bayar Rp90.000 kembali Rp4.000 paid [Airx2,Berasx1]  266ms
+#0564 OK   kasir2 debit         TRX-SIMD51522-2-0413 Rp37.000 paid [Gulax2]  275ms
+#0565 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0409 ref SIMD51522R40  159ms
+#0566 OK   kasir3 cash          TRX-SIMD51522-3-0414 Rp146.000 bayar Rp146.000 kembali Rp0 paid [Pastax3,Berasx1,Kecapx1]  271ms
+#0567 OK   kasir3 cash          TRX-SIMD51522-3-0415 Rp47.000 bayar Rp100.000 kembali Rp53.000 paid [Susux2]  266ms
+#0568 OK   kasir3 debit         TRX-SIMD51522-3-0416 Rp103.000 paid [Bateraix3,Mix2]  247ms
+#0569 OK   kasir2 cash          TRX-SIMD51522-2-0419 Rp2.000 bayar Rp200.000 kembali Rp198.000 paid [Kopix1]  223ms
+#0570 OK   kasir1 qris          TRX-SIMD51522-1-0418 Rp4.500 pending [Sabunx1]  237ms
+#0571 OK   kasir2 qris          TRX-SIMD51522-2-0417 Rp145.500 pending [Susux3,Sabunx3,Gulax2,Kecapx1]  280ms
+#0572 OK   kasir1 cash          TRX-SIMD51522-1-0420 Rp9.500 bayar Rp50.000 kembali Rp40.500 paid [Snackx1]  223ms
+#0573 OK   kasir1 cash          TRX-SIMD51522-1-0422 Rp103.500 bayar Rp120.000 kembali Rp16.500 paid [Deterjenx1,Susux3,Tehx1,Airx1]  247ms
+#0574 OK   kasir2 debit         TRX-SIMD51522-2-0421 Rp164.000 paid [Popokx1,Airx2,Shampox2,Kopix2,Cokelatx2]  271ms
+#0575 OK   kasir3 cash          TRX-SIMD51522-3-0423 Rp51.000 bayar Rp200.000 kembali Rp149.000 paid [Kopix1,Kecapx2]  216ms
+#0576 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0418 ref SIMD51522R41  148ms
+#0577 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0417 ref SIMD51522R42  163ms
+#0578 OK   kasir3 cash          TRX-SIMD51522-3-0424 Rp69.000 bayar Rp69.000 kembali Rp0 paid [Susux1,Sabunx3,Shampox3,Pastax2]  282ms
+#0579 OK   kasir3 cash          TRX-SIMD51522-3-0425 Rp218.500 bayar Rp250.000 kembali Rp31.500 paid [Popokx1,Tisux3,Pastax2,Cokelatx1,Rotix1]  273ms
+#0580 OK   kasir2 bank_transfer TRX-SIMD51522-2-0426 Rp139.000 pending [Bateraix1,Rotix3,Telurx1,Airx3,Gulax1]  264ms
+#0581 OK   kasir1 cash          TRX-SIMD51522-1-0427 Rp307.500 bayar Rp307.500 kembali Rp0 paid [Bateraix3,Kecapx1,Rotix2,Sabunx3,Popokx1,Tehx3]  271ms
+#0582 OK   kasir2 debit         TRX-SIMD51522-2-0429 Rp2.000 paid [Kopix1]  227ms
+#0583 OK   kasir3 debit         TRX-SIMD51522-3-0430 Rp50.000 paid [Shampox1,Kecapx2]  231ms
+#0584 OK   kasir1 qris          TRX-SIMD51522-1-0428 Rp2.000 pending [Shampox2]  238ms
+#0585 OK   kasir3 bank_transfer TRX-SIMD51522-3-0433 Rp133.000 pending [Airx2,Popokx1]  215ms
+#0586 OK   kasir1 qris          TRX-SIMD51522-1-0431 Rp290.000 pending [Popokx1,Sabunx3,Bateraix3,Deterjenx1,Rotix2]  265ms
+#0587 OK   kasir2 cash          TRX-SIMD51522-2-0432 Rp88.000 bayar Rp100.000 kembali Rp12.000 paid [Sabunx3,Airx2,Deterjenx1,Tehx2,Mix2,Cokelatx2]  262ms
+#0588 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0428 ref SIMD51522R43  135ms
+#0589 OK   kasir3 cash          TRX-SIMD51522-3-0434 Rp118.000 bayar Rp200.000 kembali Rp82.000 paid [Berasx1,Airx2,Bateraix1]  230ms
+#0590 OK   kasir2 bank_transfer TRX-SIMD51522-2-0435 Rp87.000 pending [Telurx2,Tehx1,Kecapx1]  230ms
+#0591 OK   kasir1 cash          TRX-SIMD51522-1-0436 Rp55.000 bayar Rp55.000 kembali Rp0 paid [Susux1,Mix2,Kecapx1]  244ms
+#0592 OK   kasir3 bank_transfer TRX-SIMD51522-3-0438 Rp85.500 pending [Telurx3]  231ms
+#0593 OK   kasir2 cash          TRX-SIMD51522-2-0437 Rp115.500 bayar Rp115.500 kembali Rp0 paid [Kopix1,Berasx1,Deterjenx1,Airx3]  271ms
+#0594 TOLAK(benar) kasir1 cash          TRX-SIMD51522-1-0440 Rp107.500 [Tehx3,Susux3,Kopix3,Pastax1]  -> 400 BAD_REQUEST "Insufficient payment amount"  182ms
+#0595 OK   kasir3 cash          TRX-SIMD51522-3-0439 Rp85.500 bayar Rp85.500 kembali Rp0 paid [Telurx3]  220ms
+#0596 OK   kasir2 debit         TRX-SIMD51522-2-0441 Rp195.500 paid [Bateraix1,Minyakx2,Kecapx1,Gulax3,Tehx1]  375ms
+#0597 OK   kasir3 cash          TRX-SIMD51522-3-0443 Rp23.000 bayar Rp100.000 kembali Rp77.000 paid [Tehx2,Tisux1]  346ms
+#0598 OK   kasir1 cash          TRX-SIMD51522-1-0442 Rp42.500 bayar Rp42.500 kembali Rp0 paid [Rotix2,Mix3]  372ms
+#0599 OK   kasir2 bank_transfer TRX-SIMD51522-2-0444 Rp170.000 pending [Telurx2,Airx3,Minyakx2,Rotix1,Mix2]  393ms
+#0600 OK   kasir1 debit         TRX-SIMD51522-1-0445 Rp153.500 paid [Snackx3,Popokx1]  373ms
+#0601 OK   kasir3 cash          TRX-SIMD51522-3-0446 Rp16.000 bayar Rp20.000 kembali Rp4.000 paid [Rotix1]  352ms
+#0602 OK   kasir2 cash          TRX-SIMD51522-2-0447 Rp149.500 bayar Rp150.000 kembali Rp500 paid [Bateraix2,Telurx3]  330ms
+#0603 OK   kasir3 cash          TRX-SIMD51522-3-0449 Rp27.000 bayar Rp30.000 kembali Rp3.000 paid [Cokelatx1,Pastax1]  310ms
+#0604 OK   kasir1 cash          TRX-SIMD51522-1-0448 Rp192.500 bayar Rp192.500 kembali Rp0 paid [Kopix2,Snackx3,Rotix1,Mix2,Tisux1,Popokx1]  372ms
+#0605 OK   kasir2 debit         TRX-SIMD51522-2-0450 Rp65.000 paid [Tisux1,Minyakx1,Kopix3,Airx2]  230ms
+#0606 OK   kasir3 cash          TRX-SIMD51522-3-0451 Rp166.500 bayar Rp170.000 kembali Rp3.500 paid [Bateraix2,Deterjenx3,Rotix2]  232ms
+#0607 OK   kasir1 cash          TRX-SIMD51522-1-0452 Rp160.500 bayar Rp160.500 kembali Rp0 paid [Popokx1,Bateraix1,Mix1]  231ms
+#0608 OK   kasir2 cash          TRX-SIMD51522-2-0453 Rp55.000 bayar Rp55.000 kembali Rp0 paid [Airx2,Deterjenx2]  207ms
+#0609 OK   kasir2 cash          TRX-SIMD51522-2-0456 Rp36.000 bayar Rp50.000 kembali Rp14.000 paid [Tisux3]  217ms
+#0610 OK   kasir3 bank_transfer TRX-SIMD51522-3-0455 Rp168.000 pending [Cokelatx1,Kecapx2,Airx3,Minyakx2,Tehx3]  238ms
+#0611 OK   kasir1 bank_transfer TRX-SIMD51522-1-0454 Rp228.500 pending [Minyakx2,Rotix3,Snackx1,Gulax3,Cokelatx3]  240ms
+#0612 OK   kasir3 cash          TRX-SIMD51522-3-0457 Rp158.500 bayar Rp300.000 kembali Rp141.500 paid [Deterjenx3,Sabunx2,Bateraix1,Susux2]  239ms
+#0613 OK   kasir1 cash          TRX-SIMD51522-1-0458 Rp346.000 bayar Rp346.000 kembali Rp0 paid [Snackx3,Kecapx3,Berasx1,Shampox2,Susux2,Minyakx3]  268ms
+#0614 OK   kasir2 cash          TRX-SIMD51522-2-0459 Rp152.000 bayar Rp152.000 kembali Rp0 paid [Minyakx2,Cokelatx2,Kecapx2]  514ms
+#0615 OK   kasir3 cash          TRX-SIMD51522-3-0460 Rp160.500 bayar Rp180.000 kembali Rp19.500 paid [Rotix3,Deterjenx1,Tehx2,Berasx1]  516ms
+#0616 OK   kasir1 qris          TRX-SIMD51522-1-0461 Rp90.000 pending [Tisux1,Minyakx2]  517ms
+#0617 OK   kasir2 cash          TRX-SIMD51522-2-0462 Rp275.000 bayar Rp275.000 kembali Rp0 paid [Airx1,Gulax3,Kopix2,Kecapx2,Cokelatx3,Popokx1]  567ms
+#0618 OK   kasir3 cash          TRX-SIMD51522-3-0464 Rp124.000 bayar Rp124.000 kembali Rp0 paid [Tisux1,Rotix1,Bateraix3]  716ms
+#0619 OK   kasir1 cash          TRX-SIMD51522-1-0465 Rp212.500 bayar Rp300.000 kembali Rp87.500 paid [Popokx1,Snackx1,Minyakx2]  716ms
+#0620 OK   kasir2 cash          TRX-SIMD51522-2-0463 Rp134.000 bayar Rp134.000 kembali Rp0 paid [Bateraix1,Tehx3,Sabunx1,Rotix2,Shampox2,Deterjenx2]  805ms
+#0621 OK   kasir3 debit         TRX-SIMD51522-3-0466 Rp110.500 paid [Mix1,Telurx3,Cokelatx1,Sabunx2]  781ms
+#0622 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0461 ref SIMD51522R44  417ms
+#0623 OK   kasir1 cash          TRX-SIMD51522-1-0467 Rp115.500 bayar Rp150.000 kembali Rp34.500 paid [Tehx3,Cokelatx1,Rotix1,Susux3]  766ms
+#0624 OK   kasir2 cash          TRX-SIMD51522-2-0468 Rp12.000 bayar Rp20.000 kembali Rp8.000 paid [Tisux1]  596ms
+#0625 OK   kasir3 qris          TRX-SIMD51522-3-0469 Rp98.500 pending [Cokelatx1,Shampox1,Kopix3,Deterjenx1,Gulax3]  890ms
+#0626 OK   kasir2 cash          TRX-SIMD51522-2-0470 Rp106.500 bayar Rp200.000 kembali Rp93.500 paid [Berasx1,Snackx3]  820ms
+#0627 OK   kasir1 bank_transfer TRX-SIMD51522-1-0472 Rp67.000 pending [Airx2,Susux2,Tisux1]  620ms
+#0628 OK   kasir2 cash          TRX-SIMD51522-2-0473 Rp140.500 bayar Rp140.500 kembali Rp0 paid [Berasx1,Gulax3,Mix2]  552ms
+#0629 OK   kasir3 cash          TRX-SIMD51522-3-0471 Rp87.500 bayar Rp100.000 kembali Rp12.500 paid [Susux2,Airx1,Bateraix1,Sabunx1]  633ms
+#0630 OK   kasir3 cash          TRX-SIMD51522-3-0474 Rp34.000 bayar Rp100.000 kembali Rp66.000 paid [Mix3,Susux1]  571ms
+#0631 OK   kasir1 cash          TRX-SIMD51522-1-0476 Rp242.500 bayar Rp250.000 kembali Rp7.500 paid [Popokx1,Kopix2,Rotix3,Gulax1,Deterjenx2]  701ms
+#0632 OK   kasir1 cash          TRX-SIMD51522-1-0475 Rp303.000 bayar Rp305.000 kembali Rp2.000 paid [Susux3,Snackx1,Popokx1,Shampox2,Bateraix2,Rotix2]  744ms
+#0633 OK   kasir2 qris          TRX-SIMD51522-2-0477 Rp99.000 pending [Airx3,Rotix1,Deterjenx2,Tisux2]  755ms
+#0634 OK   kasir1 cash          TRX-SIMD51522-1-0480 Rp39.000 bayar Rp39.000 kembali Rp0 paid [Minyakx1]  546ms
+#0635 OK   kasir2 cash          TRX-SIMD51522-2-0481 Rp125.000 bayar Rp130.000 kembali Rp5.000 paid [Popokx1]  560ms
+#0636 OK   kasir2 bank_transfer TRX-SIMD51522-2-0479 Rp334.000 pending [Susux1,Telurx3,Bateraix3,Kopix2,Popokx1]  592ms
+#0637 OK   kasir3 cash          TRX-SIMD51522-3-0478 Rp163.500 bayar Rp170.000 kembali Rp6.500 paid [Kopix1,Berasx1,Cokelatx2,Mix3,Rotix3]  598ms
+#0638 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0477 ref SIMD51522R45  158ms
+#0639 OK   kasir3 qris          TRX-SIMD51522-3-0482 Rp24.500 pending [Kecapx1]  580ms
+#0640 OK   kasir1 cash          TRX-SIMD51522-1-0485 Rp40.500 bayar Rp40.500 kembali Rp0 paid [Gulax2,Mix1]  389ms
+#0641 OK   kasir3 qris          TRX-SIMD51522-3-0483 Rp315.500 pending [Kecapx3,Pastax1,Minyakx3,Berasx1,Kopix2,Telurx1]  635ms
+#0642 OK   kasir1 debit         TRX-SIMD51522-1-0484 Rp127.000 paid [Kecapx3,Shampox2,Susux2,Sabunx1]  462ms
+#0643 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0482 ref SIMD51522R46  158ms
+#0644 OK   kasir2 cash          TRX-SIMD51522-2-0487 Rp3.500 bayar Rp5.000 kembali Rp1.500 paid [Mix1]  226ms
+#0645 OK   kasir2 cash          TRX-SIMD51522-2-0488 Rp1.000 bayar Rp100.000 kembali Rp99.000 paid [Shampox1]  221ms
+#0646 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0483 ref SIMD51522R47  133ms
+#0647 OK   kasir1 debit         TRX-SIMD51522-1-0486 Rp104.000 paid [Airx2,Kopix1,Rotix1,Minyakx2]  265ms
+#0648 OK   kasir2 qris          TRX-SIMD51522-2-0489 Rp120.000 pending [Susux3,Kopix1,Tisux1,Snackx2,Tehx3]  262ms
+#0649 OK   kasir1 cash          TRX-SIMD51522-1-0491 Rp48.000 bayar Rp100.000 kembali Rp52.000 paid [Rotix3]  194ms
+#0650 OK   kasir1 debit         TRX-SIMD51522-1-0490 Rp99.500 paid [Pastax2,Telurx2,Shampox1,Cokelatx1]  231ms
+#0651 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0489 ref SIMD51522R48  85ms
+#0652 OK   kasir1 cash          TRX-SIMD51522-1-0494 Rp55.500 bayar Rp100.000 kembali Rp44.500 paid [Gulax3]  137ms
+#0653 OK   kasir2 cash          TRX-SIMD51522-2-0492 Rp239.500 bayar Rp300.000 kembali Rp60.500 paid [Mix2,Tisux3,Pastax2,Minyakx2,Airx1,Telurx3]  173ms
+#0654 OK   kasir2 debit         TRX-SIMD51522-2-0493 Rp249.000 paid [Mix2,Gulax3,Cokelatx1,Deterjenx2,Minyakx2,Kecapx2]  170ms
+#0655 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0008  103ms
+#0656 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0055  104ms
+#0657 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0057  109ms
+#0658 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0050  110ms
+#0659 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0030  111ms
+#0660 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0076  111ms
+#0661 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0089  94ms
+#0662 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0090  96ms
+#0663 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0102  93ms
+#0664 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0106  100ms
+#0665 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0115  100ms
+#0666 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0094  104ms
+#0667 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0135  111ms
+#0668 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0201  101ms
+#0669 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0140  115ms
+#0670 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0236  104ms
+#0671 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0212  106ms
+#0672 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0144  120ms
+#0673 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0241  111ms
+#0674 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0233  114ms
+#0675 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0302  113ms
+#0676 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0281  112ms
+#0677 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0305  116ms
+#0678 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0285  112ms
+#0679 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0321  101ms
+#0680 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0298  107ms
+#0681 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0336  101ms
+#0682 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0329  106ms
+#0683 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0363  101ms
+#0684 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0343  103ms
+#0685 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0370  114ms
+#0686 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0392  127ms
+#0687 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0375  130ms
+#0688 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0394  128ms
+#0689 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0426  127ms
+#0690 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0433  126ms
+#0691 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0435  107ms
+#0692 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0455  88ms
+#0693 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0444  89ms
+#0694 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0438  92ms
+#0695 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0007 ref SIMD51522R49  55ms
+#0696 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0011 ref SIMD51522R50  70ms
+#0697 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0104 ref SIMD51522R51  76ms
+#0698 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0204 ref SIMD51522R52  83ms
+#0699 OK   kasir2 payments.confirmCheckout TRX-SIMD51522-2-0364 ref SIMD51522R53  78ms
+#0700 OK   kasir3 payments.confirmCheckout TRX-SIMD51522-3-0400 ref SIMD51522R54  160ms
+#0701 OK   kasir1 payments.confirmCheckout TRX-SIMD51522-1-0431 ref SIMD51522R55  76ms
+  confirmed 40 transfers later, 7 QRIS later; abandoned: 6
+#0702 TOLAK(benar) kasir2 dashboard.getStats kasir coba akses pemilik 403 FORBIDDEN "Laporan hanya untuk pemilik dan kepala toko" 46ms
+#0703 TOLAK(benar) kasir2 dashboard.getOverview kasir coba akses pemilik 403 FORBIDDEN "Laporan hanya untuk pemilik dan kepala toko" 27ms
+#0704 TOLAK(benar) kasir2 transactions.getSummary kasir coba akses pemilik 403 FORBIDDEN "Laporan hanya untuk pemilik dan kepala toko" 19ms
+#0705 TOLAK(benar) kasir2 users.list kasir coba akses pemilik 403 FORBIDDEN "You do not have permission to access this resource. Admin role required." 25ms
+#0706 TOLAK(benar) kasir2 products.update kasir coba akses pemilik 403 FORBIDDEN "Permission denied: product.manage" 30ms
+#0707 TOLAK(benar) kasir2 promotions.create kasir coba akses pemilik 403 FORBIDDEN "Permission denied: price.manage" 54ms
+#0708 TOLAK(benar) kasir2 shifts.approve kasir coba akses pemilik 403 FORBIDDEN "Permission denied: shift.approve" 24ms
+#0709 TOLAK(benar) kasir2 outlets.create kasir coba akses pemilik 403 FORBIDDEN "You do not have permission to access this resource. Admin role required." 35ms
+#0710 TOLAK(benar) kasir2 payments.updateBankTransfer kasir coba akses pemilik 403 FORBIDDEN "You do not have permission to access this resource. Admin role required." 24ms
+#0711 TOLAK(benar) kasir2 stock.record kasir coba akses pemilik 403 FORBIDDEN "Permission denied: inventory.adjust" 43ms
+#0712 OK   kasir2 products.getAll   25ms
+PASS cashier product list has no cost price — rows with cost: 0
+#0713 OK   kasir2 cash          TRX-SIMD51522-2-0497 Rp154.500 bayar Rp154.500 kembali Rp0 paid [Cokelatx1,Kecapx1,Deterjenx3,Susux2]  535ms
+#0714 OK   kasir1 debit         TRX-SIMD51522-1-0496 Rp83.500 paid [Shampox1,Telurx2,Sabunx3,Tisux1]  539ms
+#0715 OK   kasir2 cash          TRX-SIMD51522-2-0498 Rp20.500 bayar Rp30.000 kembali Rp9.500 paid [Mix2,Snackx1,Shampox2,Kopix1]  542ms
+#0716 OK   kasir3 cash          TRX-SIMD51522-3-0499 Rp207.000 bayar Rp300.000 kembali Rp93.000 paid [Kecapx1,Rotix3,Berasx1,Pastax1,Sabunx3,Snackx3]  574ms
+#0717 OK   kasir1 cash          TRX-SIMD51522-1-0495 Rp175.500 bayar Rp180.000 kembali Rp4.500 paid [Tisux2,Telurx2,Pastax2,Snackx3,Gulax2]  575ms
+#0718 OK   kasir3 cash          TRX-SIMD51522-3-0500 Rp172.000 bayar Rp200.000 kembali Rp28.000 paid [Mix3,Snackx1,Popokx1,Cokelatx1,Pastax1]  576ms
+#0719 OK   kasir1 debit         TRX-SIMD51522-1-0502 Rp9.000 paid [Sabunx2]  263ms
+#0720 OK   kasir3 debit         TRX-SIMD51522-3-0506 Rp127.500 paid [Minyakx3,Mix3]  267ms
+#0721 OK   kasir2 cash          TRX-SIMD51522-2-0501 Rp142.500 bayar Rp142.500 kembali Rp0 paid [Cokelatx3,Rotix2,Tisux2,Deterjenx2,Shampox2]  312ms
+#0722 OK   kasir3 cash          TRX-SIMD51522-3-0504 Rp87.500 bayar Rp87.500 kembali Rp0 paid [Cokelatx2,Kecapx2,Sabunx3]  277ms
+#0723 OK   kasir1 cash          TRX-SIMD51522-1-0505 Rp152.000 bayar Rp200.000 kembali Rp48.000 paid [Berasx1,Bateraix2,Airx2,Kopix1]  297ms
+#0724 OK   kasir2 cash          TRX-SIMD51522-2-0503 Rp172.000 bayar Rp200.000 kembali Rp28.000 paid [Gulax1,Cokelatx3,Telurx2,Tehx2,Rotix1,Bateraix1]  338ms
+#0725 OK   kasir1 debit         TRX-SIMD51522-1-0507 Rp308.500 paid [Berasx1,Shampox3,Snackx3,Telurx2,Minyakx2,Bateraix2]  284ms
+#0726 OK   kasir2 cash          TRX-SIMD51522-2-0509 Rp32.000 bayar Rp32.000 kembali Rp0 paid [Mix2,Cokelatx2]  240ms
+#0727 OK   kasir3 debit         TRX-SIMD51522-3-0508 Rp116.500 paid [Pastax2,Snackx1,Minyakx2]  256ms
+#0728 OK   kasir3 cash          TRX-SIMD51522-3-0510 Rp255.500 bayar Rp255.500 kembali Rp0 paid [Minyakx2,Popokx1,Shampox1,Sabunx2,Susux1,Snackx2]  275ms
+#0729 OK   kasir1 cash          TRX-SIMD51522-1-0511 Rp397.500 bayar Rp400.000 kembali Rp2.500 paid [Pastax3,Berasx1,Snackx2,Bateraix3,Tisux3,Popokx1]  288ms
+#0730 OK   kasir2 cash          TRX-SIMD51522-2-0512 Rp279.000 bayar Rp300.000 kembali Rp21.000 paid [Berasx1,Kopix3,Mix3,Cokelatx1,Popokx1,Deterjenx2]  281ms
+#0731 OK   kasir2 cash          TRX-SIMD51522-2-0514 Rp96.000 bayar Rp100.000 kembali Rp4.000 paid [Bateraix3]  172ms
+#0732 OK   kasir1 cash          TRX-SIMD51522-1-0513 Rp62.500 bayar Rp100.000 kembali Rp37.500 paid [Kecapx2,Sabunx3]  177ms
+#0733 OK   kasir3 cash          TRX-SIMD51522-3-0515 Rp159.500 bayar Rp200.000 kembali Rp40.500 paid [Shampox2,Kecapx3,Airx1,Deterjenx2,Telurx1,Sabunx1]  219ms
+#0734 OK   kasir3 debit         TRX-SIMD51522-3-0516 Rp193.000 paid [Berasx1,Kecapx2,Shampox2,Bateraix2]  196ms
+#0735 OK   kasir2 cash          TRX-SIMD51522-2-0518 Rp49.000 bayar Rp49.000 kembali Rp0 paid [Kecapx2]  167ms
+#0736 OK   kasir1 cash          TRX-SIMD51522-1-0517 Rp154.500 bayar Rp300.000 kembali Rp145.500 paid [Rotix3,Minyakx2,Snackx3]  178ms
+#0737 OK   kasir1 cash          TRX-SIMD51522-1-0520 Rp28.500 bayar Rp30.000 kembali Rp1.500 paid [Snackx3]  171ms
+#0738 OK   kasir2 cash          TRX-SIMD51522-2-0519 Rp201.500 bayar Rp250.000 kembali Rp48.500 paid [Popokx1,Susux3,Kopix3]  184ms
+#0739 OK   kasir3 cash          TRX-SIMD51522-3-0521 Rp130.000 bayar Rp200.000 kembali Rp70.000 paid [Kopix1,Popokx1,Shampox3]  184ms
+#0740 OK   kasir3 debit         TRX-SIMD51522-3-0522 Rp144.500 paid [Berasx1,Deterjenx2,Sabunx3,Kopix3]  187ms
+#0741 OK   kasir2 cash          TRX-SIMD51522-2-0523 Rp246.500 bayar Rp300.000 kembali Rp53.500 paid [Tehx3,Shampox3,Berasx1,Airx2,Deterjenx3,Susux3]  209ms
+#0742 OK   kasir1 cash          TRX-SIMD51522-1-0524 Rp157.000 bayar Rp200.000 kembali Rp43.000 paid [Mix1,Tisux2,Minyakx2,Snackx1,Deterjenx1,Gulax1]  236ms
+#0743 OK   kasir1 cash          TRX-SIMD51522-1-0525 Rp10.000 bayar Rp20.000 kembali Rp10.000 paid [Shampox2,Airx2]  171ms
+#0744 OK   kasir2 debit         TRX-SIMD51522-2-0526 Rp105.000 paid [Shampox2,Berasx1,Pastax1,Mix3]  195ms
+#0745 OK   kasir3 cash          TRX-SIMD51522-3-0527 Rp145.000 bayar Rp200.000 kembali Rp55.000 paid [Gulax3,Kecapx3,Rotix1]  189ms
+#0746 OK   kasir3 cash          TRX-SIMD51522-3-0528 Rp32.500 bayar Rp32.500 kembali Rp0 paid [Kopix1,Mix2,Susux1]  190ms
+#0747 OK   kasir2 cash          TRX-SIMD51522-2-0529 Rp125.000 bayar Rp200.000 kembali Rp75.000 paid [Minyakx2,Deterjenx2]  171ms
+#0748 OK   kasir1 cash          TRX-SIMD51522-1-0530 Rp227.000 bayar Rp227.000 kembali Rp0 paid [Gulax3,Cokelatx1,Pastax3,Tehx3,Deterjenx3,Snackx3]  196ms
+#0749 OK   kasir1 cash          TRX-SIMD51522-1-0531 Rp186.500 bayar Rp200.000 kembali Rp13.500 paid [Tehx3,Pastax3,Snackx1,Minyakx3]  172ms
+#0750 OK   kasir2 cash          TRX-SIMD51522-2-0532 Rp36.500 bayar Rp40.000 kembali Rp3.500 paid [Rotix1,Cokelatx1,Airx2]  186ms
+#0751 OK   kasir3 cash          TRX-SIMD51522-3-0533 Rp21.000 bayar Rp200.000 kembali Rp179.000 paid [Sabunx2,Airx3]  185ms
+#0752 OK   kasir2 cash          TRX-SIMD51522-2-0535 Rp23.500 bayar Rp200.000 kembali Rp176.500 paid [Deterjenx1]  169ms
+#0753 OK   kasir3 debit         TRX-SIMD51522-3-0534 Rp9.500 paid [Snackx1]  184ms
+#0754 OK   kasir1 cash          TRX-SIMD51522-1-0537 Rp2.000 bayar Rp2.000 kembali Rp0 paid [Kopix1]  184ms
+#0755 OK   kasir1 cash          TRX-SIMD51522-1-0536 Rp205.000 bayar Rp250.000 kembali Rp45.000 paid [Bateraix3,Airx3,Gulax2,Shampox3,Telurx2]  212ms
+#0756 OK   kasir2 cash          TRX-SIMD51522-2-0538 Rp174.000 bayar Rp200.000 kembali Rp26.000 paid [Bateraix1,Kecapx3,Pastax3,Cokelatx2]  264ms
+#0757 OK   kasir3 debit         TRX-SIMD51522-3-0539 Rp3.500 paid [Mix1]  267ms
+#0758 OK   kasir3 cash          TRX-SIMD51522-3-0541 Rp177.500 bayar Rp177.500 kembali Rp0 paid [Sabunx1,Pastax2,Susux3,Kecapx3]  280ms
+#0759 OK   kasir2 cash          TRX-SIMD51522-2-0540 Rp160.500 bayar Rp300.000 kembali Rp139.500 paid [Telurx1,Kecapx3,Mix1,Tehx1,Tisux1,Cokelatx3]  291ms
+#0760 OK   kasir1 cash          TRX-SIMD51522-1-0542 Rp155.500 bayar Rp155.500 kembali Rp0 paid [Popokx1,Mix2,Deterjenx1]  298ms
+#0761 OK   kasir1 transactions.void TRX-SIMD51522-1-0309  88ms
+#0762 OK   owner  transactionApprovals.approve void malam  219ms
+PASS kasir1 final shift: compute_expected_cash = my count — db 6496500 vs mine 6496500
+#0763 OK   kasir1 shifts.submit   105ms
+PASS kasir1 final shift closed with no difference — {"status":"closed","expected_cash":6496500,"actual_cash":6496500,"cash_difference":0,"closed_at":"2026-12-19T08:22:55.65858+00:00"}
+PASS kasir2 final shift: compute_expected_cash = my count — db 13298500 vs mine 13298500
+#0764 OK   kasir2 shifts.submit   110ms
+PASS kasir2 final shift closed with no difference — {"status":"closed","expected_cash":13298500,"actual_cash":13298500,"cash_difference":0,"closed_at":"2026-12-19T08:22:55.841698+00:00"}
+PASS kasir3 final shift: compute_expected_cash = my count — db 13228500 vs mine 13228500
+#0765 OK   kasir3 shifts.submit   111ms
+PASS kasir3 final shift closed with no difference — {"status":"closed","expected_cash":13228500,"actual_cash":13228500,"cash_difference":0,"closed_at":"2026-12-19T08:22:56.05226+00:00"}
+PASS DB sale count = unique accepted sales — db 516 vs mine 516
+PASS per-sale total/status/change/shift match
+PASS count and sum per status match — db {"completed":{"n":505,"sum":59430500},"pending":{"n":6,"sum":774000},"voided":{"n":5,"sum":695500}} mine {"voided":{"n":5,"sum":695500},"completed":{"n":505,"sum":59430500},"pending":{"n":6,"sum":774000}}
+PASS count and sum per cashier match — db {"kasir1":{"n":171,"sum":21184500},"kasir2":{"n":176,"sum":19590000},"kasir3":{"n":169,"sum":20125500}} mine {"kasir2":{"n":176,"sum":19590000},"kasir1":{"n":171,"sum":21184500},"kasir3":{"n":169,"sum":20125500}}
+PASS every sale: sum(line_total) − discount = total — []
+PASS every line: line_total = qty × unit_price − line discount — 0 lines differ
+PASS unit_cost = product cost on every line — 0 lines differ
+PASS stock per product = opening + received ± adjustments − sold + restocked
+FAIL no stock below 0 — [{"product_id":"4c0ec503-b79f-42e8-abfb-a973e3828fa9","stock":-2}]
+PASS stock_movements chain continuous (1689 rows)
+PASS last movement = current level for every product
+PASS goods-in and adjustment movements keep their reason — [{"reference_type":"adjustment","reason":"Kemasan sobek, tidak layak jual","quantity":3},{"reference_type":"receive","reason":"Barang datang dari distributor siang","quantity":120}]
+PASS SALE_CREATED = sales — 516 vs 516
+PASS PAYMENT_RECORDED = sales — 516 vs 516
+PASS SALE_COMPLETED = QRIS/transfers confirmed later — 96 vs 96
+PASS PAYMENT_CONFIRMED = confirmed — 96 vs 96
+PASS SALE_VOIDED = voids — 5 vs 5
+PASS REFUND_ISSUED = refunds — 4 vs 4
+FAIL no STOCK_SHORTAGE — 1
+PASS no QRIS reference used twice — []
+PASS every shift closed — []
+PASS expected cash per shift = mine (stored and recomputed) — [{"id":"f1d4a521-14da-41e5-b9e6-6aa99125d830","status":"closed","opening_cash":100000,"expected_cash":7456500,"actual_cash":7449500,"cash_difference":-7000,"closed":true,"recomputed":7456500,"mine":7456500,"cashier":"kasir1"},{"id":"34031d4e-2de8-4912-a9df-11fbb9c4984a","status":"closed","opening_cash":200000,"expected_cash":13298500,"actual_cash":13298500,"cash_difference":0,"closed":true,"recomputed":13298500,"mine":13298500,"cashier":"kasir2"},{"id":"3b6521ef-50ac-4bac-a2d5-30d5548ddd7a","status":"closed","opening_cash":150000,"expected_cash":13228500,"actual_cash":13228500,"cash_difference
+PASS reconcile_tenant finds nothing — []
+#0766 OK   owner  transactions.list page offset 0  189ms
+#0767 OK   owner  transactions.list page offset 500  48ms
+PASS transactions.list paged 500: all 516 sales, total field right, no duplicates — listed 516 unique 516, total 516, missing 0
+#0768 OK   owner  transactions.list   41ms
+PASS transactions.list default total = DB — 516
+#0769 OK   owner  transactions.getSummary   56ms
+#0770 OK   owner  dashboard.getStats   39ms
+#0771 OK   owner  dashboard.getOverview   60ms
+#0772 OK   owner  transactions.getPlanUsage   33ms
+API getSummary {"totalTransactions":516,"completedTransactions":505,"voidedTransactions":5,"refundedTransactions":0,"totalRevenue":59398000,"totalDiscounts":30000,"cashSales":39980000,"cardSales":7588500,"transferSales":5140000,"ewalletSales":6689500}
+API dashboard.getStats {"totalProducts":25,"totalOutlets":1,"totalRevenue":59398000,"totalItemsSold":3000,"lowStockCount":3,"transactionCount":505,"totalCogs":49674700,"uncostedLines":0,"grossProfit":9723300,"totalExpenses":0,"expenseCount":0,"operatingProfit":9723300,"profitMargin":16.369743088992895}
+DB report {"completed_n":505,"completed_sum":59430500,"pending_n":6,"pending_sum":774000,"voided_n":5,"voided_sum":695500,"all_n":516} refunds {"s":32500,"n":4} gross profit {"gross":9774000}
+
+SUMMARY attempted 546 unique sales 516 refusedExpected 27 failedUnexpected 0; unexpected calls 0; checks 49/53
+  FAIL QRIS same amount, concurrent: every waiting payment has a different QRIS amount — 23001,23001,23001,23001,23001
+  FAIL QRIS paid after its goods were sold for cash: stock not below 0 — {"product":"Payung Lipat","stockBefore":10,"qrisQty":2,"cashSoldWhileWaiting":10,"stockAfterCash":0,"confirm":"ok","stockAfterConfirm":-2,"stockShortageEvents":1}
+  FAIL no stock below 0 — [{"product_id":"4c0ec503-b79f-42e8-abfb-a973e3828fa9","stock":-2}]
+  FAIL no STOCK_SHORTAGE — 1
+{"p50":70,"p95":181,"max":500} {"p50":277,"p95":766,"max":890}

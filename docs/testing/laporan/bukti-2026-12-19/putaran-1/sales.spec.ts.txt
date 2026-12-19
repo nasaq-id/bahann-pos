@@ -1,0 +1,336 @@
+import { appendFileSync, mkdirSync } from 'node:fs'
+import { expect, test, type Page } from '@playwright/test'
+import { cashierAccount, cashierPage } from '../workshop/cashier'
+import { addItem, api, freshPlate, ITEMS, itemRow, openNoteViaDialog, receiptDialog, rupiah, t } from '../workshop/helpers'
+
+// Throwaway agent spec: many cashier-style sales through the UI. Deleted after the run.
+const OUT = '/private/tmp/claude-503/s/551668064825/scratchpad/agent-browser'
+mkdirSync(`${OUT}/shots`, { recursive: true })
+const append = (file: string, data: Record<string, unknown>) =>
+  appendFileSync(`${OUT}/${file}`, JSON.stringify({ time: new Date().toISOString(), ...data }) + '\n')
+
+let step = 'start'
+let seq = 0
+const KAMPAS = { sku: 'KAMPAS-REM-DPN', name: 'Kampas Rem Depan', price: 45_000 }
+
+function watch(page: Page, who: string) {
+  page.on('console', (m) => {
+    if (m.type() === 'error' || m.type() === 'warning')
+      append('errors.jsonl', {
+        source: `console.${m.type()}`,
+        who,
+        spec: 'zz-agent/sales.spec.ts',
+        step,
+        url: page.url(),
+        message: m.text().slice(0, 800),
+      })
+  })
+  page.on('pageerror', (e) =>
+    append('errors.jsonl', { source: 'pageerror', who, spec: 'zz-agent/sales.spec.ts', step, url: page.url(), message: String(e).slice(0, 800) }),
+  )
+  page.on('response', async (r) => {
+    let body = ''
+    if (r.status() >= 400 || r.url().includes('/api/trpc/')) {
+      try {
+        body = await r.text()
+      } catch {}
+    }
+    const trpcError = r.url().includes('/api/trpc/') && /"error"\s*:/.test(body)
+    if (r.status() >= 400 || trpcError)
+      append('errors.jsonl', {
+        source: 'http',
+        who,
+        spec: 'zz-agent/sales.spec.ts',
+        step,
+        status: r.status(),
+        url: r.url().slice(0, 400),
+        message: body.slice(0, 800),
+      })
+  })
+  page.on('requestfailed', (r) =>
+    append('errors.jsonl', { source: 'requestfailed', who, spec: 'zz-agent/sales.spec.ts', step, url: r.url().slice(0, 400), message: r.failure()?.errorText }),
+  )
+}
+
+const panel = (page: Page) => page.locator('.glass-panel-dark').first()
+const payBtn = (page: Page) => panel(page).getByRole('button', { name: /^Bayar/ })
+
+async function tap(page: Page, name: string) {
+  await page
+    .locator('ul li')
+    .filter({ hasText: name })
+    .getByRole('button')
+    .filter({ hasText: name })
+    .first()
+    .click()
+}
+const listPlus = (page: Page, name: string) =>
+  page.locator('ul li').filter({ hasText: name }).getByRole('button', { name: `Tambah ${name}`, exact: true })
+const search = (page: Page, q: string) => page.getByPlaceholder(t('pos.search.placeholder')).fill(q)
+
+type Pay = { exact?: boolean; quick?: string; given?: number; keyboard?: boolean }
+const givenOf = (total: number, o: Pay) =>
+  o.exact ? total : o.quick ? Number(o.quick.replace('rb', '')) * 1000 : o.given!
+
+async function readReceipt(page: Page) {
+  const receipt = receiptDialog(page)
+  const val = async (re: RegExp | string) => {
+    const row = receipt.locator('.receipt-row', { hasText: re })
+    return (await row.count()) ? ((await row.first().locator('.receipt-value').textContent()) ?? '').trim() : null
+  }
+  return {
+    number: await val('No. Transaksi:'),
+    totalShown: ((await receipt.locator('.receipt-total-row .receipt-value').textContent()) ?? '').trim(),
+    paidShown: await val(/^\s*Bayar:/),
+    changeShown: await val('Kembalian:'),
+  }
+}
+
+async function clearCart(page: Page) {
+  await page.waitForTimeout(2500)
+  for (let i = 0; i < 10; i++) {
+    const del = panel(page).getByRole('button', { name: /^Hapus / }).first()
+    if (!(await del.count())) break
+    await del.click().catch(() => {})
+  }
+}
+
+/** Runs one sale; never throws, so one failure does not stop the others. */
+async function sale(
+  page: Page,
+  meta: { label: string; flow: 'kasir cepat' | 'nota servis'; user: string; items: string; total: number; pay: Pay },
+  build: () => Promise<void>,
+  openPay?: () => Promise<void>,
+) {
+  const n = ++seq
+  step = `#${n} ${meta.label}`
+  const given = givenOf(meta.total, meta.pay)
+  const change = given - meta.total
+  const rec: Record<string, unknown> = { seq: n, flow: meta.flow, user: meta.user, label: meta.label, items: meta.items, expectedTotal: meta.total, bayar: given, expectedChange: change }
+  let t0 = Date.now()
+  try {
+    await build()
+    if (meta.flow === 'kasir cepat') {
+      rec.screenTotalBeforePay = ((await payBtn(page).textContent()) ?? '').trim()
+      await expect(payBtn(page)).toContainText(rupiah(meta.total))
+    }
+    t0 = Date.now()
+    if (openPay) await openPay()
+    else if (meta.pay.keyboard) await page.keyboard.press('F8')
+    else await payBtn(page).click()
+    // Known bug: the payment modal can reopen on the previous sale's "Pembayaran berhasil" step.
+    const cash = page.getByRole('button', { name: /^Cash/ })
+    const stale = page.getByRole('dialog', { name: 'Pembayaran berhasil' })
+    await expect(cash.or(stale).first()).toBeVisible()
+    if (await stale.isVisible()) {
+      rec.staleSuccessDialog = true
+      const shot = `${OUT}/shots/${String(n).padStart(2, '0')}-stale-success-dialog.png`
+      await page.screenshot({ path: shot })
+      rec.staleScreenshot = shot
+      append('errors.jsonl', { source: 'ui-bug', who: meta.user, spec: 'zz-agent/sales.spec.ts', step, url: page.url(), message: 'Klik Bayar membuka dialog "Pembayaran berhasil / Transaksi telah dikonfirmasi" milik penjualan sebelumnya; keranjang belum dibayar. Ditutup (X) lalu Bayar diklik ulang.' })
+      await stale.getByRole('button', { name: /tutup|close/i }).first().click()
+      await expect(stale).toBeHidden()
+      if (openPay) await openPay()
+      else await payBtn(page).click()
+    }
+    await cash.click()
+    if (meta.pay.exact) await page.getByRole('button', { name: 'Uang Pas' }).click()
+    else if (meta.pay.quick) await page.getByRole('button', { name: meta.pay.quick, exact: true }).click()
+    else await page.getByPlaceholder('0', { exact: true }).fill(String(given))
+    await page.getByRole('button', { name: /^Konfirmasi/ }).click()
+    const receipt = receiptDialog(page)
+    await expect(receipt).toBeVisible()
+    rec.ms = Date.now() - t0
+    Object.assign(rec, await readReceipt(page))
+    rec.transactionNumber = rec.number
+    const shot = `${OUT}/shots/${String(n).padStart(2, '0')}-receipt-${rec.number}.png`
+    await page.screenshot({ path: shot })
+    rec.screenshot = shot
+    await expect(receipt.locator('.receipt-total-row')).toContainText(rupiah(meta.total))
+    await expect(receipt.locator('.receipt-row', { hasText: /^\s*Bayar:/ })).toContainText(rupiah(given))
+    if (change > 0) await expect(receipt.locator('.receipt-row', { hasText: 'Kembalian:' })).toContainText(rupiah(change))
+    else await expect(receipt.locator('.receipt-row', { hasText: 'Kembalian:' })).toHaveCount(0)
+    await receipt.getByRole('button', { name: 'Batal' }).click()
+    await expect(receipt).toBeHidden()
+    if (meta.flow === 'kasir cepat') await expect(payBtn(page)).toContainText(rupiah(0))
+    rec.uiOk = true
+  } catch (e) {
+    rec.uiOk = false
+    rec.ms = rec.ms ?? Date.now() - t0
+    rec.error = String(e).split('\n').slice(0, 6).join(' | ').slice(0, 900)
+    const shot = `${OUT}/shots/${String(n).padStart(2, '0')}-FAILED.png`
+    await page.screenshot({ path: shot }).catch(() => {})
+    rec.screenshot = shot
+    append('errors.jsonl', { source: 'test', who: meta.user, spec: 'zz-agent/sales.spec.ts', step, url: page.url(), message: rec.error })
+    // Recover: close dialogs, empty the cart, reload.
+    await page.keyboard.press('Escape').catch(() => {})
+    await page.goto(meta.flow === 'kasir cepat' ? '/pos/sales' : '/pos/notes').catch(() => {})
+    if (meta.flow === 'kasir cepat') {
+      await clearCart(page)
+    }
+  }
+  append('sales-raw.jsonl', rec)
+}
+
+test.describe.serial('agent: quick cashier and notes', () => {
+  test('quick cashier: owner sales', async ({ page }) => {
+    test.setTimeout(900_000)
+    watch(page, 'owner')
+    step = 'open /pos/sales (owner)'
+    await page.goto('/pos/sales')
+    await expect(page.getByPlaceholder(t('pos.search.placeholder'))).toBeEnabled()
+    await clearCart(page)
+    const owner = 'ci+bengkel-uji (owner)'
+    const k = (label: string, items: string, total: number, pay: Pay) =>
+      ({ label, flow: 'kasir cepat', user: owner, items, total, pay }) as const
+
+    await sale(page, k('cari SKU, tap, uang pas', 'Busi x1', 25_000, { exact: true }), async () => {
+      await search(page, ITEMS.sparkPlug.sku)
+      await tap(page, ITEMS.sparkPlug.name)
+    })
+    await sale(page, k('oli x2 lewat + keranjang, ketik 150.000', 'Oli x2', 110_000, { given: 150_000 }), async () => {
+      await search(page, 'oli ahm')
+      await tap(page, ITEMS.oil.name)
+      await panel(page).getByRole('button', { name: `Tambah ${ITEMS.oil.name}`, exact: true }).click()
+    })
+    await sale(page, k('busi x3 (+ di daftar) + jasa ganti oli, 100rb', 'Busi x3, Jasa Ganti Oli x1', 90_000, { quick: '100rb' }), async () => {
+      await search(page, '')
+      await tap(page, ITEMS.sparkPlug.name)
+      await listPlus(page, ITEMS.sparkPlug.name).click()
+      await listPlus(page, ITEMS.sparkPlug.name).click()
+      await tap(page, ITEMS.oilChange.name)
+    })
+    await sale(page, k('kampas + oli, ketik pas 100.000', 'Kampas x1, Oli x1', 100_000, { given: 100_000 }), async () => {
+      await tap(page, KAMPAS.name)
+      await tap(page, ITEMS.oil.name)
+    })
+    await sale(page, k('jasa x2 lalu kurangi ke 1, 50rb', 'Jasa Servis Ringan x1', 50_000, { quick: '50rb' }), async () => {
+      await tap(page, ITEMS.lightService.name)
+      await tap(page, ITEMS.lightService.name)
+      await expect(payBtn(page)).toContainText(rupiah(100_000))
+      await panel(page).getByRole('button', { name: `Kurangi ${ITEMS.lightService.name}`, exact: true }).click()
+    })
+    await sale(page, k('busi x2 dihapus, oli, ketik 60.000', 'Oli x1', 55_000, { given: 60_000 }), async () => {
+      await tap(page, ITEMS.sparkPlug.name)
+      await tap(page, ITEMS.sparkPlug.name)
+      await panel(page).getByRole('button', { name: `Hapus ${ITEMS.sparkPlug.name}`, exact: true }).click()
+      await tap(page, ITEMS.oil.name)
+    })
+    await sale(page, k('empat baris, 200rb', 'Busi, Oli, Kampas, Jasa Servis Ringan x1', 175_000, { quick: '200rb' }), async () => {
+      for (const it of [ITEMS.sparkPlug, ITEMS.oil, KAMPAS, ITEMS.lightService]) await tap(page, it.name)
+    })
+    await sale(page, k('keyboard F2 + SKU Enter + F8, uang pas', 'Kampas x1', 45_000, { exact: true, keyboard: true }), async () => {
+      await page.locator('body').click({ position: { x: 5, y: 5 } })
+      await page.keyboard.press('F2')
+      await expect(page.getByPlaceholder(t('pos.search.placeholder'))).toBeFocused()
+      await page.keyboard.type(KAMPAS.sku)
+      await page.keyboard.press('Enter')
+    })
+    // Hold a cart, sell something else, resume the held one.
+    step = 'hold cart'
+    await search(page, '').catch(() => {})
+    let held = false
+    try {
+      await tap(page, ITEMS.oilChange.name)
+      await page.getByTestId('hold-cart').click()
+      await expect(payBtn(page)).toContainText(rupiah(0))
+      held = true
+    } catch (e) {
+      append('errors.jsonl', { source: 'test', who: owner, spec: 'zz-agent/sales.spec.ts', step, url: page.url(), message: String(e).slice(0, 600) })
+    }
+    await sale(page, k('jual lain saat satu keranjang ditahan, ketik 30.000', 'Busi x1', 25_000, { given: 30_000 }), async () => {
+      await tap(page, ITEMS.sparkPlug.name)
+    })
+    if (held)
+      await sale(page, k('lanjutkan keranjang ditahan, 20rb', 'Jasa Ganti Oli x1', 15_000, { quick: '20rb' }), async () => {
+        await page.getByTestId('held-list').click()
+        await page.getByRole('button', { name: t('pos.hold.resume') }).first().click()
+      })
+    await sale(page, k('oli x3, ketik 170.000', 'Oli x3', 165_000, { given: 170_000 }), async () => {
+      await tap(page, ITEMS.oil.name)
+      for (let i = 0; i < 2; i++)
+        await panel(page).getByRole('button', { name: `Tambah ${ITEMS.oil.name}`, exact: true }).click()
+    })
+  })
+
+  test('service notes: three paid to completion', async ({ page }) => {
+    test.setTimeout(600_000)
+    watch(page, 'owner-notes')
+    const owner = 'ci+bengkel-uji (owner)'
+    const notes: [string, { sku: string; name: string }[], number, Pay][] = [
+      ['N1', [ITEMS.lightService, ITEMS.sparkPlug], 75_000, { given: 100_000 }],
+      ['N2', [ITEMS.oilChange, ITEMS.oil], 70_000, { exact: true }],
+      ['N3', [ITEMS.lightService, KAMPAS, ITEMS.oil], 150_000, { given: 200_000 }],
+    ]
+    for (const [tag, items, total, pay] of notes) {
+      const plate = freshPlate(tag)
+      let noteId = ''
+      await sale(
+        page,
+        { label: `nota ${tag} plat ${plate}`, flow: 'nota servis', user: owner, items: items.map((i) => i.name).join(', '), total, pay },
+        async () => {
+          noteId = await openNoteViaDialog(page, plate, { brand: 'Honda', model: 'Beat', odometer: '20000' })
+          for (const it of items) await addItem(page, it)
+          await expect(page.getByText(rupiah(total)).first()).toBeVisible()
+        },
+        () => page.getByRole('button', { name: t('workshop.note.pay'), exact: true }).click(),
+      )
+      if (noteId) {
+        const st = await api(page).noteStatus(noteId)
+        append('sales-raw.jsonl', { seq, noteId, plate, noteStatus: st, kind: 'note-check' })
+      }
+    }
+  })
+
+  test('test cashier: opens a shift, two sales, closes the shift', async ({ browser, baseURL }) => {
+    test.setTimeout(400_000)
+    test.skip(!cashierAccount().password, 'no cashier password')
+    const { context, page } = await cashierPage(browser, baseURL!)
+    watch(page, 'cashier')
+    const who = 'ci+bengkel-kasir (kasir)'
+    step = 'cashier opens shift'
+    await page.goto('/pos/sales')
+    const shiftBtn = page.getByTestId('shift-button')
+    await expect(shiftBtn).toBeVisible()
+    const modal = page.getByTestId('shift-modal')
+    const label = await shiftBtn.getAttribute('aria-label')
+    append('sales-raw.jsonl', { kind: 'note', who, shiftButton: label })
+    if (label === t('shift.buttonClosed')) {
+      if (!(await modal.isVisible())) await shiftBtn.click()
+      await modal.getByLabel(t('shift.openingCash')).fill('100000')
+      await modal.getByRole('button', { name: t('shift.open') }).click()
+      await expect(shiftBtn).toHaveAttribute('aria-label', t('shift.buttonOpen'))
+      await page.keyboard.press('Escape')
+      await expect(modal).toBeHidden()
+    }
+    await expect(page.getByPlaceholder(t('pos.search.placeholder'))).toBeEnabled()
+    const c = (label: string, items: string, total: number, pay: Pay) =>
+      ({ label, flow: 'kasir cepat', user: who, items, total, pay }) as const
+    await sale(page, c('kasir: busi + jasa, 100rb', 'Busi x1, Jasa Servis Ringan x1', 75_000, { quick: '100rb' }), async () => {
+      await search(page, 'busi')
+      await tap(page, ITEMS.sparkPlug.name)
+      await search(page, '')
+      await tap(page, ITEMS.lightService.name)
+    })
+    await sale(page, c('kasir: oli, uang pas', 'Oli x1', 55_000, { exact: true }), async () => {
+      await tap(page, ITEMS.oil.name)
+    })
+
+    step = 'cashier closes shift (counted 230.000)'
+    await shiftBtn.click()
+    await expect(modal).toBeVisible()
+    await modal.getByLabel(t('shift.counted')).fill('230000')
+    await modal.getByRole('button', { name: t('shift.close') }).click()
+    await expect(modal.getByRole('button', { name: t('shift.done') })).toBeVisible()
+    const diff = modal.getByTestId('shift-difference')
+    append('sales-raw.jsonl', {
+      kind: 'note',
+      who,
+      shiftClose: (await modal.textContent())?.slice(0, 600),
+      diff: (await diff.count()) ? await diff.textContent() : null,
+    })
+    await page.screenshot({ path: `${OUT}/shots/cashier-shift-close.png` })
+    await modal.getByRole('button', { name: t('shift.done') }).click()
+    await context.close()
+  })
+})

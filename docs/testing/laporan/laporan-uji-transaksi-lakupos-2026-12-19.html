@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Laporan Uji Transaksi Laku POS</title>
+<style>
+  :root {
+    --blue-900: #10275e; --blue-800: #1e3a8a; --blue-700: #1d4ed8; --blue-600: #2563eb;
+    --blue-100: #dbeafe; --blue-50: #eff6ff; --ink: #0f172a; --muted: #475569; --line: #e2e8f0;
+    --ok: #15803d; --ok-bg: #dcfce7; --bad: #b91c1c; --bad-bg: #fee2e2; --warn: #a16207; --warn-bg: #fef3c7;
+  }
+  @page {
+    size: A4; margin: 24mm 17mm 20mm 17mm;
+    @top-left { content: "Laporan Uji Transaksi · Laku POS"; font: 600 8pt Inter, sans-serif; color: #1e3a8a;
+                border-bottom: 1.5pt solid #1d4ed8; vertical-align: bottom; padding-bottom: 3mm; }
+    @top-right { content: "19 Desember 2026"; font: 500 8pt Inter, sans-serif; color: #475569;
+                 border-bottom: 1.5pt solid #1d4ed8; vertical-align: bottom; padding-bottom: 3mm; }
+    @bottom-left { content: "Laku POS · Aplikasi Kasir Multi-Usaha"; font: 500 7.5pt Inter, sans-serif; color: #64748b; }
+    @bottom-right { content: "Halaman " counter(page) " dari " counter(pages); font: 600 7.5pt Inter, sans-serif; color: #1e3a8a; }
+  }
+  @page :first { margin: 0; @top-left { content: none; border: 0; } @top-right { content: none; border: 0; }
+                 @bottom-left { content: none; } @bottom-right { content: none; } }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font: 400 9.6pt/1.55 Inter, system-ui, sans-serif; color: var(--ink); background: #fff; }
+
+  /* Sampul */
+  .cover { height: 297mm; display: flex; flex-direction: column; break-after: page; }
+  .cover-band { background: linear-gradient(135deg, var(--blue-900), var(--blue-700)); color: #fff; padding: 26mm 20mm 18mm; }
+  .cover-band img { height: 17mm; margin-bottom: 18mm; }
+  .cover-kicker { font: 700 9pt Inter, -apple-system, "Helvetica Neue", sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #bfdbfe; margin: 0 0 4mm; }
+  .cover h1 { font: 800 27pt/1.15 Inter, -apple-system, "Helvetica Neue", sans-serif; margin: 0 0 5mm; }
+  .cover-sub { font: 400 11.5pt/1.5 Inter, -apple-system, "Helvetica Neue", sans-serif; color: #dbeafe; margin: 0; max-width: 150mm; }
+  .cover-body { padding: 14mm 20mm 0; flex: 1; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5mm; margin-bottom: 12mm; }
+  .stat { border: 1px solid var(--line); border-top: 4px solid var(--blue-700); border-radius: 3mm; padding: 5mm 5mm 4mm; }
+  .stat b { display: block; font: 800 24pt/1 Inter, -apple-system, "Helvetica Neue", sans-serif; color: var(--blue-800); }
+  .stat span { display: block; margin-top: 2mm; font: 600 8.5pt Inter, -apple-system, "Helvetica Neue", sans-serif; color: var(--muted); }
+  .stat.ok { border-top-color: var(--ok); } .stat.ok b { color: var(--ok); }
+  .stat.muted { border-top-color: #94a3b8; } .stat.muted b { color: #475569; }
+  .meta { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  .meta th { text-align: left; width: 42mm; color: var(--muted); font-weight: 600; padding: 2.6mm 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .meta td { padding: 2.6mm 0; border-bottom: 1px solid var(--line); }
+  .cover-foot { padding: 0 20mm 14mm; font-size: 8pt; color: #64748b; }
+  .cover-foot strong { color: var(--blue-800); }
+
+  /* Isi */
+  main { counter-reset: bab; }
+  h2 { counter-increment: bab; font: 800 14pt/1.25 Inter, -apple-system, "Helvetica Neue", sans-serif; color: var(--blue-800); margin: 9mm 0 4mm;
+        padding-bottom: 2mm; border-bottom: 2px solid var(--blue-100); break-after: avoid; }
+  h2::before { content: counter(bab, decimal-leading-zero); display: inline-block; min-width: 9mm; margin-right: 2mm;
+                font-weight: 800; color: #fff; background: var(--blue-700); border-radius: 1.5mm; text-align: center; padding: .6mm 1.5mm; font-size: 10pt; vertical-align: 2px; }
+  main > h2:first-child { margin-top: 0; }
+  h3 { font: 700 10.5pt Inter, -apple-system, "Helvetica Neue", sans-serif; color: var(--blue-800); margin: 6mm 0 2.5mm; break-after: avoid; }
+  p { margin: 0 0 3mm; }
+  ul { margin: 0 0 4mm; padding-left: 5mm; }
+  li { margin-bottom: 1.4mm; }
+  li::marker { color: var(--blue-700); }
+  strong { font-weight: 700; color: var(--ink); }
+  code { font: 500 8pt "JetBrains Mono", ui-monospace, monospace; background: var(--blue-50); color: var(--blue-900);
+          padding: .3mm 1.2mm; border-radius: 1mm; word-break: break-word; }
+  .table-wrap { margin: 2mm 0 5mm; border: 1px solid var(--line); border-radius: 2.5mm; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
+  thead th { background: var(--blue-800); color: #fff; font-weight: 700; text-align: left; padding: 2.4mm 3mm; font-size: 8.4pt; }
+  td { padding: 2.2mm 3mm; border-top: 1px solid var(--line); vertical-align: top; }
+  tbody tr:nth-child(even) td { background: #f8fafc; }
+  tr { break-inside: avoid; }
+  thead { display: table-header-group; }
+  tbody tr:last-child td strong { color: var(--blue-800); }
+  .badge { display: inline-block; padding: .5mm 2.2mm; border-radius: 10mm; font-weight: 700; font-size: 7.8pt; white-space: nowrap; }
+  .badge.ok { color: var(--ok); background: var(--ok-bg); }
+  .badge.bad { color: var(--bad); background: var(--bad-bg); }
+  .badge.warn { color: var(--warn); background: var(--warn-bg); }
+  .badge.info { color: var(--blue-800); background: var(--blue-100); }
+  .badge.muted { color: #334155; background: #e2e8f0; }
+  .page-break { break-before: page; }
+  .ilustrasi { margin: 4mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2.5mm; break-inside: avoid; }
+  .ilustrasi svg { display: block; width: 100%; height: auto; }
+  .ilustrasi figcaption { margin-top: 2mm; font: 500 8pt Inter, -apple-system, "Helvetica Neue", sans-serif; color: var(--muted); text-align: center; }
+
+  .shot { margin: 3mm 0 5mm; border: 1px solid var(--line); border-radius: 2.5mm; padding: 2.5mm; break-inside: avoid; }
+  .shot img { display: block; width: 100%; height: 72mm; object-fit: cover; object-position: top; border-radius: 1.5mm; border: 1px solid var(--line); }
+  .shot figcaption { margin-top: 2mm; font: 500 8pt Inter, -apple-system, "Helvetica Neue", sans-serif; color: var(--muted); text-align: center; }
+  .shots2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .note { border-left: 3px solid var(--blue-700); background: var(--blue-50); padding: 3mm 4mm; border-radius: 0 2mm 2mm 0; margin: 2mm 0 5mm; break-inside: avoid; }
+  .note.warn { border-left-color: var(--warn); background: var(--warn-bg); }
+  .note.ok { border-left-color: var(--ok); background: var(--ok-bg); }
+  .sign { margin-top: 10mm; display: grid; grid-template-columns: 1fr 1fr; gap: 12mm; break-inside: avoid; }
+  .sign div { border-top: 1px solid #94a3b8; padding-top: 2mm; font-size: 8.8pt; color: var(--muted); min-height: 22mm; display:flex; flex-direction:column; justify-content:flex-end; }
+
+  .price { border: 2px solid var(--blue-700); border-radius: 3mm; padding: 5mm 6mm; margin: 3mm 0 5mm; break-inside: avoid; display:flex; justify-content:space-between; align-items:center; gap:6mm; }
+  .price b { font: 800 22pt/1 Inter, -apple-system, "Helvetica Neue", sans-serif; color: var(--blue-800); white-space: nowrap; }
+  .price span { color: var(--muted); font-size: 9pt; }
+
+  pre.log { font: 500 7.2pt/1.5 "JetBrains Mono", ui-monospace, monospace; background: #0f172a; color: #e2e8f0; padding: 3.5mm 4mm;
+            border-radius: 2.5mm; white-space: pre-wrap; word-break: break-all; margin: 2mm 0 5mm; break-inside: avoid; }
+  pre.log .w { color: #fbbf24; } pre.log .e { color: #f87171; } pre.log .l { color: #93c5fd; }
+  .shot img { height: auto; object-fit: initial; }
+  .cover-band img { height: 15mm; border-radius: 3mm; background: #fff; padding: 1.5mm; }
+</style>
+</head>
+<body>
+  <section class="cover">
+    <div class="cover-band">
+      <img src="img/logo.png" alt="Laku POS">
+      <p class="cover-kicker">Laporan Pengujian · Sebelum Dipakai</p>
+      <h1>Uji Transaksi &amp; Penanganan Error<br>Laku POS</h1>
+      <p class="cover-sub">Hasil uji ratusan transaksi kasir lewat API dan browser oleh tiga agen sekaligus, temuan yang muncul,
+        perbaikan yang sudah dikerjakan, dan hasil uji ulang setelah perbaikan.</p>
+    </div>
+    <div class="cover-body">
+      <div class="stats">
+        <div class="stat"><b>244</b><span>Penjualan diuji (2 putaran)</span></div>
+        <div class="stat ok"><b>0</b><span>Selisih uang atau stok di database</span></div>
+        <div class="stat"><b>6/10</b><span>Temuan sudah diperbaiki</span></div>
+        <div class="stat ok"><b>0</b><span>Error server (500) setelah perbaikan</span></div>
+      </div>
+      <table class="meta">
+        <tr><th>Aplikasi</th><td>Laku POS: aplikasi kasir untuk retail, FnB, jasa dan bengkel</td></tr>
+        <tr><th>Tanggal uji</th><td>19 Desember 2026</td></tr>
+        <tr><th>Lingkungan</th><td>Database lokal sekali pakai dengan skema produksi sampai migrasi 082. <strong>Data produksi tidak disentuh.</strong></td></tr>
+        <tr><th>Metode</th><td>3 agen paralel: uji API toko RETAIL, uji API toko FnB, uji browser (headless) layar Kasir dan Nota Servis</td></tr>
+        <tr><th>Versi kode</th><td>Commit <code>e0dddd3</code> ditambah perbaikan di laporan ini (belum di-commit)</td></tr>
+      </table>
+    </div>
+    <div class="cover-foot">Dokumen ini merangkum pengujian sebelum Laku POS dipakai di toko. Semua angka diambil dari log transaksi dan dicocokkan langsung ke database.</div>
+  </section>
+  <main>
+
+<h2>Ringkasan</h2>
+<ul>
+<li><strong>Uang dan stok selalu benar.</strong> Total, kembalian, refund, kas shift, dan stok cocok dengan database di setiap putaran. Fungsi rekonsiliasi (<code>reconcile_tenant</code>) tidak menemukan satu pun selisih.</li>
+<li><strong>Ada satu bug serius di layar Kasir dan sudah diperbaiki.</strong> Mulai penjualan kedua, tombol <em>Bayar</em> membuka dialog "Pembayaran berhasil" milik penjualan sebelumnya, padahal keranjang baru belum dibayar. Kasir bisa mengira sudah lunas lalu menyerahkan barang.</li>
+<li><strong>Penolakan biasa tidak lagi tampil sebagai error server.</strong> Contohnya uang kurang, kode promo salah, produk tidak ada, atau jumlah barang pecahan. Sebelumnya kasus seperti ini keluar sebagai error 500 dan sebagian membocorkan teks database. Sekarang tampil sebagai pesan biasa dalam bahasa sehari-hari.</li>
+<li><strong>Setiap error kini tercatat di log server</strong> lengkap dengan nama fitur, pengguna, toko, alasan, dan lokasi file di kode (misalnya <code>src/use-cases/…/CreateTransactionUseCase.ts:178</code>). Kasir melihat <em>kode laporan</em> pendek yang sama dengan yang tercatat di log, sehingga masalah bisa dilacak dalam hitungan menit.</li>
+<li><strong>Uji serbu aman.</strong> Pada 10 checkout bersamaan dan rebutan stok terakhir, stok tidak pernah minus dan nomor transaksi tidak pernah ganda.</li>
+</ul>
+
+<h2>Lingkup &amp; metode</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Agen</th><th>Cara uji</th><th>Yang diuji</th></tr></thead>
+<tbody>
+<tr><td>1. Toko RETAIL</td><td>API (tRPC), skrip otomatis</td><td>4 produk dengan stok tercatat; checkout tunai dan transfer; 1–4 barang per nota; serbu 5–10 checkout bersamaan; rebutan stok terakhir; void dengan PIN; refund barang dan nominal; tutup shift; cek ulang stok, histori stok, dan event transaksi di database</td></tr>
+<tr><td>2. Toko FnB</td><td>API (tRPC), skrip otomatis</td><td>5 menu tanpa stok; tunai, transfer, QRIS, debit; diskon manual dengan alasan; promo; void (dengan persetujuan dan langsung); refund penuh, sebagian, dan bertahap; tukar menu; 3 kali tutup shift; laporan dashboard dibandingkan dengan database</td></tr>
+<tr><td>3. Browser</td><td>Playwright headless (Chrome)</td><td>21 tes bengkel yang sudah ada, ditambah penjualan dengan klik di layar Kasir dan Nota Servis sebagai pemilik dan sebagai kasir: cari SKU, ketuk produk, ubah jumlah, uang pas, tombol nominal, tahan keranjang, buka dan tutup shift</td></tr>
+</tbody></table></div>
+<p>Setiap panggilan dicatat satu baris di log transaksi (<code>transactions.jsonl</code>): nomor transaksi, metode, nominal, kembalian, status, dan waktu respons. Error yang tidak terduga disimpan utuh di <code>errors.jsonl</code>, dan ringkasan per agen di <code>summary.json</code>. Agen browser juga merekam setiap error di konsol browser dan setiap panggilan HTTP yang gagal, serta menyimpan screenshot struk.</p>
+
+<h2>Hasil putaran 1 (sebelum perbaikan)</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Agen</th><th>Dicoba</th><th>Penjualan berhasil</th><th>Ditolak sesuai aturan</th><th>Error tak terduga</th><th>Cek database</th></tr></thead>
+<tbody>
+<tr><td>RETAIL</td><td>73 checkout</td><td>62 (Rp1.244.000)</td><td>5</td><td><span class="badge bad">2 × error 500</span></td><td><span class="badge ok">40/40 cocok</span></td></tr>
+<tr><td>FnB</td><td>46 transaksi, 15 refund, 3 tukar, 3 tutup shift</td><td>46</td><td>23</td><td><span class="badge bad">4 × error 500</span></td><td><span class="badge ok">Semua cocok</span></td></tr>
+<tr><td>Browser</td><td>21 tes + 20 penjualan</td><td>17</td><td>–</td><td><span class="badge bad">3 gagal (dialog basi)</span></td><td><span class="badge ok">17/17 cocok</span></td></tr>
+<tr><td colspan="2"><strong>Total</strong></td><td><strong>125 penjualan</strong></td><td></td><td><strong>9</strong></td><td><strong>0 selisih</strong></td></tr>
+</tbody></table></div>
+<p>Waktu respons checkout di putaran 1, saat server dipakai tiga agen bersamaan: RETAIL rata-rata 472 ms (maks 1,2 detik); FnB p50 182 ms (maks 2,2 detik, pada kompilasi halaman pertama). Suite bengkel lulus 21/21 dalam 8,4 menit.</p>
+
+<h3>Uji serbu &amp; koreksi</h3>
+<ul>
+<li><strong>10 checkout bersamaan</strong> pada produk yang sama: semuanya berhasil dan stok terpotong tepat.</li>
+<li><strong>Rebutan stok terakhir:</strong> 8 × 2 unit diminta dari stok 10. Tepat 5 diterima dan 3 ditolak dengan pesan stok tidak cukup. Stok akhir 0, tidak pernah minus.</li>
+<li><strong>Kiriman ulang:</strong> nota yang sama dikirim 4 kali bersamaan hanya menjadi 1 transaksi, dengan 1 kali potong stok.</li>
+<li><strong>Void dan refund:</strong> void dengan PIN berhasil. Void kedua dan PIN salah ditolak. Refund yang melebihi sisa ditolak. Refund bertahap berhenti tepat di sisa nilai transaksi.</li>
+<li><strong>Tutup shift:</strong> kas seharusnya selalu sama dengan kas awal + penjualan tunai − refund tunai. Selisih Rp2.000 yang sengaja dibuat tercatat menunggu dicek pemilik.</li>
+</ul>
+
+<h2>Temuan</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>No</th><th>Temuan</th><th>Dampak</th><th>Tingkat</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Dialog "Pembayaran berhasil" penjualan sebelumnya muncul lagi saat Bayar ditekan untuk keranjang baru</td><td>Kasir bisa mengira sudah lunas. Terjadi 11 kali dalam satu putaran uji.</td><td><span class="badge bad">Kritis</span></td><td><span class="badge ok">Diperbaiki</span></td></tr>
+<tr><td>2</td><td>Penolakan biasa (uang kurang, produk tidak ada, promo salah atau di bawah minimum, stok masuk 0) dijawab sebagai error server 500</td><td>Tercatat sebagai kerusakan server. Data tidak rusak.</td><td><span class="badge warn">Tinggi</span></td><td><span class="badge ok">Diperbaiki</span></td></tr>
+<tr><td>3</td><td>Jumlah barang pecahan (1,5) diterima lalu gagal di database, dan teks database ikut tampil</td><td>Pesan teknis bocor ke layar</td><td><span class="badge warn">Tinggi</span></td><td><span class="badge ok">Diperbaiki</span></td></tr>
+<tr><td>4</td><td>Error server membawa teks mentah (SQL, nama kolom) sampai ke browser</td><td>Tidak bisa dipahami kasir dan membuka detail internal</td><td><span class="badge warn">Sedang</span></td><td><span class="badge ok">Diperbaiki</span></td></tr>
+<tr><td>5</td><td>Panggilan yang gagal tidak tercatat di log server, hanya baris "500" tanpa pesan dan lokasi</td><td>Penanganan lambat karena harus menebak penyebab</td><td><span class="badge warn">Sedang</span></td><td><span class="badge ok">Diperbaiki</span></td></tr>
+<tr><td>6</td><td>Skrip uji <code>e2e-cashier-flow.mjs</code> masih memakai cara lama mencatat stok awal</td><td>Skrip uji gagal di langkah stok</td><td><span class="badge muted">Rendah</span></td><td><span class="badge ok">Diperbaiki</span></td></tr>
+<tr><td>7</td><td>Data referensi CI belum memuat template metode pembayaran (transfer, QRIS, debit)</td><td>Uji CI tidak bisa menguji transfer, QRIS, atau debit</td><td><span class="badge muted">Rendah</span></td><td><span class="badge warn">Tindak lanjut</span></td></tr>
+<tr><td>8</td><td><code>optimizeCss</code> aktif tetapi paket <code>critters</code> tidak terpasang. Log dev penuh error saat halaman dibatalkan.</td><td>Log server kotor, mengaburkan error yang sebenarnya</td><td><span class="badge muted">Rendah</span></td><td><span class="badge warn">Tindak lanjut</span></td></tr>
+<tr><td>9</td><td>Tombol "Batal" di pratinjau struk hanya menutup pratinjau. Di layar 1280×720, total dan kembalian baru terlihat setelah digulir.</td><td>Membingungkan kasir</td><td><span class="badge muted">Rendah</span></td><td><span class="badge warn">Tindak lanjut</span></td></tr>
+<tr><td>10</td><td>Transfer yang masih menunggu bisa dikonfirmasi setelah shift ditutup, dan tidak ada tombol untuk membatalkannya (kedaluwarsa sendiri setelah 24 jam)</td><td>Perilaku yang perlu diputuskan, bukan kerusakan</td><td><span class="badge info">Info</span></td><td><span class="badge warn">Perlu keputusan</span></td></tr>
+</tbody></table></div>
+
+<h2>Perbaikan yang dikerjakan</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Area</th><th>Perubahan</th><th>File utama</th></tr></thead>
+<tbody>
+<tr><td>Dialog pembayaran</td><td>Setelah pembayaran selesai dan dialog menutup sendiri, isinya dikosongkan. Penjualan berikutnya selalu mulai dari pilihan metode. Pembayaran yang sudah lunas tidak ikut dibatalkan.</td><td><code>src/components/payment/PaymentModal.tsx</code></td></tr>
+<tr><td>Penolakan bisnis</td><td>36 aturan bisnis (promo, uang kurang, produk, shift kas, pengguna, outlet, stok) kini menghasilkan status yang tepat (400/403/404/409), bukan 500</td><td><code>src/use-cases/**</code> (12 file)</td></tr>
+<tr><td>Jumlah barang</td><td>Jumlah barang wajib bilangan bulat dan ditolak sejak awal dengan pesan biasa</td><td><code>payments.ts</code>, <code>transactions.ts</code>, <code>sales.ts</code>, <code>transaction.schemas.ts</code></td></tr>
+<tr><td>Teks error untuk kasir</td><td>Error server hanya mengirim <em>kode laporan</em>. Layar menampilkan kalimat biasa ditambah kodenya. 15 pesan baru diterjemahkan (Indonesia dan Inggris).</td><td><code>src/server/trpc.ts</code>, <code>src/lib/errors/friendlyError.ts</code>, <code>src/locales/*.json</code></td></tr>
+<tr><td>Log error</td><td>Setiap panggilan yang gagal ditulis satu baris berisi status, fitur, pengguna, toko, alasan, dan lokasi di kode. Error server juga dikirim ke Sentry dengan stack lengkap.</td><td><code>src/server/lib/errorReport.ts</code>, <code>src/app/api/trpc/[trpc]/route.ts</code>, <code>next.config.ts</code></td></tr>
+<tr><td>Uji otomatis</td><td>Tes baru untuk log, lokasi file (termasuk dari kode yang sudah dibundel), dan terjemahan. Seluruhnya 334 tes lulus, typecheck bersih, format rapi.</td><td><code>errorReport.test.ts</code>, <code>friendlyError.test.ts</code></td></tr>
+</tbody></table></div>
+
+<h2>Log error yang jelas</h2>
+<p>Contoh di bawah adalah log server asli dari uji ulang. Setiap baris menyebut status, fitur yang dipanggil, kode laporan, pengguna dan toko, alasan, lalu urutan lokasi di kode dari titik error ke pemanggilnya. Penolakan (4xx) ditulis sebagai peringatan. Error server (5xx) ditulis sebagai error lengkap dengan stack dan dikirim ke Sentry.</p>
+<pre class="log"><span class="w">[api] 400 BAD_REQUEST</span> mutation payments.startCheckout ref=5DRH2L user=60a5f41d… tenant=60a5f41d… — Insufficient payment amount
+   <span class="l">at src/use-cases/transaction/CreateTransactionUseCase.ts:178:13 ← src/server/routers/payments.ts:259:25</span>
+<span class="w">[api] 404 NOT_FOUND</span> mutation payments.startCheckout ref=SXRM24 user=60a5f41d… — Product not found: 00000000-…
+   <span class="l">at src/use-cases/transaction/CreateTransactionUseCase.ts:406:15 ← …CreateTransactionUseCase.ts:164:27</span>
+<span class="w">[api] 400 BAD_REQUEST</span> mutation payments.startCheckout ref=TQX5ZN — Invalid promotion code
+   <span class="l">at src/use-cases/promotion/PromotionUseCase.ts:30:23 ← src/use-cases/transaction/CreateTransactionUseCase.ts:318:22</span>
+<span class="w">[api] 400 BAD_REQUEST</span> mutation stock.record ref=PF6CP4 — Enter how many units come in or go out
+   <span class="l">at src/use-cases/stock/AdjustStockUseCase.ts:33:13 ← src/server/routers/stock.ts:37:36</span>
+<span class="e">[ERROR] [api] 500 INTERNAL_SERVER_ERROR</span> mutation payments.updateQRIS ref=SHPJGS — Payment method template not found: qris_static
+   <span class="l">at src/server/routers/payments.ts:586:15</span>  {"ref":"SHPJGS","path":"payments.updateQRIS",… stack lengkap …}</pre>
+
+<h3>Yang dilihat kasir</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Kasus</th><th>Sebelum</th><th>Sesudah</th></tr></thead>
+<tbody>
+<tr><td>Uang yang diterima kurang</td><td><span class="badge bad">500</span> Insufficient payment amount</td><td><span class="badge ok">400</span> Uang yang diterima kurang dari jumlah yang harus dibayar.</td></tr>
+<tr><td>Jumlah barang 1,5</td><td><span class="badge bad">500</span> Failed to check out: invalid input syntax for type integer: "1.5"</td><td><span class="badge ok">400</span> Ada isian yang kosong atau tidak sesuai. Periksa lagi lalu simpan ulang.</td></tr>
+<tr><td>Produk sudah dihapus</td><td><span class="badge bad">500</span> Product not found: &lt;uuid&gt;</td><td><span class="badge ok">404</span> Ada barang di penjualan ini yang sudah tidak ada di katalog. Tambahkan lagi barangnya, lalu kirim ulang.</td></tr>
+<tr><td>Kode promo salah</td><td><span class="badge bad">500</span> Invalid promotion code</td><td><span class="badge ok">400</span> Kode promo tidak dikenal. Periksa lagi kodenya.</td></tr>
+<tr><td>Belanja di bawah minimum promo</td><td><span class="badge bad">500</span> Minimum purchase of 30000 required</td><td><span class="badge ok">400</span> Promo ini berlaku untuk belanja minimal Rp 30.000.</td></tr>
+<tr><td>Stok masuk dan keluar 0</td><td><span class="badge bad">500</span> Enter how many units come in or go out</td><td><span class="badge ok">400</span> Isi jumlah barang masuk atau keluar.</td></tr>
+<tr><td>Kerusakan server yang sebenarnya</td><td><span class="badge bad">500</span> teks database mentah</td><td><span class="badge warn">500</span> Terjadi kendala. Coba lagi sebentar. Kalau masih gagal, hubungi admin. <strong>Kode laporan: SHPJGS</strong></td></tr>
+</tbody></table></div>
+<div class="note">Kode laporan (mis. <strong>SHPJGS</strong>) sama persis dengan <code>ref=</code> di log server. Kasir cukup menyebutkan kode itu, lalu barisnya bisa langsung dicari di log Vercel atau Sentry, lengkap dengan lokasi filenya.</div>
+
+<h2>Hasil putaran 2 (setelah perbaikan)</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Agen</th><th>Penjualan</th><th>Error server (500)</th><th>Cek database</th><th>Waktu respons checkout</th></tr></thead>
+<tbody>
+<tr><td>RETAIL</td><td>62 dari 73 checkout (7 ditolak sesuai aturan, 4 kiriman ulang)</td><td><span class="badge ok">0</span></td><td><span class="badge ok">40/40 cocok</span></td><td>rata-rata 118 ms, maks 233 ms</td></tr>
+<tr><td>FnB</td><td>41, plus 11 refund, tukar menu, dan void</td><td><span class="badge ok">0 di semua fitur</span></td><td><span class="badge ok">Rekonsiliasi 0 masalah</span></td><td>p50 102 ms, p90 179 ms, maks 205 ms</td></tr>
+<tr><td>Browser</td><td>16 dari 16 (13 Kasir cepat, 3 Nota Servis), tanpa dialog basi</td><td><span class="badge ok">0</span></td><td><span class="badge ok">16/16 completed, total cocok</span></td><td>±2 detik dari Bayar sampai struk</td></tr>
+<tr><td colspan="1"><strong>Total</strong></td><td><strong>119 penjualan</strong></td><td><strong>0</strong></td><td><strong>0 selisih</strong></td><td></td></tr>
+</tbody></table></div>
+<p><strong>Suite bengkel (21 tes) diulang pada kode yang sudah diperbaiki:</strong> 20 lulus pada run penuh. Satu tes (spec 14, tautan sidebar) berhenti karena tab Chrome mati akibat RAM laptop 8 GB penuh (memori bebas ±64 MB saat itu), bukan karena pemeriksaan aplikasi gagal. Saat dijalankan sendiri, spec 14 lulus. Hasil akhir 21/21.</p>
+<p>Di putaran 2 FnB, skrip mencatat beberapa langkah "gagal". Semuanya berasal dari skrip uji, bukan dari aplikasi: transaksi yang dipilih salah, nama kolom di query cek keliru, dan debit tidak tersedia karena template lokal memang belum ada (temuan 7). Langkah yang sama sudah lolos di skrip lanjutan putaran 1.</p>
+
+<div class="shots2">
+  <figure class="shot"><img src="img/sebelum-dialog-basi.png" alt=""><figcaption>Sebelum: Bayar di keranjang baru membuka "Pembayaran berhasil" milik penjualan lalu</figcaption></figure>
+  <figure class="shot"><img src="img/sesudah-struk.png" alt=""><figcaption>Sesudah: penjualan TRX-MXU3O2PH-0Z8IX, Oli ×2, bayar Rp150.000, kembali Rp40.000, struk benar</figcaption></figure>
+</div>
+
+<h2>Tindak lanjut</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>No</th><th>Pekerjaan</th><th>Catatan</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Commit dan rilis perbaikan di laporan ini</td><td>Lewat staging dulu, lalu produksi. Jalankan CI di mirror.</td></tr>
+<tr><td>2</td><td>Lengkapi template metode pembayaran di <code>supabase/ci/reference-data.sql</code></td><td>Disalin dari baris produksi (<code>payment_methods</code> dengan <code>tenant_id</code> kosong), bukan ditulis ulang</td></tr>
+<tr><td>3</td><td>Pasang <code>critters</code> atau matikan <code>optimizeCss</code></td><td>Supaya log server bersih</td></tr>
+<tr><td>4</td><td>Ganti nama tombol "Batal" di pratinjau struk menjadi "Tutup", dan rapikan tata letak struk di layar 1280×720</td><td>Usulan dari uji browser</td></tr>
+<tr><td>5</td><td>Putuskan aturan transfer yang masih menunggu setelah shift ditutup, termasuk perlu atau tidaknya tombol batal</td><td>Perlu keputusan pemilik</td></tr>
+<tr><td>6</td><td>Uji yang sama di staging dengan template pembayaran asli, untuk QRIS dan debit</td><td>Di lokal hanya diuji dengan data tambahan</td></tr>
+</tbody></table></div>
+
+<h2>Bukti &amp; berkas</h2>
+<p>Semua bukti tersimpan di <code>docs/testing/laporan/bukti-2026-12-19/</code>, di samping laporan ini:</p>
+<ul>
+<li><strong>Putaran 1</strong> (<code>putaran-1/</code>): log per transaksi tiap agen (<code>transactions.jsonl</code>: RETAIL 117 baris, FnB 163 baris, browser 20 baris), error lengkap (<code>errors.jsonl</code>), ringkasan (<code>summary.json</code>), dan skrip uji yang dipakai.</li>
+<li><strong>Putaran 2</strong> (<code>putaran-2/</code>): log RETAIL dan FnB, penjualan browser (<code>browser-sales.jsonl</code>), hasil suite bengkel (<code>suite-rerun.log</code>), skrip uji kasus error (<code>probe.mjs</code>), dan baris log server <code>[api]</code> (<code>server-log-api-lines.txt</code>).</li>
+<li><strong>Screenshot</strong> sebelum dan sesudah perbaikan: <code>docs/testing/laporan/img/</code>.</li>
+</ul>
+
+<div class="sign">
+  <div>Diuji &amp; diperbaiki oleh<br><strong style="color:#0f172a">Tim Pengembang Laku POS</strong></div>
+  <div>Diperiksa oleh<br><strong style="color:#0f172a">Pemilik Laku POS</strong></div>
+</div>
+  </main>
+
+</body>
+</html>

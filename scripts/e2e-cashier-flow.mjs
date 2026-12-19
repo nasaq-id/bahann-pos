@@ -276,10 +276,10 @@ async function runFlow(type) {
           productId: p.id,
           outletId: ctx.outlet.id,
           stockDate: today,
-          stockAwal: 20,
-          stockIn: 0,
+          // Only the change is sent (AdjustStockUseCase): 20 units come in on an empty level.
+          kind: 'receive',
+          stockIn: 20,
           stockOut: 0,
-          stockAkhir: 20,
         })
       })
     }

@@ -1,0 +1,104 @@
+{
+  "tenant": "c90acf3d-401d-4450-a8cc-626ea7d2d99a",
+  "results": [
+    {
+      "name": "refund without open shift refused (REFUND_NEEDS_OPEN_SHIFT, 4xx), nothing recorded",
+      "ok": false,
+      "detail": {
+        "openShifts": 0,
+        "sale": "TRX-SIMV162201-1-0542",
+        "request": "409 A pending approval request already exists for this transaction",
+        "outcome": "409 A pending approval request already exists for this transaction",
+        "refundRows": 0
+      }
+    },
+    {
+      "name": "item refund on a discounted sale is whole rupiah",
+      "ok": true,
+      "detail": {
+        "sale": "TRX-XVV162201-CA-MXU7NJ4K1",
+        "subtotal": 114000,
+        "discount": 7983,
+        "refundAmount": "72538.00",
+        "exactShare": 72537.94736842105,
+        "approve": "ok"
+      }
+    },
+    {
+      "name": "pending QRIS holds stock, cancelCheckout returns it and ends the sale",
+      "ok": true,
+      "detail": {
+        "number": "TRX-XVV162201-QR-MXU7NJIP2",
+        "before": 143,
+        "held": 141,
+        "after": 143,
+        "reserved": true,
+        "cancel": "{\"cancelled\":true,\"alreadyPaid\":false,\"transactionId\":\"f4f7635b-837c-4337-bacb-256c225799a2\"}",
+        "final": {
+          "status": "voided",
+          "pay": "cancelled"
+        }
+      }
+    },
+    {
+      "name": "second cancel of the same checkout: no 5xx, stock unchanged",
+      "ok": true,
+      "detail": "200 {\"cancelled\":false,\"alreadyPaid\":false,\"transactionId\":\"f4f7635b-837c-4337-bacb-256c225799a2\"}"
+    },
+    {
+      "name": "cancel after another device confirmed: sale stays paid, answer says alreadyPaid",
+      "ok": true,
+      "detail": {
+        "number": "TRX-XVV162201-QR-MXU7NJT83",
+        "confirm": "ok",
+        "cancel": "{\"cancelled\":false,\"alreadyPaid\":true,\"transactionId\":\"20fe851a-5044-4406-af33-60a0baad532b\"}",
+        "final": {
+          "status": "completed",
+          "pay": "paid",
+          "reference_code": "XVV162201A68640"
+        },
+        "stockBefore": 71,
+        "stockAfter": 70
+      }
+    },
+    {
+      "name": "confirm a paid QRIS with another reference: QRIS_ALREADY_CONFIRMED, reference kept",
+      "ok": true,
+      "detail": {
+        "answer": "400 QRIS_ALREADY_CONFIRMED:XVV162201A68640",
+        "reference": "XVV162201A68640"
+      }
+    },
+    {
+      "name": "confirm again with the same reference: no 5xx",
+      "ok": true,
+      "detail": "ok (idempotent)"
+    },
+    {
+      "name": "5 concurrent QRIS same amount: 5 different QRIS amounts",
+      "ok": true,
+      "detail": "18501,18503,18504,18502,18500"
+    },
+    {
+      "name": "expired pending transfer ended by pos_expire_checkouts, stock back",
+      "ok": true,
+      "detail": {
+        "before": 101,
+        "held": 100,
+        "after": 101,
+        "status": "voided",
+        "fn": 1
+      }
+    },
+    {
+      "name": "reconcile_tenant after the 083 checks finds nothing",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "no stock below 0",
+      "ok": true,
+      "detail": "0"
+    }
+  ]
+}

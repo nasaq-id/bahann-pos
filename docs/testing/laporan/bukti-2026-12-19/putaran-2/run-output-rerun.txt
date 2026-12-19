@@ -1,0 +1,255 @@
+RUN mxu3ih12 ci+e2e-fnb-mxu3ih12@lakupos.test
+  OK   [setup] Register FNB tenant — ci+e2e-fnb-mxu3ih12@lakupos.test (3088ms)
+  OK   [setup] Verify email (200ms)
+  OK   [setup] Login (98ms)
+  tenant e00dc41c-907b-4d83-ae96-112b276e3ac6 user e00dc41c-907b-4d83-ae96-112b276e3ac6
+  OK   [setup] Business profile FNB (23ms)
+  OK   [setup] Outlet — E2E Resto mxu3ih12 (19ms)
+  OK   [setup] Create MENU/UNTRACKED Nasi Goreng Rp20.000 HPP Rp9.000 (20ms)
+  OK   [setup] Create MENU/UNTRACKED Mie Ayam Rp15.000 HPP Rp6.000 (32ms)
+  OK   [setup] Create MENU/UNTRACKED Es Teh Manis Rp5.000 HPP Rp1.500 (19ms)
+  OK   [setup] Create MENU/UNTRACKED Kopi Susu Rp8.000 HPP Rp2.500 (17ms)
+  OK   [setup] Create MENU/UNTRACKED Ayam Geprek Rp25.000 HPP Rp12.000 (26ms)
+  OK   [setup] Set PIN (122ms)
+  OK   [setup] Set bank account (45ms)
+  OK   [setup] Create promotion PCT10 (10%, min 30rb, max 7.5rb) — HEMAT10MXU3IH12 (50ms)
+  OK   [setup] Create promotion FIX5 (5rb off, max 2 uses) (45ms)
+#015 OK open 65ms
+  OK   [setup] Open shift (opening Rp150.000) (65ms)
+#016 TOLAK(sesuai harapan) open CONFLICT Gagal buka shift — masih ada shift open yang belum ditutup 56ms
+  OK   [refusal] Second open shift refused — CONFLICT: Gagal buka shift — masih ada shift open yang belum ditutup (57ms)
+#017 OK cash TRX-1797665317263-6C00HHC9Z Rp50.000 kembali Rp50.000 124ms
+  OK   [checkout] Tunai #1 (cash, Rp50.000, bayar Rp100.000) — TRX-1797665317263-6C00HHC9Z, kembalian Rp50.000 (187ms)
+#018 OK cash TRX-1797665317461-GVDO32YFW Rp23.000 kembali Rp27.000 101ms
+  OK   [checkout] Tunai #2 (cash, Rp23.000, bayar Rp50.000) — TRX-1797665317461-GVDO32YFW, kembalian Rp27.000 (179ms)
+#019 OK cash TRX-1797665317595-0CSXFOF3Y Rp98.000 kembali Rp2.000 57ms
+  OK   [checkout] Tunai #3 (cash, Rp98.000, bayar Rp100.000) — TRX-1797665317595-0CSXFOF3Y, kembalian Rp2.000 (129ms)
+#020 OK cash TRX-1797665317733-Z4G2EDPZL Rp5.000 kembali Rp0 76ms
+  OK   [checkout] Tunai #4 (cash, Rp5.000, bayar Rp5.000) — TRX-1797665317733-Z4G2EDPZL, kembalian Rp0 (190ms)
+#021 OK cash TRX-1797665317913-BXF00Q7DO Rp73.000 kembali Rp27.000 70ms
+  OK   [checkout] Tunai #5 (cash, Rp73.000, bayar Rp100.000) — TRX-1797665317913-BXF00Q7DO, kembalian Rp27.000 (146ms)
+#022 OK cash TRX-1797665318058-FV2O4I0QV Rp32.000 kembali Rp18.000 49ms
+  OK   [checkout] Tunai #6 (cash, Rp32.000, bayar Rp50.000) — TRX-1797665318058-FV2O4I0QV, kembalian Rp18.000 (147ms)
+#023 OK cash TRX-1797665318221-0MBXBA80O Rp40.000 kembali Rp10.000 76ms
+  OK   [checkout] Tunai #7 (cash, Rp40.000, bayar Rp50.000) — TRX-1797665318221-0MBXBA80O, kembalian Rp10.000 (138ms)
+#024 OK cash TRX-1797665318357-5ANQIPNU0 Rp41.000 kembali Rp9.000 66ms
+  OK   [checkout] Tunai #8 (cash, Rp41.000, bayar Rp50.000) — TRX-1797665318357-5ANQIPNU0, kembalian Rp9.000 (161ms)
+#025 OK cash TRX-1797665318511-98HLB2FZF Rp100.000 kembali Rp50.000 55ms
+  OK   [checkout] Tunai #9 (cash, Rp100.000, bayar Rp150.000) — TRX-1797665318511-98HLB2FZF, kembalian Rp50.000 (111ms)
+#026 OK cash TRX-1797665318610-WNECUARDW Rp50.000 kembali Rp50.000 47ms
+  OK   [checkout] Tunai #10 (cash, Rp50.000, bayar Rp100.000) — TRX-1797665318610-WNECUARDW, kembalian Rp50.000 (108ms)
+#027 TOLAK(sesuai harapan) cash BAD_REQUEST Insufficient payment amount 38ms
+  OK   [refusal] Cash paid less than total refused — BAD_REQUEST: Insufficient payment amount (38ms)
+#028 TOLAK(sesuai harapan) cash BAD_REQUEST [
+ {
+ "origin": "number",
+ "code": "too_small",
+ "minimum": 0,
+ "inclusive": false,
+ "path": [
+ "items",
+ 0,
+ "quantity"
+ ],
+ "message": "Too small: expected number to be >0"
+ }
+] 18ms
+  OK   [refusal] Quantity 0 refused — BAD_REQUEST: [
+  {
+    "origin": "number",
+    "code": "too_small",
+    "minimum": 0,
+    "inclusive": false,
+    "path": [
+      "items",
+      0,
+      "quantity"
+    ],
+    "message": "Too small: expected number to be >0"
+  }
+] (18ms)
+#029 TOLAK(sesuai harapan) cash BAD_REQUEST A promo discount needs its promo code 37ms
+  OK   [refusal] Discount amount without promo code refused — BAD_REQUEST: A promo discount needs its promo code (38ms)
+#030 TOLAK(sesuai harapan) cash NOT_FOUND Product not found: 00000000-0000-4000-8000-000000000001 61ms
+  OK   [refusal] Unknown product refused — NOT_FOUND: Product not found: 00000000-0000-4000-8000-000000000001 (61ms)
+  OK   [check] Refused checkouts left no transaction rows (44ms)
+#031 OK bank_transfer TRX-1797665318957-WW1QEZC2X Rp50.000 53ms
+  OK   [checkout] Transfer #1 (bank_transfer, Rp50.000) — TRX-1797665318957-WW1QEZC2X (122ms)
+#032 OK confirmCheckout 51ms
+  OK   [checkout] Confirm transfer #1 TRX-1797665318957-WW1QEZC2X (83ms)
+#033 OK bank_transfer TRX-1797665319166-UVFS42QCD Rp36.000 53ms
+  OK   [checkout] Transfer #2 (bank_transfer, Rp36.000) — TRX-1797665319166-UVFS42QCD (118ms)
+#034 OK confirmCheckout 41ms
+  OK   [checkout] Confirm transfer #2 TRX-1797665319166-UVFS42QCD (71ms)
+#035 OK bank_transfer TRX-1797665319346-OY6G7TF7R Rp45.000 41ms
+  OK   [checkout] Transfer #3 (bank_transfer, Rp45.000) — TRX-1797665319346-OY6G7TF7R (113ms)
+#036 OK confirmCheckout 30ms
+  OK   [checkout] Confirm transfer #3 TRX-1797665319346-OY6G7TF7R (61ms)
+#037 OK confirmCheckout 26ms
+  OK   [check] Confirm transfer twice is idempotent (58ms)
+#038 OK bank_transfer TRX-1797665319594-FPG7JGGPS Rp13.000 56ms
+  OK   [checkout] Transfer pending (never confirmed) (bank_transfer, Rp13.000) — TRX-1797665319594-FPG7JGGPS (128ms)
+#039 TOLAK(sesuai harapan) void BAD_REQUEST Can only request approval for completed transactions 27ms
+  OK   [refusal] Void of pending (unpaid) transfer refused — BAD_REQUEST: Can only request approval for completed transactions (27ms)
+#040 TOLAK(sesuai harapan) refund BAD_REQUEST Can only refund completed transactions 126ms
+  OK   [refusal] Refund of pending transfer refused — BAD_REQUEST: Can only refund completed transactions (127ms)
+#041 ERR debit BAD_REQUEST Payment method is not active 22ms
+  FAIL [checkout] Debit card (debit, Rp30.000) — BAD_REQUEST Payment method is not active (23ms)
+#042 OK cash TRX-1797665319899-800YHX9XI Rp45.000 kembali Rp5.000 59ms
+  OK   [checkout] Manual discount 5rb ROUNDING (cash, Rp45.000, bayar Rp50.000) — TRX-1797665319899-800YHX9XI, kembalian Rp5.000, alasan ROUNDING (153ms)
+#043 TOLAK(sesuai harapan) cash BAD_REQUEST Describe the reason for this discount 41ms
+  OK   [refusal] Manual discount OTHER without note refused — BAD_REQUEST: Describe the reason for this discount (42ms)
+#044 TOLAK(sesuai harapan) cash BAD_REQUEST The discount is larger than the amount due 38ms
+  OK   [refusal] Manual discount larger than total refused — BAD_REQUEST: The discount is larger than the amount due (38ms)
+#045 OK cash TRX-1797665320121-1UDEIRZPE Rp45.000 kembali Rp5.000 49ms
+  OK   [checkout] Manual discount OTHER with note (cash, Rp45.000, bayar Rp50.000) — TRX-1797665320121-1UDEIRZPE, kembalian Rp5.000, alasan OTHER (128ms)
+#046 OK cash TRX-1797665320254-N4RKLWMRH Rp15.000 kembali Rp5.000 49ms
+  OK   [checkout] Line price override COMPLAINT (Mie 15rb -> 10rb) (cash, Rp15.000, bayar Rp20.000) — TRX-1797665320254-N4RKLWMRH, kembalian Rp5.000 (130ms)
+#047 OK cash TRX-1797665320432-XFJYOMPLI Rp52.200 kembali Rp7.800 115ms
+  OK   [checkout] Promo 10% (cash, Rp52.200, bayar Rp60.000) — TRX-1797665320432-XFJYOMPLI, kembalian Rp7.800 (185ms)
+#048 OK cash TRX-1797665320672-ZFBUUOUFN Rp92.500 kembali Rp7.500 172ms
+  OK   [checkout] Promo 10% capped at 7.5rb (cash, Rp92.500, bayar Rp100.000) — TRX-1797665320672-ZFBUUOUFN, kembalian Rp7.500 (261ms)
+#049 TOLAK(sesuai harapan) cash BAD_REQUEST Minimum purchase of 30000 required 139ms
+  OK   [refusal] Promo below minimum purchase refused — BAD_REQUEST: Minimum purchase of 30000 required (140ms)
+#050 TOLAK(sesuai harapan) cash BAD_REQUEST Invalid promotion code 106ms
+  OK   [refusal] Invalid promo code refused — BAD_REQUEST: Invalid promotion code (107ms)
+#051 OK cash TRX-1797665321121-UF94R51WI Rp10.000 kembali Rp10.000 98ms
+  OK   [checkout] Promo fixed 5rb use 1 (cash, Rp10.000, bayar Rp20.000) — TRX-1797665321121-UF94R51WI, kembalian Rp10.000 (193ms)
+#052 OK cash TRX-1797665321336-0VFS3X0TC Rp25.000 kembali Rp5.000 166ms
+  OK   [checkout] Promo fixed 5rb use 2 (cash, Rp25.000, bayar Rp30.000) — TRX-1797665321336-0VFS3X0TC, kembalian Rp5.000 (237ms)
+#053 TOLAK(sesuai harapan) cash BAD_REQUEST Promotion usage limit reached 115ms
+  OK   [refusal] Promo fixed 5rb use 3 refused (maxUses 2) — BAD_REQUEST: Promotion usage limit reached (115ms)
+  OK   [check] promotion_usage rows / uses_count — [{"code":"FIX5MXU3IH12","uses_count":2,"usage_rows":2,"disc":10000},{"code":"HEMAT10MXU3IH12","uses_count":2,"usage_rows":2,"disc":13300}] (37ms)
+#054 OK cash FNB-mxu3ih12-IDEM Rp16.000 kembali Rp4.000 65ms
+  OK   [checkout] Checkout with client sale number (cash, Rp16.000, bayar Rp20.000) — FNB-mxu3ih12-IDEM, kembalian Rp4.000 (125ms)
+#055 OK cash FNB-mxu3ih12-IDEM Rp16.000 kembali Rp4.000 77ms
+  OK   [check] Replay same sale number returns the same sale (105ms)
+#056 OK cash FNB-mxu3ih12-IDEM Rp16.000 kembali Rp84.000 102ms
+  OK   [check] Replay same number with a different basket — returned the stored sale (amount 16000) — not refused (131ms)
+#057 OK cash TRX-1797665322150-UO2VMXVF9 Rp20.000 kembali Rp80.000 193ms
+#058 OK cash TRX-1797665322155-ICH45F5US Rp24.000 kembali Rp76.000 202ms
+#059 OK cash TRX-1797665322156-XZYAPW12W Rp10.000 kembali Rp90.000 204ms
+#060 OK cash TRX-1797665322161-5V8SKSNL7 Rp15.000 kembali Rp85.000 204ms
+#061 OK cash TRX-1797665322153-9ZC2CEUNW Rp33.000 kembali Rp67.000 205ms
+  OK   [check] Burst 1: 5 parallel cash checkouts — 5 ok in 206ms: TRX-1797665322150-UO2VMXVF9, TRX-1797665322156-XZYAPW12W, TRX-1797665322153-9ZC2CEUNW, TRX-1797665322161-5V8SKSNL7, TRX-1797665322155-ICH45F5US (206ms)
+#062 OK cash TRX-1797665322282-Q0FCUCS2K Rp10.000 kembali Rp90.000 112ms
+#063 OK cash TRX-1797665322279-2INK19H5H Rp20.000 kembali Rp80.000 114ms
+#064 OK cash TRX-1797665322283-SH3LUBF8L Rp33.000 kembali Rp67.000 120ms
+#065 OK cash TRX-1797665322287-3FNH1I73E Rp15.000 kembali Rp85.000 121ms
+#066 OK cash TRX-1797665322284-NS1K7HQKE Rp24.000 kembali Rp76.000 122ms
+  OK   [check] Burst 2: 5 parallel cash checkouts — 5 ok in 122ms: TRX-1797665322279-2INK19H5H, TRX-1797665322282-Q0FCUCS2K, TRX-1797665322283-SH3LUBF8L, TRX-1797665322287-3FNH1I73E, TRX-1797665322284-NS1K7HQKE (122ms)
+#067 OK cash TRX-1797665322397-ZPPC4QJJG Rp20.000 kembali Rp80.000 110ms
+#068 OK cash TRX-1797665322406-YJIYSVWDX Rp33.000 kembali Rp67.000 117ms
+#069 OK cash TRX-1797665322404-JRYS4FK0G Rp10.000 kembali Rp90.000 119ms
+#070 OK cash TRX-1797665322406-0PMAY1P7H Rp15.000 kembali Rp85.000 120ms
+#071 OK cash TRX-1797665322410-0JK2DLLUA Rp24.000 kembali Rp76.000 125ms
+  OK   [check] Burst 3: 5 parallel cash checkouts — 5 ok in 125ms: TRX-1797665322397-ZPPC4QJJG, TRX-1797665322404-JRYS4FK0G, TRX-1797665322406-YJIYSVWDX, TRX-1797665322406-0PMAY1P7H, TRX-1797665322410-0JK2DLLUA (125ms)
+#072 OK cash FNB-mxu3ih12-PAR Rp25.000 kembali Rp5.000 173ms
+#073 OK cash FNB-mxu3ih12-PAR Rp25.000 kembali Rp5.000 175ms
+#074 OK cash FNB-mxu3ih12-PAR Rp25.000 kembali Rp5.000 177ms
+#075 OK cash FNB-mxu3ih12-PAR Rp25.000 kembali Rp5.000 178ms
+#076 OK cash FNB-mxu3ih12-PAR Rp25.000 kembali Rp5.000 179ms
+  OK   [check] Burst 4: 5 parallel replays of one sale number -> one sale — 5 returned same sale, 0 errors  (207ms)
+  OK   [correction] corrections_need_approval defaults to true (27ms)
+#077 OK void 29ms
+  OK   [correction] Void request TRX-1797665317263-6C00HHC9Z (29ms)
+#078 TOLAK(sesuai harapan) void CONFLICT A pending approval request already exists for this transaction 32ms
+  OK   [refusal] Second void request on same sale refused (CONFLICT) — CONFLICT: A pending approval request already exists for this transaction (32ms)
+#079 TOLAK(sesuai harapan) approve UNAUTHORIZED PIN salah 122ms
+  OK   [refusal] Approve with wrong PIN refused — UNAUTHORIZED: PIN salah (123ms)
+#080 OK approve 126ms
+  OK   [correction] Approve void with PIN TRX-1797665317263-6C00HHC9Z (161ms)
+#081 TOLAK(sesuai harapan) approve BAD_REQUEST Approval request is not pending 98ms
+  OK   [refusal] Approve the same request again refused — BAD_REQUEST: Approval request is not pending (98ms)
+#082 TOLAK(sesuai harapan) refund BAD_REQUEST Can only refund completed transactions 30ms
+  OK   [refusal] Refund of voided sale refused — BAD_REQUEST: Can only refund completed transactions (31ms)
+#083 OK void 30ms
+#084 OK reject 25ms
+  OK   [correction] Void request then reject TRX-1797665317461-GVDO32YFW (96ms)
+#085 OK refund refund Rp98.000 34ms
+#086 OK approve refund Rp98.000 107ms
+  OK   [correction] Whole-sale refund TRX-1797665317595-0CSXFOF3Y Rp98.000 (177ms)
+#087 TOLAK(sesuai harapan) refund BAD_REQUEST REFUND_NOTHING_LEFT 27ms
+  OK   [refusal] Refund of fully refunded sale refused — BAD_REQUEST: REFUND_NOTHING_LEFT (27ms)
+#088 TOLAK(sesuai harapan) void BAD_REQUEST Can only request approval for completed transactions 30ms
+  OK   [refusal] Void of refunded sale refused — BAD_REQUEST: Can only request approval for completed transactions (30ms)
+#089 OK refundable 32ms
+  FAIL [correction] Partial item refund 1x Nasi Goreng on TRX-1797665317733-Z4G2EDPZL —  refundable [{"id":"558435ee-11d7-42ab-aa2b-597343f20230","name":"Es Teh Manis","sold":1,"left":1,"unitAmount":5000,"tracked":false}] (32ms)
+  FAIL [refusal] Refund more items than left refused —  unexpected message: undefined Cannot read properties of undefined (reading 'id') (0ms)
+#090 OK void 25ms
+  FAIL [refusal] Void after partial refund refused —  accepted, but should have been refused (25ms)
+#091 OK refund refund Rp5.000 29ms
+#092 OK approve refund Rp5.000 112ms
+  OK   [correction] Amount refund Rp5.000 on TRX-1797665317913-BXF00Q7DO (Rp73.000) (171ms)
+#093 OK refund refund Rp9.600 30ms
+#094 OK approve refund Rp9.600 106ms
+#095 OK refund refund Rp9.600 28ms
+#096 OK approve refund Rp9.600 112ms
+#097 TOLAK(sesuai harapan) refund BAD_REQUEST REFUND_TOO_LARGE:12800.00 25ms
+#098 OK refund refund Rp12.800 25ms
+#099 OK approve refund Rp12.800 121ms
+  OK   [correction] Multi partial refunds on TRX-1797665318058-FV2O4I0QV (Rp32.000) — Rp9.600 + Rp9.600 + Rp12.800 (480ms)
+#100 TOLAK(sesuai harapan) refund BAD_REQUEST REFUND_NOTHING_LEFT 27ms
+  OK   [refusal] One more refund after fully refunded refused — BAD_REQUEST: REFUND_NOTHING_LEFT (27ms)
+#101 OK refund refund Rp8.000 41ms
+#102 OK approve refund Rp8.000 114ms
+  OK   [correction] Refund on transfer sale TRX-1797665319166-UVFS42QCD (no cash out of drawer) (187ms)
+#103 OK refundable 21ms
+#104 OK refund refund Rp7.500 28ms
+#105 OK approve refund Rp7.500 110ms
+  OK   [correction] Item refund on discounted sale TRX-1797665319899-800YHX9XI (1x Kopi of total Rp45.000) — refund Rp7.500 (160ms)
+#106 OK refundable 17ms
+#107 OK exchangePreview 23ms
+#108 OK exchange FNB-mxu3ih12-EX1 Rp33.000 kembali Rp12.000 49ms
+#109 OK exchange FNB-mxu3ih12-EX1 Rp33.000 kembali Rp12.000 34ms
+  OK   [correction] Exchange (pay difference) on TRX-1797665318221-0MBXBA80O — kembali Rp15.000, baru Rp33.000, selisih Rp18.000, kembalian Rp12.000; replay ok (124ms)
+#110 TOLAK(sesuai harapan) void BAD_REQUEST VOID_EXCHANGE_SALE 26ms
+  OK   [refusal] Void of exchange sale refused — BAD_REQUEST: VOID_EXCHANGE_SALE (27ms)
+#111 OK refundable 28ms
+#112 OK exchange 45ms
+#113 OK approve FNB-mxu3ih12-EX2 refund Rp20.000 kembali Rp0 143ms
+  OK   [correction] Exchange with money back (approval) on TRX-1797665318511-98HLB2FZF — uang kembali Rp15.000 (317ms)
+  OK   [setup] Switch corrections_need_approval OFF (71ms)
+#115 OK void 39ms
+  OK   [correction] Direct void TRX-1797665318357-5ANQIPNU0 (96ms)
+#116 OK refund refund Rp50.000 33ms
+  OK   [correction] Direct whole refund TRX-1797665318610-WNECUARDW Rp50.000 (34ms)
+#117 OK refundable 24ms
+#118 OK exchange FNB-mxu3ih12-EX3 Rp5.000 kembali Rp0 41ms
+  OK   [correction] Direct exchange with money back TRX-1797665320254-N4RKLWMRH — uang kembali Rp5.000 (65ms)
+  OK   [check] owner_notices lists the direct corrections — 16 notices (13 mention direct) (107ms)
+  OK   [setup] Switch corrections_need_approval back ON (17ms)
+  OK   [check] Shift getActive / getById before close — {"id":"f9110d81-4f09-44d0-b809-1702c03da7a3","tenant_id":"e00dc41c-907b-4d83-ae96-112b276e3ac6","outlet_id":"4c505181-748d-4ceb-a94f-15ebe46ab82a","device_id":null,"cashier_user_id":"e00dc41c-907b-4d83-ae96-112b276e3ac6","status":"open","opening_cash":150000,"cash_sales":0,"cash_refunds":0,"cash_in" (20ms)
+#121 OK submit 20ms
+  OK   [correction] Close shift, model expected Rp1.008.200 (opening Rp150.000 + cash Rp1.070.700 - refunds Rp212.500), count 2.000 short — DB: cash_sales Rp1.070.700, cash_refunds Rp212.500, expected Rp1.008.200, actual Rp1.006.200, status pending_approval; API returned difference=-2000 (56ms)
+#122 TOLAK(sesuai harapan) cash BAD_REQUEST Shift is not open 25ms
+  OK   [refusal] Checkout after shift closed refused — BAD_REQUEST: Shift is not open (25ms)
+#123 OK confirmCheckout 40ms
+  FAIL [refusal] Confirm pending transfer after its shift closed —  accepted, but should have been refused (41ms)
+  NOTE pending transfer was confirmed after its shift closed
+#124 OK approve 21ms
+  OK   [check] Approve shift difference (owner) — closed expected 1008200 (51ms)
+  OK   [check] DB transactions match the model — 41 sales, live total Rp1.239.700, {"completed":36,"refunded":3,"voided":2} (60ms)
+  OK   [check] DB refunds match the model — 11 refunds, Rp245.500 (cash Rp212.500) (58ms)
+  OK   [check] Sale numbers unique, payments cover sales — pending sale payments: [] (93ms)
+  OK   [check] transaction_events per type — {"APPROVAL_REJECTED":1,"APPROVAL_REQUESTED":14,"EXCHANGE_ISSUED":6,"PAYMENT_CONFIRMED":4,"PAYMENT_RECORDED":39,"PROMO_APPLIED":4,"REFUND_ISSUED":11,"SALE_COMPLETED":4,"SALE_CREATED":41,"SALE_VOIDED":2} (37ms)
+ERROR:  column e.payload does not exist
+LINE 1: ...son_agg(x),'[]'::json) from (select coalesce(sum((e.payload-...
+                                                             ^
+  FAIL [check] Every sale has SALE_CREATED event; refund events sum —  Command failed: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -At -v ON_ERROR_STOP=1 -c select coalesce(json_agg(x),'[]'::json) from (select coalesce(sum((e.payload->>'amount')::numeric),0) s from transaction_events e join transactions t on t.id=e.transaction_id where t.tenant_id='e00dc41c-907b-4d83-ae96-112b276e3ac6' and e.event_type='REFUND_ISSUED') x
+ERROR:  column e.payload does not exist
+LINE 1: ...son_agg(x),'[]'::json) from (select coalesce(sum((e.payload-...
+                                                             ^
+ (58ms)
+  OK   [check] dashboard.getStats(days:1) vs DB/model — revenue Rp994.200, HPP Rp523.500, gross Rp470.700, items 97, tx 39 (30ms)
+  OK   [check] transactions.getSummary(today) vs model — {"totalTransactions":41,"completedTransactions":36,"voidedTransactions":2,"refundedTransactions":3,"totalRevenue":994200,"totalDiscounts":31300,"cashSales":858200,"cardSales":0,"transferSales":136000,"ewalletSales":0} (23ms)
+  OK   [check] transactions.list(today) total — 41 (25ms)
+  OK   [check] manualDiscounts report — {"total":{"amount":13000,"count":3,"sales":3},"byCashier":[{"cashier":"E2E FNB Agent","amount":13000,"count":3}],"byReason":[{"reason":"OTHER","amount":5000,"count":1},{"reason":"COMPLAINT","amount":5000,"count":1},{"reason":"ROUNDING","amount":3000,"count":1}],"rows":[{"kind":"line","transactionId":"f74711fc-2305-4a68-ba19-a09bdfc5a922","transactionNumber":"TRX-1797665320254-N4RKLWMRH","at":"2026 (19ms)
+  OK   [check] daily_sales (UNTRACKED) vs items — [{"name":"Ayam Geprek","quantity_sold":14,"revenue":350000},{"name":"Es Teh Manis","quantity_sold":28,"revenue":140000},{"name":"Kopi Susu","quantity_sold":27,"revenue":216000},{"name":"Mie Ayam","quantity_sold":14,"revenue":205000},{"name":"Nasi Goreng","quantity_sold":18,"revenue":360000}] (28ms)
+  OK   [check] reconcile_tenant — 0 issues (36ms)
+
+SUMMARY {"setup":{"ok":17,"fail":0},"refusal":{"ok":22,"fail":3},"checkout":{"ok":40,"fail":1},"check":{"ok":22,"fail":1},"correction":{"ok":15,"fail":1}}
+startCheckout ms: n 55 p50 102 p90 179 max 205
+per path {"auth.register":{"n":1,"total":3086,"max":3086,"s5xx":0,"avg":3086},"auth.verifyEmail":{"n":1,"total":160,"max":160,"s5xx":0,"avg":160},"auth.login":{"n":1,"total":98,"max":98,"s5xx":0,"avg":98},"businessProfile.getMyProfile":{"n":1,"total":23,"max":23,"s5xx":0,"avg":23},"outlets.getAll":{"n":1,"total":19,"max":19,"s5xx":0,"avg":19},"products.create":{"n":5,"total":113,"max":31,"s5xx":0,"avg":23},"users.setPin":{"n":1,"total":121,"max":121,"s5xx":0,"avg":121},"payments.updateBankTransfer":{"n":1,"total":45,"max":45,"s5xx":0,"avg":45},"promotions.create":{"n":2,"total":95,"max":50,"s5xx":0,"avg":48},"shifts.open":{"n":2,"total":121,"max":65,"s5xx":0,"avg":61},"payments.startCheckout":{"n":55,"total":5586,"max":205,"s5xx":0,"avg":102},"payments.confirmCheckout":{"n":5,"total":188,"max":51,"s5xx":0,"avg":38},"transactions.void":{"n":8,"total":238,"max":39,"s5xx":0,"avg":30},"transactions.refund":{"n":13,"total":483,"max":126,"s5xx":0,"avg":37},"transactionApprovals.approve":{"n":11,"total":1271,"max":143,"s5xx":0,"avg":116},"transactionApprovals.reject":{"n":1,"total":25,"max":25,"s5xx":0,"avg":25},"transactions.refundable":{"n":5,"total":122,"max":32,"s5xx":0,"avg":24},"transactions.exchangePreview":{"n":1,"total":23,"max":23,"s5xx":0,"avg":23},"transactions.exchange":{"n":4,"total":169,"max":49,"s5xx":0,"avg":42},"businessProfile.setCorrectionApproval":{"n":2,"total":49,"max":33,"s5xx":0,"avg":25},"shifts.getById":{"n":1,"total":19,"max":19,"s5xx":0,"avg":19},"shifts.submit":{"n":1,"total":20,"max":20,"s5xx":0,"avg":20},"shifts.approve":{"n":1,"total":21,"max":21,"s5xx":0,"avg":21},"dashboard.getStats":{"n":1,"total":29,"max":29,"s5xx":0,"avg":29},"transactions.getSummary":{"n":1,"total":22,"max":22,"s5xx":0,"avg":22},"transactions.list":{"n":1,"total":24,"max":24,"s5xx":0,"avg":24},"transactions.manualDiscounts":{"n":1,"total":18,"max":18,"s5xx":0,"avg":18}}
+model {"count":41,"byStatus":{"voided":2,"completed":36,"refunded":3},"liveTotal":1239700,"refundTotal":245500,"refundCash":212500,"refundRows":11,"cogs":523500,"qty":101,"refundQty":4} shift {"status":"pending_approval","opening_cash":150000,"cash_sales":1070700,"cash_refunds":212500,"expected_cash":1008200,"actual_cash":1006200,"closed_at":"2026-12-19T07:28:45.445661+00:00"}
+written /private/tmp/claude-503/s/551668064825/scratchpad/agent-fnb/results-mxu3ih12.json

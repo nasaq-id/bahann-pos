@@ -1,0 +1,328 @@
+RUN mxu3ih12 email ci+e2e-retail-mxu3ih12@lakupos.test date 2026-12-19 start 2026-12-19T07:28:33.253Z
+PASS login sets auth_token
+tenant 80bef54a-4f4b-4848-89a6-4b245e871158
+PASS business type RETAIL — RETAIL
+outlet 62b32e4f-a785-4b1f-aa8c-2826faed6160 LT Toko Retail mxu3ih12
+  stock.record -> {"success":true,"previousStock":0,"newStock":100}
+product A Air Mineral 600ml 5000 cost 3000 stock 100 id 2cc05db4-08a6-40cd-8eed-77d8e0dbba7a
+  stock.record -> {"success":true,"previousStock":0,"newStock":100}
+product B Roti Coklat 8000 cost 5000 stock 100 id 707e05b0-a5ec-485a-858b-e2e6bf503043
+  stock.record -> {"success":true,"previousStock":0,"newStock":100}
+product C Kopi Sachet 2500 cost 1700 stock 100 id a48ca8e8-5083-4751-9b43-51f146a83efa
+  stock.record -> {"success":true,"previousStock":0,"newStock":10}
+product D Minyak Goreng 1L 18500 cost 15250 stock 10 id 8811c4a8-6242-46f1-bdac-d1b84a9fb70b
+#014 OK  updateBankTransfer      29ms
+#016 OK  open             open  25ms
+PASS shift open — 8aba1bfc-df01-4aec-bb65-c7377c09636e
+
+== Phase 1: sequential checkouts ==
+#017 OK  cash          S1 TRX-1797665317503-7DMJX3D61 Rp46.500 paid  109ms
+  OK  [S1] cash Ax3 Bx3 Cx3 exp=46500 got=46500 paid TRX-1797665317503-7DMJX3D61 111ms
+#018 OK  cash          S2 TRX-1797665317606-V4RBAET16 Rp25.500 kembali Rp24.500 paid  71ms
+  OK  [S2] cash Cx1 Bx1 Ax3 exp=25500 got=25500 paid TRX-1797665317606-V4RBAET16 72ms
+#019 OK  cash          S3 TRX-1797665317669-R1GUZKBGT Rp46.500 kembali Rp3.500 paid  60ms
+  OK  [S3] cash Cx3 Ax3 Bx3 exp=46500 got=46500 paid TRX-1797665317669-R1GUZKBGT 60ms
+#020 OK  bank_transfer S4 TRX-1797665317743-EX46DG2Z2 Rp31.500 pending  69ms
+#021 OK  confirmCheckout S4     66ms
+  OK  [S4] bank_transfer Bx3 Cx3 exp=31500 got=31500 pending+confirmed TRX-1797665317743-EX46DG2Z2 69ms
+#022 OK  cash          S5 TRX-1797665317879-F0JY0E02U Rp5.000 paid  95ms
+  OK  [S5] cash Cx2 exp=5000 got=5000 paid TRX-1797665317879-F0JY0E02U 95ms
+#023 OK  cash          S6 TRX-1797665317963-4170UZYOB Rp44.000 kembali Rp6.000 paid  100ms
+  OK  [S6] cash Bx2 Cx2 Ax3 Bx1 exp=44000 got=44000 paid TRX-1797665317963-4170UZYOB 101ms
+#024 OK  cash          S7 TRX-1797665318074-5NICCS7KP Rp41.500 kembali Rp8.500 paid  74ms
+  OK  [S7] cash Ax2 Bx3 Cx1 Ax1 exp=41500 got=41500 paid TRX-1797665318074-5NICCS7KP 74ms
+#025 OK  bank_transfer S8 TRX-1797665318152-1WSFSMM4L Rp20.500 pending  71ms
+#026 OK  confirmCheckout S8     71ms
+  OK  [S8] bank_transfer Cx2 Bx1 Ax1 Cx1 exp=20500 got=20500 pending+confirmed TRX-1797665318152-1WSFSMM4L 71ms
+#027 OK  cash          S9 TRX-1797665318286-NUOL38MR2 Rp41.500 paid  73ms
+  OK  [S9] cash Cx2 Bx3 Ax2 Cx1 exp=41500 got=41500 paid TRX-1797665318286-NUOL38MR2 73ms
+#028 OK  cash          S10 TRX-1797665318362-LZ1KBLYQQ Rp20.500 kembali Rp29.500 paid  72ms
+  OK  [S10] cash Ax1 Bx1 Cx1 Ax1 exp=20500 got=20500 paid TRX-1797665318362-LZ1KBLYQQ 72ms
+#029 OK  cash          S11 TRX-1797665318446-IMVKI92AF Rp28.500 kembali Rp21.500 paid  89ms
+  OK  [S11] cash Ax1 Bx2 Cx1 Ax1 exp=28500 got=28500 paid TRX-1797665318446-IMVKI92AF 89ms
+#030 OK  bank_transfer S12 TRX-1797665318514-6OX0UWNU0 Rp5.000 pending  52ms
+#031 OK  confirmCheckout S12     29ms
+  OK  [S12] bank_transfer Cx2 exp=5000 got=5000 pending+confirmed TRX-1797665318514-6OX0UWNU0 52ms
+#032 OK  cash          S13 TRX-1797665318600-HNVP1OEMU Rp33.500 paid  57ms
+  OK  [S13] cash Cx2 Bx2 Ax2 Cx1 exp=33500 got=33500 paid TRX-1797665318600-HNVP1OEMU 57ms
+#033 OK  cash          S14 TRX-1797665318644-3T2M3Z0KJ Rp5.000 kembali Rp45.000 paid  46ms
+  OK  [S14] cash Ax1 exp=5000 got=5000 paid TRX-1797665318644-3T2M3Z0KJ 46ms
+#034 OK  cash          S15 TRX-1797665318707-55GZW1NMO Rp31.000 kembali Rp19.000 paid  68ms
+  OK  [S15] cash Ax2 Bx2 Cx2 exp=31000 got=31000 paid TRX-1797665318707-55GZW1NMO 68ms
+#035 OK  bank_transfer S16 TRX-1797665318768-PRVXXSP2J Rp5.000 pending  67ms
+#036 OK  confirmCheckout S16     42ms
+  OK  [S16] bank_transfer Cx2 exp=5000 got=5000 pending+confirmed TRX-1797665318768-PRVXXSP2J 67ms
+#037 OK  cash          S17 TRX-1797665318893-L3YQFVBMT Rp18.000 paid  73ms
+  OK  [S17] cash Ax2 Bx1 exp=18000 got=18000 paid TRX-1797665318893-L3YQFVBMT 73ms
+#038 OK  cash          S18 TRX-1797665318961-14B7Q691Z Rp25.500 kembali Rp24.500 paid  69ms
+  OK  [S18] cash Ax1 Bx1 Cx3 Ax1 exp=25500 got=25500 paid TRX-1797665318961-14B7Q691Z 69ms
+#039 OK  cash          S19 TRX-1797665319023-MGQK0LN8R Rp36.500 kembali Rp13.500 paid  61ms
+  OK  [S19] cash Bx3 Ax2 Cx1 exp=36500 got=36500 paid TRX-1797665319023-MGQK0LN8R 62ms
+#040 OK  bank_transfer S20 TRX-1797665319103-T09IVCWPG Rp18.500 pending  76ms
+#041 OK  confirmCheckout S20     62ms
+  OK  [S20] bank_transfer Bx2 Cx1 exp=18500 got=18500 pending+confirmed TRX-1797665319103-T09IVCWPG 76ms
+#042 OK  cash          S21 TRX-1797665319222-E0SHRTIP6 Rp5.000 paid  59ms
+  OK  [S21] cash Ax1 exp=5000 got=5000 paid TRX-1797665319222-E0SHRTIP6 60ms
+#043 OK  cash          S22 TRX-1797665319288-F5CAMZNCJ Rp36.000 kembali Rp14.000 paid  65ms
+  OK  [S22] cash Ax2 Bx2 Cx2 Ax1 exp=36000 got=36000 paid TRX-1797665319288-F5CAMZNCJ 65ms
+#044 OK  cash          S23 TRX-1797665319344-0WJSDIDVU Rp25.500 kembali Rp24.500 paid  51ms
+  OK  [S23] cash Cx1 Bx1 Ax3 exp=25500 got=25500 paid TRX-1797665319344-0WJSDIDVU 51ms
+#045 OK  bank_transfer S24 TRX-1797665319392-VY5P1T9YO Rp31.500 pending  49ms
+#046 OK  confirmCheckout S24     38ms
+  OK  [S24] bank_transfer Bx3 Cx1 Ax1 exp=31500 got=31500 pending+confirmed TRX-1797665319392-VY5P1T9YO 49ms
+#047 OK  cash          S25 TRX-1797665319474-F1SQ024MG Rp36.500 paid  46ms
+  OK  [S25] cash Ax1 Bx3 Cx3 exp=36500 got=36500 paid TRX-1797665319474-F1SQ024MG 46ms
+#048 OK  cash          S26 TRX-1797665319539-QASXSU1Q3 Rp2.500 kembali Rp47.500 paid  75ms
+  OK  [S26] cash Cx1 exp=2500 got=2500 paid TRX-1797665319539-QASXSU1Q3 75ms
+#049 OK  cash          S27 TRX-1797665319602-1EZZXI1RT Rp18.500 kembali Rp31.500 paid  51ms
+  OK  [S27] cash Cx1 Bx2 exp=18500 got=18500 paid TRX-1797665319602-1EZZXI1RT 51ms
+#050 OK  bank_transfer S28 TRX-1797665319650-9X0I49LGR Rp5.000 pending  45ms
+#051 OK  confirmCheckout S28     38ms
+  OK  [S28] bank_transfer Ax1 exp=5000 got=5000 pending+confirmed TRX-1797665319650-9X0I49LGR 45ms
+#052 OK  cash          S29 TRX-1797665319849-OEF4Y3HD6 Rp36.000 paid  170ms
+  OK  [S29] cash Cx2 Bx2 Ax3 exp=36000 got=36000 paid TRX-1797665319849-OEF4Y3HD6 170ms
+#053 OK  cash          S30 TRX-1797665319907-2T8OPVQJN Rp38.500 kembali Rp11.500 paid  54ms
+  OK  [S30] cash Ax3 Cx3 Bx2 exp=38500 got=38500 paid TRX-1797665319907-2T8OPVQJN 54ms
+#054 OK  cash          S31 TRX-1797665319972-K6F1WQPPS Rp16.000 kembali Rp34.000 paid  63ms
+  OK  [S31] cash Bx2 exp=16000 got=16000 paid TRX-1797665319972-K6F1WQPPS 63ms
+#055 OK  bank_transfer S32 TRX-1797665320038-4IGZUGKEP Rp33.000 pending  69ms
+#056 OK  confirmCheckout S32     35ms
+  OK  [S32] bank_transfer Ax3 Bx1 Cx2 Ax1 exp=33000 got=33000 pending+confirmed TRX-1797665320038-4IGZUGKEP 69ms
+
+== Phase 2: edge cases ==
+#057 REF cash          E-underpay 400 BAD_REQUEST "Insufficient payment amount"  32ms
+  ERR [E-underpay] cash Ax2 exp=10000 -> 400 BAD_REQUEST: Insufficient payment amount 32ms
+#058 OK  cash          E-tamper-price TRX-1797665320148-W8RAE1HI5 Rp8.000 paid  36ms
+  OK  [E-tamper-price] cash Bx1 exp=8000 got=8000 paid TRX-1797665320148-W8RAE1HI5 36ms
+#059 REF cash          E-qty-fraction 400 BAD_REQUEST "[ { "expected": "int", "format": "safeint", "code": "invalid_type", "path": [ "items", 0, "quantity" ], "message": "Invalid input: expected "  12ms
+  ERR [E-qty-fraction] cash Ax1.5 exp=7500 -> 400 BAD_REQUEST: [
+  {
+    "expected": "int",
+    "format": "safeint",
+    "code": "invalid_type",
+    "path": [
+      "items",
+      0,
+      "quantity"
+    ],
+    "message": "Invalid input: expected int, received number"
+  }
+] 13ms
+#060 REF cash          E-qty-zero 400 BAD_REQUEST "[ { "origin": "number", "code": "too_small", "minimum": 0, "inclusive": false, "path": [ "items", 0, "quantity" ], "message": "Too small: ex"  15ms
+  ERR [E-qty-zero] cash Ax0 exp=0 -> 400 BAD_REQUEST: [
+  {
+    "origin": "number",
+    "code": "too_small",
+    "minimum": 0,
+    "inclusive": false,
+    "path": [
+      "items",
+      0,
+      "quantity"
+    ],
+    "message": "Too small: expected number to be >0"
+  }
+] 15ms
+#061 REF cash          E-oversell-A 400 BAD_REQUEST "Insufficient stock for "Air Mineral 600ml": 47 available, 1000 requested"  38ms
+  ERR [E-oversell-A] cash Ax1000 exp=5000000 -> 400 BAD_REQUEST: Insufficient stock for "Air Mineral 600ml": 47 available, 1000 requested 38ms
+#062 OK  cash          E-idem-1 LT-mxu3ih12-1-IDEM1 Rp5.000 paid  58ms
+  OK  [E-idem-1] cash Cx2 exp=5000 got=5000 paid LT-mxu3ih12-1-IDEM1 58ms
+#063 OK  cash          E-idem-2 LT-mxu3ih12-1-IDEM1 Rp5.000 paid  67ms
+  OK  [E-idem-2] cash Cx2 exp=5000 got=5000 paid LT-mxu3ih12-1-IDEM1 67ms
+PASS idempotent retry returns same transaction — 58d2bf6c-23f5-4d06-81a6-e56aa9254422 / 58d2bf6c-23f5-4d06-81a6-e56aa9254422
+#064 OK  cash          E-idem-par-2 LT-mxu3ih12-1-IDEM2 Rp2.500 paid  113ms
+  OK  [E-idem-par-2] cash Cx1 exp=2500 got=2500 paid LT-mxu3ih12-1-IDEM2 113ms
+#065 OK  cash          E-idem-par-1 LT-mxu3ih12-1-IDEM2 Rp2.500 paid  117ms
+  OK  [E-idem-par-1] cash Cx1 exp=2500 got=2500 paid LT-mxu3ih12-1-IDEM2 117ms
+#066 OK  cash          E-idem-par-3 LT-mxu3ih12-1-IDEM2 Rp2.500 paid  117ms
+  OK  [E-idem-par-3] cash Cx1 exp=2500 got=2500 paid LT-mxu3ih12-1-IDEM2 118ms
+#067 OK  cash          E-idem-par-4 LT-mxu3ih12-1-IDEM2 Rp2.500 paid  118ms
+  OK  [E-idem-par-4] cash Cx1 exp=2500 got=2500 paid LT-mxu3ih12-1-IDEM2 118ms
+PASS parallel same-number retries collapse into one sale — 4 ok, ids 8a30828c-5de7-446e-a4d5-cc0da67968b8; errors: 
+
+== Phase 3: burst 10x A qty1 cash ==
+#068 OK  cash          B1-2 TRX-1797665320639-EWFOZDD8D Rp5.000 paid  196ms
+  OK  [B1-2] cash Ax1 exp=5000 got=5000 paid TRX-1797665320639-EWFOZDD8D 197ms
+#069 OK  cash          B1-3 TRX-1797665320653-6RVHTS1A4 Rp5.000 paid  203ms
+  OK  [B1-3] cash Ax1 exp=5000 got=5000 paid TRX-1797665320653-6RVHTS1A4 203ms
+#070 OK  cash          B1-0 TRX-1797665320653-QFCFW9O55 Rp5.000 paid  207ms
+  OK  [B1-0] cash Ax1 exp=5000 got=5000 paid TRX-1797665320653-QFCFW9O55 208ms
+#071 OK  cash          B1-1 TRX-1797665320650-W376VRT6Z Rp5.000 paid  215ms
+  OK  [B1-1] cash Ax1 exp=5000 got=5000 paid TRX-1797665320650-W376VRT6Z 215ms
+#072 OK  cash          B1-4 TRX-1797665320655-457SFJCCR Rp5.000 paid  216ms
+  OK  [B1-4] cash Ax1 exp=5000 got=5000 paid TRX-1797665320655-457SFJCCR 217ms
+#073 OK  cash          B1-7 TRX-1797665320657-MDFU6GIDO Rp5.000 paid  224ms
+  OK  [B1-7] cash Ax1 exp=5000 got=5000 paid TRX-1797665320657-MDFU6GIDO 224ms
+#074 OK  cash          B1-5 TRX-1797665320658-UVFYHY08I Rp5.000 paid  228ms
+  OK  [B1-5] cash Ax1 exp=5000 got=5000 paid TRX-1797665320658-UVFYHY08I 228ms
+#075 OK  cash          B1-6 TRX-1797665320658-B7K93VFWZ Rp5.000 paid  229ms
+  OK  [B1-6] cash Ax1 exp=5000 got=5000 paid TRX-1797665320658-B7K93VFWZ 229ms
+#076 OK  cash          B1-8 TRX-1797665320662-VW5D6ATLM Rp5.000 paid  231ms
+  OK  [B1-8] cash Ax1 exp=5000 got=5000 paid TRX-1797665320662-VW5D6ATLM 231ms
+#077 OK  cash          B1-9 TRX-1797665320666-ZM24SXYU3 Rp5.000 paid  233ms
+  OK  [B1-9] cash Ax1 exp=5000 got=5000 paid TRX-1797665320666-ZM24SXYU3 233ms
+PASS D stock is 10 before the oversell burst — 10
+
+== Phase 3: burst 8x D qty2 (16 > stock 10) ==
+#078 REF cash          B2-7 400 BAD_REQUEST "Insufficient stock for "Minyak Goreng 1L": 0 available, 2 requested"  182ms
+  ERR [B2-7] cash Dx2 exp=37000 -> 400 BAD_REQUEST: Insufficient stock for "Minyak Goreng 1L": 0 available, 2 requested 182ms
+#079 REF cash          B2-6 400 BAD_REQUEST "Insufficient stock for "Minyak Goreng 1L": 0 available, 2 requested"  183ms
+  ERR [B2-6] cash Dx2 exp=37000 -> 400 BAD_REQUEST: Insufficient stock for "Minyak Goreng 1L": 0 available, 2 requested 183ms
+#080 REF cash          B2-5 400 BAD_REQUEST "Insufficient stock for "Minyak Goreng 1L": 0 available, 2 requested"  184ms
+  ERR [B2-5] cash Dx2 exp=37000 -> 400 BAD_REQUEST: Insufficient stock for "Minyak Goreng 1L": 0 available, 2 requested 185ms
+#081 OK  cash          B2-0 TRX-1797665320898-GLOND1IRN Rp37.000 kembali Rp13.000 paid  186ms
+  OK  [B2-0] cash Dx2 exp=37000 got=37000 paid TRX-1797665320898-GLOND1IRN 186ms
+#082 OK  cash          B2-2 TRX-1797665320900-J0SUUKXC8 Rp37.000 kembali Rp13.000 paid  186ms
+  OK  [B2-2] cash Dx2 exp=37000 got=37000 paid TRX-1797665320900-J0SUUKXC8 186ms
+#083 OK  cash          B2-3 TRX-1797665320901-3AQCKEQGX Rp37.000 kembali Rp13.000 paid  192ms
+  OK  [B2-3] cash Dx2 exp=37000 got=37000 paid TRX-1797665320901-3AQCKEQGX 192ms
+#084 OK  cash          B2-4 TRX-1797665320899-O7740XKT2 Rp37.000 kembali Rp13.000 paid  193ms
+  OK  [B2-4] cash Dx2 exp=37000 got=37000 paid TRX-1797665320899-O7740XKT2 194ms
+#085 OK  cash          B2-1 TRX-1797665320900-I4WDAMQLW Rp37.000 kembali Rp13.000 paid  194ms
+  OK  [B2-1] cash Dx2 exp=37000 got=37000 paid TRX-1797665320900-I4WDAMQLW 195ms
+PASS oversell burst: at most 5 of 8 accepted (stock 10, qty 2 each) — 5 accepted
+PASS oversell burst: refusals are 4xx, not 5xx — 400 Insufficient stock for "Minyak Goreng 1L": 0 available, 2 requested | 400 Insufficient stock for "Minyak Goreng 1L": 0 available, 2 requested | 400 Insufficient stock for "Minyak Goreng 1L": 0 available, 2 requested
+
+== Phase 3: burst 6x mixed B+C, cash and transfer ==
+#086 OK  cash          B3-0 TRX-1797665321041-FXPBWGS2U Rp10.500 kembali Rp9.500 paid  134ms
+  OK  [B3-0] cash Bx1 Cx1 exp=10500 got=10500 paid TRX-1797665321041-FXPBWGS2U 134ms
+#087 OK  cash          B3-2 TRX-1797665321049-PHQLW6VIS Rp10.500 kembali Rp9.500 paid  138ms
+  OK  [B3-2] cash Bx1 Cx1 exp=10500 got=10500 paid TRX-1797665321049-PHQLW6VIS 138ms
+#088 OK  bank_transfer B3-3 TRX-1797665321052-Y835ODZJY Rp23.500 pending  145ms
+#089 OK  bank_transfer B3-5 TRX-1797665321052-36I9KU4G6 Rp23.500 pending  146ms
+#090 OK  bank_transfer B3-1 TRX-1797665321056-Q4PTCEZ2H Rp23.500 pending  147ms
+#091 OK  cash          B3-4 TRX-1797665321057-D31LYHJGD Rp10.500 kembali Rp9.500 paid  148ms
+  OK  [B3-4] cash Bx1 Cx1 exp=10500 got=10500 paid TRX-1797665321057-D31LYHJGD 148ms
+#092 OK  confirmCheckout B3-5     47ms
+  OK  [B3-5] bank_transfer Bx2 Cx3 exp=23500 got=23500 pending+confirmed TRX-1797665321052-36I9KU4G6 146ms
+#093 OK  confirmCheckout B3-1     48ms
+  OK  [B3-1] bank_transfer Bx2 Cx3 exp=23500 got=23500 pending+confirmed TRX-1797665321056-Q4PTCEZ2H 147ms
+#094 OK  confirmCheckout B3-3     52ms
+  OK  [B3-3] bank_transfer Bx2 Cx3 exp=23500 got=23500 pending+confirmed TRX-1797665321052-Y835ODZJY 145ms
+
+== Phase 3: burst 6x transfer started, then 6 confirms in parallel (and a double confirm) ==
+#095 OK  bank_transfer B4-1 TRX-1797665321277-L6WKLGLVS Rp13.000 pending  176ms
+  OK  [B4-1] bank_transfer Ax1 Bx1 exp=13000 got=13000 pending TRX-1797665321277-L6WKLGLVS 176ms
+#096 OK  bank_transfer B4-5 TRX-1797665321286-X8LX7BE6S Rp13.000 pending  178ms
+  OK  [B4-5] bank_transfer Ax1 Bx1 exp=13000 got=13000 pending TRX-1797665321286-X8LX7BE6S 178ms
+#097 OK  bank_transfer B4-0 TRX-1797665321279-0MTK53WCV Rp13.000 pending  179ms
+  OK  [B4-0] bank_transfer Ax1 Bx1 exp=13000 got=13000 pending TRX-1797665321279-0MTK53WCV 179ms
+#098 OK  bank_transfer B4-2 TRX-1797665321278-KVWGRR2OV Rp13.000 pending  180ms
+  OK  [B4-2] bank_transfer Ax1 Bx1 exp=13000 got=13000 pending TRX-1797665321278-KVWGRR2OV 180ms
+#099 OK  bank_transfer B4-3 TRX-1797665321277-HB4UJR0N5 Rp13.000 pending  181ms
+  OK  [B4-3] bank_transfer Ax1 Bx1 exp=13000 got=13000 pending TRX-1797665321277-HB4UJR0N5 181ms
+#100 OK  bank_transfer B4-4 TRX-1797665321280-IYNWVYBXY Rp13.000 pending  182ms
+  OK  [B4-4] bank_transfer Ax1 Bx1 exp=13000 got=13000 pending TRX-1797665321280-IYNWVYBXY 182ms
+#101 OK  confirmCheckout B4-1     104ms
+#102 OK  confirmCheckout B4-0     106ms
+#103 OK  confirmCheckout B4-3     108ms
+#104 OK  confirmCheckout B4-0-dup     111ms
+#105 OK  confirmCheckout B4-2     113ms
+#106 OK  confirmCheckout B4-4     116ms
+#107 OK  confirmCheckout B4-5     116ms
+  confirm B4-0: ok
+  confirm B4-0 (duplicate): ok
+  confirm B4-1: ok
+  confirm B4-2: ok
+  confirm B4-3: ok
+  confirm B4-4: ok
+  confirm B4-5: ok
+PASS parallel confirms (non-duplicate) all succeed
+PASS duplicate confirm does not 500 — ok
+
+== Phase 4: corrections ==
+#108 OK  void               32ms
+#109 OK  approve          approved  122ms
+  void TRX-1797665317503-7DMJX3D61 approval e57e7a9f-0717-4a5a-bf9f-46e47b8410b9 -> {"success":true,"outcome":{"action":"void","status":"approved","previousStatus":"completed"}}
+#110 REF void          second void 400 BAD_REQUEST "Can only request approval for completed transactions"  24ms
+PASS second void of a voided sale refused — 400 Can only request approval for completed transactions
+#111 OK  refund             38ms
+#112 OK  approve          approved  120ms
+  item refund TRX-1797665317606-V4RBAET16 line a3a4fe1f-f8f0-4c84-bb32-5ab694fee49d 1 unit restock -> {"success":true,"outcome":{"action":"refund","refund":{"full":false,"lines":[{"name":"Roti Coklat","amount":8000,"itemId":"a3a4fe1f-f8f0-4c84-bb32-5ab694fee49d","restock":true,"quantity":1,"productId"
+#113 OK  refund             35ms
+#114 OK  approve          approved  109ms
+  amount refund 1000 on TRX-1797665317669-R1GUZKBGT -> {"success":true,"outcome":{"action":"refund","refund":{"full":false,"lines":[],"amount":1000,"shiftId":"8aba1bfc-df01-4aec-bb65-c7377c09636e","refundId":"18a9c3c4-5503-4e38-96e2-a4b1870b6d90"},"status
+#115 REF refund        over-refund 400 BAD_REQUEST "REFUND_TOO_LARGE:45500.00"  22ms
+PASS over-refund refused cleanly — 400 REFUND_TOO_LARGE:45500.00
+#116 OK  void               62ms
+#117 REF approve       wrong PIN 401 UNAUTHORIZED "PIN salah"  116ms
+PASS wrong PIN refused cleanly — 401 PIN salah
+#118 OK  reject           rejected  52ms
+  rejected the wrong-PIN approval request
+
+== Phase 5: shift close ==
+PASS compute_expected_cash = opening + cash sales - cash refunds — db 1190000 vs mine 1190000 (opening 300000 + cash 899000 - refunds 9000)
+#119 OK  submit           closed  38ms
+  shift row {"status":"closed","expected_cash":1190000,"actual_cash":1190000,"cash_difference":0,"closed_at":"2026-12-19T07:28:42.269868+00:00"}
+PASS shift closed with expected cash recorded — {"status":"closed","expected_cash":1190000,"actual_cash":1190000,"cash_difference":0,"closed_at":"2026-12-19T07:28:42.269868+00:00"}
+
+== Phase 6: DB checks ==
+PASS every accepted sale total = catalogue price x qty
+PASS transactions count = accepted unique sales — db 62 vs mine 62
+PASS per-sale total/status/change match
+PASS sum(total_amount) matches — db 1244000 vs mine 1244000
+PASS transaction_items sum = header total — []
+PASS unit_cost = product cost price on every line — 0 lines differ
+PASS stock A (Air Mineral 600ml) = initial - sold + restocked — db 34 vs expected 34
+PASS stock B (Roti Coklat) = initial - sold + restocked — db 36 vs expected 36
+PASS stock C (Kopi Sachet) = initial - sold + restocked — db 35 vs expected 35
+PASS stock D (Minyak Goreng 1L) = initial - sold + restocked — db 0 vs expected 0
+PASS stock never negative — [{"product_id":"2cc05db4-08a6-40cd-8eed-77d8e0dbba7a","stock":34,"stock_date":"2026-12-19"},{"product_id":"707e05b0-a5ec-485a-858b-e2e6bf503043","stock":36,"stock_date":"2026-12-19"},{"product_id":"8811c4a8-6242-46f1-bdac-d1b84a9fb70b","stock":0,"stock_date":"2026-12-19"},{"product_id":"a48ca8e8-5083-4751-9b43-51f146a83efa","stock":35,"stock_date":"2026-12-19"}]
+  daily_stock [{"sku":"LT-AQUA-mxu3ih12-1","stock_date":"2026-12-19","stock_awal":0,"stock_in":100,"stock_out":66,"stock_akhir":34},{"sku":"LT-KOPI-mxu3ih12-1","stock_date":"2026-12-19","stock_awal":0,"stock_in":100,"stock_out":65,"stock_akhir":35},{"sku":"LT-MINYAK-mxu3ih12-1","stock_date":"2026-12-19","stock_awal":0,"stock_in":10,"stock_out":10,"stock_akhir":0},{"sku":"LT-ROTI-mxu3ih12-1","stock_date":"2026-12-19","stock_awal":0,"stock_in":100,"stock_out":64,"stock_akhir":36}]
+PASS stock_movements form an unbroken chain
+PASS last stock_movement of A = current level — movement 34 vs level 34
+PASS last stock_movement of B = current level — movement 36 vs level 36
+PASS last stock_movement of C = current level — movement 35 vs level 35
+PASS last stock_movement of D = current level — movement 0 vs level 0
+  stock_movements by type [{"reference_type":"receive","movement_type":"IN","n":4,"q":310},{"reference_type":"refund","movement_type":"RETURN","n":1,"q":1},{"reference_type":"sale","movement_type":"OUT","n":128,"q":215},{"reference_type":"void","movement_type":"RETURN","n":3,"q":9}]
+  transaction_events [{"event_type":"APPROVAL_REJECTED","n":1},{"event_type":"APPROVAL_REQUESTED","n":4},{"event_type":"PAYMENT_CONFIRMED","n":17},{"event_type":"PAYMENT_RECORDED","n":62},{"event_type":"REFUND_ISSUED","n":2},{"event_type":"SALE_COMPLETED","n":17},{"event_type":"SALE_CREATED","n":62},{"event_type":"SALE_VOIDED","n":1}]
+PASS SALE_CREATED events = sales — 62 vs 62
+PASS SALE_COMPLETED events = transfers confirmed later (cash sales are created completed) — 17 vs 17
+PASS every cash sale has SALE_CREATED with status completed — 45 vs 45
+PASS PAYMENT_RECORDED events = sales — 62 vs 62
+PASS PAYMENT_CONFIRMED events = confirmed transfers — 17 vs 17
+PASS REFUND_ISSUED events = 2 — 2
+PASS SALE_VOIDED events = 1 — 1
+PASS no STOCK_SHORTAGE events — 0
+  payments [{"status":"paid","n":62,"a":1244000}]
+  refunds [{"amount":8000,"cash_amount":8000,"payment_method":"cash","shift_id":"8aba1bfc-df01-4aec-bb65-c7377c09636e"},{"amount":1000,"cash_amount":1000,"payment_method":"cash","shift_id":"8aba1bfc-df01-4aec-bb65-c7377c09636e"}]
+  reconcile_tenant []
+PASS reconcile_tenant returns no differences — []
+
+SUMMARY attempts 73 ok 66 refused(4xx) 7 5xx/other 0
+checkout ms avg 118 max 233 p50 101
+confirm ms avg 48 max 71
+  refused E-underpay: 400 BAD_REQUEST Insufficient payment amount
+  refused E-qty-fraction: 400 BAD_REQUEST [
+  {
+    "expected": "int",
+    "format": "safeint",
+    "code": "invalid_type",
+    "path": [
+      "items",
+      0,
+      "quantity"
+    ],
+    "message": "Invalid input: expected int, received number"
+  }
+]
+  refused E-qty-zero: 400 BAD_REQUEST [
+  {
+    "origin": "number",
+    "code": "too_small",
+    "minimum": 0,
+    "inclusive": false,
+    "path": [
+      "items",
+      0,
+      "quantity"
+    ],
+    "message": "Too small: expected number to be >0"
+  }
+]
+  refused E-oversell-A: 400 BAD_REQUEST Insufficient stock for "Air Mineral 600ml": 47 available, 1000 requested
+  refused B2-7: 400 BAD_REQUEST Insufficient stock for "Minyak Goreng 1L": 0 available, 2 requested
+  refused B2-6: 400 BAD_REQUEST Insufficient stock for "Minyak Goreng 1L": 0 available, 2 requested
+  refused B2-5: 400 BAD_REQUEST Insufficient stock for "Minyak Goreng 1L": 0 available, 2 requested
+checks 40/40 pass
+end 2026-12-19T07:28:42.777Z

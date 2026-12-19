@@ -1,0 +1,176 @@
+{
+ "run": "suite-run1 (8.4m, workers=1)",
+ "specFiles": 20,
+ "tests": 21,
+ "passed": 21,
+ "results": [
+  {
+   "n": 1,
+   "spec": "e2e/workshop/01-walk-in.spec.ts",
+   "name": "walk-in customer on a new motor: open a note, agree a price, pay cash",
+   "result": "lulus",
+   "durationSec": 14.6,
+   "error": null
+  },
+  {
+   "n": 2,
+   "spec": "e2e/workshop/02-open-note-guard.spec.ts",
+   "name": "a motor with an unpaid note cannot get a second one; the open note can be cancelled",
+   "result": "lulus",
+   "durationSec": 4.8,
+   "error": null
+  },
+  {
+   "n": 3,
+   "spec": "e2e/workshop/03-member-stamps.spec.ts",
+   "name": "a paid member visit earns a stamp, and a full card turns into a voucher",
+   "result": "lulus",
+   "durationSec": 20.3,
+   "error": null
+  },
+  {
+   "n": 4,
+   "spec": "e2e/workshop/04-voucher.spec.ts",
+   "name": "a free-service voucher takes the labour off the bill and is used up",
+   "result": "lulus",
+   "durationSec": 7.2,
+   "error": null
+  },
+  {
+   "n": 5,
+   "spec": "e2e/workshop/05-labels.spec.ts",
+   "name": "select products, print A4 labels, and lay out a custom sheet",
+   "result": "lulus",
+   "durationSec": 10.8,
+   "error": null
+  },
+  {
+   "n": 6,
+   "spec": "e2e/workshop/06-bulk-barcodes.spec.ts",
+   "name": "\"fill missing barcodes\" covers goods but leaves services alone",
+   "result": "lulus",
+   "durationSec": 8.2,
+   "error": null
+  },
+  {
+   "n": 7,
+   "spec": "e2e/workshop/07-offline.spec.ts",
+   "name": "internet down: open a note, add items, take cash, print; it syncs once the connection is back",
+   "result": "lulus",
+   "durationSec": 22.8,
+   "error": null
+  },
+  {
+   "n": 8,
+   "spec": "e2e/workshop/08-offline-push.spec.ts",
+   "name": "offline push: a replayed batch does nothing twice, a refused operation stays refused",
+   "result": "lulus",
+   "durationSec": 4.3,
+   "error": null
+  },
+  {
+   "n": 9,
+   "spec": "e2e/workshop/09-offline-reload.spec.ts",
+   "name": "the station page reloads with no internet and keeps the work done offline",
+   "result": "lulus",
+   "durationSec": 16.6,
+   "error": null
+  },
+  {
+   "n": 10,
+   "spec": "e2e/workshop/10-pos-offline.spec.ts",
+   "name": "quick cashier: a sale made offline is sent when the connection is back",
+   "result": "lulus",
+   "durationSec": 7.0,
+   "error": null
+  },
+  {
+   "n": 11,
+   "spec": "e2e/workshop/11-catalog-import.spec.ts",
+   "name": "import ~950 rows from a shop-style Excel file, then re-import to skip and to update",
+   "result": "lulus",
+   "durationSec": 20.3,
+   "error": null
+  },
+  {
+   "n": 12,
+   "spec": "e2e/workshop/12-manual-discount.spec.ts",
+   "name": "service note: a lowered price and a discount on the note need a reason, print on the receipt and reach the report",
+   "result": "lulus",
+   "durationSec": 32.1,
+   "error": null
+  },
+  {
+   "n": 13,
+   "spec": "e2e/workshop/12-manual-discount.spec.ts",
+   "name": "quick cashier: price change and percent discount with reasons; void needs the cashier reason and only a PIN to approve",
+   "result": "lulus",
+   "durationSec": 19.4,
+   "error": null
+  },
+  {
+   "n": 14,
+   "spec": "e2e/workshop/13-quick-member.spec.ts",
+   "name": "quick cashier: a member picked for a sale is kept on it, and a labour line earns the stamp",
+   "result": "lulus",
+   "durationSec": 8.3,
+   "error": null
+  },
+  {
+   "n": 15,
+   "spec": "e2e/workshop/14-sidebar-links.spec.ts",
+   "name": "sidebar: every menu opens a live page and its API calls answer",
+   "result": "lulus",
+   "durationSec": 192.0,
+   "error": null
+  },
+  {
+   "n": 16,
+   "spec": "e2e/workshop/15-cashier-access.spec.ts",
+   "name": "cashier: only the counter pages, and the store figures stay closed",
+   "result": "lulus",
+   "durationSec": 49.3,
+   "error": null
+  },
+  {
+   "n": 17,
+   "spec": "e2e/workshop/16-shift-modal.spec.ts",
+   "name": "shift: opened and closed from the top bar, a blind count shows the difference afterwards",
+   "result": "lulus",
+   "durationSec": 11.2,
+   "error": null
+  },
+  {
+   "n": 18,
+   "spec": "e2e/workshop/17-manager-access.spec.ts",
+   "name": "store manager: runs the store (catalogue, reports, approvals) but not its settings",
+   "result": "lulus",
+   "durationSec": 12.7,
+   "error": null
+  },
+  {
+   "n": 19,
+   "spec": "e2e/workshop/18-service-reminders.spec.ts",
+   "name": "service reminders: a motor due for service is listed with its WhatsApp message, then marked sent",
+   "result": "lulus",
+   "durationSec": 19.0,
+   "error": null
+  },
+  {
+   "n": 20,
+   "spec": "e2e/workshop/19-receipt-whatsapp.spec.ts",
+   "name": "receipt: sent by WhatsApp straight from the receipt, and the number kept on a customer who had none",
+   "result": "lulus",
+   "durationSec": 7.9,
+   "error": null
+  },
+  {
+   "n": 21,
+   "spec": "e2e/workshop/20-product-barcode-scan.spec.ts",
+   "name": "adding a product: a USB scan fills the barcode field wherever the cursor is, and its Enter does not save",
+   "result": "lulus",
+   "durationSec": 3.9,
+   "error": null
+  }
+ ]
+}

@@ -1,0 +1,243 @@
+{
+  "results": [
+    {
+      "kind": "setup",
+      "name": "Login again (same tenant)",
+      "ok": true,
+      "detail": "",
+      "ms": 164
+    },
+    {
+      "kind": "setup",
+      "name": "Open shift 2 (opening Rp100.000)",
+      "ok": true,
+      "detail": "",
+      "ms": 53
+    },
+    {
+      "kind": "checkout",
+      "name": "Shift2 tunai 2x Nasi Goreng + 2x Es Teh (Rp50.000, bayar 100.000)",
+      "ok": true,
+      "detail": "TRX-1797664260506-E9SMMSIFU",
+      "ms": 174
+    },
+    {
+      "kind": "checkout",
+      "name": "Shift2 tunai 1x Ayam + 1x Kopi (Rp33.000, uang pas)",
+      "ok": true,
+      "detail": "TRX-1797664260704-VTK7AU2UM",
+      "ms": 191
+    },
+    {
+      "kind": "correction",
+      "name": "Partial item refund 1x Nasi Goreng (approval+PIN)",
+      "ok": true,
+      "detail": "sisa 1 porsi, sisa nilai Rp30.000",
+      "ms": 464
+    },
+    {
+      "kind": "refusal",
+      "name": "Refund 2x Nasi Goreng when 1 left refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: REFUND_ITEM_TOO_MANY:Nasi Goreng:1",
+      "ms": 52
+    },
+    {
+      "kind": "refusal",
+      "name": "Void after partial refund refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: VOID_AFTER_REFUND",
+      "ms": 60
+    },
+    {
+      "kind": "correction",
+      "name": "Amount refund Rp25.000 then refund all remaining items",
+      "ok": true,
+      "detail": "item refund priced Rp5.000 after amount refund; sale refunded, refunded Rp50.000 of Rp50.000",
+      "ms": 457
+    },
+    {
+      "kind": "setup",
+      "name": "Upload a QRIS image (dummy PNG, no payload)",
+      "ok": false,
+      "detail": "Payment method template not found: qris_static",
+      "code": "INTERNAL_SERVER_ERROR",
+      "http": 500,
+      "ms": 36
+    },
+    {
+      "kind": "checkout",
+      "name": "QRIS checkout 1x Mie Ayam then confirm with reference",
+      "ok": false,
+      "detail": "Metode qris belum diatur untuk toko ini. Atur di Settings → Pembayaran.",
+      "code": "BAD_REQUEST",
+      "http": 400,
+      "ms": 28
+    },
+    {
+      "kind": "checkout",
+      "name": "Second QRIS of same amount gets a unique code",
+      "ok": false,
+      "detail": "Metode qris belum diatur untuk toko ini. Atur di Settings → Pembayaran.",
+      "code": "BAD_REQUEST",
+      "http": 400,
+      "ms": 31
+    },
+    {
+      "kind": "refusal",
+      "name": "QRIS confirm without reference refused",
+      "ok": false,
+      "detail": "unexpected message: undefined Cannot read properties of undefined (reading 'paymentId')",
+      "ms": 1
+    },
+    {
+      "kind": "checkout",
+      "name": "QRIS confirm #1 with reference",
+      "ok": false,
+      "detail": "Cannot read properties of undefined (reading 'paymentId')",
+      "ms": 0
+    },
+    {
+      "kind": "refusal",
+      "name": "QRIS confirm #2 with the same reference refused",
+      "ok": false,
+      "detail": "unexpected message: undefined Cannot read properties of undefined (reading 'paymentId')",
+      "ms": 0
+    },
+    {
+      "kind": "checkout",
+      "name": "QRIS confirm #2 with own reference",
+      "ok": false,
+      "detail": "Cannot read properties of undefined (reading 'paymentId')",
+      "ms": 0
+    },
+    {
+      "kind": "check",
+      "name": "Close shift 2 with exact model cash -> closed",
+      "ok": true,
+      "detail": "expected Rp133.000 = model, status closed",
+      "ms": 81
+    },
+    {
+      "kind": "check",
+      "name": "reconcile_tenant after shift 2",
+      "ok": true,
+      "detail": "0 issues",
+      "ms": 52
+    },
+    {
+      "kind": "check",
+      "name": "dashboard + summary after shift 2 vs DB",
+      "ok": true,
+      "detail": "summary Rp1.027.200 = DB Rp1.027.200; dashboard Rp1.027.200 (cache up to 120s)",
+      "ms": 130
+    }
+  ],
+  "timings": [
+    {
+      "path": "auth.login",
+      "ms": 155,
+      "status": 200
+    },
+    {
+      "path": "outlets.getAll",
+      "ms": 75,
+      "status": 200
+    },
+    {
+      "path": "shifts.open",
+      "ms": 53,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 153,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 191,
+      "status": 200
+    },
+    {
+      "path": "transactions.refundable",
+      "ms": 55,
+      "status": 200
+    },
+    {
+      "path": "transactions.refund",
+      "ms": 95,
+      "status": 200
+    },
+    {
+      "path": "transactionApprovals.approve",
+      "ms": 207,
+      "status": 200
+    },
+    {
+      "path": "transactions.refundable",
+      "ms": 45,
+      "status": 200
+    },
+    {
+      "path": "transactions.refund",
+      "ms": 52,
+      "status": 400
+    },
+    {
+      "path": "transactions.void",
+      "ms": 59,
+      "status": 400
+    },
+    {
+      "path": "transactions.refund",
+      "ms": 59,
+      "status": 200
+    },
+    {
+      "path": "transactionApprovals.approve",
+      "ms": 166,
+      "status": 200
+    },
+    {
+      "path": "transactions.refund",
+      "ms": 51,
+      "status": 200
+    },
+    {
+      "path": "transactionApprovals.approve",
+      "ms": 139,
+      "status": 200
+    },
+    {
+      "path": "payments.updateQRIS",
+      "ms": 34,
+      "status": 500
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 28,
+      "status": 400
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 31,
+      "status": 400
+    },
+    {
+      "path": "shifts.submit",
+      "ms": 41,
+      "status": 200
+    },
+    {
+      "path": "transactions.getSummary",
+      "ms": 42,
+      "status": 200
+    },
+    {
+      "path": "dashboard.getStats",
+      "ms": 47,
+      "status": 200
+    }
+  ]
+}

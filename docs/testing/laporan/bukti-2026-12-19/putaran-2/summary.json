@@ -1,0 +1,122 @@
+{
+  "run": "mxu3ih12",
+  "pass": "1",
+  "tenantId": "80bef54a-4f4b-4848-89a6-4b245e871158",
+  "shiftId": "8aba1bfc-df01-4aec-bb65-c7377c09636e",
+  "checkouts": {
+    "attempted": 73,
+    "succeededCalls": 66,
+    "uniqueSales": 62,
+    "refusedExpected": 7,
+    "refusedUnexpected4xx": 0,
+    "failed5xx": 0
+  },
+  "responseMs": {
+    "avg": 118,
+    "max": 233
+  },
+  "byStatus": {
+    "voided": 1,
+    "completed": 61
+  },
+  "byMethod": {
+    "cash": {
+      "count": 45,
+      "rupiah": 945500
+    },
+    "bank_transfer": {
+      "count": 17,
+      "rupiah": 298500
+    }
+  },
+  "totalRupiahAllSales": 1244000,
+  "totalRupiahNetOfVoid": 1197500,
+  "unexpectedErrors": [],
+  "expectedCash": 1190000,
+  "db": {
+    "dbTx": 62,
+    "sumDb": 1244000,
+    "levels": {
+      "A": 34,
+      "B": 36,
+      "D": 0,
+      "C": 35
+    },
+    "want": {
+      "A": 34,
+      "B": 36,
+      "C": 35,
+      "D": 0
+    },
+    "events": {
+      "APPROVAL_REJECTED": 1,
+      "APPROVAL_REQUESTED": 4,
+      "PAYMENT_CONFIRMED": 17,
+      "PAYMENT_RECORDED": 62,
+      "REFUND_ISSUED": 2,
+      "SALE_COMPLETED": 17,
+      "SALE_CREATED": 62,
+      "SALE_VOIDED": 1
+    },
+    "movements": [
+      {
+        "reference_type": "receive",
+        "movement_type": "IN",
+        "n": 4,
+        "q": 310
+      },
+      {
+        "reference_type": "refund",
+        "movement_type": "RETURN",
+        "n": 1,
+        "q": 1
+      },
+      {
+        "reference_type": "sale",
+        "movement_type": "OUT",
+        "n": 128,
+        "q": 215
+      },
+      {
+        "reference_type": "void",
+        "movement_type": "RETURN",
+        "n": 3,
+        "q": 9
+      }
+    ],
+    "payments": [
+      {
+        "status": "paid",
+        "n": 62,
+        "a": 1244000
+      }
+    ],
+    "refunds": [
+      {
+        "amount": 8000,
+        "cash_amount": 8000,
+        "payment_method": "cash",
+        "shift_id": "8aba1bfc-df01-4aec-bb65-c7377c09636e"
+      },
+      {
+        "amount": 1000,
+        "cash_amount": 1000,
+        "payment_method": "cash",
+        "shift_id": "8aba1bfc-df01-4aec-bb65-c7377c09636e"
+      }
+    ],
+    "shift": {
+      "status": "closed",
+      "expected_cash": 1190000,
+      "actual_cash": 1190000,
+      "cash_difference": 0,
+      "closed_at": "2026-12-19T07:28:42.269868+00:00"
+    }
+  },
+  "reconcile": [],
+  "checks": {
+    "passed": 40,
+    "total": 40,
+    "failed": []
+  }
+}

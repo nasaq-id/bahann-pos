@@ -1,0 +1,1220 @@
+{
+  "run": "v162201",
+  "tenantId": "c90acf3d-401d-4450-a8cc-626ea7d2d99a",
+  "owner": "ci+sim-retail-v162201@lakupos.test",
+  "fatal": null,
+  "plan": {
+    "plan": "starter",
+    "storedPlan": "starter",
+    "isTrial": true,
+    "periodEndsAt": "2027-01-02T09:22:02.331+00:00",
+    "accessEndsAt": "2027-01-05T09:22:02.331Z",
+    "inGrace": false,
+    "daysLeft": 14
+  },
+  "planUsageStart": {
+    "plan": "starter",
+    "limit": null,
+    "count": 0,
+    "remaining": null,
+    "isAtLimit": false
+  },
+  "planUsageEnd": {
+    "plan": "starter",
+    "limit": null,
+    "count": 503,
+    "remaining": null,
+    "isAtLimit": false
+  },
+  "secondOutletRefusal": "Plan kamu hanya mendukung 1 outlet. Upgrade untuk menambah lebih banyak.",
+  "fourthCashier": "Plan kamu hanya mendukung 3 kasir. Upgrade untuk menambah lebih banyak.",
+  "checkouts": {
+    "attempted": 546,
+    "acceptedCalls": 517,
+    "uniqueSales": 514,
+    "completedStatus": 104,
+    "refusedExpected": 29,
+    "failedUnexpected": 0
+  },
+  "perPhase": {
+    "pagi-sepi": {
+      "attempted": 147,
+      "completed": 145,
+      "refusedExpected": 2,
+      "failedUnexpected": 0
+    },
+    "kejadian-kasir": {
+      "attempted": 21,
+      "completed": 17,
+      "refusedExpected": 4,
+      "failedUnexpected": 0
+    },
+    "makan-siang": {
+      "attempted": 141,
+      "completed": 124,
+      "refusedExpected": 17,
+      "failedUnexpected": 0
+    },
+    "ganti-shift": {
+      "attempted": 1,
+      "completed": 0,
+      "refusedExpected": 1,
+      "failedUnexpected": 0
+    },
+    "ganti-harga": {
+      "attempted": 2,
+      "completed": 2,
+      "refusedExpected": 0,
+      "failedUnexpected": 0
+    },
+    "sore": {
+      "attempted": 186,
+      "completed": 181,
+      "refusedExpected": 5,
+      "failedUnexpected": 0
+    },
+    "malam": {
+      "attempted": 48,
+      "completed": 48,
+      "refusedExpected": 0,
+      "failedUnexpected": 0
+    }
+  },
+  "perMethod": {
+    "debit": {
+      "attempted": 62,
+      "accepted": 62,
+      "refusedExpected": 0,
+      "failedUnexpected": 0,
+      "rupiahAccepted": 7730500
+    },
+    "cash": {
+      "attempted": 374,
+      "accepted": 345,
+      "refusedExpected": 29,
+      "failedUnexpected": 0,
+      "rupiahAccepted": 42981000
+    },
+    "bank_transfer": {
+      "attempted": 58,
+      "accepted": 58,
+      "refusedExpected": 0,
+      "failedUnexpected": 0,
+      "rupiahAccepted": 6524000
+    },
+    "qris": {
+      "attempted": 52,
+      "accepted": 52,
+      "refusedExpected": 0,
+      "failedUnexpected": 0,
+      "rupiahAccepted": 6306500
+    }
+  },
+  "perCashier": {
+    "kasir3": {
+      "attempted": 181,
+      "accepted": 169,
+      "refusedExpected": 12,
+      "failedUnexpected": 0,
+      "rupiahAccepted": 21237500
+    },
+    "kasir1": {
+      "attempted": 180,
+      "accepted": 172,
+      "refusedExpected": 8,
+      "failedUnexpected": 0,
+      "rupiahAccepted": 22145500
+    },
+    "kasir2": {
+      "attempted": 185,
+      "accepted": 176,
+      "refusedExpected": 9,
+      "failedUnexpected": 0,
+      "rupiahAccepted": 20159000
+    }
+  },
+  "doubleTap": {
+    "num": "TRX-SIMV162201-1-0148-DBL",
+    "a": "ok",
+    "b": "ok",
+    "sameId": true
+  },
+  "qrisSame": {
+    "sequential": [
+      [
+        "TRX-SIMV162201-3-0153",
+        0,
+        24000
+      ],
+      [
+        "TRX-SIMV162201-3-0154",
+        1,
+        24001
+      ],
+      [
+        "TRX-SIMV162201-1-0155",
+        2,
+        24002
+      ],
+      [
+        "TRX-SIMV162201-1-0156",
+        3,
+        24003
+      ]
+    ],
+    "concurrent": [
+      [
+        "TRX-SIMV162201-1-0157",
+        1,
+        23001
+      ],
+      [
+        "TRX-SIMV162201-2-0158",
+        2,
+        23002
+      ],
+      [
+        "TRX-SIMV162201-3-0159",
+        3,
+        23003
+      ],
+      [
+        "TRX-SIMV162201-1-0160",
+        4,
+        23004
+      ],
+      [
+        "TRX-SIMV162201-2-0161",
+        0,
+        23000
+      ]
+    ]
+  },
+  "qrisDoubleConfirm": "ok (idempotent)",
+  "sellout": {
+    "product": "Senter LED",
+    "before": 6,
+    "accepted": 6,
+    "refused": 6,
+    "after": 0,
+    "msg": "Insufficient stock for \"Senter LED\": 0 available, 1 requested"
+  },
+  "pendingReserve": {
+    "product": "Payung Lipat",
+    "stockBefore": 10,
+    "qrisQty": 2,
+    "cashSoldWhileWaiting": 8,
+    "stockAfterCash": 0,
+    "confirm": "ok",
+    "stockAfterConfirm": 0,
+    "stockShortageEvents": 0
+  },
+  "promoTest": {
+    "accepted": 5,
+    "refused": 5,
+    "uses_count": 5,
+    "usageRows": 5,
+    "msg": "Promotion usage limit reached"
+  },
+  "priceChange": {
+    "product": "Susu UHT 1L",
+    "before": 21000,
+    "after": 23500,
+    "beforeTx": "TRX-SIMV162201-2-0307",
+    "afterTx": "TRX-SIMV162201-3-0308"
+  },
+  "shortShift": {
+    "shiftId": "f912fa96-1dc4-4203-bb44-393d593c88fc",
+    "status": "pending_approval",
+    "expected_cash": 7511500,
+    "actual_cash": 7504500,
+    "cash_difference": -7000,
+    "closed_at": "2026-12-19T09:22:23.395199+00:00",
+    "responseDiff": -7000
+  },
+  "forbidden": [
+    {
+      "path": "dashboard.getStats",
+      "ok": false,
+      "http": 403,
+      "msg": "Laporan hanya untuk pemilik dan kepala toko"
+    },
+    {
+      "path": "dashboard.getOverview",
+      "ok": false,
+      "http": 403,
+      "msg": "Laporan hanya untuk pemilik dan kepala toko"
+    },
+    {
+      "path": "transactions.getSummary",
+      "ok": false,
+      "http": 403,
+      "msg": "Laporan hanya untuk pemilik dan kepala toko"
+    },
+    {
+      "path": "users.list",
+      "ok": false,
+      "http": 403,
+      "msg": "You do not have permission to access this resource. Admin role required."
+    },
+    {
+      "path": "products.update",
+      "ok": false,
+      "http": 403,
+      "msg": "Permission denied: product.manage"
+    },
+    {
+      "path": "promotions.create",
+      "ok": false,
+      "http": 403,
+      "msg": "Permission denied: price.manage"
+    },
+    {
+      "path": "shifts.approve",
+      "ok": false,
+      "http": 403,
+      "msg": "Permission denied: shift.approve"
+    },
+    {
+      "path": "outlets.create",
+      "ok": false,
+      "http": 403,
+      "msg": "You do not have permission to access this resource. Admin role required."
+    },
+    {
+      "path": "payments.updateBankTransfer",
+      "ok": false,
+      "http": 403,
+      "msg": "You do not have permission to access this resource. Admin role required."
+    },
+    {
+      "path": "stock.record",
+      "ok": false,
+      "http": 403,
+      "msg": "Permission denied: inventory.adjust"
+    }
+  ],
+  "voids": [
+    "TRX-SIMV162201-1-0001",
+    "TRX-SIMV162201-2-0008",
+    "TRX-SIMV162201-3-0004",
+    "TRX-SIMV162201-1-0009",
+    "TRX-SIMV162201-1-0311"
+  ],
+  "refunds": [
+    {
+      "sale": "TRX-SIMV162201-2-0010",
+      "label": "refund nominal 2000",
+      "outcome": {
+        "action": "refund",
+        "refund": {
+          "full": false,
+          "lines": [],
+          "amount": 2000,
+          "shiftId": "47db7641-32ba-4db0-aaa2-75e40e645d66",
+          "refundId": "7e674a6b-92e8-49fb-b936-3cfa76144dc2"
+        },
+        "status": "approved"
+      }
+    },
+    {
+      "sale": "TRX-SIMV162201-3-0012",
+      "label": "refund item restock",
+      "outcome": {
+        "action": "refund",
+        "refund": {
+          "full": false,
+          "lines": [
+            {
+              "name": "Baterai AA 4pcs",
+              "amount": 32000,
+              "itemId": "55fd7ce4-5b53-412b-9702-e148998a3687",
+              "restock": true,
+              "quantity": 1,
+              "productId": "ed5150d8-6611-453f-9fef-9cbadcde5ea7"
+            }
+          ],
+          "amount": 32000,
+          "shiftId": "038dc9e2-c147-4893-8866-3d1654ad80e0",
+          "refundId": "5364e624-153d-401d-9287-30bccaffa354"
+        },
+        "status": "approved"
+      }
+    },
+    {
+      "sale": "TRX-SIMV162201-1-0015",
+      "label": "refund item rusak tanpa restock",
+      "outcome": {
+        "action": "refund",
+        "refund": {
+          "full": false,
+          "lines": [
+            {
+              "name": "Roti Tawar",
+              "amount": 16000,
+              "itemId": "34778c4d-77f9-4b79-8c80-4b9a53fa5934",
+              "restock": false,
+              "quantity": 1,
+              "productId": "601643c7-6c4d-4a48-9420-851f626d03ed"
+            }
+          ],
+          "amount": 16000,
+          "shiftId": "f912fa96-1dc4-4203-bb44-393d593c88fc",
+          "refundId": "6e61e6bf-d9b1-4a85-9823-1ba7282d3553"
+        },
+        "status": "approved"
+      }
+    },
+    {
+      "sale": "TRX-SIMV162201-2-0010",
+      "label": "refund nominal kedua 1500",
+      "outcome": {
+        "action": "refund",
+        "refund": {
+          "full": false,
+          "lines": [],
+          "amount": 1500,
+          "shiftId": "47db7641-32ba-4db0-aaa2-75e40e645d66",
+          "refundId": "c13f25f3-a536-4c08-895d-6b49eb130356"
+        },
+        "status": "approved"
+      }
+    }
+  ],
+  "dbAgg": {
+    "byStatus": {
+      "completed": {
+        "n": 503,
+        "sum": 62166500
+      },
+      "voided": {
+        "n": 5,
+        "sum": 631500
+      },
+      "pending": {
+        "n": 6,
+        "sum": 484000
+      }
+    },
+    "byMethod": {
+      "card": {
+        "n": 62,
+        "sum": 7730500
+      },
+      "transfer": {
+        "n": 58,
+        "sum": 6524000
+      },
+      "cash": {
+        "n": 342,
+        "sum": 42721000
+      },
+      "ewallet": {
+        "n": 52,
+        "sum": 6306500
+      }
+    },
+    "byCashier": {
+      "kasir3": {
+        "n": 169,
+        "sum": 21237500
+      },
+      "kasir2": {
+        "n": 174,
+        "sum": 20020000
+      },
+      "kasir1": {
+        "n": 171,
+        "sum": 22024500
+      }
+    },
+    "byOutlet": {
+      "14a58805-04fa-41f3-88ff-240c3bb781ab": {
+        "n": 514,
+        "sum": 63282000
+      }
+    }
+  },
+  "mineAgg": {
+    "byStatus": {
+      "completed": {
+        "n": 503,
+        "sum": 62166500
+      },
+      "voided": {
+        "n": 5,
+        "sum": 631500
+      },
+      "pending": {
+        "n": 6,
+        "sum": 484000
+      }
+    },
+    "byCashier": {
+      "kasir3": {
+        "n": 169,
+        "sum": 21237500
+      },
+      "kasir1": {
+        "n": 171,
+        "sum": 22024500
+      },
+      "kasir2": {
+        "n": 174,
+        "sum": 20020000
+      }
+    }
+  },
+  "stockRows": [
+    {
+      "name": "Air Mineral 600ml",
+      "opening": 400,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 171,
+      "soldDb": 171,
+      "restocked": 0,
+      "expected": 229,
+      "db": 229
+    },
+    {
+      "name": "Teh Botol 350ml",
+      "opening": 350,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 177,
+      "soldDb": 177,
+      "restocked": 0,
+      "expected": 173,
+      "db": 173
+    },
+    {
+      "name": "Kopi Sachet",
+      "opening": 500,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 161,
+      "soldDb": 161,
+      "restocked": 0,
+      "expected": 339,
+      "db": 339
+    },
+    {
+      "name": "Mi Instan Goreng",
+      "opening": 500,
+      "received": 120,
+      "adjusted": 0,
+      "sold": 209,
+      "soldDb": 209,
+      "restocked": 0,
+      "expected": 411,
+      "db": 411
+    },
+    {
+      "name": "Roti Tawar",
+      "opening": 250,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 147,
+      "soldDb": 147,
+      "restocked": 0,
+      "expected": 103,
+      "db": 103
+    },
+    {
+      "name": "Susu UHT 1L",
+      "opening": 250,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 198,
+      "soldDb": 198,
+      "restocked": 0,
+      "expected": 52,
+      "db": 52
+    },
+    {
+      "name": "Gula Pasir 1kg",
+      "opening": 250,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 164,
+      "soldDb": 164,
+      "restocked": 0,
+      "expected": 86,
+      "db": 86
+    },
+    {
+      "name": "Minyak Goreng 2L",
+      "opening": 250,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 136,
+      "soldDb": 136,
+      "restocked": 0,
+      "expected": 114,
+      "db": 114
+    },
+    {
+      "name": "Beras Premium 5kg",
+      "opening": 250,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 75,
+      "soldDb": 75,
+      "restocked": 0,
+      "expected": 175,
+      "db": 175
+    },
+    {
+      "name": "Telur 10 butir",
+      "opening": 250,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 174,
+      "soldDb": 174,
+      "restocked": 0,
+      "expected": 76,
+      "db": 76
+    },
+    {
+      "name": "Sabun Mandi",
+      "opening": 300,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 188,
+      "soldDb": 188,
+      "restocked": 0,
+      "expected": 112,
+      "db": 112
+    },
+    {
+      "name": "Shampo Sachet",
+      "opening": 600,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 156,
+      "soldDb": 156,
+      "restocked": 0,
+      "expected": 444,
+      "db": 444
+    },
+    {
+      "name": "Pasta Gigi 190g",
+      "opening": 250,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 148,
+      "soldDb": 148,
+      "restocked": 0,
+      "expected": 102,
+      "db": 102
+    },
+    {
+      "name": "Deterjen 800g",
+      "opening": 250,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 178,
+      "soldDb": 178,
+      "restocked": 0,
+      "expected": 72,
+      "db": 72
+    },
+    {
+      "name": "Tisu Wajah",
+      "opening": 250,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 152,
+      "soldDb": 152,
+      "restocked": 0,
+      "expected": 98,
+      "db": 98
+    },
+    {
+      "name": "Baterai AA 4pcs",
+      "opening": 250,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 147,
+      "soldDb": 147,
+      "restocked": 1,
+      "expected": 104,
+      "db": 104
+    },
+    {
+      "name": "Snack Kentang",
+      "opening": 300,
+      "received": 0,
+      "adjusted": -3,
+      "sold": 201,
+      "soldDb": 201,
+      "restocked": 0,
+      "expected": 96,
+      "db": 96
+    },
+    {
+      "name": "Cokelat Batang",
+      "opening": 300,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 157,
+      "soldDb": 157,
+      "restocked": 0,
+      "expected": 143,
+      "db": 143
+    },
+    {
+      "name": "Kecap Manis 520ml",
+      "opening": 250,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 149,
+      "soldDb": 149,
+      "restocked": 0,
+      "expected": 101,
+      "db": 101
+    },
+    {
+      "name": "Popok Bayi M",
+      "opening": 250,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 91,
+      "soldDb": 91,
+      "restocked": 0,
+      "expected": 159,
+      "db": 159
+    },
+    {
+      "name": "Rice Cooker Mini",
+      "opening": 8,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 1,
+      "soldDb": 1,
+      "restocked": 0,
+      "expected": 7,
+      "db": 7
+    },
+    {
+      "name": "Kipas Angin Meja",
+      "opening": 12,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 1,
+      "soldDb": 1,
+      "restocked": 0,
+      "expected": 11,
+      "db": 11
+    },
+    {
+      "name": "Termos 1L",
+      "opening": 15,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 1,
+      "soldDb": 1,
+      "restocked": 0,
+      "expected": 14,
+      "db": 14
+    },
+    {
+      "name": "Senter LED",
+      "opening": 6,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 6,
+      "soldDb": 6,
+      "restocked": 0,
+      "expected": 0,
+      "db": 0
+    },
+    {
+      "name": "Payung Lipat",
+      "opening": 10,
+      "received": 0,
+      "adjusted": 0,
+      "sold": 10,
+      "soldDb": 10,
+      "restocked": 0,
+      "expected": 0,
+      "db": 0
+    }
+  ],
+  "movementsByType": [
+    {
+      "reference_type": "adjustment",
+      "movement_type": "OUT",
+      "n": 1,
+      "q": 3
+    },
+    {
+      "reference_type": "receive",
+      "movement_type": "IN",
+      "n": 26,
+      "q": 6421
+    },
+    {
+      "reference_type": "refund",
+      "movement_type": "RETURN",
+      "n": 1,
+      "q": 1
+    },
+    {
+      "reference_type": "sale",
+      "movement_type": "OUT",
+      "n": 1725,
+      "q": 3230
+    },
+    {
+      "reference_type": "void",
+      "movement_type": "RETURN",
+      "n": 17,
+      "q": 32
+    }
+  ],
+  "movementReasons": [
+    {
+      "reference_type": "adjustment",
+      "reason": "Kemasan sobek, tidak layak jual",
+      "quantity": 3
+    },
+    {
+      "reference_type": "receive",
+      "reason": "Barang datang dari distributor siang",
+      "quantity": 120
+    }
+  ],
+  "events": {
+    "APPROVAL_REQUESTED": 9,
+    "PAYMENT_CONFIRMED": 104,
+    "PAYMENT_RECORDED": 514,
+    "PROMO_APPLIED": 5,
+    "REFUND_ISSUED": 4,
+    "SALE_COMPLETED": 104,
+    "SALE_CREATED": 514,
+    "SALE_VOIDED": 5
+  },
+  "payments": [
+    {
+      "status": "paid",
+      "code": "bank_transfer",
+      "n": 55,
+      "a": 6296000,
+      "uc": 0
+    },
+    {
+      "status": "pending",
+      "code": "bank_transfer",
+      "n": 3,
+      "a": 228000,
+      "uc": 0
+    },
+    {
+      "status": "paid",
+      "code": "cash",
+      "n": 342,
+      "a": 42721000,
+      "uc": 0
+    },
+    {
+      "status": "paid",
+      "code": "debit_card",
+      "n": 62,
+      "a": 7730500,
+      "uc": 0
+    },
+    {
+      "status": "paid",
+      "code": "qris_static",
+      "n": 49,
+      "a": 6050500,
+      "uc": 12
+    },
+    {
+      "status": "pending",
+      "code": "qris_static",
+      "n": 3,
+      "a": 256000,
+      "uc": 4
+    }
+  ],
+  "shifts": [
+    {
+      "id": "f912fa96-1dc4-4203-bb44-393d593c88fc",
+      "status": "closed",
+      "opening_cash": 100000,
+      "expected_cash": 7511500,
+      "actual_cash": 7504500,
+      "cash_difference": -7000,
+      "closed": true,
+      "recomputed": 7511500,
+      "mine": 7511500,
+      "cashier": "kasir1"
+    },
+    {
+      "id": "47db7641-32ba-4db0-aaa2-75e40e645d66",
+      "status": "closed",
+      "opening_cash": 200000,
+      "expected_cash": 14635500,
+      "actual_cash": 14635500,
+      "cash_difference": 0,
+      "closed": true,
+      "recomputed": 14635500,
+      "mine": 14635500,
+      "cashier": "kasir2"
+    },
+    {
+      "id": "038dc9e2-c147-4893-8866-3d1654ad80e0",
+      "status": "closed",
+      "opening_cash": 150000,
+      "expected_cash": 13326000,
+      "actual_cash": 13326000,
+      "cash_difference": 0,
+      "closed": true,
+      "recomputed": 13326000,
+      "mine": 13326000,
+      "cashier": "kasir3"
+    },
+    {
+      "id": "0075ab07-b980-4bbf-8677-bde434a49128",
+      "status": "closed",
+      "opening_cash": 50000,
+      "expected_cash": 7065000,
+      "actual_cash": 7065000,
+      "cash_difference": 0,
+      "closed": true,
+      "recomputed": 7065000,
+      "mine": 7065000,
+      "cashier": "kasir1 (shift 2)"
+    }
+  ],
+  "reconcile": [],
+  "apiSummary": {
+    "totalTransactions": 514,
+    "completedTransactions": 503,
+    "voidedTransactions": 5,
+    "refundedTransactions": 0,
+    "totalRevenue": 62115000,
+    "totalDiscounts": 33000,
+    "cashSales": 42038000,
+    "cardSales": 7730500,
+    "transferSales": 6296000,
+    "ewalletSales": 6050500
+  },
+  "apiDashboard": {
+    "totalProducts": 25,
+    "totalOutlets": 1,
+    "totalRevenue": 62115000,
+    "totalItemsSold": 3162,
+    "lowStockCount": 3,
+    "transactionCount": 503,
+    "totalCogs": 51838500,
+    "uncostedLines": 0,
+    "grossProfit": 10276500,
+    "totalExpenses": 0,
+    "expenseCount": 0,
+    "operatingProfit": 10276500,
+    "profitMargin": 16.544312967882156
+  },
+  "apiOverview": "{\"days\":1,\"current\":{\"revenue\":62115000,\"transactions\":503,\"averageTicket\":123489,\"serviceNotes\":0,\"grossProfit\":10276500},\"previous\":{\"revenue\":0,\"transactions\":0,\"averageTicket\":0,\"serviceNotes\":0,\"grossProfit\":0},\"daily\":[{\"date\":\"2026-12-19\",\"revenue\":62115000,\"transactions\":503,\"goods\":62151500,\"services\":0}],\"hourlyToday\":[{\"hour\":0,\"revenue\":0,\"transactions\":0},{\"hour\":1,\"revenue\":0,\"transactions\":0},{\"hour\":2,\"revenue\":0,\"transactions\":0},{\"hour\":3,\"revenue\":0,\"transactions\":0},{\"hour\":4,\"revenue\":0,\"transactions\":0},{\"hour\":5,\"revenue\":0,\"transactions\":0},{\"hour\":6,\"revenue\":0,\"transactions\":0},{\"hour\":7,\"revenue\":0,\"transactions\":0},{\"hour\":8,\"revenue\":0,\"transactions\":0},{\"hour\":9,\"revenue\":0,\"transactions\":0},{\"hour\":10,\"revenue\":0,\"transactions\":0},{\"hour\":11,\"revenue\":0,\"transactions\":0},{\"hour\":12,\"revenue\":0,\"transactions\":0},{\"hour\":13,\"revenue\":0,\"transactions\":0},{\"hour\":14,\"revenue\":0,\"transactions\":0},{\"hour\":15,\"revenue\":0,\"transactions\":0},{\"hour\":16,\"revenue\":62115000,\"transactions\":503},{\"hour\":17,\"revenue\":0,\"transactions\":0},{\"hour\":18,\"revenue\":0,\"transactions\":0},{\"hour\":19,\"revenue\":0,\"transactions\":0},{\"hour\":20,\"revenue\":0,\"transactions\":0},{\"hour\":21,\"revenue\":0,\"transactions\":0},{\"hour\":22,\"revenue\":0,\"transactions\":0},{\"hour\":23,\"revenue\":0,\"transactions\":0}],\"paymentMethods\":[{\"method\":\"cash\",\"revenue\":42038000,\"count\":337},{\"method\":\"card\",\"revenue\":7730500,\"count\":62},{\"method\":\"transfer\",\"revenue\":6296000,\"count\":55},{\"method\":\"ewallet\",\"revenue\":6050500,\"count\":49}],\"categories\":[{\"category\":\"Sim\",\"revenue\":62151500,\"share\":1}],\"topItems\":[{\"name\":\"Mi Instan Goreng\",\"isService\":false,\"quantity\":205,\"revenue\":717500},{\"name\":\"Snack Kentang\",\"isService\":false,\"quantity\":196,\"revenue\":1862000},{\"name\":\"Susu UHT 1L\",\"isService\":false,\"quantity\":193,\"revenue\":4285500},{\"name\":\"Sabun Mandi\",\"isService\":false,\"quantity\":180,\"revenue\":810000},{\"name\":\"Deterjen 800g\",\"isService\":false,\"quantity\":178,\"revenue\":4183000},{\"name\":\"Teh Botol 350ml\",\"isService\":false,\"quantity\":175,\"revenue\":962500}],\"topCustomers\":[],\"mechanicsToday\":[],\"recent\":[{\"id\":\"77b35706-5902-4a36-b0ea-7bcb4ec80ea3\",\"number\":\"TRX-SIMV162201-1-0542\",\"createdAt\":\"2026-12-19T09:22:35.670281+00:00\",\"total\":216500,\"paymentMethod\":\"cash\",\"items\":7,\"serviceNote\":false,\"customerName\":null},{\"id\":\"9fa9152d-466d-49d8-8d1e-99c8c0e443b0\",\"number\":\"TRX-SIMV162201-2-0541\",\"createdAt\":\"2026-12-19T09:22:35.654801+00:00\",\"total\":169000,\"paymentMethod\":\"cash\",\"items\":13,\"serviceNote\":false,\"customerName\":null},{\"id\":\"3f77da3b-d7e8-4db9-b491-68fb5a75fa10\",\"number\":\"TRX-SIMV162201-3-0540\",\"createdAt\":\"2026-12-19T09:22:35.639497+00:00\",\"total\":166000,\"paymentMethod\":\"cash\",\"items\":6,\"serviceNote\":false,\"customerName\":null},{\"id\":\"13b21142-833b-44b0-8813-af5ccf825ab7\",\"number\":\"TRX-SIMV162201-2-0539\",\"createdAt\":\"2026-12-19T09:22:35.632807+00:00\",\"total\":79500,\"paymentMethod\":\"cash\",\"items\":10,\"serviceNote\":false,\"customerName\":null},{\"id\":\"88f7daef-3d12-4eb3-9579-781",
+  "dbReport": {
+    "completed_n": 503,
+    "completed_sum": 62166500,
+    "pending_n": 6,
+    "pending_sum": 484000,
+    "voided_n": 5,
+    "voided_sum": 631500,
+    "all_n": 514
+  },
+  "dbRefundSum": {
+    "s": 51500,
+    "n": 4
+  },
+  "dbProfit": {
+    "gross": 10335000
+  },
+  "performance": {
+    "perProcedure": {
+      "auth.register": {
+        "n": 1,
+        "p50": 412,
+        "p95": 412,
+        "p99": 412,
+        "max": 412
+      },
+      "auth.verifyEmail": {
+        "n": 1,
+        "p50": 150,
+        "p95": 150,
+        "p99": 150,
+        "max": 150
+      },
+      "auth.login": {
+        "n": 4,
+        "p50": 311,
+        "p95": 317,
+        "p99": 317,
+        "max": 317
+      },
+      "auth.getPlan": {
+        "n": 1,
+        "p50": 30,
+        "p95": 30,
+        "p99": 30,
+        "max": 30
+      },
+      "outlets.getAll": {
+        "n": 1,
+        "p50": 24,
+        "p95": 24,
+        "p99": 24,
+        "max": 24
+      },
+      "transactions.getPlanUsage": {
+        "n": 2,
+        "p50": 31,
+        "p95": 31,
+        "p99": 31,
+        "max": 31
+      },
+      "outlets.create": {
+        "n": 2,
+        "p50": 24,
+        "p95": 24,
+        "p99": 24,
+        "max": 24
+      },
+      "products.create": {
+        "n": 25,
+        "p50": 21,
+        "p95": 29,
+        "p99": 175,
+        "max": 175
+      },
+      "stock.record": {
+        "n": 29,
+        "p50": 27,
+        "p95": 346,
+        "p99": 401,
+        "max": 401
+      },
+      "payments.updateBankTransfer": {
+        "n": 2,
+        "p50": 25,
+        "p95": 25,
+        "p99": 25,
+        "max": 25
+      },
+      "payments.updateQRIS": {
+        "n": 1,
+        "p50": 27,
+        "p95": 27,
+        "p99": 27,
+        "max": 27
+      },
+      "users.setPin": {
+        "n": 2,
+        "p50": 386,
+        "p95": 386,
+        "p99": 386,
+        "max": 386
+      },
+      "shifts.setCashPresets": {
+        "n": 1,
+        "p50": 20,
+        "p95": 20,
+        "p99": 20,
+        "max": 20
+      },
+      "promotions.create": {
+        "n": 2,
+        "p50": 26,
+        "p95": 26,
+        "p99": 26,
+        "max": 26
+      },
+      "users.createCashier": {
+        "n": 4,
+        "p50": 334,
+        "p95": 406,
+        "p99": 406,
+        "max": 406
+      },
+      "shifts.cashPresets": {
+        "n": 1,
+        "p50": 20,
+        "p95": 20,
+        "p99": 20,
+        "max": 20
+      },
+      "shifts.open": {
+        "n": 5,
+        "p50": 24,
+        "p95": 39,
+        "p99": 39,
+        "max": 39
+      },
+      "payments.startCheckout": {
+        "n": 545,
+        "p50": 254,
+        "p95": 1049,
+        "p99": 1182,
+        "max": 1279
+      },
+      "payments.confirmCheckout": {
+        "n": 107,
+        "p50": 101,
+        "p95": 182,
+        "p99": 285,
+        "max": 890
+      },
+      "transactions.void": {
+        "n": 7,
+        "p50": 34,
+        "p95": 65,
+        "p99": 65,
+        "max": 65
+      },
+      "transactionApprovals.approve": {
+        "n": 11,
+        "p50": 111,
+        "p95": 127,
+        "p99": 127,
+        "max": 127
+      },
+      "transactions.refund": {
+        "n": 5,
+        "p50": 30,
+        "p95": 42,
+        "p99": 42,
+        "max": 42
+      },
+      "shifts.submit": {
+        "n": 4,
+        "p50": 24,
+        "p95": 28,
+        "p99": 28,
+        "max": 28
+      },
+      "shifts.approve": {
+        "n": 3,
+        "p50": 17,
+        "p95": 18,
+        "p99": 18,
+        "max": 18
+      },
+      "products.update": {
+        "n": 2,
+        "p50": 22,
+        "p95": 22,
+        "p99": 22,
+        "max": 22
+      },
+      "dashboard.getStats": {
+        "n": 2,
+        "p50": 39,
+        "p95": 39,
+        "p99": 39,
+        "max": 39
+      },
+      "dashboard.getOverview": {
+        "n": 2,
+        "p50": 55,
+        "p95": 55,
+        "p99": 55,
+        "max": 55
+      },
+      "transactions.getSummary": {
+        "n": 2,
+        "p50": 38,
+        "p95": 38,
+        "p99": 38,
+        "max": 38
+      },
+      "users.list": {
+        "n": 1,
+        "p50": 19,
+        "p95": 19,
+        "p99": 19,
+        "max": 19
+      },
+      "products.getAll": {
+        "n": 1,
+        "p50": 21,
+        "p95": 21,
+        "p99": 21,
+        "max": 21
+      },
+      "transactions.list": {
+        "n": 3,
+        "p50": 47,
+        "p95": 257,
+        "p99": 257,
+        "max": 257
+      }
+    },
+    "checkoutFirst100": {
+      "p50": 76,
+      "p95": 144,
+      "max": 745
+    },
+    "checkoutLast100": {
+      "p50": 246,
+      "p95": 1049,
+      "max": 1089
+    },
+    "checkoutByPhase": {
+      "pagi-sepi": {
+        "n": 147,
+        "p50": 77,
+        "p95": 137,
+        "max": 745
+      },
+      "kejadian-kasir": {
+        "n": 20,
+        "p50": 64,
+        "p95": 351,
+        "max": 351
+      },
+      "makan-siang": {
+        "n": 141,
+        "p50": 573,
+        "p95": 1137,
+        "max": 1160
+      },
+      "ganti-shift": {
+        "n": 1,
+        "p50": 17,
+        "p95": 17,
+        "max": 17
+      },
+      "ganti-harga": {
+        "n": 2,
+        "p50": 42,
+        "p95": 42,
+        "max": 42
+      },
+      "sore": {
+        "n": 186,
+        "p50": 285,
+        "p95": 1089,
+        "max": 1279
+      },
+      "malam": {
+        "n": 48,
+        "p50": 209,
+        "p95": 903,
+        "max": 903
+      }
+    }
+  },
+  "unexpectedErrors": [],
+  "checks": {
+    "passed": 54,
+    "total": 54,
+    "failed": []
+  },
+  "serverApiLines": 50
+}

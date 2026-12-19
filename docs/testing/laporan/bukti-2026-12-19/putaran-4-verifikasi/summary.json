@@ -1,0 +1,307 @@
+{
+  "generatedAt": "2026-12-19T09:57:48.851Z",
+  "baseline": "2026-12-19 09:21:49+00",
+  "records": 86,
+  "ok": 82,
+  "byScenario": {
+    "A-double-sale": {
+      "attempted": 6,
+      "ok": 5,
+      "failed": 1,
+      "duplicates": 0,
+      "lost": 0,
+      "offlineReceipts": 3
+    },
+    "B-offline": {
+      "attempted": 22,
+      "ok": 22,
+      "failed": 0,
+      "duplicates": 0,
+      "lost": 0,
+      "offlineReceipts": 22
+    },
+    "B-flapping": {
+      "attempted": 5,
+      "ok": 5,
+      "failed": 0,
+      "duplicates": 0,
+      "lost": 0,
+      "offlineReceipts": 1
+    },
+    "D-owner": {
+      "attempted": 14,
+      "ok": 14,
+      "failed": 0,
+      "duplicates": 0,
+      "lost": 0,
+      "offlineReceipts": 0
+    },
+    "D-cashier": {
+      "attempted": 8,
+      "ok": 8,
+      "failed": 0,
+      "duplicates": 0,
+      "lost": 0,
+      "offlineReceipts": 0
+    },
+    "B-reload-offline-run1": {
+      "attempted": 3,
+      "ok": 3,
+      "failed": 0,
+      "duplicates": 0,
+      "lost": 0,
+      "offlineReceipts": 3
+    },
+    "B-reload-offline": {
+      "attempted": 6,
+      "ok": 6,
+      "failed": 0,
+      "duplicates": 0,
+      "lost": 0,
+      "offlineReceipts": 6
+    },
+    "C-qris-run1": {
+      "attempted": 4,
+      "ok": 3,
+      "failed": 1,
+      "duplicates": 0,
+      "lost": 0,
+      "offlineReceipts": 0
+    },
+    "C-qris-run15": {
+      "attempted": 5,
+      "ok": 4,
+      "failed": 1,
+      "duplicates": 0,
+      "lost": 0,
+      "offlineReceipts": 0
+    },
+    "C-qris": {
+      "attempted": 8,
+      "ok": 7,
+      "failed": 1,
+      "duplicates": 0,
+      "lost": 0,
+      "offlineReceipts": 0
+    },
+    "C-qris5": {
+      "attempted": 5,
+      "ok": 5,
+      "failed": 0,
+      "duplicates": 0,
+      "lost": 0,
+      "offlineReceipts": 0
+    }
+  },
+  "failures": [
+    {
+      "seq": 4,
+      "scenario": "A-double-sale",
+      "label": "A4 server terima lalu setOffline → Esc → Bayar offline 200rb",
+      "number": "TRX-MXU8204Z-PN2K8",
+      "problems": [
+        "paid shown 200000≠db 160000",
+        "change shown 40000≠db 0"
+      ],
+      "screenshot": "/private/tmp/claude-503/s/551668064825/scratchpad/sim-verify/shots/004-A4-TRX-MXU8204Z-PN2K8.png"
+    },
+    {
+      "seq": 67,
+      "scenario": "C-qris-run1",
+      "label": "C1.3 Transfer mulai lalu tutup → batal, stok kembali",
+      "number": null,
+      "problems": [
+        "ui",
+        "dbCount=0"
+      ],
+      "error": "TimeoutError: locator.click: Timeout 20000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('ul li').filter({ hasText: 'Payung Lipat' }).getByRole('button', { name: 'Tambah Payung Lipat', exact: true }).first()\u001b[22m | \u001b[2m    - locator resolved to <button disabled aria-label=\"Tambah Payung Lipa",
+      "screenshot": "/private/tmp/claude-503/s/551668064825/scratchpad/sim-verify/shots/003-FAILED.png"
+    },
+    {
+      "seq": 69,
+      "scenario": "C-qris-run15",
+      "label": "C3 QRIS sama nominal #1 (dibiarkan menunggu)",
+      "number": null,
+      "problems": [
+        "ui",
+        "dbCount=0"
+      ],
+      "error": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed |  | Locator:  getByText(/TRX-/).first() | Expected: visible | Received: hidden",
+      "screenshot": "/private/tmp/claude-503/s/551668064825/scratchpad/sim-verify/shots/005-FAILED.png"
+    },
+    {
+      "seq": 76,
+      "scenario": "C-qris",
+      "label": "C1.3 Transfer mulai lalu tutup → batal, stok kembali",
+      "number": null,
+      "problems": [
+        "ui",
+        "dbCount=0"
+      ],
+      "error": "TimeoutError: locator.click: Timeout 20000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('ul li').filter({ hasText: 'Rice Cooker Mini' }).getByRole('button', { name: 'Tambah Rice Cooker Mini', exact: true }).first()\u001b[22m | \u001b[2m    - locator resolved to <button aria-label=\"Tambah Rice Cooker ",
+      "screenshot": "/private/tmp/claude-503/s/551668064825/scratchpad/sim-verify/shots/003-FAILED.png"
+    }
+  ],
+  "notes": [
+    {
+      "time": "2026-12-19T09:37:22.033Z",
+      "kind": "note",
+      "scenario": "B-offline",
+      "queuedInIndexedDB": 22
+    },
+    {
+      "time": "2026-12-19T09:37:25.058Z",
+      "kind": "note",
+      "scenario": "B-offline",
+      "syncedAfterMs": 3024,
+      "pendingLeft": 0
+    },
+    {
+      "time": "2026-12-19T09:40:15.495Z",
+      "kind": "note",
+      "scenario": "SW-run1",
+      "sw": {
+        "active": true,
+        "state": "activated",
+        "scope": "http://localhost:3123/",
+        "caches": {
+          "lakupos-static-v3": [
+            "/",
+            "/pos/sales",
+            "/pos/notes",
+            "/dashboard",
+            "/logo.svg"
+          ],
+          "lakupos-api-v1": [
+            "/api/trpc/shifts.list",
+            "/api/trpc/shifts.myOpen,businessProfile.setupGuide",
+            "/api/trpc/stock.getInventoryList,transactions.getPlanUsage,shifts.getActive,dashboard.getTopProducts"
+          ]
+        }
+      }
+    },
+    {
+      "time": "2026-12-19T09:42:44.472Z",
+      "kind": "note",
+      "scenario": "SW",
+      "sw": {
+        "active": true,
+        "state": "activated",
+        "scope": "http://localhost:3123/",
+        "caches": {
+          "lakupos-static-v3": [
+            "/",
+            "/pos/notes",
+            "/pos/sales",
+            "/dashboard",
+            "/logo.svg"
+          ],
+          "lakupos-api-v1": [
+            "/api/trpc/shifts.list",
+            "/api/trpc/shifts.myOpen,businessProfile.setupGuide",
+            "/api/trpc/stock.getInventoryList,transactions.getPlanUsage,shifts.getActive,dashboard.getTopProducts"
+          ]
+        }
+      }
+    },
+    {
+      "time": "2026-12-19T09:42:56.149Z",
+      "kind": "note",
+      "scenario": "B-reload-offline",
+      "reloadOk": true,
+      "reloadErr": "",
+      "cartAfterReload": "Bayar Rp 0",
+      "screenshot": "/private/tmp/claude-503/s/551668064825/scratchpad/sim-verify/shots/SW-reload-offline.png"
+    },
+    {
+      "time": "2026-12-19T09:49:35.498Z",
+      "kind": "note",
+      "scenario": "C-qris-run15",
+      "codes": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "distinct": 4
+    },
+    {
+      "time": "2026-12-19T09:55:53.746Z",
+      "kind": "note",
+      "scenario": "C-qris5",
+      "codes": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "distinct": 5
+    },
+    {
+      "time": "2026-12-19T09:57:05.946Z",
+      "kind": "note",
+      "scenario": "C-qris5",
+      "codes": [],
+      "distinct": 0
+    },
+    {
+      "time": "2026-12-19T09:57:41.334Z",
+      "kind": "note",
+      "scenario": "C-qris5",
+      "codes": [],
+      "distinct": 0
+    }
+  ],
+  "workshopTenantSalesSinceBaseline": 71,
+  "unknownWorkshopSalesSinceBaseline": [
+    {
+      "transaction_id": "TRX-MXU7X013-EXPXM",
+      "status": "completed",
+      "total": 40000,
+      "paid": 40000,
+      "at": "09:31:50",
+      "cashier_id": "4ae7959d-d8df-4019-9559-a257a007afab"
+    },
+    {
+      "transaction_id": "TRX-MXU7XPRJ-5R8G3",
+      "status": "completed",
+      "total": 70000,
+      "paid": 100000,
+      "at": "09:32:23",
+      "cashier_id": "4ae7959d-d8df-4019-9559-a257a007afab"
+    },
+    {
+      "transaction_id": "TRX-MXU7XYWP-2DVJC",
+      "status": "completed",
+      "total": 70000,
+      "paid": 75000,
+      "at": "09:32:34",
+      "cashier_id": "4ae7959d-d8df-4019-9559-a257a007afab"
+    },
+    {
+      "transaction_id": "TRX-MXU7YOHZ-ZHUGE",
+      "status": "completed",
+      "total": 160000,
+      "paid": 160000,
+      "at": "09:33:08",
+      "cashier_id": "4ae7959d-d8df-4019-9559-a257a007afab"
+    },
+    {
+      "transaction_id": "TRX-MXU7YXG8-DF89K",
+      "status": "completed",
+      "total": 55000,
+      "paid": 100000,
+      "at": "09:33:19",
+      "cashier_id": "4ae7959d-d8df-4019-9559-a257a007afab"
+    },
+    {
+      "transaction_id": "TRX-MXU7ZN02-PEMBD",
+      "status": "completed",
+      "total": 50000,
+      "paid": 50000,
+      "at": "09:33:52",
+      "cashier_id": "4ae7959d-d8df-4019-9559-a257a007afab"
+    }
+  ]
+}

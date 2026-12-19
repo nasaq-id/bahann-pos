@@ -1,0 +1,2695 @@
+{
+  "RUN": "mxu2t2y1",
+  "EMAIL": "ci+e2e-fnb-mxu2t2y1@lakupos.test",
+  "tenantId": "872b5b43-f5fd-4706-a87e-eba8f4075284",
+  "results": [
+    {
+      "kind": "setup",
+      "name": "Register FNB tenant",
+      "ok": true,
+      "detail": "ci+e2e-fnb-mxu2t2y1@lakupos.test",
+      "ms": 1218
+    },
+    {
+      "kind": "setup",
+      "name": "Verify email",
+      "ok": true,
+      "detail": "",
+      "ms": 1333
+    },
+    {
+      "kind": "setup",
+      "name": "Login",
+      "ok": true,
+      "detail": "",
+      "ms": 128
+    },
+    {
+      "kind": "setup",
+      "name": "Business profile FNB",
+      "ok": true,
+      "detail": "",
+      "ms": 34
+    },
+    {
+      "kind": "setup",
+      "name": "Outlet",
+      "ok": true,
+      "detail": "E2E Resto mxu2t2y1",
+      "ms": 38
+    },
+    {
+      "kind": "setup",
+      "name": "Create MENU/UNTRACKED Nasi Goreng Rp20.000 HPP Rp9.000",
+      "ok": true,
+      "detail": "",
+      "ms": 139
+    },
+    {
+      "kind": "setup",
+      "name": "Create MENU/UNTRACKED Mie Ayam Rp15.000 HPP Rp6.000",
+      "ok": true,
+      "detail": "",
+      "ms": 50
+    },
+    {
+      "kind": "setup",
+      "name": "Create MENU/UNTRACKED Es Teh Manis Rp5.000 HPP Rp1.500",
+      "ok": true,
+      "detail": "",
+      "ms": 78
+    },
+    {
+      "kind": "setup",
+      "name": "Create MENU/UNTRACKED Kopi Susu Rp8.000 HPP Rp2.500",
+      "ok": true,
+      "detail": "",
+      "ms": 145
+    },
+    {
+      "kind": "setup",
+      "name": "Create MENU/UNTRACKED Ayam Geprek Rp25.000 HPP Rp12.000",
+      "ok": true,
+      "detail": "",
+      "ms": 139
+    },
+    {
+      "kind": "setup",
+      "name": "Set PIN",
+      "ok": true,
+      "detail": "",
+      "ms": 367
+    },
+    {
+      "kind": "setup",
+      "name": "Set bank account",
+      "ok": true,
+      "detail": "",
+      "ms": 157
+    },
+    {
+      "kind": "setup",
+      "name": "Create promotion PCT10 (10%, min 30rb, max 7.5rb)",
+      "ok": true,
+      "detail": "HEMAT10MXU2T2Y1",
+      "ms": 213
+    },
+    {
+      "kind": "setup",
+      "name": "Create promotion FIX5 (5rb off, max 2 uses)",
+      "ok": true,
+      "detail": "",
+      "ms": 135
+    },
+    {
+      "kind": "setup",
+      "name": "Open shift (opening Rp150.000)",
+      "ok": true,
+      "detail": "",
+      "ms": 127
+    },
+    {
+      "kind": "refusal",
+      "name": "Second open shift refused",
+      "ok": true,
+      "detail": "CONFLICT: Gagal buka shift — masih ada shift open yang belum ditutup",
+      "ms": 93
+    },
+    {
+      "kind": "checkout",
+      "name": "Tunai #1 (cash, Rp50.000, bayar Rp100.000)",
+      "ok": true,
+      "detail": "TRX-1797664133249-VQ3ROWRWY, kembalian Rp50.000",
+      "ms": 794
+    },
+    {
+      "kind": "checkout",
+      "name": "Tunai #2 (cash, Rp23.000, bayar Rp50.000)",
+      "ok": true,
+      "detail": "TRX-1797664134019-FDYG9DOHI, kembalian Rp27.000",
+      "ms": 602
+    },
+    {
+      "kind": "checkout",
+      "name": "Tunai #3 (cash, Rp98.000, bayar Rp100.000)",
+      "ok": true,
+      "detail": "TRX-1797664134732-BXU779HT6, kembalian Rp2.000",
+      "ms": 543
+    },
+    {
+      "kind": "checkout",
+      "name": "Tunai #4 (cash, Rp5.000, bayar Rp5.000)",
+      "ok": true,
+      "detail": "TRX-1797664135102-GOZSEZ9DI, kembalian Rp0",
+      "ms": 263
+    },
+    {
+      "kind": "checkout",
+      "name": "Tunai #5 (cash, Rp73.000, bayar Rp100.000)",
+      "ok": true,
+      "detail": "TRX-1797664135358-B81UY862W, kembalian Rp27.000",
+      "ms": 287
+    },
+    {
+      "kind": "checkout",
+      "name": "Tunai #6 (cash, Rp32.000, bayar Rp50.000)",
+      "ok": true,
+      "detail": "TRX-1797664135610-TJP0TVUSG, kembalian Rp18.000",
+      "ms": 276
+    },
+    {
+      "kind": "checkout",
+      "name": "Tunai #7 (cash, Rp40.000, bayar Rp50.000)",
+      "ok": true,
+      "detail": "TRX-1797664136009-IMD6W9O82, kembalian Rp10.000",
+      "ms": 527
+    },
+    {
+      "kind": "checkout",
+      "name": "Tunai #8 (cash, Rp41.000, bayar Rp50.000)",
+      "ok": true,
+      "detail": "TRX-1797664136524-5OGTIWAQ4, kembalian Rp9.000",
+      "ms": 435
+    },
+    {
+      "kind": "checkout",
+      "name": "Tunai #9 (cash, Rp100.000, bayar Rp150.000)",
+      "ok": true,
+      "detail": "TRX-1797664137007-VZK4NRKXC, kembalian Rp50.000",
+      "ms": 519
+    },
+    {
+      "kind": "checkout",
+      "name": "Tunai #10 (cash, Rp50.000, bayar Rp100.000)",
+      "ok": true,
+      "detail": "TRX-1797664137504-R6I3FVB23, kembalian Rp50.000",
+      "ms": 722
+    },
+    {
+      "kind": "refusal",
+      "name": "Cash paid less than total refused",
+      "ok": false,
+      "detail": "refused with 500/INTERNAL: Insufficient payment amount",
+      "ms": 132
+    },
+    {
+      "kind": "refusal",
+      "name": "Quantity 0 refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: [\n  {\n    \"origin\": \"number\",\n    \"code\": \"too_small\",\n    \"minimum\": 0,\n    \"inclusive\": false,\n    \"path\": [\n      \"items\",\n      0,\n      \"quantity\"\n    ],\n    \"message\": \"Too small: expected number to be >0\"\n  }\n]",
+      "ms": 75
+    },
+    {
+      "kind": "refusal",
+      "name": "Discount amount without promo code refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: A promo discount needs its promo code",
+      "ms": 100
+    },
+    {
+      "kind": "refusal",
+      "name": "Unknown product refused",
+      "ok": false,
+      "detail": "refused with 500/INTERNAL: Product not found: 00000000-0000-4000-8000-000000000001",
+      "ms": 248
+    },
+    {
+      "kind": "check",
+      "name": "Refused checkouts left no transaction rows",
+      "ok": true,
+      "detail": "",
+      "ms": 90
+    },
+    {
+      "kind": "checkout",
+      "name": "Transfer #1 (bank_transfer, Rp50.000)",
+      "ok": true,
+      "detail": "TRX-1797664138934-5QYM7U7E0",
+      "ms": 431
+    },
+    {
+      "kind": "checkout",
+      "name": "Confirm transfer #1 TRX-1797664138934-5QYM7U7E0",
+      "ok": true,
+      "detail": "",
+      "ms": 275
+    },
+    {
+      "kind": "checkout",
+      "name": "Transfer #2 (bank_transfer, Rp36.000)",
+      "ok": true,
+      "detail": "TRX-1797664139758-5CJKXH45D",
+      "ms": 485
+    },
+    {
+      "kind": "checkout",
+      "name": "Confirm transfer #2 TRX-1797664139758-5CJKXH45D",
+      "ok": true,
+      "detail": "",
+      "ms": 206
+    },
+    {
+      "kind": "checkout",
+      "name": "Transfer #3 (bank_transfer, Rp45.000)",
+      "ok": true,
+      "detail": "TRX-1797664140286-WYN0A1C0Y",
+      "ms": 286
+    },
+    {
+      "kind": "checkout",
+      "name": "Confirm transfer #3 TRX-1797664140286-WYN0A1C0Y",
+      "ok": true,
+      "detail": "",
+      "ms": 140
+    },
+    {
+      "kind": "check",
+      "name": "Confirm transfer twice is idempotent",
+      "ok": true,
+      "detail": "",
+      "ms": 189
+    },
+    {
+      "kind": "checkout",
+      "name": "Transfer pending (never confirmed) (bank_transfer, Rp13.000)",
+      "ok": true,
+      "detail": "TRX-1797664140933-PBIZYJUMZ",
+      "ms": 339
+    },
+    {
+      "kind": "refusal",
+      "name": "Void of pending (unpaid) transfer refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: Can only request approval for completed transactions",
+      "ms": 144
+    },
+    {
+      "kind": "refusal",
+      "name": "Refund of pending transfer refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: Can only refund completed transactions",
+      "ms": 279
+    },
+    {
+      "kind": "checkout",
+      "name": "Debit card (debit, Rp30.000)",
+      "ok": false,
+      "detail": "Payment method is not active",
+      "code": "BAD_REQUEST",
+      "http": 400,
+      "ms": 79
+    },
+    {
+      "kind": "checkout",
+      "name": "Manual discount 5rb ROUNDING (cash, Rp45.000, bayar Rp50.000)",
+      "ok": true,
+      "detail": "TRX-1797664141732-28HPSU7E4, kembalian Rp5.000, alasan ROUNDING",
+      "ms": 328
+    },
+    {
+      "kind": "refusal",
+      "name": "Manual discount OTHER without note refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: Describe the reason for this discount",
+      "ms": 690
+    },
+    {
+      "kind": "refusal",
+      "name": "Manual discount larger than total refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: The discount is larger than the amount due",
+      "ms": 1968
+    },
+    {
+      "kind": "checkout",
+      "name": "Manual discount OTHER with note (cash, Rp45.000, bayar Rp50.000)",
+      "ok": true,
+      "detail": "TRX-1797664146561-11BORKXGF, kembalian Rp5.000, alasan OTHER",
+      "ms": 3123
+    },
+    {
+      "kind": "checkout",
+      "name": "Line price override COMPLAINT (Mie 15rb -> 10rb) (cash, Rp15.000, bayar Rp20.000)",
+      "ok": true,
+      "detail": "TRX-1797664147974-8XXL7WBHK, kembalian Rp5.000",
+      "ms": 572
+    },
+    {
+      "kind": "checkout",
+      "name": "Promo 10% (cash, Rp52.200, bayar Rp60.000)",
+      "ok": true,
+      "detail": "TRX-1797664148472-J0VA01RXF, kembalian Rp7.800",
+      "ms": 527
+    },
+    {
+      "kind": "checkout",
+      "name": "Promo 10% capped at 7.5rb (cash, Rp92.500, bayar Rp100.000)",
+      "ok": true,
+      "detail": "TRX-1797664149012-5WGRBTMQC, kembalian Rp7.500",
+      "ms": 443
+    },
+    {
+      "kind": "refusal",
+      "name": "Promo below minimum purchase refused",
+      "ok": false,
+      "detail": "refused with 500/INTERNAL: Minimum purchase of 30000 required",
+      "ms": 97
+    },
+    {
+      "kind": "refusal",
+      "name": "Invalid promo code refused",
+      "ok": false,
+      "detail": "refused with 500/INTERNAL: Invalid promotion code",
+      "ms": 60
+    },
+    {
+      "kind": "checkout",
+      "name": "Promo fixed 5rb use 1 (cash, Rp10.000, bayar Rp20.000)",
+      "ok": true,
+      "detail": "TRX-1797664149494-H2ESJITLN, kembalian Rp10.000",
+      "ms": 267
+    },
+    {
+      "kind": "checkout",
+      "name": "Promo fixed 5rb use 2 (cash, Rp25.000, bayar Rp30.000)",
+      "ok": true,
+      "detail": "TRX-1797664149902-US5ZXMV5F, kembalian Rp5.000",
+      "ms": 450
+    },
+    {
+      "kind": "refusal",
+      "name": "Promo fixed 5rb use 3 refused (maxUses 2)",
+      "ok": true,
+      "detail": "BAD_REQUEST: Promotion usage limit reached",
+      "ms": 182
+    },
+    {
+      "kind": "check",
+      "name": "promotion_usage rows / uses_count",
+      "ok": true,
+      "detail": "[{\"code\":\"FIX5MXU2T2Y1\",\"uses_count\":2,\"usage_rows\":2,\"disc\":10000},{\"code\":\"HEMAT10MXU2T2Y1\",\"uses_count\":2,\"usage_rows\":2,\"disc\":13300}]",
+      "ms": 65
+    },
+    {
+      "kind": "checkout",
+      "name": "Checkout with client sale number (cash, Rp16.000, bayar Rp20.000)",
+      "ok": true,
+      "detail": "FNB-mxu2t2y1-IDEM, kembalian Rp4.000",
+      "ms": 233
+    },
+    {
+      "kind": "check",
+      "name": "Replay same sale number returns the same sale",
+      "ok": true,
+      "detail": "",
+      "ms": 257
+    },
+    {
+      "kind": "check",
+      "name": "Replay same number with a different basket",
+      "ok": true,
+      "detail": "returned the stored sale (amount 16000) — not refused",
+      "ms": 286
+    },
+    {
+      "kind": "checkout",
+      "name": "burst 1 TRX-1797664151543-TKJGWCPAM",
+      "ok": true,
+      "detail": "burst",
+      "ms": 446
+    },
+    {
+      "kind": "checkout",
+      "name": "burst 1 TRX-1797664151542-WA4TEUYZA",
+      "ok": true,
+      "detail": "burst",
+      "ms": 446
+    },
+    {
+      "kind": "checkout",
+      "name": "burst 1 TRX-1797664151553-5DIHOF7EJ",
+      "ok": true,
+      "detail": "burst",
+      "ms": 446
+    },
+    {
+      "kind": "checkout",
+      "name": "burst 1 TRX-1797664151558-4KX3U0XF4",
+      "ok": true,
+      "detail": "burst",
+      "ms": 446
+    },
+    {
+      "kind": "checkout",
+      "name": "burst 1 TRX-1797664151565-VNPTQKNUO",
+      "ok": true,
+      "detail": "burst",
+      "ms": 446
+    },
+    {
+      "kind": "check",
+      "name": "Burst 1: 5 parallel cash checkouts",
+      "ok": true,
+      "detail": "5 ok in 446ms: TRX-1797664151543-TKJGWCPAM, TRX-1797664151542-WA4TEUYZA, TRX-1797664151553-5DIHOF7EJ, TRX-1797664151558-4KX3U0XF4, TRX-1797664151565-VNPTQKNUO",
+      "ms": 446
+    },
+    {
+      "kind": "checkout",
+      "name": "burst 2 TRX-1797664151740-B0Q6002VZ",
+      "ok": true,
+      "detail": "burst",
+      "ms": 166
+    },
+    {
+      "kind": "checkout",
+      "name": "burst 2 TRX-1797664151739-PIEUMW246",
+      "ok": true,
+      "detail": "burst",
+      "ms": 166
+    },
+    {
+      "kind": "checkout",
+      "name": "burst 2 TRX-1797664151741-FDYBDEMPA",
+      "ok": true,
+      "detail": "burst",
+      "ms": 166
+    },
+    {
+      "kind": "checkout",
+      "name": "burst 2 TRX-1797664151740-2VF7YO488",
+      "ok": true,
+      "detail": "burst",
+      "ms": 166
+    },
+    {
+      "kind": "checkout",
+      "name": "burst 2 TRX-1797664151741-79ORDHRRV",
+      "ok": true,
+      "detail": "burst",
+      "ms": 166
+    },
+    {
+      "kind": "check",
+      "name": "Burst 2: 5 parallel cash checkouts",
+      "ok": true,
+      "detail": "5 ok in 166ms: TRX-1797664151740-B0Q6002VZ, TRX-1797664151739-PIEUMW246, TRX-1797664151741-FDYBDEMPA, TRX-1797664151740-2VF7YO488, TRX-1797664151741-79ORDHRRV",
+      "ms": 166
+    },
+    {
+      "kind": "checkout",
+      "name": "burst 3 TRX-1797664151876-3T29GLMVP",
+      "ok": true,
+      "detail": "burst",
+      "ms": 141
+    },
+    {
+      "kind": "checkout",
+      "name": "burst 3 TRX-1797664151877-1JLA7LJFM",
+      "ok": true,
+      "detail": "burst",
+      "ms": 141
+    },
+    {
+      "kind": "checkout",
+      "name": "burst 3 TRX-1797664151879-C2GVZWSJM",
+      "ok": true,
+      "detail": "burst",
+      "ms": 141
+    },
+    {
+      "kind": "checkout",
+      "name": "burst 3 TRX-1797664151880-BVEL3R7MM",
+      "ok": true,
+      "detail": "burst",
+      "ms": 141
+    },
+    {
+      "kind": "checkout",
+      "name": "burst 3 TRX-1797664151878-RN4IYXK3M",
+      "ok": true,
+      "detail": "burst",
+      "ms": 141
+    },
+    {
+      "kind": "check",
+      "name": "Burst 3: 5 parallel cash checkouts",
+      "ok": true,
+      "detail": "5 ok in 141ms: TRX-1797664151876-3T29GLMVP, TRX-1797664151877-1JLA7LJFM, TRX-1797664151879-C2GVZWSJM, TRX-1797664151880-BVEL3R7MM, TRX-1797664151878-RN4IYXK3M",
+      "ms": 141
+    },
+    {
+      "kind": "check",
+      "name": "Burst 4: 5 parallel replays of one sale number -> one sale",
+      "ok": true,
+      "detail": "5 returned same sale, 0 errors ",
+      "ms": 272
+    },
+    {
+      "kind": "correction",
+      "name": "corrections_need_approval defaults to true",
+      "ok": true,
+      "detail": "",
+      "ms": 45
+    },
+    {
+      "kind": "correction",
+      "name": "Void request TRX-1797664133249-VQ3ROWRWY",
+      "ok": true,
+      "detail": "",
+      "ms": 88
+    },
+    {
+      "kind": "refusal",
+      "name": "Second void request on same sale refused (CONFLICT)",
+      "ok": true,
+      "detail": "CONFLICT: A pending approval request already exists for this transaction",
+      "ms": 51
+    },
+    {
+      "kind": "refusal",
+      "name": "Approve with wrong PIN refused",
+      "ok": true,
+      "detail": "UNAUTHORIZED: PIN salah",
+      "ms": 188
+    },
+    {
+      "kind": "correction",
+      "name": "Approve void with PIN TRX-1797664133249-VQ3ROWRWY",
+      "ok": true,
+      "detail": "",
+      "ms": 345
+    },
+    {
+      "kind": "refusal",
+      "name": "Approve the same request again refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: Approval request is not pending",
+      "ms": 214
+    },
+    {
+      "kind": "refusal",
+      "name": "Refund of voided sale refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: Can only refund completed transactions",
+      "ms": 89
+    },
+    {
+      "kind": "correction",
+      "name": "Void request then reject TRX-1797664134019-FDYG9DOHI",
+      "ok": true,
+      "detail": "",
+      "ms": 268
+    },
+    {
+      "kind": "correction",
+      "name": "Whole-sale refund TRX-1797664134732-BXU779HT6 Rp98.000",
+      "ok": true,
+      "detail": "",
+      "ms": 443
+    },
+    {
+      "kind": "refusal",
+      "name": "Refund of fully refunded sale refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: REFUND_NOTHING_LEFT",
+      "ms": 149
+    },
+    {
+      "kind": "refusal",
+      "name": "Void of refunded sale refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: Can only request approval for completed transactions",
+      "ms": 377
+    },
+    {
+      "kind": "correction",
+      "name": "Partial item refund 1x Nasi Goreng on TRX-1797664135102-GOZSEZ9DI",
+      "ok": false,
+      "detail": "refundable [{\"id\":\"fe0cefd8-46a5-410a-aac7-9d0f5ac00fb3\",\"name\":\"Es Teh Manis\",\"sold\":1,\"left\":1,\"unitAmount\":5000,\"tracked\":false}]",
+      "ms": 107
+    },
+    {
+      "kind": "refusal",
+      "name": "Refund more items than left refused",
+      "ok": false,
+      "detail": "unexpected message: undefined Cannot read properties of undefined (reading 'id')",
+      "ms": 1
+    },
+    {
+      "kind": "refusal",
+      "name": "Void after partial refund refused",
+      "ok": false,
+      "detail": "accepted, but should have been refused",
+      "ms": 128
+    },
+    {
+      "kind": "correction",
+      "name": "Amount refund Rp5.000 on TRX-1797664135358-B81UY862W (Rp73.000)",
+      "ok": true,
+      "detail": "",
+      "ms": 659
+    },
+    {
+      "kind": "refusal",
+      "name": "Refund Rp12.801 over remainder Rp12.800 refused",
+      "ok": true,
+      "detail": "REFUND_TOO_LARGE:12800.00",
+      "ms": 76
+    },
+    {
+      "kind": "correction",
+      "name": "Multi partial refunds on TRX-1797664135610-TJP0TVUSG (Rp32.000)",
+      "ok": true,
+      "detail": "Rp9.600 + Rp9.600 + Rp12.800",
+      "ms": 1645
+    },
+    {
+      "kind": "refusal",
+      "name": "One more refund after fully refunded refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: REFUND_NOTHING_LEFT",
+      "ms": 98
+    },
+    {
+      "kind": "correction",
+      "name": "Refund on transfer sale TRX-1797664139758-5CJKXH45D (no cash out of drawer)",
+      "ok": true,
+      "detail": "",
+      "ms": 535
+    },
+    {
+      "kind": "correction",
+      "name": "Item refund on discounted sale TRX-1797664141732-28HPSU7E4 (1x Kopi of total Rp45.000)",
+      "ok": true,
+      "detail": "refund Rp7.500",
+      "ms": 634
+    },
+    {
+      "kind": "correction",
+      "name": "Exchange (pay difference) on TRX-1797664136009-IMD6W9O82",
+      "ok": true,
+      "detail": "kembali Rp15.000, baru Rp33.000, selisih Rp18.000, kembalian Rp12.000; replay ok",
+      "ms": 1599
+    },
+    {
+      "kind": "refusal",
+      "name": "Void of exchange sale refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: VOID_EXCHANGE_SALE",
+      "ms": 113
+    },
+    {
+      "kind": "correction",
+      "name": "Exchange with money back (approval) on TRX-1797664137007-VZK4NRKXC",
+      "ok": true,
+      "detail": "uang kembali Rp15.000",
+      "ms": 1196
+    },
+    {
+      "kind": "setup",
+      "name": "Switch corrections_need_approval OFF",
+      "ok": true,
+      "detail": "",
+      "ms": 182
+    },
+    {
+      "kind": "correction",
+      "name": "Direct void TRX-1797664136524-5OGTIWAQ4",
+      "ok": true,
+      "detail": "",
+      "ms": 175
+    },
+    {
+      "kind": "correction",
+      "name": "Direct whole refund TRX-1797664137504-R6I3FVB23 Rp50.000",
+      "ok": true,
+      "detail": "",
+      "ms": 141
+    },
+    {
+      "kind": "correction",
+      "name": "Direct exchange with money back TRX-1797664147974-8XXL7WBHK",
+      "ok": true,
+      "detail": "uang kembali Rp5.000",
+      "ms": 368
+    },
+    {
+      "kind": "check",
+      "name": "owner_notices lists the direct corrections",
+      "ok": true,
+      "detail": "16 notices (13 mention direct)",
+      "ms": 320
+    },
+    {
+      "kind": "setup",
+      "name": "Switch corrections_need_approval back ON",
+      "ok": true,
+      "detail": "",
+      "ms": 112
+    },
+    {
+      "kind": "check",
+      "name": "Shift getActive / getById before close",
+      "ok": true,
+      "detail": "{\"id\":\"a33158e4-b849-4ddc-b7e0-d7da1e186f4f\",\"tenant_id\":\"872b5b43-f5fd-4706-a87e-eba8f4075284\",\"outlet_id\":\"fbb331ae-fb31-4bcc-80dc-0b8d2d77c6f7\",\"device_id\":null,\"cashier_user_id\":\"872b5b43-f5fd-4706-a87e-eba8f4075284\",\"status\":\"open\",\"opening_cash\":150000,\"cash_sales\":0,\"cash_refunds\":0,\"cash_in\"",
+      "ms": 198
+    },
+    {
+      "kind": "correction",
+      "name": "Close shift, model expected Rp1.008.200 (opening Rp150.000 + cash Rp1.070.700 - refunds Rp212.500), count 2.000 short",
+      "ok": true,
+      "detail": "DB: cash_sales Rp1.070.700, cash_refunds Rp212.500, expected Rp1.008.200, actual Rp1.006.200, status pending_approval; API returned difference=-2000",
+      "ms": 213
+    },
+    {
+      "kind": "refusal",
+      "name": "Checkout after shift closed refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: Shift is not open",
+      "ms": 409
+    },
+    {
+      "kind": "refusal",
+      "name": "Confirm pending transfer after its shift closed",
+      "ok": false,
+      "detail": "accepted, but should have been refused",
+      "ms": 190
+    },
+    {
+      "kind": "check",
+      "name": "Approve shift difference (owner)",
+      "ok": true,
+      "detail": "closed expected 1008200",
+      "ms": 316
+    },
+    {
+      "kind": "check",
+      "name": "DB transactions match the model",
+      "ok": true,
+      "detail": "41 sales, live total Rp1.239.700, {\"completed\":36,\"refunded\":3,\"voided\":2}",
+      "ms": 147
+    },
+    {
+      "kind": "check",
+      "name": "DB refunds match the model",
+      "ok": true,
+      "detail": "11 refunds, Rp245.500 (cash Rp212.500)",
+      "ms": 163
+    },
+    {
+      "kind": "check",
+      "name": "Sale numbers unique, payments cover sales",
+      "ok": true,
+      "detail": "pending sale payments: []",
+      "ms": 374
+    },
+    {
+      "kind": "check",
+      "name": "transaction_events per type",
+      "ok": true,
+      "detail": "{\"APPROVAL_REJECTED\":1,\"APPROVAL_REQUESTED\":14,\"EXCHANGE_ISSUED\":6,\"PAYMENT_CONFIRMED\":4,\"PAYMENT_RECORDED\":39,\"PROMO_APPLIED\":4,\"REFUND_ISSUED\":11,\"SALE_COMPLETED\":4,\"SALE_CREATED\":41,\"SALE_VOIDED\":2}",
+      "ms": 73
+    },
+    {
+      "kind": "check",
+      "name": "Every sale has SALE_CREATED event; refund events sum",
+      "ok": false,
+      "detail": "Command failed: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -At -v ON_ERROR_STOP=1 -c select coalesce(json_agg(x),'[]'::json) from (select coalesce(sum((e.payload->>'amount')::numeric),0) s from transaction_events e join transactions t on t.id=e.transaction_id where t.tenant_id='872b5b43-f5fd-4706-a87e-eba8f4075284' and e.event_type='REFUND_ISSUED') x\nERROR:  column e.payload does not exist\nLINE 1: ...son_agg(x),'[]'::json) from (select coalesce(sum((e.payload-...\n                                                             ^\n",
+      "ms": 132
+    },
+    {
+      "kind": "check",
+      "name": "dashboard.getStats(days:1) vs DB/model",
+      "ok": true,
+      "detail": "revenue Rp994.200, HPP Rp523.500, gross Rp470.700, items 97, tx 39",
+      "ms": 204
+    },
+    {
+      "kind": "check",
+      "name": "transactions.getSummary(today) vs model",
+      "ok": true,
+      "detail": "{\"totalTransactions\":41,\"completedTransactions\":36,\"voidedTransactions\":2,\"refundedTransactions\":3,\"totalRevenue\":994200,\"totalDiscounts\":31300,\"cashSales\":858200,\"cardSales\":0,\"transferSales\":136000,\"ewalletSales\":0}",
+      "ms": 79
+    },
+    {
+      "kind": "check",
+      "name": "transactions.list(today) total",
+      "ok": true,
+      "detail": "41",
+      "ms": 95
+    },
+    {
+      "kind": "check",
+      "name": "manualDiscounts report",
+      "ok": true,
+      "detail": "{\"total\":{\"amount\":13000,\"count\":3,\"sales\":3},\"byCashier\":[{\"cashier\":\"E2E FNB Agent\",\"amount\":13000,\"count\":3}],\"byReason\":[{\"reason\":\"OTHER\",\"amount\":5000,\"count\":1},{\"reason\":\"COMPLAINT\",\"amount\":5000,\"count\":1},{\"reason\":\"ROUNDING\",\"amount\":3000,\"count\":1}],\"rows\":[{\"kind\":\"line\",\"transactionId\":\"804e7d4a-e92f-47a3-b8dc-225be355a8b0\",\"transactionNumber\":\"TRX-1797664147974-8XXL7WBHK\",\"at\":\"2026",
+      "ms": 73
+    },
+    {
+      "kind": "check",
+      "name": "daily_sales (UNTRACKED) vs items",
+      "ok": true,
+      "detail": "[{\"name\":\"Ayam Geprek\",\"quantity_sold\":14,\"revenue\":350000},{\"name\":\"Es Teh Manis\",\"quantity_sold\":28,\"revenue\":140000},{\"name\":\"Kopi Susu\",\"quantity_sold\":27,\"revenue\":216000},{\"name\":\"Mie Ayam\",\"quantity_sold\":14,\"revenue\":205000},{\"name\":\"Nasi Goreng\",\"quantity_sold\":18,\"revenue\":360000}]",
+      "ms": 183
+    },
+    {
+      "kind": "check",
+      "name": "reconcile_tenant",
+      "ok": true,
+      "detail": "0 issues",
+      "ms": 78
+    }
+  ],
+  "timings": [
+    {
+      "path": "auth.register",
+      "ms": 1205,
+      "status": 200
+    },
+    {
+      "path": "auth.verifyEmail",
+      "ms": 88,
+      "status": 200
+    },
+    {
+      "path": "auth.login",
+      "ms": 128,
+      "status": 200
+    },
+    {
+      "path": "businessProfile.getMyProfile",
+      "ms": 34,
+      "status": 200
+    },
+    {
+      "path": "outlets.getAll",
+      "ms": 37,
+      "status": 200
+    },
+    {
+      "path": "products.create",
+      "ms": 138,
+      "status": 200
+    },
+    {
+      "path": "products.create",
+      "ms": 50,
+      "status": 200
+    },
+    {
+      "path": "products.create",
+      "ms": 78,
+      "status": 200
+    },
+    {
+      "path": "products.create",
+      "ms": 144,
+      "status": 200
+    },
+    {
+      "path": "products.create",
+      "ms": 138,
+      "status": 200
+    },
+    {
+      "path": "users.setPin",
+      "ms": 367,
+      "status": 200
+    },
+    {
+      "path": "payments.updateBankTransfer",
+      "ms": 156,
+      "status": 200
+    },
+    {
+      "path": "promotions.create",
+      "ms": 213,
+      "status": 200
+    },
+    {
+      "path": "promotions.create",
+      "ms": 135,
+      "status": 200
+    },
+    {
+      "path": "shifts.open",
+      "ms": 127,
+      "status": 200
+    },
+    {
+      "path": "shifts.open",
+      "ms": 93,
+      "status": 409
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 364,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 423,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 463,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 173,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 185,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 149,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 426,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 269,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 413,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 630,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 131,
+      "status": 500
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 75,
+      "status": 400
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 99,
+      "status": 400
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 246,
+      "status": 500
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 288,
+      "status": 200
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 205,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 355,
+      "status": 200
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 118,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 171,
+      "status": 200
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 82,
+      "status": 200
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 112,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 213,
+      "status": 200
+    },
+    {
+      "path": "transactions.void",
+      "ms": 142,
+      "status": 400
+    },
+    {
+      "path": "transactions.refund",
+      "ms": 275,
+      "status": 400
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 78,
+      "status": 400
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 190,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 690,
+      "status": 400
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 1963,
+      "status": 400
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 2164,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 405,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 342,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 292,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 97,
+      "status": 500
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 59,
+      "status": 500
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 137,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 284,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 181,
+      "status": 400
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 133,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 111,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 181,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 430,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 433,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 435,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 443,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 444,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 160,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 161,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 164,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 164,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 166,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 131,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 133,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 139,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 140,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 140,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 173,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 176,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 180,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 182,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 191,
+      "status": 200
+    },
+    {
+      "path": "transactions.void",
+      "ms": 88,
+      "status": 200
+    },
+    {
+      "path": "transactions.void",
+      "ms": 50,
+      "status": 409
+    },
+    {
+      "path": "transactionApprovals.approve",
+      "ms": 188,
+      "status": 401
+    },
+    {
+      "path": "transactionApprovals.approve",
+      "ms": 267,
+      "status": 200
+    },
+    {
+      "path": "transactionApprovals.approve",
+      "ms": 213,
+      "status": 400
+    },
+    {
+      "path": "transactions.refund",
+      "ms": 89,
+      "status": 400
+    },
+    {
+      "path": "transactions.void",
+      "ms": 103,
+      "status": 200
+    },
+    {
+      "path": "transactionApprovals.reject",
+      "ms": 93,
+      "status": 200
+    },
+    {
+      "path": "transactions.refund",
+      "ms": 72,
+      "status": 200
+    },
+    {
+      "path": "transactionApprovals.approve",
+      "ms": 249,
+      "status": 200
+    },
+    {
+      "path": "transactions.refund",
+      "ms": 148,
+      "status": 400
+    },
+    {
+      "path": "transactions.void",
+      "ms": 376,
+      "status": 400
+    },
+    {
+      "path": "transactions.refundable",
+      "ms": 107,
+      "status": 200
+    },
+    {
+      "path": "transactions.void",
+      "ms": 125,
+      "status": 200
+    },
+    {
+      "path": "transactions.refund",
+      "ms": 184,
+      "status": 200
+    },
+    {
+      "path": "transactionApprovals.approve",
+      "ms": 291,
+      "status": 200
+    },
+    {
+      "path": "transactions.refund",
+      "ms": 482,
+      "status": 200
+    },
+    {
+      "path": "transactionApprovals.approve",
+      "ms": 393,
+      "status": 200
+    },
+    {
+      "path": "transactions.refund",
+      "ms": 125,
+      "status": 200
+    },
+    {
+      "path": "transactionApprovals.approve",
+      "ms": 244,
+      "status": 200
+    },
+    {
+      "path": "transactions.refund",
+      "ms": 76,
+      "status": 400
+    },
+    {
+      "path": "transactions.refund",
+      "ms": 58,
+      "status": 200
+    },
+    {
+      "path": "transactionApprovals.approve",
+      "ms": 172,
+      "status": 200
+    },
+    {
+      "path": "transactions.refund",
+      "ms": 95,
+      "status": 400
+    },
+    {
+      "path": "transactions.refund",
+      "ms": 175,
+      "status": 200
+    },
+    {
+      "path": "transactionApprovals.approve",
+      "ms": 274,
+      "status": 200
+    },
+    {
+      "path": "transactions.refundable",
+      "ms": 133,
+      "status": 200
+    },
+    {
+      "path": "transactions.refund",
+      "ms": 171,
+      "status": 200
+    },
+    {
+      "path": "transactionApprovals.approve",
+      "ms": 326,
+      "status": 200
+    },
+    {
+      "path": "transactions.refundable",
+      "ms": 103,
+      "status": 200
+    },
+    {
+      "path": "transactions.exchangePreview",
+      "ms": 126,
+      "status": 200
+    },
+    {
+      "path": "transactions.exchange",
+      "ms": 722,
+      "status": 200
+    },
+    {
+      "path": "transactions.exchange",
+      "ms": 642,
+      "status": 200
+    },
+    {
+      "path": "transactions.void",
+      "ms": 112,
+      "status": 400
+    },
+    {
+      "path": "transactions.refundable",
+      "ms": 120,
+      "status": 200
+    },
+    {
+      "path": "transactions.exchange",
+      "ms": 483,
+      "status": 200
+    },
+    {
+      "path": "transactionApprovals.approve",
+      "ms": 173,
+      "status": 200
+    },
+    {
+      "path": "businessProfile.setCorrectionApproval",
+      "ms": 113,
+      "status": 200
+    },
+    {
+      "path": "transactions.void",
+      "ms": 119,
+      "status": 200
+    },
+    {
+      "path": "transactions.refund",
+      "ms": 140,
+      "status": 200
+    },
+    {
+      "path": "transactions.refundable",
+      "ms": 89,
+      "status": 200
+    },
+    {
+      "path": "transactions.exchange",
+      "ms": 278,
+      "status": 200
+    },
+    {
+      "path": "businessProfile.setCorrectionApproval",
+      "ms": 112,
+      "status": 200
+    },
+    {
+      "path": "shifts.getById",
+      "ms": 195,
+      "status": 200
+    },
+    {
+      "path": "shifts.submit",
+      "ms": 131,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 408,
+      "status": 400
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 185,
+      "status": 200
+    },
+    {
+      "path": "shifts.approve",
+      "ms": 174,
+      "status": 200
+    },
+    {
+      "path": "dashboard.getStats",
+      "ms": 198,
+      "status": 200
+    },
+    {
+      "path": "transactions.getSummary",
+      "ms": 78,
+      "status": 200
+    },
+    {
+      "path": "transactions.list",
+      "ms": 95,
+      "status": 200
+    },
+    {
+      "path": "transactions.manualDiscounts",
+      "ms": 72,
+      "status": 200
+    }
+  ],
+  "timingByPath": {
+    "auth.register": {
+      "n": 1,
+      "total": 1205,
+      "max": 1205,
+      "s5xx": 0,
+      "avg": 1205
+    },
+    "auth.verifyEmail": {
+      "n": 1,
+      "total": 88,
+      "max": 88,
+      "s5xx": 0,
+      "avg": 88
+    },
+    "auth.login": {
+      "n": 1,
+      "total": 128,
+      "max": 128,
+      "s5xx": 0,
+      "avg": 128
+    },
+    "businessProfile.getMyProfile": {
+      "n": 1,
+      "total": 34,
+      "max": 34,
+      "s5xx": 0,
+      "avg": 34
+    },
+    "outlets.getAll": {
+      "n": 1,
+      "total": 37,
+      "max": 37,
+      "s5xx": 0,
+      "avg": 37
+    },
+    "products.create": {
+      "n": 5,
+      "total": 548,
+      "max": 144,
+      "s5xx": 0,
+      "avg": 110
+    },
+    "users.setPin": {
+      "n": 1,
+      "total": 367,
+      "max": 367,
+      "s5xx": 0,
+      "avg": 367
+    },
+    "payments.updateBankTransfer": {
+      "n": 1,
+      "total": 156,
+      "max": 156,
+      "s5xx": 0,
+      "avg": 156
+    },
+    "promotions.create": {
+      "n": 2,
+      "total": 348,
+      "max": 213,
+      "s5xx": 0,
+      "avg": 174
+    },
+    "shifts.open": {
+      "n": 2,
+      "total": 220,
+      "max": 127,
+      "s5xx": 0,
+      "avg": 110
+    },
+    "payments.startCheckout": {
+      "n": 55,
+      "total": 17373,
+      "max": 2164,
+      "s5xx": 4,
+      "avg": 316
+    },
+    "payments.confirmCheckout": {
+      "n": 5,
+      "total": 702,
+      "max": 205,
+      "s5xx": 0,
+      "avg": 140
+    },
+    "transactions.void": {
+      "n": 8,
+      "total": 1115,
+      "max": 376,
+      "s5xx": 0,
+      "avg": 139
+    },
+    "transactions.refund": {
+      "n": 13,
+      "total": 2090,
+      "max": 482,
+      "s5xx": 0,
+      "avg": 161
+    },
+    "transactionApprovals.approve": {
+      "n": 11,
+      "total": 2790,
+      "max": 393,
+      "s5xx": 0,
+      "avg": 254
+    },
+    "transactionApprovals.reject": {
+      "n": 1,
+      "total": 93,
+      "max": 93,
+      "s5xx": 0,
+      "avg": 93
+    },
+    "transactions.refundable": {
+      "n": 5,
+      "total": 552,
+      "max": 133,
+      "s5xx": 0,
+      "avg": 110
+    },
+    "transactions.exchangePreview": {
+      "n": 1,
+      "total": 126,
+      "max": 126,
+      "s5xx": 0,
+      "avg": 126
+    },
+    "transactions.exchange": {
+      "n": 4,
+      "total": 2125,
+      "max": 722,
+      "s5xx": 0,
+      "avg": 531
+    },
+    "businessProfile.setCorrectionApproval": {
+      "n": 2,
+      "total": 225,
+      "max": 113,
+      "s5xx": 0,
+      "avg": 113
+    },
+    "shifts.getById": {
+      "n": 1,
+      "total": 195,
+      "max": 195,
+      "s5xx": 0,
+      "avg": 195
+    },
+    "shifts.submit": {
+      "n": 1,
+      "total": 131,
+      "max": 131,
+      "s5xx": 0,
+      "avg": 131
+    },
+    "shifts.approve": {
+      "n": 1,
+      "total": 174,
+      "max": 174,
+      "s5xx": 0,
+      "avg": 174
+    },
+    "dashboard.getStats": {
+      "n": 1,
+      "total": 198,
+      "max": 198,
+      "s5xx": 0,
+      "avg": 198
+    },
+    "transactions.getSummary": {
+      "n": 1,
+      "total": 78,
+      "max": 78,
+      "s5xx": 0,
+      "avg": 78
+    },
+    "transactions.list": {
+      "n": 1,
+      "total": 95,
+      "max": 95,
+      "s5xx": 0,
+      "avg": 95
+    },
+    "transactions.manualDiscounts": {
+      "n": 1,
+      "total": 72,
+      "max": 72,
+      "s5xx": 0,
+      "avg": 72
+    }
+  },
+  "model": {
+    "count": 41,
+    "byStatus": {
+      "voided": 2,
+      "completed": 36,
+      "refunded": 3
+    },
+    "liveTotal": 1239700,
+    "refundTotal": 245500,
+    "refundCash": 212500,
+    "refundRows": 11,
+    "cogs": 523500,
+    "qty": 101,
+    "refundQty": 4
+  },
+  "db": {
+    "n": 41,
+    "live_total": 1239700,
+    "dummy": {
+      "completed": 1,
+      "refunded": 1,
+      "voided": 1
+    },
+    "byStatus": {
+      "completed": 36,
+      "refunded": 3,
+      "voided": 2
+    }
+  },
+  "events": {
+    "APPROVAL_REJECTED": 1,
+    "APPROVAL_REQUESTED": 14,
+    "EXCHANGE_ISSUED": 6,
+    "PAYMENT_CONFIRMED": 4,
+    "PAYMENT_RECORDED": 39,
+    "PROMO_APPLIED": 4,
+    "REFUND_ISSUED": 11,
+    "SALE_COMPLETED": 4,
+    "SALE_CREATED": 41,
+    "SALE_VOIDED": 2
+  },
+  "dash": {
+    "totalProducts": 5,
+    "totalOutlets": 1,
+    "totalRevenue": 994200,
+    "totalItemsSold": 97,
+    "lowStockCount": 0,
+    "transactionCount": 39,
+    "totalCogs": 523500,
+    "uncostedLines": 0,
+    "grossProfit": 470700,
+    "totalExpenses": 0,
+    "expenseCount": 0,
+    "operatingProfit": 470700,
+    "profitMargin": 47.344598672299334
+  },
+  "summary": {
+    "totalTransactions": 41,
+    "completedTransactions": 36,
+    "voidedTransactions": 2,
+    "refundedTransactions": 3,
+    "totalRevenue": 994200,
+    "totalDiscounts": 31300,
+    "cashSales": 858200,
+    "cardSales": 0,
+    "transferSales": 136000,
+    "ewalletSales": 0
+  },
+  "shift": {
+    "status": "pending_approval",
+    "opening_cash": 150000,
+    "cash_sales": 1070700,
+    "cash_refunds": 212500,
+    "expected_cash": 1008200,
+    "actual_cash": 1006200,
+    "closed_at": "2026-12-19T07:09:22.735551+00:00"
+  },
+  "expectedCash": 1008200,
+  "reconcile": [],
+  "sales": [
+    {
+      "id": "ba37db62-6e57-460c-bb4a-3c52b9564989",
+      "number": "TRX-1797664133249-VQ3ROWRWY",
+      "paymentId": "c00365b3-9ac6-4b71-9649-8f58ac61fd53",
+      "method": "cash",
+      "total": 50000,
+      "subtotal": 50000,
+      "discount": 0,
+      "status": "voided",
+      "cogs": 21000,
+      "qty": 4,
+      "refunds": [],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Nasi Goreng",
+          "quantity": 2,
+          "unit_price": 20000,
+          "unit_cost": 9000,
+          "line_total": 40000
+        },
+        {
+          "product_name": "Es Teh Manis",
+          "quantity": 2,
+          "unit_price": 5000,
+          "unit_cost": 1500,
+          "line_total": 10000
+        }
+      ]
+    },
+    {
+      "id": "e949fbaa-e564-4dfb-8498-afb4a9122b70",
+      "number": "TRX-1797664134019-FDYG9DOHI",
+      "paymentId": "bcc58781-63bb-41fc-acba-18c5645c8964",
+      "method": "cash",
+      "total": 23000,
+      "subtotal": 23000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 8500,
+      "qty": 2,
+      "refunds": [],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Mie Ayam",
+          "quantity": 1,
+          "unit_price": 15000,
+          "unit_cost": 6000,
+          "line_total": 15000
+        },
+        {
+          "product_name": "Kopi Susu",
+          "quantity": 1,
+          "unit_price": 8000,
+          "unit_cost": 2500,
+          "line_total": 8000
+        }
+      ]
+    },
+    {
+      "id": "6c9676de-c1a5-483b-885e-9a8ad57670db",
+      "number": "TRX-1797664134732-BXU779HT6",
+      "paymentId": "fd7b0baa-de37-44af-8c3b-55aa84e9f346",
+      "method": "cash",
+      "total": 98000,
+      "subtotal": 98000,
+      "discount": 0,
+      "status": "refunded",
+      "cogs": 43000,
+      "qty": 7,
+      "refunds": [
+        {
+          "amount": 98000,
+          "cash": 98000
+        }
+      ],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Ayam Geprek",
+          "quantity": 3,
+          "unit_price": 25000,
+          "unit_cost": 12000,
+          "line_total": 75000
+        },
+        {
+          "product_name": "Es Teh Manis",
+          "quantity": 3,
+          "unit_price": 5000,
+          "unit_cost": 1500,
+          "line_total": 15000
+        },
+        {
+          "product_name": "Kopi Susu",
+          "quantity": 1,
+          "unit_price": 8000,
+          "unit_cost": 2500,
+          "line_total": 8000
+        }
+      ]
+    },
+    {
+      "id": "af10209e-036e-48f3-a6b0-77ba3ae8e70d",
+      "number": "TRX-1797664135102-GOZSEZ9DI",
+      "paymentId": "380e0494-1bef-438a-a920-d5ab484bee17",
+      "method": "cash",
+      "total": 5000,
+      "subtotal": 5000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 1500,
+      "qty": 1,
+      "refunds": [],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Es Teh Manis",
+          "quantity": 1,
+          "unit_price": 5000,
+          "unit_cost": 1500,
+          "line_total": 5000
+        }
+      ]
+    },
+    {
+      "id": "dc25be11-c53e-46f5-a56d-412ef081bcbb",
+      "number": "TRX-1797664135358-B81UY862W",
+      "paymentId": "ceff8019-73be-45ae-8085-c269e880e7fc",
+      "method": "cash",
+      "total": 73000,
+      "subtotal": 73000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 31000,
+      "qty": 5,
+      "refunds": [
+        {
+          "amount": 5000,
+          "cash": 5000
+        }
+      ],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Nasi Goreng",
+          "quantity": 1,
+          "unit_price": 20000,
+          "unit_cost": 9000,
+          "line_total": 20000
+        },
+        {
+          "product_name": "Mie Ayam",
+          "quantity": 1,
+          "unit_price": 15000,
+          "unit_cost": 6000,
+          "line_total": 15000
+        },
+        {
+          "product_name": "Ayam Geprek",
+          "quantity": 1,
+          "unit_price": 25000,
+          "unit_cost": 12000,
+          "line_total": 25000
+        },
+        {
+          "product_name": "Es Teh Manis",
+          "quantity": 1,
+          "unit_price": 5000,
+          "unit_cost": 1500,
+          "line_total": 5000
+        },
+        {
+          "product_name": "Kopi Susu",
+          "quantity": 1,
+          "unit_price": 8000,
+          "unit_cost": 2500,
+          "line_total": 8000
+        }
+      ]
+    },
+    {
+      "id": "59aa66f7-8ed2-4a2d-8e3a-d9b6fee7c1ad",
+      "number": "TRX-1797664135610-TJP0TVUSG",
+      "paymentId": "bbdae0f4-0336-4ab6-966f-3b8d699ccdc1",
+      "method": "cash",
+      "total": 32000,
+      "subtotal": 32000,
+      "discount": 0,
+      "status": "refunded",
+      "cogs": 10000,
+      "qty": 4,
+      "refunds": [
+        {
+          "amount": 9600,
+          "cash": 9600
+        },
+        {
+          "amount": 9600,
+          "cash": 9600
+        },
+        {
+          "amount": 12800,
+          "cash": 12800
+        }
+      ],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Kopi Susu",
+          "quantity": 4,
+          "unit_price": 8000,
+          "unit_cost": 2500,
+          "line_total": 32000
+        }
+      ]
+    },
+    {
+      "id": "cdfae0c8-b51d-4514-9010-e2d586a732f9",
+      "number": "TRX-1797664136009-IMD6W9O82",
+      "paymentId": "352bf235-87ef-402a-b40a-9e3c98273097",
+      "method": "cash",
+      "total": 40000,
+      "subtotal": 40000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 15000,
+      "qty": 4,
+      "refunds": [
+        {
+          "amount": 15000,
+          "cash": 0,
+          "qty": 1
+        }
+      ],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Mie Ayam",
+          "quantity": 2,
+          "unit_price": 15000,
+          "unit_cost": 6000,
+          "line_total": 30000
+        },
+        {
+          "product_name": "Es Teh Manis",
+          "quantity": 2,
+          "unit_price": 5000,
+          "unit_cost": 1500,
+          "line_total": 10000
+        }
+      ]
+    },
+    {
+      "id": "51300417-df4c-4e13-bdaa-bba4a875ab40",
+      "number": "TRX-1797664136524-5OGTIWAQ4",
+      "paymentId": "68c72216-af49-4989-b5b4-d06059d21db9",
+      "method": "cash",
+      "total": 41000,
+      "subtotal": 41000,
+      "discount": 0,
+      "status": "voided",
+      "cogs": 17000,
+      "qty": 3,
+      "refunds": [],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Ayam Geprek",
+          "quantity": 1,
+          "unit_price": 25000,
+          "unit_cost": 12000,
+          "line_total": 25000
+        },
+        {
+          "product_name": "Kopi Susu",
+          "quantity": 2,
+          "unit_price": 8000,
+          "unit_cost": 2500,
+          "line_total": 16000
+        }
+      ]
+    },
+    {
+      "id": "a8f1f62c-17b2-4d20-a606-9a171377b6e9",
+      "number": "TRX-1797664137007-VZK4NRKXC",
+      "paymentId": "50d66898-50fe-447b-b0c1-ea5f81f05254",
+      "method": "cash",
+      "total": 100000,
+      "subtotal": 100000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 45000,
+      "qty": 5,
+      "refunds": [
+        {
+          "amount": 20000,
+          "cash": 15000,
+          "qty": 1
+        }
+      ],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Nasi Goreng",
+          "quantity": 5,
+          "unit_price": 20000,
+          "unit_cost": 9000,
+          "line_total": 100000
+        }
+      ]
+    },
+    {
+      "id": "d3c0612f-fd27-43b0-9ba4-49cbde6c0c51",
+      "number": "TRX-1797664137504-R6I3FVB23",
+      "paymentId": "aa8c9786-bd47-42e2-b538-d76537c8a8c1",
+      "method": "cash",
+      "total": 50000,
+      "subtotal": 50000,
+      "discount": 0,
+      "status": "refunded",
+      "cogs": 15000,
+      "qty": 10,
+      "refunds": [
+        {
+          "amount": 50000,
+          "cash": 50000
+        }
+      ],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Es Teh Manis",
+          "quantity": 10,
+          "unit_price": 5000,
+          "unit_cost": 1500,
+          "line_total": 50000
+        }
+      ]
+    },
+    {
+      "id": "80cf40a9-8a66-49e1-a3d8-f5e6c2cfb455",
+      "number": "TRX-1797664138934-5QYM7U7E0",
+      "paymentId": "adb812b0-c5ef-4ef5-80ef-4a610c59d164",
+      "method": "transfer",
+      "total": 50000,
+      "subtotal": 50000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 24000,
+      "qty": 2,
+      "refunds": [],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Ayam Geprek",
+          "quantity": 2,
+          "unit_price": 25000,
+          "unit_cost": 12000,
+          "line_total": 50000
+        }
+      ]
+    },
+    {
+      "id": "98cd588b-9370-4716-a737-4aba816b22fb",
+      "number": "TRX-1797664139758-5CJKXH45D",
+      "paymentId": "08bce9cb-ac31-4fca-af61-e606b41b364c",
+      "method": "transfer",
+      "total": 36000,
+      "subtotal": 36000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 14000,
+      "qty": 3,
+      "refunds": [
+        {
+          "amount": 8000,
+          "cash": 0
+        }
+      ],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Nasi Goreng",
+          "quantity": 1,
+          "unit_price": 20000,
+          "unit_cost": 9000,
+          "line_total": 20000
+        },
+        {
+          "product_name": "Kopi Susu",
+          "quantity": 2,
+          "unit_price": 8000,
+          "unit_cost": 2500,
+          "line_total": 16000
+        }
+      ]
+    },
+    {
+      "id": "ec03cd5e-1f0f-47a6-a09b-71cae56085d7",
+      "number": "TRX-1797664140286-WYN0A1C0Y",
+      "paymentId": "10def8a0-c1cf-4d14-ad7e-b0ae7abd5215",
+      "method": "transfer",
+      "total": 45000,
+      "subtotal": 45000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 18000,
+      "qty": 3,
+      "refunds": [],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Mie Ayam",
+          "quantity": 3,
+          "unit_price": 15000,
+          "unit_cost": 6000,
+          "line_total": 45000
+        }
+      ]
+    },
+    {
+      "id": "74afc581-344c-4eaa-a9e1-31f684d51223",
+      "number": "TRX-1797664140933-PBIZYJUMZ",
+      "paymentId": "e34bd040-ea5b-439f-b90b-ee8d2d64eb6d",
+      "method": "transfer",
+      "total": 13000,
+      "subtotal": 13000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 4000,
+      "qty": 2,
+      "refunds": [],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Kopi Susu",
+          "quantity": 1,
+          "unit_price": 8000,
+          "unit_cost": 2500,
+          "line_total": 8000
+        },
+        {
+          "product_name": "Es Teh Manis",
+          "quantity": 1,
+          "unit_price": 5000,
+          "unit_cost": 1500,
+          "line_total": 5000
+        }
+      ]
+    },
+    {
+      "id": "5e3e57e4-ddc3-41d3-9abb-6b73bd9f5c82",
+      "number": "TRX-1797664141732-28HPSU7E4",
+      "paymentId": "89b5f5ec-3c6e-446f-a43b-b71102560233",
+      "method": "cash",
+      "total": 45000,
+      "subtotal": 48000,
+      "discount": 3000,
+      "status": "completed",
+      "cogs": 20500,
+      "qty": 3,
+      "refunds": [
+        {
+          "amount": 7500,
+          "cash": 7500,
+          "qty": 1
+        }
+      ],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Nasi Goreng",
+          "quantity": 2,
+          "unit_price": 20000,
+          "unit_cost": 9000,
+          "line_total": 40000
+        },
+        {
+          "product_name": "Kopi Susu",
+          "quantity": 1,
+          "unit_price": 8000,
+          "unit_cost": 2500,
+          "line_total": 8000
+        }
+      ]
+    },
+    {
+      "id": "8a2867db-9830-4e54-b2fa-628e44399edc",
+      "number": "TRX-1797664146561-11BORKXGF",
+      "paymentId": "2380f793-0261-4b86-9e0a-196f17f41927",
+      "method": "cash",
+      "total": 45000,
+      "subtotal": 50000,
+      "discount": 5000,
+      "status": "completed",
+      "cogs": 24000,
+      "qty": 2,
+      "refunds": [],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Ayam Geprek",
+          "quantity": 2,
+          "unit_price": 25000,
+          "unit_cost": 12000,
+          "line_total": 50000
+        }
+      ]
+    },
+    {
+      "id": "804e7d4a-e92f-47a3-b8dc-225be355a8b0",
+      "number": "TRX-1797664147974-8XXL7WBHK",
+      "paymentId": "633a416b-4f58-4fba-9098-226effbf7f64",
+      "method": "cash",
+      "total": 15000,
+      "subtotal": 15000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 7500,
+      "qty": 2,
+      "refunds": [
+        {
+          "amount": 10000,
+          "cash": 5000,
+          "qty": 1
+        }
+      ],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Mie Ayam",
+          "quantity": 1,
+          "unit_price": 10000,
+          "unit_cost": 6000,
+          "line_total": 10000
+        },
+        {
+          "product_name": "Es Teh Manis",
+          "quantity": 1,
+          "unit_price": 5000,
+          "unit_cost": 1500,
+          "line_total": 5000
+        }
+      ]
+    },
+    {
+      "id": "d4cf7e11-c27a-440a-80d5-7773596ffe28",
+      "number": "TRX-1797664148472-J0VA01RXF",
+      "paymentId": "2ac406ed-ced6-498a-86d5-8ac2b357b7a2",
+      "method": "cash",
+      "total": 52200,
+      "subtotal": 58000,
+      "discount": 5800,
+      "status": "completed",
+      "cogs": 26500,
+      "qty": 3,
+      "refunds": [],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Ayam Geprek",
+          "quantity": 2,
+          "unit_price": 25000,
+          "unit_cost": 12000,
+          "line_total": 50000
+        },
+        {
+          "product_name": "Kopi Susu",
+          "quantity": 1,
+          "unit_price": 8000,
+          "unit_cost": 2500,
+          "line_total": 8000
+        }
+      ]
+    },
+    {
+      "id": "367ac887-836f-45a0-af78-7b96c8cea937",
+      "number": "TRX-1797664149012-5WGRBTMQC",
+      "paymentId": "9c4e580f-92bb-40c7-b5b4-d648ed568058",
+      "method": "cash",
+      "total": 92500,
+      "subtotal": 100000,
+      "discount": 7500,
+      "status": "completed",
+      "cogs": 45000,
+      "qty": 5,
+      "refunds": [],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Nasi Goreng",
+          "quantity": 5,
+          "unit_price": 20000,
+          "unit_cost": 9000,
+          "line_total": 100000
+        }
+      ]
+    },
+    {
+      "id": "ae7584ab-a811-446a-8a9b-461797daa353",
+      "number": "TRX-1797664149494-H2ESJITLN",
+      "paymentId": "7dc963ac-9d4a-467a-9f3c-77dd46a3c25d",
+      "method": "cash",
+      "total": 10000,
+      "subtotal": 15000,
+      "discount": 5000,
+      "status": "completed",
+      "cogs": 6000,
+      "qty": 1,
+      "refunds": [],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Mie Ayam",
+          "quantity": 1,
+          "unit_price": 15000,
+          "unit_cost": 6000,
+          "line_total": 15000
+        }
+      ]
+    },
+    {
+      "id": "2f2dc0fa-99d9-4f5f-ae52-d9743bd0be31",
+      "number": "TRX-1797664149902-US5ZXMV5F",
+      "paymentId": "2509e80f-c949-4b51-93aa-a06e1a1a04dc",
+      "method": "cash",
+      "total": 25000,
+      "subtotal": 30000,
+      "discount": 5000,
+      "status": "completed",
+      "cogs": 12000,
+      "qty": 2,
+      "refunds": [],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Mie Ayam",
+          "quantity": 2,
+          "unit_price": 15000,
+          "unit_cost": 6000,
+          "line_total": 30000
+        }
+      ]
+    },
+    {
+      "id": "f67c3ecf-0dc5-4b80-b875-dc00fce531d8",
+      "number": "FNB-mxu2t2y1-IDEM",
+      "paymentId": "e3d043fb-e0c3-4865-8119-2778668afac0",
+      "method": "cash",
+      "total": 16000,
+      "subtotal": 16000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 5000,
+      "qty": 2,
+      "refunds": [],
+      "exchangeCredit": 0,
+      "items": [
+        {
+          "product_name": "Kopi Susu",
+          "quantity": 2,
+          "unit_price": 8000,
+          "unit_cost": 2500,
+          "line_total": 16000
+        }
+      ]
+    },
+    {
+      "id": "6385fbf2-0c06-4022-a489-ee27be5e96d8",
+      "number": "TRX-1797664151543-TKJGWCPAM",
+      "method": "cash",
+      "total": 20000,
+      "subtotal": 20000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 9000,
+      "qty": 1,
+      "refunds": [],
+      "exchangeCredit": 0
+    },
+    {
+      "id": "e35f41bb-12fc-474a-8532-6f42d7151110",
+      "number": "TRX-1797664151542-WA4TEUYZA",
+      "method": "cash",
+      "total": 10000,
+      "subtotal": 10000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 3000,
+      "qty": 2,
+      "refunds": [],
+      "exchangeCredit": 0
+    },
+    {
+      "id": "b36bc3d0-0812-4b3d-b699-f02cff8005f1",
+      "number": "TRX-1797664151553-5DIHOF7EJ",
+      "method": "cash",
+      "total": 33000,
+      "subtotal": 33000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 14500,
+      "qty": 2,
+      "refunds": [],
+      "exchangeCredit": 0
+    },
+    {
+      "id": "59a88722-2655-4893-bd7b-0702070f7b8b",
+      "number": "TRX-1797664151558-4KX3U0XF4",
+      "method": "cash",
+      "total": 15000,
+      "subtotal": 15000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 6000,
+      "qty": 1,
+      "refunds": [],
+      "exchangeCredit": 0
+    },
+    {
+      "id": "47a11380-964b-42c5-9ce5-a6f070ee90f8",
+      "number": "TRX-1797664151565-VNPTQKNUO",
+      "method": "cash",
+      "total": 24000,
+      "subtotal": 24000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 7500,
+      "qty": 3,
+      "refunds": [],
+      "exchangeCredit": 0
+    },
+    {
+      "id": "53f9f3c6-682d-4115-b9a5-f489a07c50e4",
+      "number": "TRX-1797664151740-B0Q6002VZ",
+      "method": "cash",
+      "total": 20000,
+      "subtotal": 20000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 9000,
+      "qty": 1,
+      "refunds": [],
+      "exchangeCredit": 0
+    },
+    {
+      "id": "f20fb87d-008d-4730-9fd5-3e68598a34cf",
+      "number": "TRX-1797664151739-PIEUMW246",
+      "method": "cash",
+      "total": 10000,
+      "subtotal": 10000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 3000,
+      "qty": 2,
+      "refunds": [],
+      "exchangeCredit": 0
+    },
+    {
+      "id": "79f78f21-448f-413f-80cd-6bceb90eb128",
+      "number": "TRX-1797664151741-FDYBDEMPA",
+      "method": "cash",
+      "total": 33000,
+      "subtotal": 33000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 14500,
+      "qty": 2,
+      "refunds": [],
+      "exchangeCredit": 0
+    },
+    {
+      "id": "e29d6c65-9318-4f0f-8a2c-79248064eca7",
+      "number": "TRX-1797664151740-2VF7YO488",
+      "method": "cash",
+      "total": 15000,
+      "subtotal": 15000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 6000,
+      "qty": 1,
+      "refunds": [],
+      "exchangeCredit": 0
+    },
+    {
+      "id": "c4d36b7e-ef2c-40a6-8763-2ff2d58f9629",
+      "number": "TRX-1797664151741-79ORDHRRV",
+      "method": "cash",
+      "total": 24000,
+      "subtotal": 24000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 7500,
+      "qty": 3,
+      "refunds": [],
+      "exchangeCredit": 0
+    },
+    {
+      "id": "45b6aa39-c8a4-4a48-9031-cc379cfba9c6",
+      "number": "TRX-1797664151876-3T29GLMVP",
+      "method": "cash",
+      "total": 20000,
+      "subtotal": 20000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 9000,
+      "qty": 1,
+      "refunds": [],
+      "exchangeCredit": 0
+    },
+    {
+      "id": "851eb43d-ff01-436c-9313-d3788e447bd2",
+      "number": "TRX-1797664151877-1JLA7LJFM",
+      "method": "cash",
+      "total": 10000,
+      "subtotal": 10000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 3000,
+      "qty": 2,
+      "refunds": [],
+      "exchangeCredit": 0
+    },
+    {
+      "id": "382c10e1-8f74-47ca-b78b-b9e31163c789",
+      "number": "TRX-1797664151879-C2GVZWSJM",
+      "method": "cash",
+      "total": 33000,
+      "subtotal": 33000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 14500,
+      "qty": 2,
+      "refunds": [],
+      "exchangeCredit": 0
+    },
+    {
+      "id": "0b3b8bbe-68fb-41b1-9a12-723dcc3defc1",
+      "number": "TRX-1797664151880-BVEL3R7MM",
+      "method": "cash",
+      "total": 15000,
+      "subtotal": 15000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 6000,
+      "qty": 1,
+      "refunds": [],
+      "exchangeCredit": 0
+    },
+    {
+      "id": "5ecf2a8f-5639-4f50-9ec4-5883f0764e59",
+      "number": "TRX-1797664151878-RN4IYXK3M",
+      "method": "cash",
+      "total": 24000,
+      "subtotal": 24000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 7500,
+      "qty": 3,
+      "refunds": [],
+      "exchangeCredit": 0
+    },
+    {
+      "id": "ef2b41ff-7516-4f91-8ebd-ae33b82f8528",
+      "number": "FNB-mxu2t2y1-PAR",
+      "method": "cash",
+      "total": 25000,
+      "subtotal": 25000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 10500,
+      "qty": 2,
+      "refunds": [],
+      "exchangeCredit": 0
+    },
+    {
+      "id": "aea005d7-152b-4697-b2e1-0d61429eb971",
+      "number": "FNB-mxu2t2y1-EX1",
+      "method": "cash",
+      "total": 33000,
+      "subtotal": 33000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 14500,
+      "qty": 2,
+      "refunds": [],
+      "exchangeCredit": 15000,
+      "isExchange": true
+    },
+    {
+      "id": "657f0c9f-04d8-45d5-9d00-696d2dcdefbc",
+      "number": "FNB-mxu2t2y1-EX2",
+      "method": "cash",
+      "total": 5000,
+      "subtotal": 5000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 1500,
+      "qty": 1,
+      "refunds": [],
+      "exchangeCredit": 5000,
+      "isExchange": true
+    },
+    {
+      "id": "419c9e86-0827-439d-ab4a-5bbf515fae0d",
+      "number": "FNB-mxu2t2y1-EX3",
+      "method": "cash",
+      "total": 5000,
+      "subtotal": 5000,
+      "discount": 0,
+      "status": "completed",
+      "cogs": 1500,
+      "qty": 1,
+      "refunds": [],
+      "exchangeCredit": 5000,
+      "isExchange": true
+    }
+  ]
+}

@@ -1,0 +1,167 @@
+{
+  "results": [
+    {
+      "kind": "setup",
+      "name": "Login (same tenant)",
+      "ok": true,
+      "detail": "",
+      "ms": 1928
+    },
+    {
+      "kind": "setup",
+      "name": "Open shift 3 (opening Rp50.000)",
+      "ok": true,
+      "detail": "",
+      "ms": 81
+    },
+    {
+      "kind": "checkout",
+      "name": "QRIS checkout 1x Mie Ayam",
+      "ok": true,
+      "detail": "TRX-1797664304702-S7Q2HVH5E qrisAmount 15000 uniqueCode 0",
+      "ms": 200
+    },
+    {
+      "kind": "checkout",
+      "name": "Second QRIS same amount gets unique code",
+      "ok": true,
+      "detail": "qrisAmount 15001",
+      "ms": 146
+    },
+    {
+      "kind": "refusal",
+      "name": "QRIS confirm without reference refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: QRIS_REFERENCE_REQUIRED",
+      "ms": 46
+    },
+    {
+      "kind": "checkout",
+      "name": "QRIS confirm #1 with reference",
+      "ok": true,
+      "detail": "payment_method ewallet",
+      "ms": 269
+    },
+    {
+      "kind": "refusal",
+      "name": "QRIS confirm #2 with same reference refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: QRIS_REFERENCE_USED:TRX-1797664304702-S7Q2HVH5E",
+      "ms": 58
+    },
+    {
+      "kind": "checkout",
+      "name": "QRIS confirm #2 with own reference",
+      "ok": true,
+      "detail": "{\"amount\":15000,\"unique_code\":1,\"reference_code\":\"REFMXU2T2Y1B\",\"status\":\"paid\"}",
+      "ms": 167
+    },
+    {
+      "kind": "checkout",
+      "name": "Debit card checkout (Ayam + Es Teh Rp30.000)",
+      "ok": true,
+      "detail": "TRX-1797664305571-VNIR8G5WX",
+      "ms": 219
+    },
+    {
+      "kind": "correction",
+      "name": "Refund debit sale Rp10.000 (no cash out)",
+      "ok": true,
+      "detail": "{\"cash_amount\":0,\"payment_method\":\"card\"}",
+      "ms": 294
+    },
+    {
+      "kind": "check",
+      "name": "Close shift 3 with opening only (no cash sales) -> closed",
+      "ok": true,
+      "detail": "{\"status\":\"closed\",\"expected_cash\":50000}",
+      "ms": 87
+    },
+    {
+      "kind": "check",
+      "name": "reconcile_tenant final",
+      "ok": true,
+      "detail": "0 issues",
+      "ms": 52
+    },
+    {
+      "kind": "check",
+      "name": "summary vs DB final",
+      "ok": true,
+      "detail": "{\"totalTransactions\":46,\"completedTransactions\":40,\"voidedTransactions\":2,\"refundedTransactions\":4,\"totalRevenue\":1077200,\"totalDiscounts\":31300,\"cashSales\":891200,\"cardSales\":20000,\"transferSales\":136000,\"ewalletSales\":30000}",
+      "ms": 243
+    }
+  ],
+  "timings": [
+    {
+      "path": "auth.login",
+      "ms": 1912,
+      "status": 200
+    },
+    {
+      "path": "outlets.getAll",
+      "ms": 337,
+      "status": 200
+    },
+    {
+      "path": "shifts.open",
+      "ms": 81,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 185,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 146,
+      "status": 200
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 46,
+      "status": 400
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 203,
+      "status": 200
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 58,
+      "status": 400
+    },
+    {
+      "path": "payments.confirmCheckout",
+      "ms": 95,
+      "status": 200
+    },
+    {
+      "path": "payments.startCheckout",
+      "ms": 186,
+      "status": 200
+    },
+    {
+      "path": "transactions.refund",
+      "ms": 57,
+      "status": 200
+    },
+    {
+      "path": "transactionApprovals.approve",
+      "ms": 184,
+      "status": 200
+    },
+    {
+      "path": "shifts.submit",
+      "ms": 56,
+      "status": 200
+    },
+    {
+      "path": "transactions.getSummary",
+      "ms": 51,
+      "status": 200
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+product Rice Cooker Mini stock 7
+PASS  QRIS checkout accepted  
+PASS  pending QRIS holds stock at once  7 -> 5
+PASS  cash sale of the rest accepted  
+PASS  selling past held stock refused  Insufficient stock for "Rice Cooker Mini": 0 available, 1 requested
+PASS  QRIS confirmed  
+PASS  confirm does not take stock again (no negative)  stock 0
+PASS  one stock movement for the QRIS sale  movements 1
+PASS  second confirm with another reference refused  QRIS_ALREADY_CONFIRMED:V83MXU6RWUZ
+PASS  second confirm with the same reference is a harmless retry  
+PASS  transfer checkout holds stock  219 -> 216
+PASS  cancelCheckout cancels  {"cancelled":true,"alreadyPaid":false,"transactionId":"9f97db97-7720-4eb4-ae7b-51d0ba3d7d41"}
+PASS  cancel gives stock back  219 vs 219
+PASS  sale voided and payment cancelled  {"ts":"voided","ps":"cancelled"}
+PASS  cancel again is harmless  {"cancelled":false,"alreadyPaid":false,"transactionId":"9f97db97-7720-4eb4-ae7b-51d0ba3d7d41"}
+PASS  confirming a cancelled checkout refused  PAYMENT_CANCELLED
+PASS  cancel of a paid QRIS says alreadyPaid  {"cancelled":false,"alreadyPaid":true,"transactionId":"6611373f-ab86-4dfd-999e-fb6f42835175"}
+PASS  expired checkout ended  ended 1, stock 219 vs 219
+PASS  concurrent QRIS amounts all different  4002,4001,4000,4004,4003
+PASS  stock back after cancelling them  219 vs 219
+PASS  item refund on a discounted sale is whole rupiah  amount 26190
+ERROR:  REFUND_NEEDS_OPEN_SHIFT
+CONTEXT:  PL/pgSQL function pos_refund_sale(uuid,uuid,jsonb,numeric,text,uuid,uuid,uuid,numeric,boolean) line 26 at RAISE
+PASS  cash refund without an open shift refused  ERROR:  REFUND_NEEDS_OPEN_SHIFT
+PASS  reconcile flags stock below zero  ["negative_stock","qris_amount_twice"]
+FAIL  reconcile: no QRIS amount waiting twice  
+
+22/23 passed

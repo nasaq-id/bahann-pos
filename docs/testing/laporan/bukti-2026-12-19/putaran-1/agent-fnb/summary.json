@@ -1,0 +1,968 @@
+{
+  "run": "mxu2t2y1",
+  "email": "ci+e2e-fnb-mxu2t2y1@lakupos.test",
+  "tenantId": "872b5b43-f5fd-4706-a87e-eba8f4075284",
+  "steps": {
+    "setup": {
+      "ok": 17,
+      "fail": 0
+    },
+    "refusal": {
+      "ok": 18,
+      "fail": 7
+    },
+    "checkout": {
+      "ok": 40,
+      "fail": 1
+    },
+    "check": {
+      "ok": 22,
+      "fail": 1
+    },
+    "correction": {
+      "ok": 15,
+      "fail": 1
+    }
+  },
+  "stepsFailed": [
+    {
+      "kind": "refusal",
+      "name": "Cash paid less than total refused",
+      "detail": "refused with 500/INTERNAL: Insufficient payment amount"
+    },
+    {
+      "kind": "refusal",
+      "name": "Unknown product refused",
+      "detail": "refused with 500/INTERNAL: Product not found: 00000000-0000-4000-8000-000000000001"
+    },
+    {
+      "kind": "checkout",
+      "name": "Debit card (debit, Rp30.000)",
+      "detail": "Payment method is not active",
+      "code": "BAD_REQUEST"
+    },
+    {
+      "kind": "refusal",
+      "name": "Promo below minimum purchase refused",
+      "detail": "refused with 500/INTERNAL: Minimum purchase of 30000 required"
+    },
+    {
+      "kind": "refusal",
+      "name": "Invalid promo code refused",
+      "detail": "refused with 500/INTERNAL: Invalid promotion code"
+    },
+    {
+      "kind": "correction",
+      "name": "Partial item refund 1x Nasi Goreng on TRX-1797664135102-GOZSEZ9DI",
+      "detail": "refundable [{\"id\":\"fe0cefd8-46a5-410a-aac7-9d0f5ac00fb3\",\"name\":\"Es Teh Manis\",\"sold\":1,\"left\":1,\"unitAmount\":5000,\"tracked\":false}]"
+    },
+    {
+      "kind": "refusal",
+      "name": "Refund more items than left refused",
+      "detail": "unexpected message: undefined Cannot read properties of undefined (reading 'id')"
+    },
+    {
+      "kind": "refusal",
+      "name": "Void after partial refund refused",
+      "detail": "accepted, but should have been refused"
+    },
+    {
+      "kind": "refusal",
+      "name": "Confirm pending transfer after its shift closed",
+      "detail": "accepted, but should have been refused"
+    },
+    {
+      "kind": "check",
+      "name": "Every sale has SALE_CREATED event; refund events sum",
+      "detail": "Command failed: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -At -v ON_ERROR_STOP=1 -c select coalesce(json_agg(x),'[]'::json) from (select coalesce(sum((e.payload->>'amount')::numeric),0) s from transaction_events e join transactions t on t.id=e.transaction_id where t.tenant_id='872b5b43-f5fd-4706-a87e-eba8f4075284' and e.event_type='REFUND_ISSUED') x\nERROR:  column e.payload does not exist\nLINE 1: ...son_agg(x),'[]'::json) from (select coalesce(sum((e.payload-...\n                                                             ^\n"
+    }
+  ],
+  "salesCount": 41,
+  "salesByStatus": {
+    "voided": 2,
+    "completed": 36,
+    "refunded": 3
+  },
+  "salesByMethod": {
+    "cash": 37,
+    "transfer": 4
+  },
+  "rupiahByStatus": {
+    "voided": 91000,
+    "completed": 1059700,
+    "refunded": 180000
+  },
+  "rupiahByMethod": {
+    "cash": 1186700,
+    "transfer": 144000
+  },
+  "corrections": {
+    "attempted": 16,
+    "ok": 15,
+    "list": [
+      {
+        "name": "corrections_need_approval defaults to true",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Void request TRX-1797664133249-VQ3ROWRWY",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Approve void with PIN TRX-1797664133249-VQ3ROWRWY",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Void request then reject TRX-1797664134019-FDYG9DOHI",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Whole-sale refund TRX-1797664134732-BXU779HT6 Rp98.000",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Partial item refund 1x Nasi Goreng on TRX-1797664135102-GOZSEZ9DI",
+        "ok": false,
+        "detail": "refundable [{\"id\":\"fe0cefd8-46a5-410a-aac7-9d0f5ac00fb3\",\"name\":\"Es Teh Manis\",\"sold\":1,\"left\":1,\"unitAmount\":5000,\"tracked\":false}]"
+      },
+      {
+        "name": "Amount refund Rp5.000 on TRX-1797664135358-B81UY862W (Rp73.000)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Multi partial refunds on TRX-1797664135610-TJP0TVUSG (Rp32.000)",
+        "ok": true,
+        "detail": "Rp9.600 + Rp9.600 + Rp12.800"
+      },
+      {
+        "name": "Refund on transfer sale TRX-1797664139758-5CJKXH45D (no cash out of drawer)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Item refund on discounted sale TRX-1797664141732-28HPSU7E4 (1x Kopi of total Rp45.000)",
+        "ok": true,
+        "detail": "refund Rp7.500"
+      },
+      {
+        "name": "Exchange (pay difference) on TRX-1797664136009-IMD6W9O82",
+        "ok": true,
+        "detail": "kembali Rp15.000, baru Rp33.000, selisih Rp18.000, kembalian Rp12.000; replay ok"
+      },
+      {
+        "name": "Exchange with money back (approval) on TRX-1797664137007-VZK4NRKXC",
+        "ok": true,
+        "detail": "uang kembali Rp15.000"
+      },
+      {
+        "name": "Direct void TRX-1797664136524-5OGTIWAQ4",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Direct whole refund TRX-1797664137504-R6I3FVB23 Rp50.000",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Direct exchange with money back TRX-1797664147974-8XXL7WBHK",
+        "ok": true,
+        "detail": "uang kembali Rp5.000"
+      },
+      {
+        "name": "Close shift, model expected Rp1.008.200 (opening Rp150.000 + cash Rp1.070.700 - refunds Rp212.500), count 2.000 short",
+        "ok": true,
+        "detail": "DB: cash_sales Rp1.070.700, cash_refunds Rp212.500, expected Rp1.008.200, actual Rp1.006.200, status pending_approval; API returned difference=-2000"
+      }
+    ]
+  },
+  "refusals": [
+    {
+      "name": "Second open shift refused",
+      "ok": true,
+      "detail": "CONFLICT: Gagal buka shift — masih ada shift open yang belum ditutup"
+    },
+    {
+      "name": "Cash paid less than total refused",
+      "ok": false,
+      "detail": "refused with 500/INTERNAL: Insufficient payment amount"
+    },
+    {
+      "name": "Quantity 0 refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: [\n  {\n    \"origin\": \"number\",\n    \"code\": \"too_small\",\n    \"minimum\": 0,\n    \"inclusive\": false,\n    \"path\": [\n      \"items\",\n      0,\n      \"quantity\"\n    ],\n    \"message\": \"Too small: expected number to be >0\"\n  }\n]"
+    },
+    {
+      "name": "Discount amount without promo code refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: A promo discount needs its promo code"
+    },
+    {
+      "name": "Unknown product refused",
+      "ok": false,
+      "detail": "refused with 500/INTERNAL: Product not found: 00000000-0000-4000-8000-000000000001"
+    },
+    {
+      "name": "Void of pending (unpaid) transfer refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: Can only request approval for completed transactions"
+    },
+    {
+      "name": "Refund of pending transfer refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: Can only refund completed transactions"
+    },
+    {
+      "name": "Manual discount OTHER without note refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: Describe the reason for this discount"
+    },
+    {
+      "name": "Manual discount larger than total refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: The discount is larger than the amount due"
+    },
+    {
+      "name": "Promo below minimum purchase refused",
+      "ok": false,
+      "detail": "refused with 500/INTERNAL: Minimum purchase of 30000 required"
+    },
+    {
+      "name": "Invalid promo code refused",
+      "ok": false,
+      "detail": "refused with 500/INTERNAL: Invalid promotion code"
+    },
+    {
+      "name": "Promo fixed 5rb use 3 refused (maxUses 2)",
+      "ok": true,
+      "detail": "BAD_REQUEST: Promotion usage limit reached"
+    },
+    {
+      "name": "Second void request on same sale refused (CONFLICT)",
+      "ok": true,
+      "detail": "CONFLICT: A pending approval request already exists for this transaction"
+    },
+    {
+      "name": "Approve with wrong PIN refused",
+      "ok": true,
+      "detail": "UNAUTHORIZED: PIN salah"
+    },
+    {
+      "name": "Approve the same request again refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: Approval request is not pending"
+    },
+    {
+      "name": "Refund of voided sale refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: Can only refund completed transactions"
+    },
+    {
+      "name": "Refund of fully refunded sale refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: REFUND_NOTHING_LEFT"
+    },
+    {
+      "name": "Void of refunded sale refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: Can only request approval for completed transactions"
+    },
+    {
+      "name": "Refund more items than left refused",
+      "ok": false,
+      "detail": "unexpected message: undefined Cannot read properties of undefined (reading 'id')"
+    },
+    {
+      "name": "Void after partial refund refused",
+      "ok": false,
+      "detail": "accepted, but should have been refused"
+    },
+    {
+      "name": "Refund Rp12.801 over remainder Rp12.800 refused",
+      "ok": true,
+      "detail": "REFUND_TOO_LARGE:12800.00"
+    },
+    {
+      "name": "One more refund after fully refunded refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: REFUND_NOTHING_LEFT"
+    },
+    {
+      "name": "Void of exchange sale refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: VOID_EXCHANGE_SALE"
+    },
+    {
+      "name": "Checkout after shift closed refused",
+      "ok": true,
+      "detail": "BAD_REQUEST: Shift is not open"
+    },
+    {
+      "name": "Confirm pending transfer after its shift closed",
+      "ok": false,
+      "detail": "accepted, but should have been refused"
+    }
+  ],
+  "checks": [
+    {
+      "name": "Refused checkouts left no transaction rows",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Confirm transfer twice is idempotent",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "promotion_usage rows / uses_count",
+      "ok": true,
+      "detail": "[{\"code\":\"FIX5MXU2T2Y1\",\"uses_count\":2,\"usage_rows\":2,\"disc\":10000},{\"code\":\"HEMAT10MXU2T2Y1\",\"uses_count\":2,\"usage_rows\":2,\"disc\":13300}]"
+    },
+    {
+      "name": "Replay same sale number returns the same sale",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Replay same number with a different basket",
+      "ok": true,
+      "detail": "returned the stored sale (amount 16000) — not refused"
+    },
+    {
+      "name": "Burst 1: 5 parallel cash checkouts",
+      "ok": true,
+      "detail": "5 ok in 446ms: TRX-1797664151543-TKJGWCPAM, TRX-1797664151542-WA4TEUYZA, TRX-1797664151553-5DIHOF7EJ, TRX-1797664151558-4KX3U0XF4, TRX-1797664151565-VNPTQKNUO"
+    },
+    {
+      "name": "Burst 2: 5 parallel cash checkouts",
+      "ok": true,
+      "detail": "5 ok in 166ms: TRX-1797664151740-B0Q6002VZ, TRX-1797664151739-PIEUMW246, TRX-1797664151741-FDYBDEMPA, TRX-1797664151740-2VF7YO488, TRX-1797664151741-79ORDHRRV"
+    },
+    {
+      "name": "Burst 3: 5 parallel cash checkouts",
+      "ok": true,
+      "detail": "5 ok in 141ms: TRX-1797664151876-3T29GLMVP, TRX-1797664151877-1JLA7LJFM, TRX-1797664151879-C2GVZWSJM, TRX-1797664151880-BVEL3R7MM, TRX-1797664151878-RN4IYXK3M"
+    },
+    {
+      "name": "Burst 4: 5 parallel replays of one sale number -> one sale",
+      "ok": true,
+      "detail": "5 returned same sale, 0 errors "
+    },
+    {
+      "name": "owner_notices lists the direct corrections",
+      "ok": true,
+      "detail": "16 notices (13 mention direct)"
+    },
+    {
+      "name": "Shift getActive / getById before close",
+      "ok": true,
+      "detail": "{\"id\":\"a33158e4-b849-4ddc-b7e0-d7da1e186f4f\",\"tenant_id\":\"872b5b43-f5fd-4706-a87e-eba8f4075284\",\"outlet_id\":\"fbb331ae-fb31-4bcc-80dc-0b8d2d77c6f7\",\"device_id\":null,\"cashier_user_id\":\"872b5b43-f5fd-4706-a87e-eba8f4075284\",\"status\":\"open\",\"opening_cash\":150000,\"cash_sales\":0,\"cash_refunds\":0,\"cash_in\""
+    },
+    {
+      "name": "Approve shift difference (owner)",
+      "ok": true,
+      "detail": "closed expected 1008200"
+    },
+    {
+      "name": "DB transactions match the model",
+      "ok": true,
+      "detail": "41 sales, live total Rp1.239.700, {\"completed\":36,\"refunded\":3,\"voided\":2}"
+    },
+    {
+      "name": "DB refunds match the model",
+      "ok": true,
+      "detail": "11 refunds, Rp245.500 (cash Rp212.500)"
+    },
+    {
+      "name": "Sale numbers unique, payments cover sales",
+      "ok": true,
+      "detail": "pending sale payments: []"
+    },
+    {
+      "name": "transaction_events per type",
+      "ok": true,
+      "detail": "{\"APPROVAL_REJECTED\":1,\"APPROVAL_REQUESTED\":14,\"EXCHANGE_ISSUED\":6,\"PAYMENT_CONFIRMED\":4,\"PAYMENT_RECORDED\":39,\"PROMO_APPLIED\":4,\"REFUND_ISSUED\":11,\"SALE_COMPLETED\":4,\"SALE_CREATED\":41,\"SALE_VOIDED\":2}"
+    },
+    {
+      "name": "Every sale has SALE_CREATED event; refund events sum",
+      "ok": false,
+      "detail": "Command failed: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -At -v ON_ERROR_STOP=1 -c select coalesce(json_agg(x),'[]'::json) from (select coalesce(sum((e.payload->>'amount')::numeric),0) s from transaction_events e join transactions t on t.id=e.transaction_id where t.tenant_id='872b5b43-f5fd-4706-a87e-eba8f4075284' and e.event_type='REFUND_ISSUED') x\nERROR:  column e.payload does not exist\nLINE 1: ...son_agg(x),'[]'::json) from (select coalesce(sum((e.payload-...\n                                                             ^\n"
+    },
+    {
+      "name": "dashboard.getStats(days:1) vs DB/model",
+      "ok": true,
+      "detail": "revenue Rp994.200, HPP Rp523.500, gross Rp470.700, items 97, tx 39"
+    },
+    {
+      "name": "transactions.getSummary(today) vs model",
+      "ok": true,
+      "detail": "{\"totalTransactions\":41,\"completedTransactions\":36,\"voidedTransactions\":2,\"refundedTransactions\":3,\"totalRevenue\":994200,\"totalDiscounts\":31300,\"cashSales\":858200,\"cardSales\":0,\"transferSales\":136000,\"ewalletSales\":0}"
+    },
+    {
+      "name": "transactions.list(today) total",
+      "ok": true,
+      "detail": "41"
+    },
+    {
+      "name": "manualDiscounts report",
+      "ok": true,
+      "detail": "{\"total\":{\"amount\":13000,\"count\":3,\"sales\":3},\"byCashier\":[{\"cashier\":\"E2E FNB Agent\",\"amount\":13000,\"count\":3}],\"byReason\":[{\"reason\":\"OTHER\",\"amount\":5000,\"count\":1},{\"reason\":\"COMPLAINT\",\"amount\":5000,\"count\":1},{\"reason\":\"ROUNDING\",\"amount\":3000,\"count\":1}],\"rows\":[{\"kind\":\"line\",\"transactionId\":\"804e7d4a-e92f-47a3-b8dc-225be355a8b0\",\"transactionNumber\":\"TRX-1797664147974-8XXL7WBHK\",\"at\":\"2026"
+    },
+    {
+      "name": "daily_sales (UNTRACKED) vs items",
+      "ok": true,
+      "detail": "[{\"name\":\"Ayam Geprek\",\"quantity_sold\":14,\"revenue\":350000},{\"name\":\"Es Teh Manis\",\"quantity_sold\":28,\"revenue\":140000},{\"name\":\"Kopi Susu\",\"quantity_sold\":27,\"revenue\":216000},{\"name\":\"Mie Ayam\",\"quantity_sold\":14,\"revenue\":205000},{\"name\":\"Nasi Goreng\",\"quantity_sold\":18,\"revenue\":360000}]"
+    },
+    {
+      "name": "reconcile_tenant",
+      "ok": true,
+      "detail": "0 issues"
+    }
+  ],
+  "model": {
+    "count": 41,
+    "byStatus": {
+      "voided": 2,
+      "completed": 36,
+      "refunded": 3
+    },
+    "liveTotal": 1239700,
+    "refundTotal": 245500,
+    "refundCash": 212500,
+    "refundRows": 11,
+    "cogs": 523500,
+    "qty": 101,
+    "refundQty": 4
+  },
+  "db": {
+    "n": 41,
+    "live_total": 1239700,
+    "dummy": {
+      "completed": 1,
+      "refunded": 1,
+      "voided": 1
+    },
+    "byStatus": {
+      "completed": 36,
+      "refunded": 3,
+      "voided": 2
+    }
+  },
+  "events": {
+    "APPROVAL_REJECTED": 1,
+    "APPROVAL_REQUESTED": 14,
+    "EXCHANGE_ISSUED": 6,
+    "PAYMENT_CONFIRMED": 4,
+    "PAYMENT_RECORDED": 39,
+    "PROMO_APPLIED": 4,
+    "REFUND_ISSUED": 11,
+    "SALE_COMPLETED": 4,
+    "SALE_CREATED": 41,
+    "SALE_VOIDED": 2
+  },
+  "dashboard": {
+    "totalProducts": 5,
+    "totalOutlets": 1,
+    "totalRevenue": 994200,
+    "totalItemsSold": 97,
+    "lowStockCount": 0,
+    "transactionCount": 39,
+    "totalCogs": 523500,
+    "uncostedLines": 0,
+    "grossProfit": 470700,
+    "totalExpenses": 0,
+    "expenseCount": 0,
+    "operatingProfit": 470700,
+    "profitMargin": 47.344598672299334
+  },
+  "transactionSummary": {
+    "totalTransactions": 41,
+    "completedTransactions": 36,
+    "voidedTransactions": 2,
+    "refundedTransactions": 3,
+    "totalRevenue": 994200,
+    "totalDiscounts": 31300,
+    "cashSales": 858200,
+    "cardSales": 0,
+    "transferSales": 136000,
+    "ewalletSales": 0
+  },
+  "shift": {
+    "status": "pending_approval",
+    "opening_cash": 150000,
+    "cash_sales": 1070700,
+    "cash_refunds": 212500,
+    "expected_cash": 1008200,
+    "actual_cash": 1006200,
+    "closed_at": "2026-12-19T07:09:22.735551+00:00"
+  },
+  "expectedCashModel": 1008200,
+  "reconcile": [],
+  "timing": {
+    "startCheckout": {
+      "n": 55,
+      "p50": 182,
+      "p90": 444,
+      "max": 2164
+    },
+    "byPath": {
+      "auth.register": {
+        "n": 1,
+        "total": 1205,
+        "max": 1205,
+        "s5xx": 0,
+        "avg": 1205
+      },
+      "auth.verifyEmail": {
+        "n": 1,
+        "total": 88,
+        "max": 88,
+        "s5xx": 0,
+        "avg": 88
+      },
+      "auth.login": {
+        "n": 1,
+        "total": 128,
+        "max": 128,
+        "s5xx": 0,
+        "avg": 128
+      },
+      "businessProfile.getMyProfile": {
+        "n": 1,
+        "total": 34,
+        "max": 34,
+        "s5xx": 0,
+        "avg": 34
+      },
+      "outlets.getAll": {
+        "n": 1,
+        "total": 37,
+        "max": 37,
+        "s5xx": 0,
+        "avg": 37
+      },
+      "products.create": {
+        "n": 5,
+        "total": 548,
+        "max": 144,
+        "s5xx": 0,
+        "avg": 110
+      },
+      "users.setPin": {
+        "n": 1,
+        "total": 367,
+        "max": 367,
+        "s5xx": 0,
+        "avg": 367
+      },
+      "payments.updateBankTransfer": {
+        "n": 1,
+        "total": 156,
+        "max": 156,
+        "s5xx": 0,
+        "avg": 156
+      },
+      "promotions.create": {
+        "n": 2,
+        "total": 348,
+        "max": 213,
+        "s5xx": 0,
+        "avg": 174
+      },
+      "shifts.open": {
+        "n": 2,
+        "total": 220,
+        "max": 127,
+        "s5xx": 0,
+        "avg": 110
+      },
+      "payments.startCheckout": {
+        "n": 55,
+        "total": 17373,
+        "max": 2164,
+        "s5xx": 4,
+        "avg": 316
+      },
+      "payments.confirmCheckout": {
+        "n": 5,
+        "total": 702,
+        "max": 205,
+        "s5xx": 0,
+        "avg": 140
+      },
+      "transactions.void": {
+        "n": 8,
+        "total": 1115,
+        "max": 376,
+        "s5xx": 0,
+        "avg": 139
+      },
+      "transactions.refund": {
+        "n": 13,
+        "total": 2090,
+        "max": 482,
+        "s5xx": 0,
+        "avg": 161
+      },
+      "transactionApprovals.approve": {
+        "n": 11,
+        "total": 2790,
+        "max": 393,
+        "s5xx": 0,
+        "avg": 254
+      },
+      "transactionApprovals.reject": {
+        "n": 1,
+        "total": 93,
+        "max": 93,
+        "s5xx": 0,
+        "avg": 93
+      },
+      "transactions.refundable": {
+        "n": 5,
+        "total": 552,
+        "max": 133,
+        "s5xx": 0,
+        "avg": 110
+      },
+      "transactions.exchangePreview": {
+        "n": 1,
+        "total": 126,
+        "max": 126,
+        "s5xx": 0,
+        "avg": 126
+      },
+      "transactions.exchange": {
+        "n": 4,
+        "total": 2125,
+        "max": 722,
+        "s5xx": 0,
+        "avg": 531
+      },
+      "businessProfile.setCorrectionApproval": {
+        "n": 2,
+        "total": 225,
+        "max": 113,
+        "s5xx": 0,
+        "avg": 113
+      },
+      "shifts.getById": {
+        "n": 1,
+        "total": 195,
+        "max": 195,
+        "s5xx": 0,
+        "avg": 195
+      },
+      "shifts.submit": {
+        "n": 1,
+        "total": 131,
+        "max": 131,
+        "s5xx": 0,
+        "avg": 131
+      },
+      "shifts.approve": {
+        "n": 1,
+        "total": 174,
+        "max": 174,
+        "s5xx": 0,
+        "avg": 174
+      },
+      "dashboard.getStats": {
+        "n": 1,
+        "total": 198,
+        "max": 198,
+        "s5xx": 0,
+        "avg": 198
+      },
+      "transactions.getSummary": {
+        "n": 1,
+        "total": 78,
+        "max": 78,
+        "s5xx": 0,
+        "avg": 78
+      },
+      "transactions.list": {
+        "n": 1,
+        "total": 95,
+        "max": 95,
+        "s5xx": 0,
+        "avg": 95
+      },
+      "transactions.manualDiscounts": {
+        "n": 1,
+        "total": 72,
+        "max": 72,
+        "s5xx": 0,
+        "avg": 72
+      }
+    }
+  },
+  "totalCalls": 128,
+  "followups": {
+    "followup1": [
+      {
+        "kind": "setup",
+        "name": "Login again (same tenant)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "kind": "setup",
+        "name": "Open shift 2 (opening Rp100.000)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "kind": "checkout",
+        "name": "Shift2 tunai 2x Nasi Goreng + 2x Es Teh (Rp50.000, bayar 100.000)",
+        "ok": true,
+        "detail": "TRX-1797664260506-E9SMMSIFU"
+      },
+      {
+        "kind": "checkout",
+        "name": "Shift2 tunai 1x Ayam + 1x Kopi (Rp33.000, uang pas)",
+        "ok": true,
+        "detail": "TRX-1797664260704-VTK7AU2UM"
+      },
+      {
+        "kind": "correction",
+        "name": "Partial item refund 1x Nasi Goreng (approval+PIN)",
+        "ok": true,
+        "detail": "sisa 1 porsi, sisa nilai Rp30.000"
+      },
+      {
+        "kind": "refusal",
+        "name": "Refund 2x Nasi Goreng when 1 left refused",
+        "ok": true,
+        "detail": "BAD_REQUEST: REFUND_ITEM_TOO_MANY:Nasi Goreng:1"
+      },
+      {
+        "kind": "refusal",
+        "name": "Void after partial refund refused",
+        "ok": true,
+        "detail": "BAD_REQUEST: VOID_AFTER_REFUND"
+      },
+      {
+        "kind": "correction",
+        "name": "Amount refund Rp25.000 then refund all remaining items",
+        "ok": true,
+        "detail": "item refund priced Rp5.000 after amount refund; sale refunded, refunded Rp50.000 of Rp50.000"
+      },
+      {
+        "kind": "setup",
+        "name": "Upload a QRIS image (dummy PNG, no payload)",
+        "ok": false,
+        "detail": "Payment method template not found: qris_static"
+      },
+      {
+        "kind": "checkout",
+        "name": "QRIS checkout 1x Mie Ayam then confirm with reference",
+        "ok": false,
+        "detail": "Metode qris belum diatur untuk toko ini. Atur di Settings → Pembayaran."
+      },
+      {
+        "kind": "checkout",
+        "name": "Second QRIS of same amount gets a unique code",
+        "ok": false,
+        "detail": "Metode qris belum diatur untuk toko ini. Atur di Settings → Pembayaran."
+      },
+      {
+        "kind": "refusal",
+        "name": "QRIS confirm without reference refused",
+        "ok": false,
+        "detail": "unexpected message: undefined Cannot read properties of undefined (reading 'paymentId')"
+      },
+      {
+        "kind": "checkout",
+        "name": "QRIS confirm #1 with reference",
+        "ok": false,
+        "detail": "Cannot read properties of undefined (reading 'paymentId')"
+      },
+      {
+        "kind": "refusal",
+        "name": "QRIS confirm #2 with the same reference refused",
+        "ok": false,
+        "detail": "unexpected message: undefined Cannot read properties of undefined (reading 'paymentId')"
+      },
+      {
+        "kind": "checkout",
+        "name": "QRIS confirm #2 with own reference",
+        "ok": false,
+        "detail": "Cannot read properties of undefined (reading 'paymentId')"
+      },
+      {
+        "kind": "check",
+        "name": "Close shift 2 with exact model cash -> closed",
+        "ok": true,
+        "detail": "expected Rp133.000 = model, status closed"
+      },
+      {
+        "kind": "check",
+        "name": "reconcile_tenant after shift 2",
+        "ok": true,
+        "detail": "0 issues"
+      },
+      {
+        "kind": "check",
+        "name": "dashboard + summary after shift 2 vs DB",
+        "ok": true,
+        "detail": "summary Rp1.027.200 = DB Rp1.027.200; dashboard Rp1.027.200 (cache up to 120s)"
+      }
+    ],
+    "followup2": [
+      {
+        "kind": "setup",
+        "name": "Login (same tenant)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "kind": "setup",
+        "name": "Open shift 3 (opening Rp50.000)",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "kind": "checkout",
+        "name": "QRIS checkout 1x Mie Ayam",
+        "ok": true,
+        "detail": "TRX-1797664304702-S7Q2HVH5E qrisAmount 15000 uniqueCode 0"
+      },
+      {
+        "kind": "checkout",
+        "name": "Second QRIS same amount gets unique code",
+        "ok": true,
+        "detail": "qrisAmount 15001"
+      },
+      {
+        "kind": "refusal",
+        "name": "QRIS confirm without reference refused",
+        "ok": true,
+        "detail": "BAD_REQUEST: QRIS_REFERENCE_REQUIRED"
+      },
+      {
+        "kind": "checkout",
+        "name": "QRIS confirm #1 with reference",
+        "ok": true,
+        "detail": "payment_method ewallet"
+      },
+      {
+        "kind": "refusal",
+        "name": "QRIS confirm #2 with same reference refused",
+        "ok": true,
+        "detail": "BAD_REQUEST: QRIS_REFERENCE_USED:TRX-1797664304702-S7Q2HVH5E"
+      },
+      {
+        "kind": "checkout",
+        "name": "QRIS confirm #2 with own reference",
+        "ok": true,
+        "detail": "{\"amount\":15000,\"unique_code\":1,\"reference_code\":\"REFMXU2T2Y1B\",\"status\":\"paid\"}"
+      },
+      {
+        "kind": "checkout",
+        "name": "Debit card checkout (Ayam + Es Teh Rp30.000)",
+        "ok": true,
+        "detail": "TRX-1797664305571-VNIR8G5WX"
+      },
+      {
+        "kind": "correction",
+        "name": "Refund debit sale Rp10.000 (no cash out)",
+        "ok": true,
+        "detail": "{\"cash_amount\":0,\"payment_method\":\"card\"}"
+      },
+      {
+        "kind": "check",
+        "name": "Close shift 3 with opening only (no cash sales) -> closed",
+        "ok": true,
+        "detail": "{\"status\":\"closed\",\"expected_cash\":50000}"
+      },
+      {
+        "kind": "check",
+        "name": "reconcile_tenant final",
+        "ok": true,
+        "detail": "0 issues"
+      },
+      {
+        "kind": "check",
+        "name": "summary vs DB final",
+        "ok": true,
+        "detail": "{\"totalTransactions\":46,\"completedTransactions\":40,\"voidedTransactions\":2,\"refundedTransactions\":4,\"totalRevenue\":1077200,\"totalDiscounts\":31300,\"cashSales\":891200,\"cardSales\":20000,\"transferSales\":136000,\"ewalletSales\":30000}"
+      }
+    ]
+  },
+  "notes": [
+    "Main run step failures for Partial item refund / Refund more items / Void after partial refund were a test-script bug (wrong sale picked); retested OK in followup1.",
+    "QRIS/debit failures in main run & followup1: local DB has no qris_static/debit_card template rows; tenant-own rows inserted by hand, retested OK in followup2."
+  ],
+  "finalDb": {
+    "byStatus": {
+      "voided": 2,
+      "completed": 40,
+      "refunded": 4
+    },
+    "byMethod": {
+      "ewallet": 2,
+      "transfer": 4,
+      "card": 1,
+      "cash": 39
+    },
+    "rupiahByMethodLive": {
+      "ewallet": 30000,
+      "transfer": 144000,
+      "card": 30000,
+      "cash": 1178700
+    },
+    "refunds": {
+      "rows": 15,
+      "amount": 305500,
+      "cash": 262500
+    },
+    "exchanges": 3,
+    "events": {
+      "SALE_CREATED": 46,
+      "SALE_VOIDED": 2,
+      "SALE_COMPLETED": 6,
+      "EXCHANGE_ISSUED": 6,
+      "APPROVAL_REJECTED": 1,
+      "PAYMENT_CONFIRMED": 6,
+      "APPROVAL_REQUESTED": 18,
+      "PAYMENT_RECORDED": 44,
+      "REFUND_ISSUED": 15,
+      "PROMO_APPLIED": 4
+    },
+    "shifts": [
+      {
+        "opening": 150000,
+        "cash_sales": 1070700,
+        "cash_refunds": 212500,
+        "expected": 1008200,
+        "actual": 1006200,
+        "status": "closed"
+      },
+      {
+        "opening": 100000,
+        "cash_sales": 83000,
+        "cash_refunds": 50000,
+        "expected": 133000,
+        "actual": 133000,
+        "status": "closed"
+      },
+      {
+        "opening": 50000,
+        "cash_sales": 0,
+        "cash_refunds": 0,
+        "expected": 50000,
+        "actual": 50000,
+        "status": "closed"
+      }
+    ],
+    "reconcile": []
+  }
+}

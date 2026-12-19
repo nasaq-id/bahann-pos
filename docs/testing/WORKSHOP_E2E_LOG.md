@@ -20,6 +20,90 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-19 · A day of 500+ sales, on-site scenarios, fixes and migration 083
+
+**Environment.** Local only: Supabase in Docker with production's schema (baseline 082, then 083), `next dev` on
+:3123 from a clean worktree, MacBook Pro M2 8 GB, Playwright headless with one worker. Evidence (logs, scripts,
+screenshots) in `docs/testing/laporan/bukti-2026-12-19/`.
+
+**Round 1 (before the fixes).**
+- RETAIL, a busy day with 3 cashiers and bursts of up to 27 checkouts at once: 516 sales from 546 attempts.
+  - 27 refusals, all expected; 0 unexpected errors, 0 5xx; 49/53 database checks passed.
+  - startCheckout p50 229 ms, p95 881 ms; the end of the day is as fast as the morning.
+- FnB + service: 156 sales, 0 5xx, 41/42 checks passed.
+- Browser, 83 UI sales (34 offline, reload, flapping connection, two tabs, browser closed with a queue): none lost.
+- Bugs found:
+  - A sale was recorded twice when the connection dropped after Konfirmasi and the cashier paid again offline
+    (`TRX-MXU5X5ZI-WAUNR` + `TRX-MXU5X9CB-GAPPO`).
+  - QRIS unique code: 5 concurrent Rp23.000 checkouts all got +1.
+  - A pending QRIS/transfer did not hold stock (stock went to −2 after confirmation, not reported by reconcile).
+  - Item refund on a discounted sale gave Rp10.928,57.
+  - A cash refund was accepted with no open shift.
+  - A second QRIS confirmation with another reference answered success.
+  - Offline quick-cashier pay skipped the cash received / change step.
+  - Device sync status was stale.
+  - The service worker precache failed on `/offline` 404.
+  - The payment modal span with no message while offline.
+
+**Fixes.**
+- Migration 083 (see CLAUDE.md): held stock for waiting checkouts, `pos_cancel_checkout` / `payments.cancelCheckout`,
+  `pos_expire_checkouts`, `pos_assign_qris_code` under a per-store lock, whole-rupiah item refunds,
+  `REFUND_NEEDS_OPEN_SHIFT`, `QRIS_ALREADY_CONFIRMED`, three new reconcile checks.
+- Quick cashier: one sale attempt keeps one number across retries, the offline fallback and reloads
+  (`src/lib/pos/saleAttempt.ts`). The waiting-for-connection banner. An offline cash modal and an "Offline – belum
+  terkirim" badge. Abandoned QRIS/transfer are cancelled, with the cancel queued if offline. Cash is always offered.
+  The device status is reported again after each flush. A resilient service worker precache. The receipt "Tutup"
+  button and totals visible at 1280×720. The paid cart leaves storage at once.
+- Specs 07/10/12/13/19 follow the new labels and the offline cash step; spec 17 tolerates the redirect's ERR_ABORTED.
+
+**Round 2 (after the fixes).**
+- The double-sale repro (A1–A6, the second answer lost too) gave exactly one sale each time.
+- 36 offline sales: none duplicated or lost; the change in the database = the change shown.
+- QRIS / transfer:
+  - Closing a pending one voids it and gives the stock back.
+  - One paid from another device then closed shows the receipt.
+  - 5 concurrent QRIS got 5 different amounts.
+- Load rerun, new tenant: 514 sales, 54/54 checks passed, 0 5xx; startCheckout p50 254 ms, p95 1049 ms.
+- `reconcile_tenant` empty; 0 negative stock.
+- Workshop suite: 20/21 in one run. Spec 18 (service reminders, not a sale) failed once on the opt-out toggle and
+  passed 2/2 on repeat.
+- Left as known:
+  - The offline receipt can show the cash given while the server kept the earlier online record of the same number
+    (the totals agree).
+  - An offline sale made after the connection is back waits for the 30 s sync cycle.
+  - `supabase/ci/reference-data.sql` still has no payment_methods templates.
+
+**Production.** 083 applied on 19 Dec with `psql` (the CLI on this Mac is not logged in), recorded in `_migrations`;
+`reconcile_tenant` empty for all 7 tenants.
+
+## 2026-12-19 · Checkout load test with three agents, error handling and the stale payment dialog
+
+**Environment:** MacBook (8 GB), clean worktree without `.env.local`, local Supabase stack with production's schema
+(`scripts/ci-db.sh`, baseline 082), `next dev -p 3123`. Production untouched. Full report (Indonesian, PDF):
+`docs/testing/laporan/Laporan-Uji-Transaksi-LakuPOS-2026-12-19.pdf`; per-call logs in `docs/testing/laporan/bukti-2026-12-19/`.
+
+| # | Agent | Scenario | Result |
+|---|---|---|---|
+| 1 | API, RETAIL tenant | 73 checkouts (cash, transfer + confirm), 10 parallel on one product, 8 × 2 on a stock of 10, 4 parallel replays, void with PIN, item and amount refunds, shift close | ✅ 62 sales, stock never below 0, replay = 1 sale, 40/40 DB checks, `reconcile_tenant` empty. ❌ underpay and qty 1.5 answered 500 (fixed) |
+| 2 | API, FNB tenant | 46 sales, 15 refunds, 3 exchanges, voids (approval and direct), promos, manual discounts, 3 shift closes, dashboard vs DB | ✅ all money figures match, reconcile 0. ❌ underpay, unknown product, promo minimum, wrong promo code answered 500 (fixed) |
+| 3 | Browser (headless) | Workshop suite + 20 sales through Kasir and Nota Servis as owner and cashier | ✅ suite 21/21, 17 sales match DB. ❌ from the second quick-cashier sale on, Bayar opened the previous sale's "Pembayaran berhasil" dialog (fixed) |
+| 4 | All three, after the fixes | Same runs again | ✅ RETAIL 62 sales, FNB 41 sales, browser 16/16, 0 responses ≥500 on any path; suite 20/21 in the full run (spec 14: Chrome tab crashed, 64 MB RAM free) and spec 14 alone ✅ |
+
+Fixes (uncommitted at the time of the run): `PaymentModal` resets its state when it closes itself after a payment
+(it stays mounted between sales); 36 business rules in `src/use-cases` throw `AppError` with 400/403/404/409;
+quantities must be integers in the checkout schemas; a 5xx reaches the browser only as `INTERNAL_ERROR:<ref>`
+(`errorFormatter` in `src/server/trpc.ts`), shown by `friendlyError` with "Kode laporan: <ref>"; every failed call is
+logged by `logFailedCall` (`src/server/lib/errorReport.ts`, wired in the tRPC route's `onError`) with status,
+procedure, user, tenant, reason and the `src/…:line` frames, mapped through the chunk source maps
+(`experimental.serverSourceMaps` for production). `scripts/e2e-cashier-flow.mjs` sends the stock change instead of
+the old levels.
+
+Open: `supabase/ci/reference-data.sql` has no `payment_methods` templates (copy production's `tenant_id is null`
+rows); `critters` is missing while `optimizeCss` is on; receipt preview's "Batal" only closes it; a pending
+transfer can be confirmed after its shift closed and cannot be cancelled (owner to decide).
+
+---
+
 ## 2026-12-08 · The workshop suite on a throwaway database (CI job E2E)
 
 Audit finding B1: E2E did not run in CI. Decided with the owner: not against production (its service key would sit
