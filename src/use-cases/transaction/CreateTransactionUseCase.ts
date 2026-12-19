@@ -19,6 +19,7 @@ import {
   type DiscountJustification,
   type DiscountPermission,
 } from '@/domain/sales/manualDiscount'
+import { AppError } from '@/shared/exceptions/AppError'
 
 export interface CreateTransactionInput {
   tenantId: string
@@ -146,7 +147,7 @@ export class CreateTransactionUseCase {
 
       if (existingTransaction) {
         if (existingTransaction.outletId !== input.outletId) {
-          throw new Error('Transaction ID conflict')
+          throw new AppError('Transaction ID conflict', 409)
         }
         // Same answer as the database gives a retry: the sale and its payment, nothing written.
         return this.result(await this.transactionRepo.replayCheckout(existingTransaction.id), input.outletId)
@@ -157,7 +158,7 @@ export class CreateTransactionUseCase {
     if (input.occurredAt) checkOfflineSaleTime(input.occurredAt, new Date(), input.offlineShift)
 
     if (input.planLimit !== null && input.currentMonthCount >= input.planLimit) {
-      throw new Error(`PLAN_LIMIT_REACHED:${input.currentMonthCount}:${input.planLimit}`)
+      throw new AppError(`PLAN_LIMIT_REACHED:${input.currentMonthCount}:${input.planLimit}`, 403)
     }
 
     const resolvedItems = await this.resolveItems(input.items, input.tenantId)
@@ -174,7 +175,7 @@ export class CreateTransactionUseCase {
     const changeAmount = instant ? amountPaid - totalAmount : 0
 
     if (instant && changeAmount < 0) {
-      throw new Error('Insufficient payment amount')
+      throw new AppError('Insufficient payment amount', 400)
     }
 
     // Refuse a short line before anything is written. The database checks again under the stock lock as it
@@ -375,7 +376,7 @@ export class CreateTransactionUseCase {
       throw new Error('Failed to reload transaction')
     }
     if (sale.replayed && transaction.outletId !== outletId) {
-      throw new Error('Transaction ID conflict')
+      throw new AppError('Transaction ID conflict', 409)
     }
     return {
       success: true,
@@ -402,7 +403,7 @@ export class CreateTransactionUseCase {
     return items.map((item) => {
       const product = productMap.get(item.productId)
       if (!product) {
-        throw new Error(`Product not found: ${item.productId}`)
+        throw new AppError(`Product not found: ${item.productId}`, 404)
       }
 
       const listPrice = this.resolveUnitPrice(product, item.unitPrice)

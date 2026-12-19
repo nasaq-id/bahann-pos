@@ -5,6 +5,7 @@ import {
   UserPermissions,
 } from '@/domain/repositories/UserManagementRepository'
 import { OutletRepository } from '@/domain/repositories/OutletRepository'
+import { AppError } from '@/shared/exceptions/AppError'
 
 export class UserManagementUseCase {
   constructor(
@@ -14,10 +15,10 @@ export class UserManagementUseCase {
 
   async getById(id: string, tenantId: string, requesterId: string, requesterRole?: string): Promise<UserRecord> {
     if (id !== requesterId && requesterRole !== 'admin' && requesterRole !== 'super_admin') {
-      throw new Error('You can only view your own profile')
+      throw new AppError('You can only view your own profile', 403)
     }
     const user = await this.userRepo.findInTenant(id, tenantId)
-    if (!user) throw new Error('User not found')
+    if (!user) throw new AppError('User not found', 404)
     return user
   }
 
@@ -31,7 +32,7 @@ export class UserManagementUseCase {
     permissions: UserPermissions,
   ): Promise<{ before: Record<string, unknown>; after: Record<string, unknown> }> {
     const currentUser = await this.userRepo.findInTenant(userId, tenantId)
-    if (!currentUser) throw new Error('User not found')
+    if (!currentUser) throw new AppError('User not found', 404)
     const currentPermissions = currentUser.permissions ?? {}
     const updatedPermissions = { ...currentPermissions, ...permissions }
     await this.userRepo.updatePermissions(userId, tenantId, updatedPermissions)
@@ -50,7 +51,7 @@ export class UserManagementUseCase {
     changedBy: string,
   ): Promise<{ before: { plan: string; email: string; name: string }; after: { plan: string } }> {
     const before = await this.userRepo.findById(userId)
-    if (!before) throw new Error('User not found')
+    if (!before) throw new AppError('User not found', 404)
 
     await this.userRepo.updatePlan(userId, plan)
     await this.userRepo.insertBillingRecord({

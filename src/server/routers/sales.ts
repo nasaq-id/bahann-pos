@@ -12,7 +12,7 @@ const offlineTransactionItemSchema = z.object({
   productId: z.string().uuid(),
   productName: z.string(),
   productSku: z.string(),
-  quantity: z.number().min(1),
+  quantity: z.number().int().min(1),
   unitPrice: z.number().positive(),
   total: z.number().nonnegative().optional(),
 })

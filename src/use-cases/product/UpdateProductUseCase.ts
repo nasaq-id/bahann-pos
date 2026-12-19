@@ -3,6 +3,7 @@ import { ItemFactory } from '@/domain/services/ItemFactory'
 import type { ItemType } from '@/domain/catalog/value-objects/item-type'
 import type { StockBehavior } from '@/domain/catalog/value-objects/stock-behavior'
 import type { PricingModel } from '@/domain/catalog/value-objects/pricing-model'
+import { AppError } from '@/shared/exceptions/AppError'
 
 export interface UpdateProductInput {
   id: string
@@ -27,7 +28,7 @@ export class UpdateProductUseCase {
   async execute(input: UpdateProductInput): Promise<ProductRow> {
     if (input.itemType || input.stockBehavior || input.pricingModel) {
       const current = await this.productRepo.getById(input.id)
-      if (!current) throw new Error('Product not found')
+      if (!current) throw new AppError('Product not found', 404)
 
       ItemFactory.validateCombo(
         (input.itemType || current.item_type || 'PRODUCT') as ItemType,

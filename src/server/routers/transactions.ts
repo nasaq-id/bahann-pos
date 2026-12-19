@@ -37,7 +37,7 @@ const transactionItemInput = z.object({
   productId: z.string().uuid(),
   productName: z.string().optional(),
   productSku: z.string().optional(),
-  quantity: z.number().positive(),
+  quantity: z.number().int().positive(),
   unitPrice: z.number().nonnegative().optional(),
   priceOverride: priceOverrideInput.optional(),
 })
@@ -642,6 +642,7 @@ export const transactionsRouter = router({
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',
           message: error instanceof Error ? error.message : 'Failed to fetch transactions',
+          cause: error,
         })
       }
     }),
@@ -676,6 +677,7 @@ export const transactionsRouter = router({
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',
           message: error instanceof Error ? error.message : 'Failed to fetch transaction summary',
+          cause: error,
         })
       }
     }),

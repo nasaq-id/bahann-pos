@@ -92,3 +92,50 @@ describe('friendlyMessage: a refused offline sale', () => {
     )
   })
 })
+
+describe('friendlyError: server faults and business rules found in the checkout load test', () => {
+  const asError = (code: string, message: string) => Object.assign(new Error(message), { data: { code } })
+
+  it('shows the screen text with the log reference for a server fault, never its own text', () => {
+    expect(
+      friendlyError(asError('INTERNAL_SERVER_ERROR', 'INTERNAL_ERROR:K3F9Q2'), 'Gagal mencatat penjualan', 'id'),
+    ).toBe('Gagal mencatat penjualan Kode laporan: K3F9Q2')
+    expect(friendlyMessage('INTERNAL_ERROR:K3F9Q2', 'id')).toBe(`${idText['errors.generic']} Kode laporan: K3F9Q2`)
+  })
+
+  it('explains short cash, promo rules and stock forms in plain Indonesian', () => {
+    expect(friendlyError(asError('BAD_REQUEST', 'Insufficient payment amount'), undefined, 'id')).toBe(
+      idText['errors.paymentShort'],
+    )
+    expect(friendlyError(asError('BAD_REQUEST', 'Invalid promotion code'), undefined, 'id')).toBe(
+      idText['errors.promoInvalid'],
+    )
+    expect(friendlyError(asError('BAD_REQUEST', 'Minimum purchase of 30000 required'), undefined, 'id')).toBe(
+      'Promo ini berlaku untuk belanja minimal Rp 30.000.',
+    )
+    expect(friendlyError(asError('BAD_REQUEST', 'Enter how many units come in or go out'), undefined, 'id')).toBe(
+      idText['errors.stockMoveEmpty'],
+    )
+    expect(
+      friendlyError(
+        asError('INTERNAL_SERVER_ERROR', 'Payment method template not found: bank_transfer'),
+        undefined,
+        'id',
+      ),
+    ).toBe(idText['errors.paymentMethodMissing'])
+  })
+
+  it('explains the refund shift rule and the QRIS confirmation and cancellation codes', () => {
+    expect(friendlyError(asError('BAD_REQUEST', 'REFUND_NEEDS_OPEN_SHIFT'), undefined, 'id')).toBe(
+      idText['errors.refundNeedsOpenShift'],
+    )
+    expect(idText['errors.refundNeedsOpenShift']).toMatch(/^Buka shift dulu/)
+    expect(friendlyError(asError('CONFLICT', 'QRIS_ALREADY_CONFIRMED:REF123'), undefined, 'id')).toBe(
+      'Pembayaran QRIS ini sudah dikonfirmasi dengan kode referensi REF123.',
+    )
+    expect(friendlyError(asError('BAD_REQUEST', 'PAYMENT_CANCELLED'), undefined, 'en')).toBe(
+      'This payment was cancelled before it was paid. Start a new payment.',
+    )
+    expect(friendlyMessage('PAYMENT_CANCELLED', 'id')).toBe(idText['errors.paymentCancelled'])
+  })
+})

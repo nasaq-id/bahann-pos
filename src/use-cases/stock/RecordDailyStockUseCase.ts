@@ -1,5 +1,6 @@
 import { DailyStock } from '@/domain/entities/DailyStock'
 import { DailyStockRepository } from '@/domain/repositories/DailyStockRepository'
+import { AppError } from '@/shared/exceptions/AppError'
 
 export type RecordDailyStockInput = {
   tenantId: string
@@ -20,7 +21,7 @@ export class RecordDailyStockUseCase {
 
     // Business logic validation
     if (stockAkhir !== stockAwal + stockIn - stockOut) {
-      throw new Error('Final stock does not match calculation: initial + in - out')
+      throw new AppError('Final stock does not match calculation: initial + in - out', 400)
     }
 
     const stock: DailyStock = {

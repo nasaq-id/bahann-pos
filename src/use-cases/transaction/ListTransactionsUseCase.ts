@@ -5,6 +5,7 @@ import type {
   TransactionSummary,
   TransactionEvent,
 } from '@/domain/repositories/TransactionRepository'
+import { AppError } from '@/shared/exceptions/AppError'
 
 export interface PlanUsage {
   plan: string
@@ -36,7 +37,7 @@ export class ListTransactionsUseCase {
     const transaction = await this.transactionRepo.findById(id)
 
     if (!transaction || !tenantOutletIds.includes(transaction.outletId)) {
-      throw new Error('Transaction not found')
+      throw new AppError('Transaction not found', 404)
     }
 
     return transaction

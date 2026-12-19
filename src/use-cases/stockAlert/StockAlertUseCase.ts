@@ -5,6 +5,7 @@ import {
   StockAlertFilters,
   StockData,
 } from '@/domain/repositories/StockAlertRepository'
+import { AppError } from '@/shared/exceptions/AppError'
 
 export class StockAlertUseCase {
   constructor(private readonly alertRepo: StockAlertRepository) {}
@@ -39,7 +40,7 @@ export class StockAlertUseCase {
   async acknowledge(alertId: string, userId: string, tenantOutletIds: string[]): Promise<void> {
     const alerts = await this.alertRepo.findActiveByOutletIds(tenantOutletIds)
     const alert = alerts.find((a) => a.id === alertId)
-    if (!alert) throw new Error('Alert not found')
+    if (!alert) throw new AppError('Alert not found', 404)
     await this.alertRepo.acknowledge(alertId, userId)
   }
 
@@ -71,7 +72,7 @@ export class StockAlertUseCase {
     if (ownerId) {
       const productOwnerId = await this.alertRepo.getProductOwnerId(productId)
       if (!productOwnerId || productOwnerId !== ownerId) {
-        throw new Error('Access denied')
+        throw new AppError('Access denied', 403)
       }
     }
     await this.alertRepo.updateReorderSettings(productId, updates)

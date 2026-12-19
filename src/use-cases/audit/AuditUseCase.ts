@@ -7,6 +7,7 @@ import {
 } from '@/domain/repositories/AuditRepository'
 import { OutletRepository } from '@/domain/repositories/OutletRepository'
 import { supabaseAdmin } from '@/infra/supabase/server'
+import { AppError } from '@/shared/exceptions/AppError'
 
 export class AuditUseCase {
   constructor(
@@ -31,7 +32,7 @@ export class AuditUseCase {
 
   async getById(id: string, tenantUserIds: string[]): Promise<AuditLogEntry> {
     const log = await this.auditRepo.findById(id)
-    if (!log || !tenantUserIds.includes(log.user_id)) throw new Error('Audit log not found')
+    if (!log || !tenantUserIds.includes(log.user_id)) throw new AppError('Audit log not found', 404)
     return log
   }
 

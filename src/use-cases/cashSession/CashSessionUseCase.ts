@@ -5,6 +5,7 @@ import {
   SalesSummary,
   CashSessionFilters,
 } from '@/domain/repositories/CashSessionRepository'
+import { AppError } from '@/shared/exceptions/AppError'
 
 export class CashSessionUseCase {
   constructor(private readonly sessionRepo: CashSessionRepository) {}
@@ -12,7 +13,7 @@ export class CashSessionUseCase {
   async open(outletId: string, openedBy: string, openingCash: number): Promise<CashSession> {
     const existing = await this.sessionRepo.findOpenByOutletId(outletId)
     if (existing) {
-      throw new Error('There is already an open cash session for this outlet')
+      throw new AppError('There is already an open cash session for this outlet', 409)
     }
     return this.sessionRepo.create({ outletId, openedBy, openingCash })
   }
@@ -26,10 +27,10 @@ export class CashSessionUseCase {
   ): Promise<{ success: true; difference: number }> {
     const session = await this.sessionRepo.findById(sessionId)
     if (!session || !tenantOutletIds.includes(session.outlet_id)) {
-      throw new Error('Session not found')
+      throw new AppError('Session not found', 404)
     }
     if (session.status === 'closed') {
-      throw new Error('Session already closed')
+      throw new AppError('Session already closed', 409)
     }
 
     const transactions = await this.sessionRepo.getTransactionsForPeriod(session.outlet_id, session.opened_at)
@@ -59,7 +60,7 @@ export class CashSessionUseCase {
   async getReport(sessionId: string, tenantOutletIds: string[]): Promise<CashSessionWithJoins> {
     const session = await this.sessionRepo.findWithJoins(sessionId)
     if (!session || !tenantOutletIds.includes(session.outlet_id)) {
-      throw new Error('Session not found')
+      throw new AppError('Session not found', 404)
     }
     return session
   }

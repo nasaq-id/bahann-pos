@@ -95,14 +95,48 @@ function approvalCode(message: string, language: Language): string | null {
   if (m === 'EXCHANGE_NOTHING_RETURNED') return word('errors.exchangeNothingReturned', language)
   if (m === 'EXCHANGE_NOTHING_NEW') return word('errors.exchangeNothingNew', language)
   if (m === 'EXCHANGE_PAYMENT_METHOD') return word('errors.exchangePaymentMethod', language)
-  if (m === 'Insufficient payment amount') return word('errors.exchangeTenderedShort', language)
+  if (m === 'Insufficient payment amount') return word('errors.paymentShort', language)
   if (m === 'REFUND_NOTHING_LEFT') return word('errors.refundNothingLeft', language)
   if (m === 'REFUND_ITEM_NOT_IN_SALE') return word('errors.refundItemNotInSale', language)
-  let match = /^REFUND_TOO_LARGE:(-?[\d.]+)$/.exec(m)
+  if (m === 'REFUND_NEEDS_OPEN_SHIFT') return word('errors.refundNeedsOpenShift', language)
+  if (m === 'PAYMENT_CANCELLED') return word('errors.paymentCancelled', language)
+  let match = /^QRIS_ALREADY_CONFIRMED:(.+)$/.exec(m)
+  if (match) return word('errors.qrisAlreadyConfirmed', language).replace('{reference}', match[1])
+  match = /^REFUND_TOO_LARGE:(-?[\d.]+)$/.exec(m)
   if (match) return word('errors.refundTooLarge', language).replace('{left}', rupiah(match[1]))
   match = /^REFUND_ITEM_TOO_MANY:(.+):(-?\d+)$/.exec(m)
   if (match) return word('errors.refundItemTooMany', language).replace('{name}', match[1]).replace('{left}', match[2])
   return null
+}
+
+/** Business rules the server states in English (use cases, promotions, stock), in the reader's language. */
+const RULE_KEYS: Record<string, string> = {
+  'Invalid promotion code': 'errors.promoInvalid',
+  'Promotion has not started yet': 'errors.promoNotStarted',
+  'Promotion has expired': 'errors.promoExpired',
+  'You have reached the usage limit for this promotion': 'errors.promoCustomerLimit',
+  'Enter how many units come in or go out': 'errors.stockMoveEmpty',
+  'An adjustment needs a reason': 'errors.adjustmentNeedsReason',
+  'Final stock does not match calculation: initial + in - out': 'errors.stockMismatch',
+  'Transaction ID conflict': 'errors.saleConflict',
+  'There is already an open cash session for this outlet': 'errors.cashSessionOpen',
+  'Session already closed': 'errors.cashSessionClosed',
+}
+
+function businessRule(message: string, language: Language): string | null {
+  const m = message.trim()
+  if (RULE_KEYS[m]) return word(RULE_KEYS[m], language)
+  let match = /^Minimum purchase of (\d+(?:\.\d+)?) required$/.exec(m)
+  if (match) return word('errors.promoMinPurchase', language).replace('{amount}', rupiah(match[1]))
+  match = /^Cannot delete "(.+)" — it has \d+ transaction record/.exec(m)
+  if (match) return word('errors.productHasSales', language).replace('{name}', match[1])
+  if (m.startsWith('Payment method template not found')) return word('errors.paymentMethodMissing', language)
+  return null
+}
+
+/** A server fault: the server sends only INTERNAL_ERROR:<ref>; the reference matches its log line. */
+function internalRef(message: string): string | null {
+  return /^INTERNAL_ERROR:([A-Z0-9]{4,12})$/.exec(message.trim())?.[1] ?? null
 }
 
 /** InsufficientStockError's message, in the reader's language. */
@@ -141,9 +175,16 @@ export function friendlyError(err: unknown, fallback?: string, language: Languag
 
   if (isNetworkFailure(message)) return text('offline', language)
 
+  const ref = internalRef(message)
+  if (ref) {
+    const base = fallback && !isDeveloperMessage(fallback) ? fallback : text('generic', language)
+    return `${base} ${word('errors.reference', language).replace('{ref}', ref)}`
+  }
+
   const domainTable = language === 'en' ? DOMAIN_ERROR_MESSAGES_EN : DOMAIN_ERROR_MESSAGES_ID
   if (message in domainTable) return domainTable[message as DomainErrorCode]
-  const stock = insufficientStock(message, language) ?? approvalCode(message, language)
+  const stock =
+    insufficientStock(message, language) ?? approvalCode(message, language) ?? businessRule(message, language)
   if (stock) return stock
 
   if (!isDeveloperMessage(message)) return message
@@ -160,7 +201,10 @@ export function friendlyError(err: unknown, fallback?: string, language: Languag
 /** For a toast that only has the message string: replaces English developer messages. */
 export function friendlyMessage(message: string, language: Language = currentLanguage()): string {
   if (isNetworkFailure(message)) return text('offline', language)
-  const known = insufficientStock(message, language) ?? approvalCode(message, language)
+  const ref = internalRef(message)
+  if (ref) return `${text('generic', language)} ${word('errors.reference', language).replace('{ref}', ref)}`
+  const known =
+    insufficientStock(message, language) ?? approvalCode(message, language) ?? businessRule(message, language)
   if (known) return known
   if (language === 'en' || !isDeveloperMessage(message)) return message
   if (SERVER_MESSAGES_ID[message.trim()]) return SERVER_MESSAGES_ID[message.trim()]

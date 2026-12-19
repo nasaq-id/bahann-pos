@@ -6,6 +6,7 @@ import { parseAuthCookieFromHeader } from '@/lib/cookies'
 import { logger } from '@/lib/logger'
 import { getTenantId, hasStaffPermission, userHasPermission } from '@/server/lib/tenant'
 import { appErrorToTrpcCode } from '@/server/lib/errors'
+import { errorRef, INTERNAL_ERROR_PREFIX } from '@/server/lib/errorReport'
 import { AppError } from '@/shared/exceptions/AppError'
 import { DomainException } from '@/domain/errors/DomainException'
 import { after } from 'next/server'
@@ -137,8 +138,17 @@ export type Context = Awaited<ReturnType<typeof createContext>>
  */
 const t = initTRPC.context<Context>().create({
   transformer: superjson,
-  errorFormatter({ shape }) {
-    return shape
+  // A server fault (5xx) never shows its own text to the user: database messages, SQL and stack traces stay in the
+  // server log (src/app/api/trpc/[trpc]/route.ts → logFailedCall), and the browser gets INTERNAL_ERROR:<ref>, which
+  // friendlyError turns into plain text with a reference the cashier can read out to whoever checks the log.
+  errorFormatter({ shape, error }) {
+    if (shape.data.httpStatus < 500) return shape
+    const ref = errorRef(error)
+    return {
+      ...shape,
+      message: `${INTERNAL_ERROR_PREFIX}${ref}`,
+      data: { ...shape.data, ref, stack: process.env.NODE_ENV === 'development' ? shape.data.stack : undefined },
+    }
   },
 })
 

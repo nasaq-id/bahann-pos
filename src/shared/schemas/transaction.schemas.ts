@@ -31,7 +31,7 @@ export const TransactionItemSchema = z.object({
   productId: z.string().uuid('Invalid product ID'),
   productName: z.string().min(1, 'Product name is required'),
   productSku: z.string().min(1, 'Product SKU is required'),
-  quantity: z.number().positive('Quantity must be greater than zero'),
+  quantity: z.number().int('Quantity must be a whole number').positive('Quantity must be greater than zero'),
   unitPrice: z.number().nonnegative('Unit price cannot be negative'),
 })
 
@@ -88,7 +88,7 @@ export const RefundTransactionSchema = z.object({
     .array(
       z.object({
         transactionItemId: z.string().uuid(),
-        quantity: z.number().positive(),
+        quantity: z.number().int().positive(),
       }),
     )
     .optional(),

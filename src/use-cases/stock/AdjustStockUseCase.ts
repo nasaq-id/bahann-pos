@@ -1,6 +1,7 @@
 import { DailyStockRepository } from '@/domain/repositories/DailyStockRepository'
 import type { ProductRepository } from '@/domain/repositories/ProductRepository'
 import { InsufficientStockError } from '@/domain/errors/DomainException'
+import { AppError } from '@/shared/exceptions/AppError'
 
 export interface AdjustStockInput {
   tenantId: string
@@ -29,10 +30,10 @@ export class AdjustStockUseCase {
 
   async execute(input: AdjustStockInput): Promise<{ previousStock: number; newStock: number }> {
     if (input.stockIn < 0 || input.stockOut < 0 || (input.stockIn === 0 && input.stockOut === 0)) {
-      throw new Error('Enter how many units come in or go out')
+      throw new AppError('Enter how many units come in or go out', 400)
     }
     if (input.kind === 'adjustment' && !input.reason?.trim()) {
-      throw new Error('An adjustment needs a reason')
+      throw new AppError('An adjustment needs a reason', 400)
     }
 
     try {

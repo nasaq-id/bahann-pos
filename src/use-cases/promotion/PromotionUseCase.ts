@@ -6,6 +6,7 @@ import {
   PromotionUsageStats,
 } from '@/domain/repositories/PromotionRepository'
 import { DomainException, DomainErrorCode } from '@/domain/errors/DomainException'
+import { AppError } from '@/shared/exceptions/AppError'
 
 export interface ValidatePromotionInput {
   code: string
@@ -26,28 +27,28 @@ export class PromotionUseCase {
 
   async validate(input: ValidatePromotionInput, tenantId: string): Promise<ValidatePromotionResult> {
     const promo = await this.promoRepo.findByCode(input.code, tenantId)
-    if (!promo) throw new Error('Invalid promotion code')
+    if (!promo) throw new AppError('Invalid promotion code', 400)
 
     const now = new Date()
     if (promo.start_date && new Date(promo.start_date) > now) {
-      throw new Error('Promotion has not started yet')
+      throw new AppError('Promotion has not started yet', 400)
     }
     if (promo.end_date && new Date(promo.end_date) < now) {
-      throw new Error('Promotion has expired')
+      throw new AppError('Promotion has expired', 400)
     }
     if (promo.max_uses && promo.uses_count >= promo.max_uses) {
-      throw new Error('Promotion usage limit reached')
+      throw new AppError('Promotion usage limit reached', 400)
     }
 
     if (input.userId && promo.max_uses_per_customer) {
       const count = await this.promoRepo.countUsageByUser(promo.id, input.userId)
       if (count >= promo.max_uses_per_customer) {
-        throw new Error('You have reached the usage limit for this promotion')
+        throw new AppError('You have reached the usage limit for this promotion', 400)
       }
     }
 
     if (promo.min_purchase && input.cartTotal < promo.min_purchase) {
-      throw new Error(`Minimum purchase of ${promo.min_purchase} required`)
+      throw new AppError(`Minimum purchase of ${promo.min_purchase} required`, 400)
     }
 
     return {
@@ -115,7 +116,7 @@ export class PromotionUseCase {
     data: { isActive?: boolean; endDate?: string; maxUses?: number },
   ): Promise<Promotion> {
     const promo = await this.promoRepo.update(id, tenantId, data)
-    if (!promo) throw new Error('Promotion not found')
+    if (!promo) throw new AppError('Promotion not found', 404)
     return promo
   }
 
@@ -125,7 +126,7 @@ export class PromotionUseCase {
 
   async getById(id: string, tenantId: string): Promise<PromotionWithCreator> {
     const promo = await this.promoRepo.findById(id, tenantId)
-    if (!promo) throw new Error('Promotion not found')
+    if (!promo) throw new AppError('Promotion not found', 404)
     return promo
   }
 

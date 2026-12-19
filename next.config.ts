@@ -18,6 +18,9 @@ const nextConfig: NextConfig = {
   experimental: {
     // Enable optimizeCss for production builds
     optimizeCss: true,
+    // Server source maps in production too: logFailedCall (src/server/lib/errorReport.ts) reads them to name the
+    // src/…/file.ts:line a failed call was thrown at.
+    serverSourceMaps: true,
   },
 
   // Image optimization
