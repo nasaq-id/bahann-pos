@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Laporan Uji 500+ Transaksi per Hari · Laku POS</title>
+<style>
+  :root {
+    --blue-900: #10275e; --blue-800: #1e3a8a; --blue-700: #1d4ed8; --blue-600: #2563eb;
+    --blue-100: #dbeafe; --blue-50: #eff6ff; --ink: #0f172a; --muted: #475569; --line: #e2e8f0;
+    --ok: #15803d; --ok-bg: #dcfce7; --bad: #b91c1c; --bad-bg: #fee2e2; --warn: #a16207; --warn-bg: #fef3c7;
+  }
+  @page {
+    size: A4; margin: 24mm 17mm 20mm 17mm;
+    @top-left { content: "Laporan Uji Transaksi · Laku POS"; font: 600 8pt Inter, sans-serif; color: #1e3a8a;
+                border-bottom: 1.5pt solid #1d4ed8; vertical-align: bottom; padding-bottom: 3mm; }
+    @top-right { content: "19 Desember 2026"; font: 500 8pt Inter, sans-serif; color: #475569;
+                 border-bottom: 1.5pt solid #1d4ed8; vertical-align: bottom; padding-bottom: 3mm; }
+    @bottom-left { content: "Laku POS · Aplikasi Kasir Multi-Usaha"; font: 500 7.5pt Inter, sans-serif; color: #64748b; }
+    @bottom-right { content: "Halaman " counter(page) " dari " counter(pages); font: 600 7.5pt Inter, sans-serif; color: #1e3a8a; }
+  }
+  @page :first { margin: 0; @top-left { content: none; border: 0; } @top-right { content: none; border: 0; }
+                 @bottom-left { content: none; } @bottom-right { content: none; } }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font: 400 9.6pt/1.55 Inter, system-ui, sans-serif; color: var(--ink); background: #fff; }
+
+  /* Sampul */
+  .cover { height: 297mm; display: flex; flex-direction: column; break-after: page; }
+  .cover-band { background: linear-gradient(135deg, var(--blue-900), var(--blue-700)); color: #fff; padding: 26mm 20mm 18mm; }
+  .cover-band img { height: 17mm; margin-bottom: 18mm; }
+  .cover-kicker { font: 700 9pt Inter, -apple-system, "Helvetica Neue", sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #bfdbfe; margin: 0 0 4mm; }
+  .cover h1 { font: 800 27pt/1.15 Inter, -apple-system, "Helvetica Neue", sans-serif; margin: 0 0 5mm; }
+  .cover-sub { font: 400 11.5pt/1.5 Inter, -apple-system, "Helvetica Neue", sans-serif; color: #dbeafe; margin: 0; max-width: 150mm; }
+  .cover-body { padding: 14mm 20mm 0; flex: 1; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5mm; margin-bottom: 12mm; }
+  .stat { border: 1px solid var(--line); border-top: 4px solid var(--blue-700); border-radius: 3mm; padding: 5mm 5mm 4mm; }
+  .stat b { display: block; font: 800 24pt/1 Inter, -apple-system, "Helvetica Neue", sans-serif; color: var(--blue-800); }
+  .stat span { display: block; margin-top: 2mm; font: 600 8.5pt Inter, -apple-system, "Helvetica Neue", sans-serif; color: var(--muted); }
+  .stat.ok { border-top-color: var(--ok); } .stat.ok b { color: var(--ok); }
+  .stat.muted { border-top-color: #94a3b8; } .stat.muted b { color: #475569; }
+  .meta { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  .meta th { text-align: left; width: 42mm; color: var(--muted); font-weight: 600; padding: 2.6mm 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .meta td { padding: 2.6mm 0; border-bottom: 1px solid var(--line); }
+  .cover-foot { padding: 0 20mm 14mm; font-size: 8pt; color: #64748b; }
+  .cover-foot strong { color: var(--blue-800); }
+
+  /* Isi */
+  main { counter-reset: bab; }
+  h2 { counter-increment: bab; font: 800 14pt/1.25 Inter, -apple-system, "Helvetica Neue", sans-serif; color: var(--blue-800); margin: 9mm 0 4mm;
+        padding-bottom: 2mm; border-bottom: 2px solid var(--blue-100); break-after: avoid; }
+  h2::before { content: counter(bab, decimal-leading-zero); display: inline-block; min-width: 9mm; margin-right: 2mm;
+                font-weight: 800; color: #fff; background: var(--blue-700); border-radius: 1.5mm; text-align: center; padding: .6mm 1.5mm; font-size: 10pt; vertical-align: 2px; }
+  main > h2:first-child { margin-top: 0; }
+  h3 { font: 700 10.5pt Inter, -apple-system, "Helvetica Neue", sans-serif; color: var(--blue-800); margin: 6mm 0 2.5mm; break-after: avoid; }
+  p { margin: 0 0 3mm; }
+  ul { margin: 0 0 4mm; padding-left: 5mm; }
+  li { margin-bottom: 1.4mm; }
+  li::marker { color: var(--blue-700); }
+  strong { font-weight: 700; color: var(--ink); }
+  code { font: 500 8pt "JetBrains Mono", ui-monospace, monospace; background: var(--blue-50); color: var(--blue-900);
+          padding: .3mm 1.2mm; border-radius: 1mm; word-break: break-word; }
+  .table-wrap { margin: 2mm 0 5mm; border: 1px solid var(--line); border-radius: 2.5mm; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
+  thead th { background: var(--blue-800); color: #fff; font-weight: 700; text-align: left; padding: 2.4mm 3mm; font-size: 8.4pt; }
+  td { padding: 2.2mm 3mm; border-top: 1px solid var(--line); vertical-align: top; }
+  tbody tr:nth-child(even) td { background: #f8fafc; }
+  tr { break-inside: avoid; }
+  thead { display: table-header-group; }
+  tbody tr:last-child td strong { color: var(--blue-800); }
+  .badge { display: inline-block; padding: .5mm 2.2mm; border-radius: 10mm; font-weight: 700; font-size: 7.8pt; white-space: nowrap; }
+  .badge.ok { color: var(--ok); background: var(--ok-bg); }
+  .badge.bad { color: var(--bad); background: var(--bad-bg); }
+  .badge.warn { color: var(--warn); background: var(--warn-bg); }
+  .badge.info { color: var(--blue-800); background: var(--blue-100); }
+  .badge.muted { color: #334155; background: #e2e8f0; }
+  .page-break { break-before: page; }
+  .ilustrasi { margin: 4mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2.5mm; break-inside: avoid; }
+  .ilustrasi svg { display: block; width: 100%; height: auto; }
+  .ilustrasi figcaption { margin-top: 2mm; font: 500 8pt Inter, -apple-system, "Helvetica Neue", sans-serif; color: var(--muted); text-align: center; }
+
+  .shot { margin: 3mm 0 5mm; border: 1px solid var(--line); border-radius: 2.5mm; padding: 2.5mm; break-inside: avoid; }
+  .shot img { display: block; width: 100%; height: 72mm; object-fit: cover; object-position: top; border-radius: 1.5mm; border: 1px solid var(--line); }
+  .shot figcaption { margin-top: 2mm; font: 500 8pt Inter, -apple-system, "Helvetica Neue", sans-serif; color: var(--muted); text-align: center; }
+  .shots2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .note { border-left: 3px solid var(--blue-700); background: var(--blue-50); padding: 3mm 4mm; border-radius: 0 2mm 2mm 0; margin: 2mm 0 5mm; break-inside: avoid; }
+  .note.warn { border-left-color: var(--warn); background: var(--warn-bg); }
+  .note.ok { border-left-color: var(--ok); background: var(--ok-bg); }
+  .sign { margin-top: 10mm; display: grid; grid-template-columns: 1fr 1fr; gap: 12mm; break-inside: avoid; }
+  .sign div { border-top: 1px solid #94a3b8; padding-top: 2mm; font-size: 8.8pt; color: var(--muted); min-height: 22mm; display:flex; flex-direction:column; justify-content:flex-end; }
+
+  .price { border: 2px solid var(--blue-700); border-radius: 3mm; padding: 5mm 6mm; margin: 3mm 0 5mm; break-inside: avoid; display:flex; justify-content:space-between; align-items:center; gap:6mm; }
+  .price b { font: 800 22pt/1 Inter, -apple-system, "Helvetica Neue", sans-serif; color: var(--blue-800); white-space: nowrap; }
+  .price span { color: var(--muted); font-size: 9pt; }
+
+  pre.log { font: 500 7.2pt/1.5 "JetBrains Mono", ui-monospace, monospace; background: #0f172a; color: #e2e8f0; padding: 3.5mm 4mm;
+            border-radius: 2.5mm; white-space: pre-wrap; word-break: break-all; margin: 2mm 0 5mm; break-inside: avoid; }
+  pre.log .w { color: #fbbf24; } pre.log .e { color: #f87171; } pre.log .l { color: #93c5fd; }
+  .shot img { height: auto; object-fit: initial; }
+  .cover-band img { height: 15mm; border-radius: 3mm; background: #fff; padding: 1.5mm; }
+</style>
+</head>
+<body>
+<body>
+  <section class="cover">
+    <div class="cover-band">
+      <img src="img/logo.png" alt="Laku POS">
+      <p class="cover-kicker">Laporan Pengujian · Kesiapan Toko Ramai</p>
+      <h1>Uji 500+ Transaksi per Hari<br>&amp; Skenario Lapangan Laku POS</h1>
+      <p class="cover-sub">Simulasi hari ramai di toko retail, resto, jasa, dan bengkel. Di dalamnya ada internet putus,
+        kasir menekan Bayar dua kali, QRIS yang ditinggal, dan pekerjaan offline. Laporan ini memuat temuannya,
+        perbaikannya, dan hasil uji ulang setelah perbaikan dipasang di produksi.</p>
+    </div>
+    <div class="cover-body">
+      <div class="stats">
+        <div class="stat"><b>1.345</b><span>Penjualan disimulasikan (2 putaran)</span></div>
+        <div class="stat ok"><b>0</b><span>Error server (5xx) di seluruh uji</span></div>
+        <div class="stat ok"><b>0</b><span>Penjualan ganda atau hilang setelah perbaikan</span></div>
+        <div class="stat"><b>11/11</b><span>Temuan sudah diperbaiki</span></div>
+      </div>
+      <table class="meta">
+        <tr><th>Aplikasi</th><td>Laku POS: aplikasi kasir untuk retail, FnB, jasa dan bengkel</td></tr>
+        <tr><th>Tanggal uji</th><td>19 Desember 2026</td></tr>
+        <tr><th>Lingkungan uji</th><td>Database lokal sekali pakai dengan skema produksi (migrasi 082, lalu 083). Uji dilakukan di luar data produksi.</td></tr>
+        <tr><th>Metode</th><td>Agen otomatis (paling banyak 3 sekaligus): simulasi API sehari penuh dengan 3 kasir, dan Chrome headless untuk layar Kasir serta Nota Servis</td></tr>
+        <tr><th>Rilis</th><td>Commit <code>38fe3e5</code>…<code>6ef616d</code> di <code>main</code>, sudah ter-deploy. Migrasi <code>083_checkout_holds.sql</code> sudah diterapkan di produksi.</td></tr>
+      </table>
+    </div>
+    <div class="cover-foot">Angka dalam laporan ini diambil dari log per transaksi dan dicocokkan langsung dengan database. Data yang dibuat agen uji hanya ada di database lokal.</div>
+  </section>
+  <main>
+
+<h2>Ringkasan</h2>
+<ul>
+<li><strong>Laku POS sanggup melayani lebih dari 500 penjualan sehari tanpa hambatan.</strong> Toko retail dengan 3 kasir mencatat 516 penjualan, lalu 514 penjualan di uji ulang, dengan lonjakan sampai 27 kasir menekan Bayar bersamaan. Tidak ada error server. Rata-rata checkout sekitar 0,25 detik dan tidak melambat sampai akhir hari. Paket berbayar tidak membatasi jumlah transaksi.</li>
+<li><strong>Uang dan stok cocok dengan database.</strong> Total, kembalian, refund, kas shift, stok, histori stok, dan laporan dashboard dicek satu per satu. Rekonsiliasi harian tidak menemukan selisih setelah perbaikan, di lokal maupun di 7 toko produksi.</li>
+<li><strong>Bug terberat sudah ditutup.</strong> Sebelumnya, kalau internet putus tepat setelah Konfirmasi lalu kasir menekan Bayar lagi, penjualan tercatat dua kali dan stok terpotong dua kali. Sekarang satu kali bayar memakai satu nomor transaksi, walau kasir mencoba ulang, pindah ke mode offline, atau me-reload halaman. Server hanya menerima nomor itu sekali.</li>
+<li><strong>QRIS dan transfer lebih aman.</strong> Pembayaran yang masih menunggu kini menahan stok, jadi barangnya tidak bisa terjual dua kali. Kode unik QRIS juga tidak bisa kembar lagi walau banyak kasir membuat QRIS di detik yang sama.</li>
+<li><strong>Bisa jalan saat internet mati.</strong> 70 penjualan offline lewat layar tersinkron tanpa ada yang ganda atau hilang. Antrean tetap aman saat halaman di-reload, browser ditutup, atau dua tab dipakai bersamaan.</li>
+</ul>
+
+<h2>Lingkup &amp; skenario</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Simulasi</th><th>Cara uji</th><th>Skenario lapangan</th></tr></thead>
+<tbody>
+<tr><td>Hari ramai toko RETAIL</td><td>API, 3 kasir paralel, 1 hari penuh (pagi, makan siang, sore, malam)</td><td>Lonjakan 6–27 checkout bersamaan; tunai dengan kembalian, uang pas, dan uang besar; QRIS, transfer, debit; stok habis di jam ramai; barang datang dan penyesuaian stok; harga berubah di tengah hari; kuota promo diserbu; kasir menekan Bayar dua kali; jaringan lambat lalu kirim ulang; void dengan PIN, PIN salah; refund bertahap; ganti shift dengan kas kurang</td></tr>
+<tr><td>Resto (FnB) + jasa</td><td>API, 2 toko</td><td>Menu tanpa stok, diskon manual dengan alasan, batas diskon kasir, promo, tukar menu, refund item pada nota berdiskon, persetujuan pemilik, laporan dibandingkan database</td></tr>
+<tr><td>Layar kasir &amp; bengkel</td><td>Chrome headless, pemilik dan kasir</td><td>Penjualan normal; internet mati dengan 20+ penjualan antre; reload saat offline; koneksi naik-turun; internet putus di tengah bayar; dua tab; browser ditutup dengan antrean; nota servis dibuka dan dibayar offline; QRIS ditinggal</td></tr>
+</tbody></table></div>
+<p>Setiap transaksi tercatat satu baris di <code>transactions.jsonl</code>: nomor, kasir, metode, nominal, kembalian, status di database, dan waktu respons. Error dicatat di <code>errors.jsonl</code> bersama baris log server <code>[api]</code> yang menyebut lokasi file di kode.</p>
+
+<h2>Hasil putaran 1 (sebelum perbaikan)</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Simulasi</th><th>Penjualan</th><th>Ditolak sesuai aturan</th><th>Error server</th><th>Cek database</th></tr></thead>
+<tbody>
+<tr><td>RETAIL, 1 hari, 3 kasir</td><td>516 dari 546 percobaan</td><td>27</td><td><span class="badge ok">0</span></td><td><span class="badge warn">49/53</span> (4 gagal karena bug QRIS dan stok)</td></tr>
+<tr><td>FnB + jasa</td><td>156</td><td>sesuai aturan</td><td><span class="badge ok">0</span></td><td><span class="badge warn">41/42</span></td></tr>
+<tr><td>Layar kasir (34 offline)</td><td>83</td><td>–</td><td><span class="badge ok">0</span></td><td><span class="badge bad">1 penjualan ganda</span></td></tr>
+<tr><td><strong>Total</strong></td><td><strong>755</strong></td><td></td><td><strong>0</strong></td><td></td></tr>
+</tbody></table></div>
+
+<h2>Temuan &amp; perbaikan</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>No</th><th>Temuan</th><th>Dampak di toko</th><th>Perbaikan</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Penjualan tercatat dua kali saat internet putus di tengah bayar</td><td>Pelanggan tertagih dua kali, stok terpotong dua kali</td><td>Satu kali bayar memakai satu nomor transaksi sampai lunas; jalur online, offline, dan reload memakai nomor yang sama</td><td><span class="badge ok">Diperbaiki</span></td></tr>
+<tr><td>2</td><td>Layar hanya "Memproses…" saat koneksi putus</td><td>Kasir bingung lalu menekan Bayar lagi</td><td>Banner "Koneksi terputus…", status "Menunggu koneksi…", dan tombol "Catat tunai offline"</td><td><span class="badge ok">Diperbaiki</span></td></tr>
+<tr><td>3</td><td>Kode unik QRIS kembar saat beberapa QRIS dibuat bersamaan</td><td>Pembayaran tidak bisa dicocokkan ke penjualannya</td><td>Kode dipilih di database dengan kunci per toko</td><td><span class="badge ok">Diperbaiki</span></td></tr>
+<tr><td>4</td><td>QRIS/transfer yang menunggu tidak menahan stok, stok bisa minus</td><td>Barang yang sudah dijanjikan ikut terjual tunai</td><td>Stok ditahan saat checkout. Stok kembali kalau dibatalkan, di-void, atau kedaluwarsa</td><td><span class="badge ok">Diperbaiki</span></td></tr>
+<tr><td>5</td><td>QRIS yang ditinggal kasir tetap menggantung</td><td>Stok tertahan, laporan kotor</td><td>Menutup layar QRIS membatalkan pembayaran. Kalau saat itu offline, pembatalannya diantre. Kalau ternyata sudah dibayar, muncul struk lunas</td><td><span class="badge ok">Diperbaiki</span></td></tr>
+<tr><td>6</td><td>Refund item pada nota berdiskon menghasilkan pecahan rupiah (Rp10.928,57)</td><td>Kas di laci tidak pernah pas</td><td>Refund dibulatkan ke rupiah utuh</td><td><span class="badge ok">Diperbaiki</span></td></tr>
+<tr><td>7</td><td>Refund tunai diterima walau tidak ada shift terbuka</td><td>Uang keluar tanpa tercatat di laci mana pun</td><td>Ditolak dengan pesan "buka shift dulu"</td><td><span class="badge ok">Diperbaiki</span></td></tr>
+<tr><td>8</td><td>Konfirmasi QRIS kedua dengan referensi lain dianggap berhasil</td><td>Referensi pembayaran lain hilang tanpa jejak</td><td>Ditolak dengan menyebut referensi yang sudah tercatat</td><td><span class="badge ok">Diperbaiki</span></td></tr>
+<tr><td>9</td><td>Bayar offline langsung dianggap uang pas</td><td>Kembalian tidak dihitung, struk tidak bertanda offline</td><td>Layar "Bayar tunai (offline)" dengan uang diterima dan kembalian; struk bertanda "Offline – belum terkirim"</td><td><span class="badge ok">Diperbaiki</span></td></tr>
+<tr><td>10</td><td>Status sinkron perangkat basi; precache service worker gagal</td><td>Pemilik melihat antrean yang sebenarnya sudah terkirim; mode offline kurang andal</td><td>Status dilaporkan ulang setiap kali antrean berubah; precache dibuat tahan gagal</td><td><span class="badge ok">Diperbaiki</span></td></tr>
+<tr><td>11</td><td>Tombol Tunai bisa hilang; tombol "Batal" di struk menyesatkan</td><td>Kasir tidak bisa menerima tunai; kasir takut membatalkan penjualan</td><td>Tunai selalu ada di urutan pertama; tombol diganti "Tutup"; total dan kembalian terlihat tanpa scroll</td><td><span class="badge ok">Diperbaiki</span></td></tr>
+</tbody></table></div>
+<p>Rekonsiliasi malam juga menandai tiga hal baru: stok minus, dua QRIS menunggu dengan nominal sama, dan refund tunai di luar shift. Masalah seperti ini sekarang ketahuan sebelum menumpuk.</p>
+
+<div class="shots2">
+  <figure class="shot"><img src="img/sesudah-menunggu-koneksi.png" alt=""><figcaption>Internet putus di tengah bayar: kasir diberi tahu, nomor pembayaran tetap sama, dan bisa mencatat tunai offline</figcaption></figure>
+  <figure class="shot"><img src="img/sesudah-struk-offline.png" alt=""><figcaption>Struk offline: bertanda "Offline – belum terkirim"; total, dibayar, dan kembalian terlihat tanpa scroll</figcaption></figure>
+</div>
+
+<h2>Hasil putaran 2 (setelah perbaikan)</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Skenario</th><th>Dicoba</th><th>Berhasil</th><th>Ganda</th><th>Hilang</th></tr></thead>
+<tbody>
+<tr><td>Internet putus di tengah bayar (6 variasi, termasuk jawaban kedua ikut hilang)</td><td>6</td><td>6</td><td>0</td><td>0</td></tr>
+<tr><td>Penjualan offline, reload saat offline, koneksi naik-turun</td><td>36</td><td>36</td><td>0</td><td>0</td></tr>
+<tr><td>QRIS/transfer di layar kasir (ditinggal, dibayar dari perangkat lain, 5 QRIS bersamaan)</td><td>12</td><td>12</td><td>0</td><td>0</td></tr>
+<tr><td>Penjualan online pemilik dan kasir</td><td>22</td><td>22</td><td>0</td><td>0</td></tr>
+<tr><td>Hari ramai RETAIL di toko baru</td><td>546</td><td>514 penjualan, 54/54 cek database lulus</td><td>0</td><td>0</td></tr>
+<tr><td>Suite otomatis bengkel (21 tes)</td><td>21</td><td>20 (yang 1 lolos 2/2 saat diulang, tidak terkait transaksi)</td><td>–</td><td>–</td></tr>
+</tbody></table></div>
+<h3>Kecepatan</h3>
+<ul>
+<li>Checkout di server: p50 254 ms, p95 1,05 detik, terburuk 1,28 detik saat 27 checkout masuk bersamaan. Dengan 3 kasir biasa: p50 76 ms.</li>
+<li>Konfirmasi QRIS/transfer: p50 101 ms. Dari Bayar sampai struk tampil di layar kasir sekitar 3 detik online dan 1,2 detik offline.</li>
+</ul>
+
+<h2>Yang perlu diketahui</h2>
+<ul>
+<li><strong>Paket Free dibatasi 100 transaksi per outlet per bulan.</strong> Toko ramai yang masa cobanya habis tanpa berlangganan akan berhenti di hari pertama. Paket berbayar tidak terbatas.</li>
+<li>Kalau internet putus tepat setelah server menerima pembayaran, struk offline bisa menampilkan uang diterima yang berbeda dari catatan server untuk nomor yang sama. Totalnya tetap sama.</li>
+<li>Penjualan offline yang dicatat tepat saat internet kembali baru terkirim di siklus sinkron berikutnya, paling lama 30 detik.</li>
+<li>QRIS dan debit sudah diuji di lokal dengan data contoh. Yang belum diuji adalah pembayaran dengan rekening dan QRIS asli toko.</li>
+</ul>
+
+<h2>Bukti &amp; berkas</h2>
+<p>Semua bukti ada di <code>docs/testing/laporan/bukti-2026-12-19/</code>:</p>
+<ul>
+<li><code>putaran-3-simulasi/</code>: log per transaksi hari ramai RETAIL, FnB/jasa, dan layar kasir (<code>transactions.jsonl</code>, <code>errors.jsonl</code>, <code>summary.json</code>), beserta skripnya.</li>
+<li><code>putaran-4-verifikasi/</code>: uji ulang setelah perbaikan, termasuk 23 cek migrasi 083 (<code>probe.out</code>), uji beban ulang (<code>load/</code>), dan semua baris log server <code>[api]</code>.</li>
+<li>Catatan teknis lengkap: <code>docs/testing/WORKSHOP_E2E_LOG.md</code>, entri 19 Desember 2026.</li>
+</ul>
+
+<div class="sign">
+  <div>Diuji &amp; diperbaiki oleh<br><strong style="color:#0f172a">Tim Pengembang Laku POS</strong></div>
+  <div>Diperiksa oleh<br><strong style="color:#0f172a">Pemilik Laku POS</strong></div>
+</div>
+  </main>
+
+</body>
+</html>
