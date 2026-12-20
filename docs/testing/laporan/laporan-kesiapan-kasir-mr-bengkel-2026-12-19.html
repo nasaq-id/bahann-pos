@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Laporan Uji Kesiapan Aplikasi Kasir · Mr Bengkel</title>
+<style>
+  :root {
+    --blue-900: #10275e; --blue-800: #1e3a8a; --blue-700: #1d4ed8; --blue-600: #2563eb;
+    --blue-100: #dbeafe; --blue-50: #eff6ff; --ink: #0f172a; --muted: #475569; --line: #e2e8f0;
+    --ok: #15803d; --ok-bg: #dcfce7; --bad: #b91c1c; --bad-bg: #fee2e2; --warn: #a16207; --warn-bg: #fef3c7;
+  }
+  @page {
+    size: A4; margin: 24mm 17mm 20mm 17mm;
+    @top-left { content: "Laporan Kesiapan Aplikasi Kasir · Mr Bengkel"; font: 600 8pt Inter, sans-serif; color: #1e3a8a;
+                border-bottom: 1.5pt solid #1d4ed8; vertical-align: bottom; padding-bottom: 3mm; }
+    @top-right { content: "19 Desember 2026"; font: 500 8pt Inter, sans-serif; color: #475569;
+                 border-bottom: 1.5pt solid #1d4ed8; vertical-align: bottom; padding-bottom: 3mm; }
+    @bottom-left { content: "Laku POS · Aplikasi Kasir Multi-Usaha"; font: 500 7.5pt Inter, sans-serif; color: #64748b; }
+    @bottom-right { content: "Halaman " counter(page) " dari " counter(pages); font: 600 7.5pt Inter, sans-serif; color: #1e3a8a; }
+  }
+  @page :first { margin: 0; @top-left { content: none; border: 0; } @top-right { content: none; border: 0; }
+                 @bottom-left { content: none; } @bottom-right { content: none; } }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font: 400 9.6pt/1.55 Inter, system-ui, sans-serif; color: var(--ink); background: #fff; }
+
+  /* Sampul */
+  .cover { height: 297mm; display: flex; flex-direction: column; break-after: page; }
+  .cover-band { background: linear-gradient(135deg, var(--blue-900), var(--blue-700)); color: #fff; padding: 26mm 20mm 18mm; }
+  .cover-band img { height: 17mm; margin-bottom: 18mm; }
+  .cover-kicker { font: 700 9pt Inter, -apple-system, "Helvetica Neue", sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #bfdbfe; margin: 0 0 4mm; }
+  .cover h1 { font: 800 27pt/1.15 Inter, -apple-system, "Helvetica Neue", sans-serif; margin: 0 0 5mm; }
+  .cover-sub { font: 400 11.5pt/1.5 Inter, -apple-system, "Helvetica Neue", sans-serif; color: #dbeafe; margin: 0; max-width: 150mm; }
+  .cover-body { padding: 14mm 20mm 0; flex: 1; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5mm; margin-bottom: 12mm; }
+  .stat { border: 1px solid var(--line); border-top: 4px solid var(--blue-700); border-radius: 3mm; padding: 5mm 5mm 4mm; }
+  .stat b { display: block; font: 800 24pt/1 Inter, -apple-system, "Helvetica Neue", sans-serif; color: var(--blue-800); }
+  .stat span { display: block; margin-top: 2mm; font: 600 8.5pt Inter, -apple-system, "Helvetica Neue", sans-serif; color: var(--muted); }
+  .stat.ok { border-top-color: var(--ok); } .stat.ok b { color: var(--ok); }
+  .stat.muted { border-top-color: #94a3b8; } .stat.muted b { color: #475569; }
+  .meta { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  .meta th { text-align: left; width: 42mm; color: var(--muted); font-weight: 600; padding: 2.6mm 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .meta td { padding: 2.6mm 0; border-bottom: 1px solid var(--line); }
+  .cover-foot { padding: 0 20mm 14mm; font-size: 8pt; color: #64748b; }
+  .cover-foot strong { color: var(--blue-800); }
+
+  /* Isi */
+  main { counter-reset: bab; }
+  h2 { counter-increment: bab; font: 800 14pt/1.25 Inter, -apple-system, "Helvetica Neue", sans-serif; color: var(--blue-800); margin: 9mm 0 4mm;
+        padding-bottom: 2mm; border-bottom: 2px solid var(--blue-100); break-after: avoid; }
+  h2::before { content: counter(bab, decimal-leading-zero); display: inline-block; min-width: 9mm; margin-right: 2mm;
+                font-weight: 800; color: #fff; background: var(--blue-700); border-radius: 1.5mm; text-align: center; padding: .6mm 1.5mm; font-size: 10pt; vertical-align: 2px; }
+  main > h2:first-child { margin-top: 0; }
+  h3 { font: 700 10.5pt Inter, -apple-system, "Helvetica Neue", sans-serif; color: var(--blue-800); margin: 6mm 0 2.5mm; break-after: avoid; }
+  p { margin: 0 0 3mm; }
+  ul { margin: 0 0 4mm; padding-left: 5mm; }
+  li { margin-bottom: 1.4mm; }
+  li::marker { color: var(--blue-700); }
+  strong { font-weight: 700; color: var(--ink); }
+  code { font: 500 8pt "JetBrains Mono", ui-monospace, monospace; background: var(--blue-50); color: var(--blue-900);
+          padding: .3mm 1.2mm; border-radius: 1mm; word-break: break-word; }
+  .table-wrap { margin: 2mm 0 5mm; border: 1px solid var(--line); border-radius: 2.5mm; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
+  thead th { background: var(--blue-800); color: #fff; font-weight: 700; text-align: left; padding: 2.4mm 3mm; font-size: 8.4pt; }
+  td { padding: 2.2mm 3mm; border-top: 1px solid var(--line); vertical-align: top; }
+  tbody tr:nth-child(even) td { background: #f8fafc; }
+  tr { break-inside: avoid; }
+  thead { display: table-header-group; }
+  tbody tr:last-child td strong { color: var(--blue-800); }
+  .badge { display: inline-block; padding: .5mm 2.2mm; border-radius: 10mm; font-weight: 700; font-size: 7.8pt; white-space: nowrap; }
+  .badge.ok { color: var(--ok); background: var(--ok-bg); }
+  .badge.bad { color: var(--bad); background: var(--bad-bg); }
+  .badge.warn { color: var(--warn); background: var(--warn-bg); }
+  .badge.info { color: var(--blue-800); background: var(--blue-100); }
+  .badge.muted { color: #334155; background: #e2e8f0; }
+  .page-break { break-before: page; }
+  .ilustrasi { margin: 4mm 0 5mm; padding: 3mm; border: 1px solid var(--line); border-radius: 2.5mm; break-inside: avoid; }
+  .ilustrasi svg { display: block; width: 100%; height: auto; }
+  .ilustrasi figcaption { margin-top: 2mm; font: 500 8pt Inter, -apple-system, "Helvetica Neue", sans-serif; color: var(--muted); text-align: center; }
+
+  .shot { margin: 3mm 0 5mm; border: 1px solid var(--line); border-radius: 2.5mm; padding: 2.5mm; break-inside: avoid; }
+  .shot img { display: block; width: 100%; height: 72mm; object-fit: cover; object-position: top; border-radius: 1.5mm; border: 1px solid var(--line); }
+  .shot figcaption { margin-top: 2mm; font: 500 8pt Inter, -apple-system, "Helvetica Neue", sans-serif; color: var(--muted); text-align: center; }
+  .shots2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .note { border-left: 3px solid var(--blue-700); background: var(--blue-50); padding: 3mm 4mm; border-radius: 0 2mm 2mm 0; margin: 2mm 0 5mm; break-inside: avoid; }
+  .note.warn { border-left-color: var(--warn); background: var(--warn-bg); }
+  .note.ok { border-left-color: var(--ok); background: var(--ok-bg); }
+  .sign { margin-top: 10mm; display: grid; grid-template-columns: 1fr 1fr; gap: 12mm; break-inside: avoid; }
+  .sign div { border-top: 1px solid #94a3b8; padding-top: 2mm; font-size: 8.8pt; color: var(--muted); min-height: 22mm; display:flex; flex-direction:column; justify-content:flex-end; }
+
+  .price { border: 2px solid var(--blue-700); border-radius: 3mm; padding: 5mm 6mm; margin: 3mm 0 5mm; break-inside: avoid; display:flex; justify-content:space-between; align-items:center; gap:6mm; }
+  .price b { font: 800 22pt/1 Inter, -apple-system, "Helvetica Neue", sans-serif; color: var(--blue-800); white-space: nowrap; }
+  .price span { color: var(--muted); font-size: 9pt; }
+
+  pre.log { font: 500 7.2pt/1.5 "JetBrains Mono", ui-monospace, monospace; background: #0f172a; color: #e2e8f0; padding: 3.5mm 4mm;
+            border-radius: 2.5mm; white-space: pre-wrap; word-break: break-all; margin: 2mm 0 5mm; break-inside: avoid; }
+  pre.log .w { color: #fbbf24; } pre.log .e { color: #f87171; } pre.log .l { color: #93c5fd; }
+  .shot img { height: auto; object-fit: initial; }
+  .cover-band img { height: 15mm; border-radius: 3mm; background: #fff; padding: 1.5mm; }
+</style>
+<style>
+
+  .cover-band { position: relative; overflow: hidden; }
+  .cover-grid { display: grid; grid-template-columns: 1fr 62mm; gap: 6mm; align-items: center; }
+  .cover-grid svg { width: 62mm; height: auto; }
+  .cover-band::after { content:""; position:absolute; right:-30mm; top:-30mm; width:90mm; height:90mm; border-radius:50%; background: rgba(255,255,255,.06); }
+  .cover h1 { font-size: 25pt; }
+  .feat { display:grid; grid-template-columns: repeat(2, 1fr); gap: 4mm; margin: 3mm 0 5mm; }
+  .feat div { display:flex; gap:3.5mm; align-items:flex-start; border:1px solid var(--line); border-radius:3mm; padding:3.5mm; background:#fff; break-inside: avoid; }
+  .feat svg { flex: 0 0 13mm; width:13mm; height:13mm; }
+  .feat b { display:block; color: var(--blue-800); font-size: 10.5pt; margin-bottom: .8mm; }
+  .feat p { margin:0; font-size: 9pt; color: #334155; }
+  .ilustrasi { background: linear-gradient(180deg, #f8fbff, #fff); }
+  .qa { margin: 0 0 4mm; break-inside: avoid; }
+  .qa b { display:block; color: var(--blue-800); margin-bottom: 1mm; }
+  .big-ok { font-size: 10.5pt; }
+</style>
+</head>
+<body>
+  <section class="cover">
+    <div class="cover-band">
+      <img src="img/logo.png" alt="Laku POS">
+      <div class="cover-grid"><div>
+      <p class="cover-kicker">Laporan untuk Mr Bengkel</p>
+      <h1>Aplikasi Kasir Siap<br>Melayani Hari<br>Paling Ramai</h1>
+      <p class="cover-sub">Sebelum aplikasi kasir Laku POS dipakai di bengkel, kami mencobanya dengan ratusan transaksi
+        sehari dan berbagai kejadian yang sering terjadi di toko, misalnya internet putus, kasir menekan tombol dua kali,
+        atau pembeli batal bayar QRIS. Laporan ini menjelaskan hasilnya dengan bahasa sehari-hari.</p>
+      </div><svg viewBox="0 0 240 230" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="120" cy="214" rx="100" ry="10" fill="#0b1d4a" opacity=".35"/>
+  <!-- tablet kasir -->
+  <rect x="22" y="30" width="170" height="122" rx="12" fill="#e2e8f0"/>
+  <rect x="30" y="38" width="154" height="106" rx="6" fill="#fff"/>
+  <rect x="30" y="38" width="154" height="16" rx="6" fill="#1d4ed8"/>
+  <circle cx="40" cy="46" r="3" fill="#bfdbfe"/><rect x="48" y="43.5" width="40" height="5" rx="2.5" fill="#bfdbfe"/>
+  <rect x="38" y="62" width="62" height="8" rx="3" fill="#e2e8f0"/><rect x="38" y="76" width="50" height="8" rx="3" fill="#e2e8f0"/><rect x="38" y="90" width="56" height="8" rx="3" fill="#e2e8f0"/>
+  <rect x="108" y="62" width="68" height="44" rx="5" fill="#eff6ff"/>
+  <rect x="115" y="70" width="30" height="5" rx="2.5" fill="#93c5fd"/>
+  <rect x="115" y="81" width="52" height="10" rx="3" fill="#1e3a8a"/>
+  <rect x="108" y="114" width="68" height="22" rx="6" fill="#16a34a"/>
+  <rect x="126" y="122.5" width="32" height="5" rx="2.5" fill="#fff"/>
+  <rect x="96" y="152" width="22" height="34" fill="#cbd5e1"/><rect x="70" y="184" width="74" height="10" rx="5" fill="#cbd5e1"/>
+  <!-- struk -->
+  <g transform="translate(160 86) rotate(8)">
+    <path d="M0 0h58v104l-6-5-6 5-6-5-6 5-6-5-6 5-6-5-6 5-6-5-4 4z" fill="#fff" stroke="#cbd5e1"/>
+    <rect x="9" y="12" width="28" height="5" rx="2.5" fill="#1e3a8a"/>
+    <rect x="9" y="26" width="40" height="3.5" rx="1.75" fill="#cbd5e1"/><rect x="9" y="35" width="34" height="3.5" rx="1.75" fill="#cbd5e1"/><rect x="9" y="44" width="38" height="3.5" rx="1.75" fill="#cbd5e1"/>
+    <line x1="9" y1="56" x2="49" y2="56" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+    <rect x="9" y="63" width="18" height="5" rx="2.5" fill="#64748b"/><rect x="31" y="63" width="18" height="5" rx="2.5" fill="#1e3a8a"/>
+  </g>
+  <!-- centang -->
+  <circle cx="196" cy="46" r="24" fill="#22c55e"/><circle cx="196" cy="46" r="24" fill="none" stroke="#fff" stroke-width="3" opacity=".6"/>
+  <path d="M184 46l8 8 16-16" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- kunci pas -->
+  <g transform="translate(18 150) rotate(-35)">
+    <rect x="0" y="-5" width="50" height="10" rx="5" fill="#fbbf24"/>
+    <path d="M50 -12a12 12 0 1 0 0 24l0-7h-6v-10h6z" fill="#fbbf24"/>
+  </g>
+</svg></div>
+    </div>
+    <div class="cover-body">
+      <div class="stats">
+        <div class="stat"><b>1.345</b><span>Transaksi percobaan</span></div>
+        <div class="stat ok"><b>0</b><span>Aplikasi macet atau error</span></div>
+        <div class="stat ok"><b>0</b><span>Transaksi dobel atau hilang (setelah perbaikan)</span></div>
+        <div class="stat ok"><b>11</b><span>Hal yang kami temukan dan sudah diperbaiki</span></div>
+      </div>
+      <table class="meta">
+        <tr><th>Untuk</th><td>Mr Bengkel</td></tr>
+        <tr><th>Aplikasi</th><td>Laku POS, aplikasi kasir dan nota servis bengkel</td></tr>
+        <tr><th>Tanggal pengujian</th><td>19 Desember 2026</td></tr>
+        <tr><th>Tempat pengujian</th><td>Toko percobaan milik kami sendiri. Data dan transaksi Mr Bengkel <strong>tidak tersentuh</strong> sama sekali.</td></tr>
+        <tr><th>Status</th><td><span class="badge ok">Semua perbaikan sudah aktif</span> di aplikasi yang dipakai Mr Bengkel</td></tr>
+      </table>
+    </div>
+    <div class="cover-foot">Semua angka di laporan ini dihitung dari catatan setiap transaksi percobaan, lalu dicocokkan lagi dengan data yang tersimpan.</div>
+  </section>
+  <main>
+
+<h2>Kesimpulan singkat</h2>
+<div class="note ok big-ok"><strong>Aplikasi kasir siap dipakai sehari-hari di Mr Bengkel.</strong> Dalam percobaan, aplikasi
+melayani lebih dari 500 transaksi dalam sehari dengan 3 kasir bekerja bersamaan, tanpa macet, tanpa transaksi dobel,
+dan uang serta stok selalu cocok.</div>
+<div class="feat">
+<div><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#dbeafe"/><path d="M27 9L14 27h9l-3 12 14-19h-9z" fill="#1d4ed8"/></svg><span><b>Cepat</b><p>Setelah kasir menekan Bayar, struk biasanya muncul dalam beberapa detik, dan tetap secepat itu sampai tutup toko.</p></span></div>
+<div><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#fef3c7"/><g fill="none" stroke="#a16207" stroke-width="3.2" stroke-linecap="round"><path d="M11 20a19 19 0 0 1 26 0"/><path d="M16 26a12 12 0 0 1 16 0"/><path d="M21 32a5 5 0 0 1 6 0"/><path d="M12 12l24 26"/></g><circle cx="24" cy="36" r="2.2" fill="#a16207"/></svg><span><b>Tetap jalan saat internet mati</b><p>Kasir bisa terus mencatat penjualan dan nota servis. Begitu internet kembali, semuanya terkirim sendiri.</p></span></div>
+<div><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#dcfce7"/><g fill="#15803d"><ellipse cx="20" cy="31" rx="9" ry="3.5"/><ellipse cx="20" cy="27" rx="9" ry="3.5" opacity=".75"/><ellipse cx="20" cy="23" rx="9" ry="3.5" opacity=".55"/></g><rect x="29" y="14" width="10" height="20" rx="2" fill="#15803d"/><path d="M31 22h6M31 26h6" stroke="#dcfce7" stroke-width="2"/></svg><span><b>Uang dan stok tidak meleset</b><p>Total, kembalian, uang di laci, dan stok barang kami periksa satu per satu setelah ratusan transaksi. Semuanya cocok.</p></span></div>
+<div><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#ede9fe"/><path d="M15 11h18v26l-3-2-3 2-3-2-3 2-3-2-3 2z" fill="#6d28d9"/><text x="24" y="28" font-family="Inter,sans-serif" font-weight="800" font-size="13" fill="#fff" text-anchor="middle">1×</text></svg><span><b>Tidak ada transaksi dobel</b><p>Walau internet putus di tengah pembayaran dan kasir menekan Bayar lagi, pembeli hanya tertagih satu kali.</p></span></div>
+</div>
+
+<h2>Apa saja yang kami coba</h2>
+<p>Kami menirukan satu hari kerja penuh: buka toko pagi, ramai saat jam makan siang, sampai tutup malam. Kejadian yang kami coba:</p>
+<figure class="ilustrasi"><svg viewBox="0 0 640 150" xmlns="http://www.w3.org/2000/svg" font-family="Inter,sans-serif">
+  <path d="M40 118 C 110 112, 140 90, 190 80 S 280 22, 330 26 S 420 88, 470 70 S 560 96, 600 112" fill="none" stroke="#93c5fd" stroke-width="10" stroke-linecap="round" opacity=".5"/>
+  <path d="M40 118 C 110 112, 140 90, 190 80 S 280 22, 330 26 S 420 88, 470 70 S 560 96, 600 112" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round"/>
+  <g text-anchor="middle">
+    <g transform="translate(70 40)"><circle r="20" fill="#fef3c7"/><path d="M-10 4a10 10 0 0 1 20 0z" fill="#f59e0b"/><path d="M-14 6h28" stroke="#a16207" stroke-width="2.5" stroke-linecap="round"/><text y="40" font-size="12" font-weight="700" fill="#1e3a8a">Buka toko</text></g>
+    <g transform="translate(250 40)"><circle r="20" fill="#fef3c7"/><circle r="8" fill="#f59e0b"/><g stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"><path d="M0-15v-3M0 15v3M-15 0h-3M15 0h3M-11-11l-2-2M11 11l2 2M11-11l2-2M-11 11l-2 2"/></g><text y="40" font-size="12" font-weight="700" fill="#1e3a8a">Ramai siang</text></g>
+    <g transform="translate(330 26)"><rect x="-36" y="-12" width="72" height="22" rx="11" fill="#1d4ed8"/><text y="3.5" font-size="10" font-weight="700" fill="#fff">27 sekaligus</text></g>
+    <g transform="translate(440 40)"><circle r="20" fill="#ffedd5"/><path d="M-10 4a10 10 0 0 1 20 0z" fill="#ea580c"/><path d="M-14 6h28" stroke="#9a3412" stroke-width="2.5" stroke-linecap="round"/><text y="40" font-size="12" font-weight="700" fill="#1e3a8a">Sore</text></g>
+    <g transform="translate(590 40)"><circle r="20" fill="#e0e7ff"/><path d="M4-11a11 11 0 1 0 7 17a9 9 0 0 1-7-17z" fill="#4338ca"/><text y="40" font-size="12" font-weight="700" fill="#1e3a8a">Tutup toko</text></g>
+  </g>
+  <text x="40" y="142" font-size="10" fill="#64748b">Garis biru: gambaran ramainya pembeli sepanjang hari percobaan</text>
+</svg><figcaption>Satu hari percobaan: dari buka sampai tutup toko, dengan 3 kasir bekerja bersamaan</figcaption></figure>
+<div class="table-wrap"><table>
+<thead><tr><th style="width:45%">Kejadian di toko</th><th>Hasilnya</th></tr></thead>
+<tbody>
+<tr><td>Banyak pembeli bayar di waktu yang sama (sampai 27 sekaligus)</td><td><span class="badge ok">Lancar</span> Semua tercatat, tidak ada yang tertukar</td></tr>
+<tr><td>Bayar tunai dengan uang pas, uang besar, dan kembalian</td><td><span class="badge ok">Lancar</span> Kembalian selalu benar</td></tr>
+<tr><td>Bayar QRIS, transfer, dan kartu debit</td><td><span class="badge ok">Lancar</span> Tercatat sesuai cara bayarnya</td></tr>
+<tr><td>Internet mati, kasir tetap melayani 20 pembeli lebih</td><td><span class="badge ok">Lancar</span> Semua penjualan tersimpan dan terkirim saat internet kembali</td></tr>
+<tr><td>Internet putus tepat saat pembeli sedang membayar</td><td><span class="badge ok">Lancar</span> Pembeli tertagih satu kali saja</td></tr>
+<tr><td>Kasir menekan tombol Bayar dua kali</td><td><span class="badge ok">Lancar</span> Hanya tercatat satu penjualan</td></tr>
+<tr><td>Pembeli batal bayar QRIS dan pergi</td><td><span class="badge ok">Lancar</span> Penjualan batal, barang kembali ke stok</td></tr>
+<tr><td>Nota servis motor dibuka dan dibayar saat internet mati</td><td><span class="badge ok">Lancar</span> Nota tersimpan dan terkirim kemudian</td></tr>
+<tr><td>Halaman tertutup atau HP/laptop kasir di-restart di tengah kerja</td><td><span class="badge ok">Lancar</span> Data yang belum terkirim tidak hilang</td></tr>
+<tr><td>Stok barang habis saat ramai, barang baru datang, harga berubah di tengah hari</td><td><span class="badge ok">Lancar</span> Stok dan harga langsung ikut berubah</td></tr>
+<tr><td>Pembatalan transaksi dengan PIN, pengembalian uang (refund), ganti shift kasir</td><td><span class="badge ok">Lancar</span> Uang di laci tercatat benar</td></tr>
+</tbody></table></div>
+
+<h2>Yang kami temukan dan sudah kami perbaiki</h2>
+<figure class="ilustrasi"><svg viewBox="0 0 640 140" xmlns="http://www.w3.org/2000/svg" font-family="Inter,sans-serif"><g transform="translate(10 18)"><rect width="128" height="104" rx="12" fill="#eff6ff" stroke="#bfdbfe"/><rect x="34" y="24" width="60" height="26" rx="8" fill="#16a34a"/><text x="64" y="42" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">Bayar</text><text x="64" y="80" font-size="11.5" font-weight="700" fill="#1e3a8a" text-anchor="middle">Kasir menekan Bayar</text><text x="64" y="95" font-size="9.5" fill="#475569" text-anchor="middle"></text></g><path d="M143 70h22" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/><path d="M161 64l7 6-7 6" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(172 18)"><rect width="128" height="104" rx="12" fill="#fffbeb" stroke="#fde68a"/><g fill="none" stroke="#a16207" stroke-width="3.5" stroke-linecap="round"><path d="M44 34a28 28 0 0 1 40 0"/><path d="M46 18l36 40"/></g><text x="64" y="80" font-size="11.5" font-weight="700" fill="#1e3a8a" text-anchor="middle">Internet putus</text><text x="64" y="95" font-size="9.5" fill="#475569" text-anchor="middle">di tengah pembayaran</text></g><path d="M305 70h22" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/><path d="M323 64l7 6-7 6" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(334 18)"><rect width="128" height="104" rx="12" fill="#eff6ff" stroke="#bfdbfe"/><rect x="34" y="24" width="60" height="26" rx="8" fill="#16a34a"/><text x="64" y="42" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">Bayar</text><circle cx="94" cy="24" r="11" fill="#f59e0b"/><text x="94" y="28" font-size="11" font-weight="800" fill="#fff" text-anchor="middle">2</text><text x="64" y="80" font-size="11.5" font-weight="700" fill="#1e3a8a" text-anchor="middle">Ditekan lagi</text><text x="64" y="95" font-size="9.5" fill="#475569" text-anchor="middle">karena kasir ragu</text></g><path d="M467 70h22" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/><path d="M485 64l7 6-7 6" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(496 18)"><rect width="128" height="104" rx="12" fill="#f0fdf4" stroke="#bbf7d0"/><path d="M48 14h32v44l-4-3-4 3-4-3-4 3-4-3-4 3-4-3-4 3z" fill="#15803d"/><text x="64" y="40" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">1×</text><text x="64" y="80" font-size="11.5" font-weight="700" fill="#1e3a8a" text-anchor="middle">Tetap 1 struk</text><text x="64" y="95" font-size="9.5" fill="#475569" text-anchor="middle">pembeli bayar sekali</text></g></svg><figcaption>Satu kali bayar selalu menjadi satu penjualan, walau tombol Bayar ditekan berulang</figcaption></figure>
+<p>Tujuan pengujian memang mencari masalah sebelum aplikasi dipakai sungguhan. Di percobaan pertama kami menemukan
+beberapa hal. Semuanya sudah diperbaiki, lalu dicoba ulang sampai lulus:</p>
+<div class="table-wrap"><table>
+<thead><tr><th style="width:5%">No</th><th style="width:40%">Masalah yang ditemukan</th><th>Sekarang</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Kalau internet putus saat pembeli membayar lalu kasir menekan Bayar lagi, penjualan bisa tercatat dua kali</td><td>Satu kali bayar tetap satu penjualan, apa pun yang terjadi dengan internet</td></tr>
+<tr><td>2</td><td>Saat internet putus, layar hanya menampilkan "Memproses…" tanpa penjelasan</td><td>Muncul pemberitahuan bahwa koneksi terputus, dan kasir bisa langsung mencatat bayar tunai</td></tr>
+<tr><td>3</td><td>Dua pembayaran QRIS dengan nominal sama di waktu bersamaan sulit dibedakan</td><td>Setiap QRIS diberi nominal sedikit berbeda (selisih beberapa rupiah), jadi selalu bisa dibedakan</td></tr>
+<tr><td>4</td><td>Barang yang sedang dibayar lewat QRIS atau transfer masih bisa terjual ke pembeli lain</td><td>Barang langsung disisihkan untuk pembeli itu sampai pembayarannya beres atau dibatalkan</td></tr>
+<tr><td>5</td><td>QRIS yang ditinggal pembeli tetap menggantung</td><td>Begitu layar QRIS ditutup, penjualan dibatalkan dan barang kembali ke stok</td></tr>
+<tr><td>6</td><td>Pengembalian uang untuk barang yang didiskon bisa menghasilkan angka pecahan (misalnya Rp10.928,57)</td><td>Selalu dibulatkan ke rupiah utuh, jadi uang di laci pas</td></tr>
+<tr><td>7</td><td>Pengembalian uang tunai bisa dilakukan tanpa shift kasir yang buka</td><td>Kasir diminta membuka shift dulu, supaya uang keluar tercatat di laci</td></tr>
+<tr><td>8</td><td>Satu pembayaran QRIS bisa dikonfirmasi dua kali dengan bukti yang berbeda</td><td>Ditolak, aplikasi menunjukkan bukti yang sudah tercatat</td></tr>
+<tr><td>9</td><td>Saat internet mati, bayar tunai langsung dianggap uang pas</td><td>Kasir mengisi uang yang diterima, kembalian dihitung, dan struk diberi tanda "Offline"</td></tr>
+<tr><td>10</td><td>Mode tanpa internet kadang kurang siap di perangkat baru</td><td>Dibuat lebih andal, dan pemilik bisa melihat status kiriman tiap perangkat dengan benar</td></tr>
+<tr><td>11</td><td>Tombol "Batal" di struk membuat kasir takut membatalkan penjualan</td><td>Tombolnya diganti "Tutup". Bayar tunai selalu ada di urutan pertama</td></tr>
+</tbody></table></div>
+<p>Pesan kesalahan di layar kasir juga kami tulis ulang dengan bahasa sehari-hari, misalnya "Stok tidak cukup" atau
+"Buka shift dulu", supaya kasir langsung tahu apa yang harus dilakukan.</p>
+
+<div class="shots2">
+  <figure class="shot"><img src="img/sesudah-menunggu-koneksi.png" alt=""><figcaption>Internet putus saat membayar: kasir diberi tahu dan bisa langsung mencatat tunai</figcaption></figure>
+  <figure class="shot"><img src="img/sesudah-struk-offline.png" alt=""><figcaption>Struk saat internet mati: total, uang diterima, dan kembalian tetap jelas</figcaption></figure>
+</div>
+
+<h2>Hasil percobaan ulang setelah perbaikan</h2>
+<figure class="ilustrasi"><svg viewBox="0 0 640 140" xmlns="http://www.w3.org/2000/svg" font-family="Inter,sans-serif"><g transform="translate(10 18)"><rect width="128" height="104" rx="12" fill="#eff6ff" stroke="#bfdbfe"/><rect x="44" y="16" width="40" height="44" rx="5" fill="#1d4ed8"/><rect x="50" y="22" width="28" height="22" rx="2" fill="#fff"/><rect x="54" y="48" width="20" height="6" rx="3" fill="#22c55e"/><text x="64" y="80" font-size="11.5" font-weight="700" fill="#1e3a8a" text-anchor="middle">Kasir mencatat</text><text x="64" y="95" font-size="9.5" fill="#475569" text-anchor="middle">seperti biasa</text></g><path d="M143 70h22" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/><path d="M161 64l7 6-7 6" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(172 18)"><rect width="128" height="104" rx="12" fill="#fffbeb" stroke="#fde68a"/><g fill="none" stroke="#a16207" stroke-width="3.5" stroke-linecap="round"><path d="M44 34a28 28 0 0 1 40 0"/><path d="M52 42a16 16 0 0 1 24 0"/><path d="M46 18l36 40"/></g><text x="64" y="80" font-size="11.5" font-weight="700" fill="#1e3a8a" text-anchor="middle">Internet mati</text><text x="64" y="95" font-size="9.5" fill="#475569" text-anchor="middle">tersimpan di perangkat</text></g><path d="M305 70h22" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/><path d="M323 64l7 6-7 6" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(334 18)"><rect width="128" height="104" rx="12" fill="#eff6ff" stroke="#bfdbfe"/><g fill="none" stroke="#1d4ed8" stroke-width="3.5" stroke-linecap="round"><path d="M40 32a34 34 0 0 1 48 0"/><path d="M48 41a22 22 0 0 1 32 0"/><path d="M56 50a10 10 0 0 1 16 0"/></g><circle cx="64" cy="57" r="3" fill="#1d4ed8"/><text x="64" y="80" font-size="11.5" font-weight="700" fill="#1e3a8a" text-anchor="middle">Internet kembali</text><text x="64" y="95" font-size="9.5" fill="#475569" text-anchor="middle">tanpa perlu ditekan apa-apa</text></g><path d="M467 70h22" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/><path d="M485 64l7 6-7 6" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(496 18)"><rect width="128" height="104" rx="12" fill="#f0fdf4" stroke="#bbf7d0"/><circle cx="64" cy="38" r="22" fill="#22c55e"/><path d="M53 38l8 8 14-14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><text x="64" y="80" font-size="11.5" font-weight="700" fill="#1e3a8a" text-anchor="middle">Terkirim semua</text><text x="64" y="95" font-size="9.5" fill="#475569" text-anchor="middle">tidak ada yang hilang</text></g></svg><figcaption>Cara aplikasi bekerja saat internet di bengkel mati</figcaption></figure>
+<div class="table-wrap"><table>
+<thead><tr><th>Yang dicoba ulang</th><th>Jumlah</th><th>Hasil</th></tr></thead>
+<tbody>
+<tr><td>Satu hari ramai dengan 3 kasir</td><td>514 transaksi</td><td><span class="badge ok">Semua benar</span> Uang dan stok cocok</td></tr>
+<tr><td>Penjualan saat internet mati dan nyala-mati</td><td>36 transaksi</td><td><span class="badge ok">Semua terkirim</span> Tidak ada yang dobel atau hilang</td></tr>
+<tr><td>Internet putus tepat saat membayar</td><td>6 cara berbeda</td><td><span class="badge ok">Semua benar</span> Pembeli tertagih satu kali</td></tr>
+<tr><td>QRIS dan transfer (dibayar, ditinggal, beberapa sekaligus)</td><td>12 transaksi</td><td><span class="badge ok">Semua benar</span></td></tr>
+<tr><td>Penjualan biasa oleh pemilik dan kasir</td><td>22 transaksi</td><td><span class="badge ok">Semua benar</span></td></tr>
+</tbody></table></div>
+
+<h2>Pertanyaan yang sering muncul</h2>
+<div class="qa"><b>Kalau bengkel makin ramai, apakah aplikasinya kuat?</b>
+Kuat. Percobaan kami 500 transaksi lebih dalam sehari, jauh di atas ramainya bengkel pada umumnya. Kalau suatu saat
+Mr Bengkel mendekati 1.000 transaksi sehari, kami akan menguji ulang khusus untuk jumlah itu.</div>
+<div class="qa"><b>Kalau internet di bengkel mati, apa yang harus dilakukan kasir?</b>
+Lanjutkan saja seperti biasa. Penjualan dan nota servis tetap tercatat di perangkat. Jangan menghapus data browser
+sebelum internet kembali. Begitu tersambung, data terkirim sendiri, paling lama sekitar setengah menit.</div>
+<div class="qa"><b>Bagaimana kalau pembeli bayar QRIS tapi uangnya belum masuk?</b>
+Kasir menunggu sampai notifikasi uang masuk di HP/rekening toko, lalu menekan konfirmasi dan mengetik nomor bukti
+transaksinya. Kalau pembeli batal, tutup saja layar QRIS-nya. Penjualan batal dan barang kembali ke stok.</div>
+<div class="qa"><b>Apakah data saya ikut dipakai untuk percobaan?</b>
+Tidak. Semua percobaan memakai toko percobaan milik kami sendiri.</div>
+
+<h2>Langkah berikutnya</h2>
+<ul>
+<li><strong>Coba bayar sungguhan dengan nominal kecil.</strong> QRIS dan kartu debit sudah kami coba dengan data percobaan.
+Sebaiknya Mr Bengkel mencoba sekali dengan QRIS dan rekening asli bengkel, misalnya Rp1.000, supaya yakin uangnya masuk ke rekening yang benar.</li>
+<li><strong>Pastikan setiap kasir punya akun sendiri.</strong> Dengan begitu catatan penjualan dan uang di laci per kasir jelas.</li>
+<li><strong>Buka shift setiap mulai jaga, tutup shift setiap selesai.</strong> Ini membuat hitungan uang di laci selalu cocok.</li>
+</ul>
+
+<div class="sign">
+  <div>Disiapkan oleh<br><strong style="color:#0f172a">Tim Laku POS</strong></div>
+  <div>Diterima oleh<br><strong style="color:#0f172a">Mr Bengkel</strong></div>
+</div>
+  </main>
+</body>
+</html>
