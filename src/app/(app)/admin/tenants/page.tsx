@@ -23,6 +23,7 @@ import {
 import { ImpersonationStartModal } from '@/components/admin/ImpersonationStartModal'
 import { ImpersonationHistory } from '@/components/admin/ImpersonationHistory'
 import { StoreDomainCard } from '@/components/admin/StoreDomainCard'
+import { PaymentMethodSwitches } from '@/components/payment/PaymentMethodSwitches'
 
 const PLAN_COLORS: Record<string, string> = {
   free: 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400',
@@ -355,6 +356,8 @@ function TenantsContent() {
         )}
 
         <StoreDomainCard tenantId={selectedId!} />
+
+        <PaymentMethodSwitches tenantId={selectedId!} />
 
         <ImpersonationHistory tenantId={detail.id} />
 

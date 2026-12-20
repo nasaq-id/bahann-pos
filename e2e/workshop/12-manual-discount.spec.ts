@@ -97,9 +97,9 @@ test('service note: a lowered price and a discount on the note need a reason, pr
 
   // Escape closes the payment dialog only; the note stays open under it.
   await page.getByRole('button', { name: t('workshop.note.pay'), exact: true }).click()
-  await expect(page.getByRole('button', { name: /^Cash/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Tunai/ })).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('button', { name: /^Cash/ })).toBeHidden()
+  await expect(page.getByRole('button', { name: /^Tunai/ })).toBeHidden()
   await expect(page.getByTestId('note-modal')).toBeVisible()
 
   // A second Escape closes the note; its card shows what the customer pays, the discount taken off.
@@ -230,7 +230,7 @@ test('quick cashier: price change and percent discount with reasons; void needs 
   await expect(dialog).toBeHidden()
 
   await drawer.getByRole('button', { name: /Bayar/ }).click()
-  await page.getByRole('button', { name: /^Cash/ }).click()
+  await page.getByRole('button', { name: /^Tunai/ }).click()
   await page.getByRole('button', { name: 'Uang Pas' }).click()
   await page.getByRole('button', { name: /^Konfirmasi/ }).click()
   const receipt = receiptDialog(page)

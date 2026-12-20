@@ -19,6 +19,8 @@ interface SectionCardProps {
   collapsible?: boolean
   defaultOpen?: boolean
   testId?: string
+  /** An anchor other pages and cards can link to (href="#id"). */
+  id?: string
 }
 
 export function SectionCard({
@@ -32,6 +34,7 @@ export function SectionCard({
   collapsible = false,
   defaultOpen = false,
   testId,
+  id,
 }: SectionCardProps) {
   const [open, setOpen] = useState(defaultOpen)
   const hasHeader = step != null || title || action
@@ -51,8 +54,9 @@ export function SectionCard({
 
   return (
     <div
+      id={id}
       data-testid={testId}
-      className={`glass-surface overflow-hidden rounded-xl border border-border bg-white shadow-sm ${className}`}
+      className={`scroll-mt-20 glass-surface overflow-hidden rounded-xl border border-border bg-white shadow-sm ${className}`}
     >
       {hasHeader && (
         <div

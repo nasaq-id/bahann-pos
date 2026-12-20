@@ -141,7 +141,7 @@ export const itemRow = (page: Page, name: string) =>
 /** Pays the open note in cash (the exact amount unless `given` is set) and waits for the receipt. */
 export async function payCash(page: Page, given?: number) {
   await page.getByRole('button', { name: t('workshop.note.pay'), exact: true }).click()
-  await page.getByRole('button', { name: /^Cash/ }).click()
+  await page.getByRole('button', { name: /^Tunai/ }).click()
   if (given) await page.getByPlaceholder('0', { exact: true }).fill(String(given))
   else await page.getByRole('button', { name: 'Uang Pas' }).click()
   await page.getByRole('button', { name: /^Konfirmasi/ }).click()

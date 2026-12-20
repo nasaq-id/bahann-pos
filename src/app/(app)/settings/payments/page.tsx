@@ -12,6 +12,7 @@ import { trpc } from '@/lib/trpc/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { Upload, Check } from 'lucide-react'
 import { friendlyError } from '@/lib/errors/friendlyError'
+import { PaymentMethodSwitches } from '@/components/payment/PaymentMethodSwitches'
 
 type Section = 'bank' | 'ewallet' | 'qris'
 
@@ -23,6 +24,7 @@ export default function PaymentSettingsPage() {
   const qrisInputRef = useRef<HTMLInputElement>(null)
   const [isDragging, setIsDragging] = useState(false)
 
+  const utils = trpc.useUtils()
   const { data: settings, isLoading, refetch } = trpc.payments.getSettings.useQuery()
 
   const [bankForm, setBankForm] = useState({ bankName: '', accountNumber: '', accountHolder: '', isActive: true })
@@ -58,6 +60,8 @@ export default function PaymentSettingsPage() {
 
   const saved = (section: Section, message: string) => () => {
     refetch()
+    // A method saved with its details may now be ready to switch on.
+    void utils.payments.methodSwitches.invalidate()
     setErrors((e) => ({ ...e, [section]: undefined }))
     showToast(t(message), 'success')
   }
@@ -153,8 +157,11 @@ export default function PaymentSettingsPage() {
         </div>
       ) : (
         <>
+          <PaymentMethodSwitches />
+
           {/* ── Bank transfer ── */}
           <SectionCard
+            id="pay-bank"
             title={t('settings.payments.bank.title')}
             description={
               bankConfigured
@@ -224,6 +231,7 @@ export default function PaymentSettingsPage() {
 
           {/* ── E-wallet ── */}
           <SectionCard
+            id="pay-ewallet"
             title={t('settings.payments.ewallet.title')}
             description={
               ewalletConfigured
@@ -276,6 +284,7 @@ export default function PaymentSettingsPage() {
 
           {/* ── QRIS ── */}
           <SectionCard
+            id="pay-qris"
             title={t('settings.payments.qris.title')}
             description={
               qrisConfigured

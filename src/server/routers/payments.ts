@@ -7,6 +7,12 @@ import { supabaseAdmin } from '@/infra/supabase/server'
 import { assertOutletAccessible, discountCheckFor, requirePermission } from '@/server/lib/tenant'
 import { offlinePlanCeiling } from '@/domain/sales/offlineSale'
 import { createAuditLog } from '@/lib/audit'
+import { methodReadiness, missingText, resolveStoreMethods } from '@/lib/payment/methodReadiness'
+import {
+  listPaymentMethodSwitches,
+  readStoreMethodRows,
+  setPaymentMethodSwitch,
+} from '@/server/lib/paymentMethodSwitches'
 import { MONTHLY_TRANSACTION_LIMITS } from '@/lib/plans'
 import { normalizeReference, qrisWithAmount } from '@/lib/payment/qrisPayload'
 import { manualDiscountInput, priceOverrideInput } from '@/shared/schemas/manualDiscount'
@@ -54,7 +60,6 @@ function methodToTransactionPaymentMethod(method: CheckoutMethod) {
 
 /** Methods that pay into the store's own account and need its settings first. */
 const TENANT_CONFIGURED_METHODS = new Set<CheckoutMethod>(['qris', 'bank_transfer', 'ewallet'])
-const TENANT_CONFIGURED_CODES = new Set(['qris_static', 'bank_transfer', 'ewallet_manual'])
 
 function isInstantMethod(method: CheckoutMethod) {
   return method === 'cash' || method === 'debit' || method === 'credit'
@@ -228,6 +233,15 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
 
   if (input.method !== 'cash' && (!paymentMethod || !paymentMethod.is_active)) {
     throw new TRPCError({ code: 'BAD_REQUEST', message: 'Payment method is not active' })
+  }
+
+  // The same readiness the store's switches use: an account method without its account details takes no money.
+  const readiness = methodReadiness(methodCode, ownMethod?.account_details ?? null)
+  if (input.method !== 'cash' && input.method !== 'qris' && !readiness.ready) {
+    throw new TRPCError({
+      code: 'BAD_REQUEST',
+      message: `Metode ${paymentMethod?.name ?? input.method} belum bisa dipakai: ${missingText(readiness.missing)}`,
+    })
   }
 
   const accountDetails = safeAccountDetails(paymentMethod?.account_details)
@@ -435,54 +449,40 @@ export const paymentsRouter = router({
 
   getActiveMethods: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = ctx.session.tenantId!
-    const { data, error } = await supabaseAdmin
-      .from('payment_methods')
-      .select('id, code, name, type, is_active, requires_confirmation, icon, instructions, display_order, tenant_id')
-      .or(`tenant_id.eq.${tenantId},tenant_id.is.null`)
-      .order('display_order', { ascending: true })
+    const rows = await readStoreMethodRows(tenantId)
 
-    if (error) {
-      throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
-    }
-
-    // One entry per method: the store's own row overrides the template, and
-    // account-based methods only appear once the store has configured them.
-    const rows = data ?? []
-    const methods = rows
-      .filter((m) => m.tenant_id === null)
-      .map((template) => rows.find((m) => m.tenant_id === tenantId && m.code === template.code) ?? template)
-      .filter((m) => m.is_active)
-      .filter((m) => !TENANT_CONFIGURED_CODES.has(m.code) || m.tenant_id === tenantId)
-
-    // Cash is always offered unless the store switched it off: a database without the cash template row must not
-    // leave the counter without its most used method.
-    if (!rows.some((m) => m.code === 'cash')) {
-      methods.unshift({
-        id: 'cash',
-        code: 'cash',
-        name: 'Cash',
-        type: 'cash',
+    // One entry per method, the store's own row over the template, only those ready and switched on (the switches on
+    // Pengaturan → Pembayaran). Cash is always there, first, even without a row: the counter must never lose it.
+    return resolveStoreMethods(rows, tenantId)
+      .filter((m) => m.active)
+      .map(({ code, name, row }) => ({
+        id: row?.id ?? 'cash',
+        code,
+        name,
+        type: row?.type ?? 'cash',
         is_active: true,
-        requires_confirmation: false,
-        icon: 'cash',
-        instructions: null,
-        display_order: 0,
-        tenant_id: null,
-      })
-    }
-
-    return methods.map((method) => ({
-      id: method.id,
-      code: method.code,
-      name: method.name,
-      type: method.type,
-      is_active: method.is_active,
-      requires_confirmation: method.requires_confirmation,
-      icon: method.icon,
-      instructions: method.instructions,
-      display_order: method.display_order,
-    }))
+        requires_confirmation: row?.requires_confirmation ?? false,
+        icon: row?.icon ?? 'cash',
+        instructions: row?.instructions ?? null,
+        display_order: row?.display_order ?? 0,
+      }))
   }),
+
+  /** Every method with whether it is ready and switched on, for the switches on Pengaturan → Pembayaran. */
+  methodSwitches: adminProcedure.query(({ ctx }) => listPaymentMethodSwitches(ctx.session.tenantId!)),
+
+  /** Switches one method on or off for the store; refuses cash off and methods that are not ready. */
+  setMethodActive: adminProcedure
+    .input(z.object({ code: z.string().min(1).max(50), active: z.boolean() }))
+    .mutation(({ input, ctx }) =>
+      setPaymentMethodSwitch({
+        tenantId: ctx.session.tenantId!,
+        code: input.code,
+        active: input.active,
+        actor: { userId: ctx.userId, email: ctx.session.email || 'unknown' },
+        via: 'owner',
+      }),
+    ),
 
   startCheckout: protectedProcedure.input(startCheckoutInput).mutation(({ input, ctx }) => runCheckout(ctx, input)),
 

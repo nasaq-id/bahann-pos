@@ -5,6 +5,7 @@ import { container } from '@/infra/container'
 import { createAuditLog, retryFailedAuditLogs } from '@/lib/audit'
 import { AppError } from '@/shared/exceptions/AppError'
 import { normalizeDomain, storeDomain } from '@/lib/business/storeHosts'
+import { listPaymentMethodSwitches, setPaymentMethodSwitch } from '@/server/lib/paymentMethodSwitches'
 import {
   attachDomain,
   detachDomain,
@@ -37,6 +38,19 @@ const platformSettingsSchema = z
     qris_image_url: optionalUrlSetting(1000),
   })
   .strict()
+
+/** The tenants.id of the store whose owner is this user (the superadmin tenant page passes the owner's id). */
+async function storeIdOfOwner(ownerUserId: string): Promise<string> {
+  const { supabaseAdmin } = await import('@/infra/supabase/server')
+  const { data, error } = await supabaseAdmin
+    .from('tenants')
+    .select('id')
+    .eq('owner_user_id', ownerUserId)
+    .maybeSingle()
+  if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
+  if (!data) throw new TRPCError({ code: 'NOT_FOUND', message: 'Tenant not found' })
+  return data.id as string
+}
 
 export const superAdminRouter = router({
   globalStats: superAdminProcedure.query(async () => {
@@ -200,6 +214,24 @@ export const superAdminRouter = router({
       })
       return { enabled: input.enabled }
     }),
+
+  /** A store's payment methods with whether each is ready and switched on. tenantId is the owner's user id. */
+  paymentMethodSwitches: superAdminProcedure
+    .input(z.object({ tenantId: z.string().uuid() }))
+    .query(async ({ input }) => listPaymentMethodSwitches(await storeIdOfOwner(input.tenantId))),
+
+  /** Switches one of a store's payment methods on or off for it, with the same refusals as the owner's switch. */
+  setPaymentMethodActive: superAdminProcedure
+    .input(z.object({ tenantId: z.string().uuid(), code: z.string().min(1).max(50), active: z.boolean() }))
+    .mutation(async ({ input, ctx }) =>
+      setPaymentMethodSwitch({
+        tenantId: await storeIdOfOwner(input.tenantId),
+        code: input.code,
+        active: input.active,
+        actor: { userId: ctx.userId, email: ctx.session?.email || 'unknown' },
+        via: 'superadmin',
+      }),
+    ),
 
   /** The store behind a domain, for the superadmin's preview of its home page at /beranda?toko=<domain>. */
   storeHomePreview: superAdminProcedure.input(z.object({ domain: z.string().max(253) })).query(async ({ input }) => {
