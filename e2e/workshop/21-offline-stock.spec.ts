@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { api, ITEMS, receiptDialog } from './helpers'
+import { api, ITEMS, receiptDialog, t } from './helpers'
 
 test('offline: two sales cannot sell the same last units twice', async ({ page, context }) => {
   const a = api(page)
@@ -16,7 +16,9 @@ test('offline: two sales cannot sell the same last units twice', async ({ page, 
       reason: 'E2E offline stock',
     })
   await page.goto('/pos/sales')
-  const tile = page.getByRole('button', { name: new RegExp(ITEMS.sparkPlug.name) }).first()
+  // Tiles are buttons in the grid view; the view a previous spec chose is kept in the browser.
+  await page.getByRole('button', { name: t('pos.view.grid') }).click()
+  const tile = page.locator('button.btn-tile', { hasText: ITEMS.sparkPlug.name.split(' ')[0] }).first()
   await expect(tile).toContainText(/Sisa 2|Stok 2/)
 
   await context.setOffline(true)
