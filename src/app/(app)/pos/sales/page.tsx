@@ -903,8 +903,10 @@ export default function SalesTransactionPage() {
     change: number,
     offline = false,
     loyalty?: LoyaltyOutcome | null,
+    recordedAt?: string | Date,
   ) => {
-    const now = new Date()
+    // The server's time when the sale was recorded, so a reprint shows the same time; the device's clock offline.
+    const now = recordedAt ? new Date(recordedAt) : new Date()
     const storeName = branding?.storeName || selectedOutlet?.name || ''
     const thanks = storeName ? t('pos.receipt.thanksAt').replace('{store}', storeName) : t('pos.receipt.thanks')
     const receipt: ReceiptData = {
@@ -992,6 +994,7 @@ export default function SalesTransactionPage() {
         transaction?.change ?? 0,
         false,
         loyalty,
+        transaction?.createdAt,
       )
       finishSale(receipt, transaction?.id && transaction.id !== number ? transaction.id : null, false)
       // A full stamp card issued a voucher: said out loud, the cashier tells the customer (it is on the receipt too).

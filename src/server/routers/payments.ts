@@ -384,6 +384,8 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
     amount: payment.amount,
     transactionId: transactionResult.transaction.id,
     transactionNumber: transactionResult.transaction.transactionId,
+    /** When the sale was recorded (the receipt prints this time, as a reprint does). */
+    createdAt: transactionResult.transaction.createdAt,
     /** True when this number was already recorded: the stored sale is returned, nothing new was written. */
     replayed: transactionResult.replayed,
     qrisImage: qrisImage ?? undefined,

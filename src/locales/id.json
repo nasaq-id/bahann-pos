@@ -1175,6 +1175,7 @@
   "dashboard.methods.bank_transfer": "Transfer bank",
   "dashboard.methods.debit": "Kartu debit",
   "dashboard.methods.credit_card": "Kartu kredit",
+  "dashboard.methods.credit": "Kartu kredit",
   "dashboard.methods.ewallet": "E-wallet",
   "dashboard.methods.card": "Kartu",
   "dashboard.hourly.title": "Omzet per jam hari ini",

@@ -66,7 +66,10 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
   const { t, language } = useLanguage()
   const { showToast } = useToast()
 
-  const n: WsNote | undefined = station.notes.find((x) => x.id === noteId)
+  // A note paid here leaves the open list on the next sync while its receipt is still on screen: the editor keeps
+  // showing it, paid, behind the receipt instead of an empty page.
+  const [paidNote, setPaidNote] = useState<WsNote | null>(null)
+  const n: WsNote | undefined = station.notes.find((x) => x.id === noteId) ?? paidNote ?? undefined
   const unsynced = station.unsyncedNoteIds.has(noteId)
   const outletId = n?.outletId ?? ''
 
@@ -309,8 +312,10 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
     change: number
     loyalty?: LoyaltyOutcome | null
     offline?: boolean
+    /** When the server recorded the sale (a reprint shows the same time); the device's clock offline. */
+    recordedAt?: string | Date
   }): ReceiptData => {
-    const at = new Date()
+    const at = args.recordedAt ? new Date(args.recordedAt) : new Date()
     return {
       transactionId: args.number,
       date: at.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }),
@@ -369,6 +374,7 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
   }
 
   const onPaid = async (_paymentId: string, method: string, tx?: PaidTransaction, loyalty?: LoyaltyOutcome | null) => {
+    if (n) setPaidNote({ ...n, status: 'paid' })
     setReceipt(
       makeReceipt({
         number: tx?.number ?? txRef,
@@ -376,6 +382,7 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
         amountPaid: tx?.amountPaid ?? total,
         change: tx?.change ?? 0,
         loyalty,
+        recordedAt: tx?.createdAt,
       }),
     )
     setReceiptSaleId(tx?.id && /^[0-9a-f-]{36}$/i.test(tx.id) ? tx.id : null)
@@ -417,6 +424,7 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
     })
     setOfflinePayOpen(false)
     setReceiptSaleId(null)
+    if (n) setPaidNote({ ...n, status: 'paid' })
     setReceipt(receiptData)
   }
 

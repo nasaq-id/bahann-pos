@@ -25,6 +25,7 @@ import {
   canViewReports,
 } from '@/server/lib/tenant'
 import { withoutCostFields } from '@/server/lib/costFields'
+import { cardKindBySale } from '@/server/lib/saleMethodDetail'
 import { offlinePlanCeiling } from '@/domain/sales/offlineSale'
 import { container } from '@/infra/container'
 import { endOfBusinessDay, startOfBusinessDay, toRangeEnd, toRangeStart } from '@/lib/business/timezone'
@@ -580,11 +581,15 @@ export const transactionsRouter = router({
     const tenantOutlets = await getUserOutletIds(ctx.userId, tenantId)
     const useCase = container.listTransactionsUseCase()
 
+    let sale: Awaited<ReturnType<typeof useCase.getById>>
     try {
-      return await useCase.getById(input.id, tenantOutlets)
+      sale = await useCase.getById(input.id, tenantOutlets)
     } catch {
       throw new TRPCError({ code: 'NOT_FOUND', message: 'Transaction not found' })
     }
+    const cardKind =
+      sale.paymentMethod === 'card' ? (await cardKindBySale(tenantId, [sale.id])).get(sale.id) : undefined
+    return { ...sale, paymentMethod: cardKind ?? sale.paymentMethod }
   }),
 
   /**
@@ -704,9 +709,18 @@ export const transactionsRouter = router({
           if (pendingError) throw new Error(`Failed to read pending approvals: ${pendingError.message}`)
           for (const p of pending ?? []) if (p.transaction_id) waiting.set(p.transaction_id, p.action_type)
         }
+        // A card sale says which card (debit / credit) its payment was.
+        const cardKinds = await cardKindBySale(
+          tenantId,
+          page.transactions.filter((tx) => tx.paymentMethod === 'card').map((tx) => tx.id),
+        )
         return {
           ...page,
-          transactions: page.transactions.map((tx) => ({ ...tx, pendingApproval: waiting.get(tx.id) ?? null })),
+          transactions: page.transactions.map((tx) => ({
+            ...tx,
+            paymentMethod: cardKinds.get(tx.id) ?? tx.paymentMethod,
+            pendingApproval: waiting.get(tx.id) ?? null,
+          })),
         }
       } catch (error) {
         throw new TRPCError({

@@ -45,6 +45,8 @@ type PaymentResult = {
   amount: number
   transactionId: string
   transactionNumber: string
+  /** When the server recorded the sale. */
+  createdAt?: string | Date
   qrisImage?: string
   qrisString?: string
   qrisAmount?: number
@@ -65,6 +67,8 @@ export interface PaidTransaction {
   /** Cash handed over (the total for non-cash methods). */
   amountPaid: number
   change: number
+  /** When the server recorded the sale: the receipt prints it, as a reprint does. */
+  createdAt?: string | Date
 }
 
 /** A checkout left waiting (QRIS/transfer/e-wallet), handed to onAbandonPending. */
@@ -298,6 +302,7 @@ export function PaymentModal({
             number: result.transactionNumber,
             amountPaid,
             change: Math.max(0, amountPaid - amount),
+            createdAt: result.createdAt,
           },
           result.loyalty,
         )
@@ -395,6 +400,7 @@ export function PaymentModal({
             number: paymentResult.transactionNumber,
             amountPaid: amount,
             change: 0,
+            createdAt: paymentResult.createdAt,
           },
           confirmed.loyalty,
         )

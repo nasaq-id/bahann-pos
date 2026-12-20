@@ -1175,6 +1175,7 @@
   "dashboard.methods.bank_transfer": "Bank transfer",
   "dashboard.methods.debit": "Debit card",
   "dashboard.methods.credit_card": "Credit card",
+  "dashboard.methods.credit": "Credit card",
   "dashboard.methods.ewallet": "E-wallet",
   "dashboard.methods.card": "Card",
   "dashboard.hourly.title": "Revenue by hour today",
