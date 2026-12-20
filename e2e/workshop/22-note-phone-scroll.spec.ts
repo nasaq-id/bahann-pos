@@ -37,5 +37,15 @@ test('phone: each line added to a note scrolls clear of the total bar', async ({
     const box = await page.getByPlaceholder(t('workshop.note.searchItem')).boundingBox()
     expect(box && box.y >= 0 && box.y + box.height <= 844, 'search box on screen').toBe(true)
   }
+  // Stuck at the very top of the scrolling area: no strip above it where lines show through.
+  const gap = await page.evaluate(() => {
+    const search = document.querySelector<HTMLElement>('[data-note-search]')
+    let box = search?.parentElement ?? null
+    while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement
+    if (!search || !box) return -1
+    return search.getBoundingClientRect().top - box.getBoundingClientRect().top
+  })
+  expect(gap).toBeGreaterThanOrEqual(0)
+  expect(gap).toBeLessThanOrEqual(1)
   await api(page).m('workshop.notes.cancel', { id: noteId, reason: 'E2E phone scroll' })
 })

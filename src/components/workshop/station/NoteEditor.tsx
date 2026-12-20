@@ -581,7 +581,11 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
         {/* Not clipped, so the search can stay at the top of the screen while the lines scroll under it. */}
         <SectionCard title={t('workshop.note.items')} className="!overflow-visible">
           {isOpen && (
-            <div data-note-search className="sticky top-0 z-20 -mx-4 mb-4 bg-white px-4 py-2 md:-mx-6 md:px-6">
+            <div
+              data-note-search
+              // In the note dialog the scrolling area has top padding: sticking above it leaves no gap for lines to show through.
+              className={`sticky z-20 -mx-4 mb-4 bg-white px-4 py-2 md:-mx-6 md:px-6 ${inModal ? '-top-4 md:-top-6' : 'top-0'}`}
+            >
               <form
                 className="flex gap-2"
                 onSubmit={(e) => {
