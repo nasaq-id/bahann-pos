@@ -9,6 +9,7 @@ import { supabaseAdmin } from '@/infra/supabase/server'
 import { assertOutletAccessible, canViewReports, getUserOutletIds } from '@/server/lib/tenant'
 import { TRPCError } from '@trpc/server'
 import { logger } from '@/lib/logger'
+import { rupiahAmount } from '@/shared/schemas/money'
 
 export const shiftsRouter = router({
   /**
@@ -19,7 +20,7 @@ export const shiftsRouter = router({
     .input(
       z.object({
         outletId: z.string().uuid(),
-        openingCash: z.number().min(0).finite(),
+        openingCash: rupiahAmount(),
         deviceId: z.string().optional(),
       }),
     )
@@ -204,7 +205,7 @@ export const shiftsRouter = router({
     .input(
       z.object({
         shiftId: z.string().uuid(),
-        actualCash: z.number().min(0),
+        actualCash: rupiahAmount(),
         cashierNote: z.string().optional(),
       }),
     )

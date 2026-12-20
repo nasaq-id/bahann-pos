@@ -1,18 +1,21 @@
 /**
  * Audit Logs Router
- * Handles viewing and filtering audit trail for compliance
+ * Handles viewing and filtering audit trail for compliance. Open to the owner and to roles granted audit.view
+ * (store and area managers, auditors); cashiers do not have it.
  */
 
 import { z } from 'zod'
-import { router, adminProcedure } from '../trpc'
+import { router, staffProcedure } from '../trpc'
 import { container } from '@/infra/container'
 import { TRPCError } from '@trpc/server'
+
+const auditProcedure = staffProcedure('audit.view')
 
 export const auditRouter = router({
   /**
    * Get audit logs with filtering and pagination
    */
-  getLogs: adminProcedure
+  getLogs: auditProcedure
     .input(
       z.object({
         userId: z.string().uuid().optional(),
@@ -21,22 +24,32 @@ export const auditRouter = router({
         dateFrom: z.string().optional(),
         dateTo: z.string().optional(),
         searchQuery: z.string().optional(),
-        limit: z.number().default(50),
-        offset: z.number().default(0),
+        limit: z.number().int().min(1).max(500).default(50),
+        offset: z.number().int().min(0).default(0),
       }),
     )
     .query(async ({ input, ctx }) => {
       const uc = container.auditUseCase()
-      const tenantUserIds = await uc.getTenantUserIds(ctx.userId, ctx.session.role, ctx.session.outletId)
+      const tenantUserIds = await uc.getTenantUserIds(
+        ctx.userId,
+        ctx.session.role,
+        ctx.session.outletId,
+        ctx.session.tenantId,
+      )
       return uc.getLogs(tenantUserIds, input)
     }),
 
   /**
    * Get audit log by ID with full details
    */
-  getById: adminProcedure.input(z.object({ id: z.string().uuid() })).query(async ({ input, ctx }) => {
+  getById: auditProcedure.input(z.object({ id: z.string().uuid() })).query(async ({ input, ctx }) => {
     const uc = container.auditUseCase()
-    const tenantUserIds = await uc.getTenantUserIds(ctx.userId, ctx.session.role, ctx.session.outletId)
+    const tenantUserIds = await uc.getTenantUserIds(
+      ctx.userId,
+      ctx.session.role,
+      ctx.session.outletId,
+      ctx.session.tenantId,
+    )
     try {
       return await uc.getById(input.id, tenantUserIds)
     } catch {
@@ -47,7 +60,7 @@ export const auditRouter = router({
   /**
    * Get summary statistics for audit logs
    */
-  getStats: adminProcedure
+  getStats: auditProcedure
     .input(
       z
         .object({
@@ -58,16 +71,26 @@ export const auditRouter = router({
     )
     .query(async ({ input, ctx }) => {
       const uc = container.auditUseCase()
-      const tenantUserIds = await uc.getTenantUserIds(ctx.userId, ctx.session.role, ctx.session.outletId)
+      const tenantUserIds = await uc.getTenantUserIds(
+        ctx.userId,
+        ctx.session.role,
+        ctx.session.outletId,
+        ctx.session.tenantId,
+      )
       return uc.getStats(tenantUserIds, input)
     }),
 
   /**
    * Get distinct values for filters
    */
-  getFilterOptions: adminProcedure.query(async ({ ctx }) => {
+  getFilterOptions: auditProcedure.query(async ({ ctx }) => {
     const uc = container.auditUseCase()
-    const tenantUserIds = await uc.getTenantUserIds(ctx.userId, ctx.session.role, ctx.session.outletId)
+    const tenantUserIds = await uc.getTenantUserIds(
+      ctx.userId,
+      ctx.session.role,
+      ctx.session.outletId,
+      ctx.session.tenantId,
+    )
     return uc.getFilterOptions(tenantUserIds)
   }),
 })

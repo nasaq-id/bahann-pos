@@ -60,13 +60,17 @@ export interface DashboardRepository {
   getExpenseSummary(outletIds: string[], startDate: string, endDate: string): Promise<ExpenseSummary>
   getTopProducts(outletIds: string[], startDate: string, endDate: string, limit: number): Promise<TopProductRow[]>
   getLowStock(outletIds: string[], threshold: number): Promise<LowStockItem[]>
-  /** `limit` counts sales, each listed once per line; `statuses` narrows them (all statuses when left out). */
+  /**
+   * `limit` counts sales, each listed once per line; `statuses` narrows them (all statuses when left out);
+   * `cashierId` keeps only that cashier's sales.
+   */
   getRecentTransactions(
     outletIds: string[],
     limit: number,
     startDate?: string,
     endDate?: string,
     statuses?: string[],
+    cashierId?: string,
   ): Promise<RecentTransaction[]>
   getProductCount(tenantId: string): Promise<number>
   getOutletCount(tenantId: string): Promise<number>

@@ -15,8 +15,13 @@ export class AuditUseCase {
     private readonly outletRepo: OutletRepository,
   ) {}
 
-  async getTenantUserIds(userId: string, role: string | undefined, outletId: string | undefined): Promise<string[]> {
-    const ownerId = await this.getTenantOwnerId(userId, role, outletId)
+  async getTenantUserIds(
+    userId: string,
+    role: string | undefined,
+    outletId: string | undefined,
+    tenantId?: string | null,
+  ): Promise<string[]> {
+    const ownerId = await this.getTenantOwnerId(userId, role, outletId, tenantId)
     if (!ownerId) return []
     const outletIds = await this.outletRepo.findIdsByOwnerId(ownerId)
     const { data: users } = await supabaseAdmin.from('users').select('id').in('outlet_id', outletIds)
@@ -54,11 +59,17 @@ export class AuditUseCase {
     userId: string,
     role: string | undefined,
     outletId: string | undefined,
+    tenantId?: string | null,
   ): Promise<string | null> {
     if (role === 'admin' || role === 'super_admin') return userId
     if (outletId) {
       const { data } = await supabaseAdmin.from('outlets').select('owner_id').eq('id', outletId).single()
       return data?.owner_id ?? null
+    }
+    // A store manager without an outlet of their own on the session: the owner of their store.
+    if (tenantId) {
+      const { data } = await supabaseAdmin.from('tenants').select('owner_user_id').eq('id', tenantId).maybeSingle()
+      if (data?.owner_user_id) return data.owner_user_id
     }
     const { data } = await supabaseAdmin.from('outlets').select('id').eq('owner_id', userId).limit(1)
     return data && data.length > 0 ? userId : null

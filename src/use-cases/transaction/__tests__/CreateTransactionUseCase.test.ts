@@ -222,9 +222,36 @@ describe('CreateTransactionUseCase checkout', () => {
       items: [{ productId: 'prod-1', quantity: 2 }],
     })
 
+    expect(transactionRepo.findByTransactionId).toHaveBeenCalledWith('tenant-1', 'TRX-1')
     expect(transactionRepo.checkout).not.toHaveBeenCalled()
     expect(transactionRepo.replayCheckout).toHaveBeenCalledWith('tx-1')
     expect(result).toMatchObject({ replayed: true, payment: { id: 'pay-1' } })
+  })
+
+  it('records no change on a card sale, whatever amount the client sends', async () => {
+    const { useCase, transactionRepo } = makeUseCase()
+
+    await useCase.execute({
+      ...baseInput,
+      paymentMethod: 'card',
+      payment: { instant: true, methodCode: 'debit', paymentMethodId: null },
+      amountPaid: 1_000_000,
+      items: [{ productId: 'prod-1', quantity: 2 }],
+    })
+
+    expect(transactionRepo.checkout.mock.calls[0][0].transaction).toEqual(
+      expect.objectContaining({ totalAmount: 10000, amountPaid: 10000, changeAmount: 0 }),
+    )
+  })
+
+  it('keeps the cash given and the change on a cash sale', async () => {
+    const { useCase, transactionRepo } = makeUseCase()
+
+    await useCase.execute({ ...baseInput, amountPaid: 20000, items: [{ productId: 'prod-1', quantity: 2 }] })
+
+    expect(transactionRepo.checkout.mock.calls[0][0].transaction).toEqual(
+      expect.objectContaining({ totalAmount: 10000, amountPaid: 20000, changeAmount: 10000 }),
+    )
   })
 
   it('returns the payment and stamp result of the checkout', async () => {

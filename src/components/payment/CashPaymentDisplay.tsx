@@ -25,6 +25,8 @@ export function CashPaymentDisplay({ amount, onConfirm, onCancel, loading }: Cas
   const inputRef = useRef<HTMLInputElement>(null)
 
   const change = cashGiven - amount
+  // Cash is whole rupiah: the exact amount is the total rounded up (the server refuses fractions of a rupiah).
+  const exact = Math.ceil(amount)
   const isEnough = cashGiven >= amount
 
   // Smart quick amounts: show denominations >= amount, plus extras
@@ -72,9 +74,9 @@ export function CashPaymentDisplay({ amount, onConfirm, onCancel, loading }: Cas
         <div className="grid grid-cols-3 gap-2 md:grid-cols-5">
           <button
             type="button"
-            onClick={() => selectQuick(amount)}
+            onClick={() => selectQuick(exact)}
             disabled={amount <= 0}
-            className={tile(cashGiven === amount)}
+            className={tile(cashGiven === exact)}
           >
             Uang Pas
           </button>

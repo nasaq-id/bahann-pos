@@ -144,6 +144,7 @@ const PASS_THROUGH = [
   'Promotion usage limit reached',
   'SERVICE_ORDER_NOT_FOUND',
   'SERVICE_ORDER_NOT_OPEN',
+  'SERVICE_ORDER_CHANGED',
   'VOUCHER_NOT_FOUND',
   'VOUCHER_OTHER_CUSTOMER',
   'VOUCHER_NOT_AVAILABLE',
@@ -358,12 +359,13 @@ export class SupabaseTransactionRepository implements TransactionRepository {
     }
   }
 
-  async findByTransactionId(transactionId: string): Promise<TransactionWithRelations | null> {
+  async findByTransactionId(tenantId: string, transactionId: string): Promise<TransactionWithRelations | null> {
     const { data, error } = await supabase
       .from('transactions')
       .select(TRANSACTION_WITH_RELATIONS_SELECT)
+      .eq('tenant_id', tenantId)
       .eq('transaction_id', transactionId)
-      .single()
+      .maybeSingle()
 
     if (error || !data) return null
 

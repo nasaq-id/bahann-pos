@@ -60,7 +60,7 @@ export default function ReportsPage() {
 
   const pieData = topProducts?.map((p, i) => ({
     name: p.productName,
-    value: p.totalRevenue,
+    value: p.totalRevenue ?? 0,
     color: COLORS[i % COLORS.length],
   }))
   const outletOptions = outlets.map((o) => ({ value: o.id, label: o.name }))
@@ -180,7 +180,7 @@ export default function ReportsPage() {
           {topProducts && topProducts.length > 0 ? (
             <div className="space-y-3">
               {topProducts.map((p, i) => {
-                const pct = stats?.totalRevenue ? (p.totalRevenue / stats.totalRevenue) * 100 : 0
+                const pct = stats?.totalRevenue ? ((p.totalRevenue ?? 0) / stats.totalRevenue) * 100 : 0
                 return (
                   <div key={p.productId} className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
@@ -199,7 +199,7 @@ export default function ReportsPage() {
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className="text-sm font-bold text-fg tabular-nums">{formatCurrency(p.totalRevenue)}</p>
+                        <p className="text-sm font-bold text-fg tabular-nums">{formatCurrency(p.totalRevenue ?? 0)}</p>
                         <p className="text-xs text-muted tabular-nums">{pct.toFixed(1)}%</p>
                       </div>
                     </div>

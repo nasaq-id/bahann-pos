@@ -25,6 +25,8 @@ const SERVER_MESSAGES_ID: Record<string, string> = {
   'Shift not found': 'Shift kasir tidak ditemukan. Buka shift baru lalu ulangi.',
   'Shift does not belong to this outlet': 'Shift ini milik outlet lain. Buka shift di outlet ini.',
   'Shift does not belong to this device': 'Shift ini dibuka di perangkat lain. Buka shift di perangkat ini.',
+  'This device is not registered for this outlet':
+    'Perangkat kasir ini belum terdaftar untuk outlet ini. Minta pemilik toko mendaftarkannya.',
   'Shift is not pending approval': 'Shift ini tidak sedang menunggu persetujuan.',
   'Only the shift cashier can submit this shift': 'Hanya kasir pemilik shift yang bisa menutup shift ini.',
   'Only the active shift cashier can checkout this sale':

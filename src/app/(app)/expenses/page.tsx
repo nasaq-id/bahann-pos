@@ -129,7 +129,8 @@ function ExpenseFormModal({
 
     createMutation.mutate({
       outletId,
-      category,
+      // Chosen from expenses.getCategories, the list the server accepts.
+      category: category as Parameters<typeof createMutation.mutate>[0]['category'],
       description: description.trim(),
       amount: parseFloat(amount),
       receiptUrl: receiptUrl || undefined,

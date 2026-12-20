@@ -135,7 +135,7 @@ export default function SalesHistoryPage() {
           name: p.productName,
           sku: p.productSku === 'N/A' ? '' : p.productSku,
           totalQty: p.totalQuantity,
-          totalRevenue: p.totalRevenue,
+          totalRevenue: p.totalRevenue ?? 0,
           currentStock: null,
         })
       }

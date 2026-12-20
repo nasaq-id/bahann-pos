@@ -9,6 +9,7 @@ import { container } from '@/infra/container'
 import { createAuditLog } from '@/lib/audit'
 import { getUserOutletIds } from '@/server/lib/tenant'
 import { TRPCError } from '@trpc/server'
+import { rupiahAmount } from '@/shared/schemas/money'
 
 export const cashSessionsRouter = router({
   /**
@@ -18,7 +19,7 @@ export const cashSessionsRouter = router({
     .input(
       z.object({
         outletId: z.string().uuid(),
-        openingCash: z.number().min(0),
+        openingCash: rupiahAmount(),
       }),
     )
     .mutation(async ({ input, ctx }) => {
@@ -56,7 +57,7 @@ export const cashSessionsRouter = router({
     .input(
       z.object({
         sessionId: z.string().uuid(),
-        closingCash: z.number().min(0),
+        closingCash: rupiahAmount(),
         notes: z.string().optional(),
       }),
     )

@@ -142,7 +142,8 @@ function discountFor(promo: Promotion, cartTotal: number): number {
   if (promo.type === 'fixed') {
     discountAmount = promo.discount_amount || 0
   } else if (promo.type === 'percentage') {
-    discountAmount = (cartTotal * (promo.discount_percentage || 0)) / 100
+    // Whole rupiah, like every other amount of a sale (a cash drawer cannot match a fraction).
+    discountAmount = Math.round((cartTotal * (promo.discount_percentage || 0)) / 100)
     if (promo.max_discount && discountAmount > promo.max_discount) {
       discountAmount = promo.max_discount
     }

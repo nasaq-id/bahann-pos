@@ -48,6 +48,8 @@ export function workshopCheckoutError(message: string): TRPCError | null {
     return new TRPCError({ code: 'BAD_REQUEST', message: DomainErrorCode.SERVICE_ORDER_NOT_FOUND })
   if (message === 'SERVICE_ORDER_NOT_OPEN')
     return new TRPCError({ code: 'BAD_REQUEST', message: DomainErrorCode.SERVICE_ORDER_NOT_OPEN })
+  if (message === 'SERVICE_ORDER_CHANGED')
+    return new TRPCError({ code: 'CONFLICT', message: DomainErrorCode.SERVICE_ORDER_CHANGED })
   return null
 }
 

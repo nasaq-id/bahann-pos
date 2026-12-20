@@ -177,6 +177,7 @@ export class SupabaseDashboardRepository implements DashboardRepository {
     startDate?: string,
     endDate?: string,
     statuses?: string[],
+    cashierId?: string,
   ): Promise<RecentTransaction[]> {
     let query = supabase
       .from('transactions')
@@ -205,6 +206,7 @@ export class SupabaseDashboardRepository implements DashboardRepository {
     if (startDate) query = query.gte('created_at', startDate)
     if (endDate) query = query.lte('created_at', endDate)
     if (statuses?.length) query = query.in('status', statuses)
+    if (cashierId) query = query.eq('cashier_id', cashierId)
 
     const { data } = await query.order('created_at', { ascending: false }).limit(limit)
 

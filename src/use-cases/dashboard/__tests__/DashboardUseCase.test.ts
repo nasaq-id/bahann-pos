@@ -90,11 +90,29 @@ describe('DashboardUseCase.getRecentTransactions', () => {
     const repo = makeRepo()
     const useCase = new DashboardUseCase(repo)
     await useCase.getRecentTransactions(['outlet-1'], 10, 7, ['completed'])
-    expect(repo.getRecentTransactions).toHaveBeenCalledWith(['outlet-1'], 10, expect.any(String), expect.any(String), [
-      'completed',
-    ])
+    expect(repo.getRecentTransactions).toHaveBeenCalledWith(
+      ['outlet-1'],
+      10,
+      expect.any(String),
+      expect.any(String),
+      ['completed'],
+      undefined,
+    )
     await expect(useCase.getRecentTransactions([], 10)).resolves.toEqual([])
     expect(repo.getRecentTransactions).toHaveBeenCalledTimes(1)
+  })
+
+  it("narrows to one cashier's sales when asked", async () => {
+    const repo = makeRepo()
+    await new DashboardUseCase(repo).getRecentTransactions(['outlet-1'], 5, undefined, ['completed'], 'cashier-1')
+    expect(repo.getRecentTransactions).toHaveBeenCalledWith(
+      ['outlet-1'],
+      5,
+      expect.any(String),
+      expect.any(String),
+      ['completed'],
+      'cashier-1',
+    )
   })
 })
 

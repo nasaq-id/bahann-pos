@@ -13,6 +13,8 @@ export async function assertPin(userId: string, pin: string, pinHash: string): P
   const bcrypt = await import('bcryptjs')
   if (!(await bcrypt.compare(pin, pinHash))) {
     await checkRateLimit(key, RateLimitPresets.PIN)
-    throw new TRPCError({ code: 'UNAUTHORIZED', message: 'PIN salah' })
+    // Not UNAUTHORIZED: that means "session expired" to the client (src/lib/trpc/authFetch.ts), which would refresh
+    // the session and send the same wrong PIN again, counting it twice.
+    throw new TRPCError({ code: 'FORBIDDEN', message: 'PIN salah' })
   }
 }

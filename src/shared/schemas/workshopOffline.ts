@@ -1,5 +1,6 @@
 import { z } from 'zod/v4'
 import { DISCOUNT_NOTE_MAX, DISCOUNT_REASONS } from '@/domain/sales/manualDiscount'
+import { MONEY_MAX, rupiahAmount } from './money'
 
 // Operations a workshop cashier station records locally and sends to the server
 // (workshop.offline.push). Every id is generated on the client, so replaying an
@@ -56,7 +57,7 @@ export const offlineOpSchema = z.discriminatedUnion('kind', [
     noteId: uuid,
     productId: uuid,
     quantity: z.number().int().min(0).max(9999),
-    unitPrice: z.number().min(0).max(1_000_000_000).nullable(),
+    unitPrice: rupiahAmount(1_000_000_000).nullable(),
     /** Why unitPrice is below the list price. */
     priceReason: reason.nullish(),
     priceNote: text(DISCOUNT_NOTE_MAX),
@@ -66,7 +67,7 @@ export const offlineOpSchema = z.discriminatedUnion('kind', [
     kind: z.literal('note.setDiscount'),
     noteId: uuid,
     /** Amount off the whole note; 0 clears it. */
-    amount: z.number().min(0).max(1_000_000_000),
+    amount: rupiahAmount(1_000_000_000),
     reason: reason.nullish(),
     note: text(DISCOUNT_NOTE_MAX),
   }),
@@ -84,8 +85,8 @@ export const offlineOpSchema = z.discriminatedUnion('kind', [
     shiftId: uuid,
     deviceId: uuid.nullish(),
     /** The receipt number printed offline; becomes the sale's transaction number. */
-    transactionNumber: z.string().min(1).max(60),
-    amountPaid: z.number().min(0),
+    transactionNumber: z.string().min(1).max(50),
+    amountPaid: rupiahAmount(),
     /**
      * The lines and prices the customer was charged. The server pins the note to
      * them before recording the sale, so a price changed meanwhile does not change
@@ -106,12 +107,12 @@ export const offlineOpSchema = z.discriminatedUnion('kind', [
     /** The amount off the whole note that was charged, if any. */
     discount: z
       .object({
-        amount: z.number().min(0).max(1_000_000_000),
+        amount: rupiahAmount(1_000_000_000),
         reason,
         note: text(DISCOUNT_NOTE_MAX),
       })
       .nullish(),
-    total: z.number().min(0),
+    total: z.number().min(0).max(MONEY_MAX),
   }),
 ])
 

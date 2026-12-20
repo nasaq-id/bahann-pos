@@ -279,7 +279,8 @@ export function PaymentModal({
 
     try {
       const amountPaid = cashGiven ?? amount
-      const result = await startPayment(method, amountPaid)
+      // Only cash says how much was handed over; any other method is charged the total by the server.
+      const result = await startPayment(method, cashGiven)
       if (!(await acceptResult(result, method))) return
 
       setPaymentResult(result)

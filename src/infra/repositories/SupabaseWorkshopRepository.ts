@@ -27,7 +27,18 @@ type Row = Record<string, unknown>
 const UNIQUE_VIOLATION = '23505'
 
 function fail(what: string, error: { message: string }): never {
+  // Raised by the note guards (migration 084) when the note was paid or cancelled meanwhile.
+  if (error.message.includes('SERVICE_ORDER_NOT_OPEN')) {
+    throw new DomainException(DomainErrorCode.SERVICE_ORDER_NOT_OPEN, 'Service note is already paid or cancelled')
+  }
   throw new Error(`Failed to ${what}: ${error.message}`)
+}
+
+/** An update limited to an open note that changed no row: the note was paid or cancelled meanwhile. */
+function requireOpenNoteRow(rows: unknown[] | null): void {
+  if (!rows || rows.length === 0) {
+    throw new DomainException(DomainErrorCode.SERVICE_ORDER_NOT_OPEN, 'Service note is already paid or cancelled')
+  }
 }
 
 const toCustomer = (r: Row): Customer => ({
@@ -540,13 +551,15 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
     id: string,
     input: { mechanicId: string | null; complaint: string | null; odometerKm: number | null },
   ): Promise<void> {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('service_orders')
       .update({ mechanic_id: input.mechanicId, complaint: input.complaint, odometer_km: input.odometerKm })
       .eq('tenant_id', tenantId)
       .eq('id', id)
       .eq('status', 'open')
+      .select('id')
     if (error) fail('update service note', error)
+    requireOpenNoteRow(data)
   }
 
   async setServiceOrderItem(tenantId: string, orderId: string, input: ServiceOrderItemInput): Promise<void> {
@@ -567,7 +580,7 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
   }
 
   async setServiceOrderDiscount(tenantId: string, orderId: string, discount: ManualDiscount | null): Promise<void> {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('service_orders')
       .update({
         manual_discount: discount?.amount ?? 0,
@@ -577,7 +590,9 @@ export class SupabaseWorkshopRepository implements WorkshopRepository {
       .eq('tenant_id', tenantId)
       .eq('id', orderId)
       .eq('status', 'open')
+      .select('id')
     if (error) fail('save note discount', error)
+    requireOpenNoteRow(data)
   }
 
   async removeServiceOrderItem(tenantId: string, orderId: string, productId: string): Promise<void> {

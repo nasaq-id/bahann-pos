@@ -9,7 +9,9 @@ import { assertPin } from '@/server/lib/pin'
 import { TRPCError } from '@trpc/server'
 import { createApprovalRequest, decideApproval } from '@/server/lib/approvals'
 import { router, protectedProcedure } from '../trpc'
-import { getUserOutletIds } from '@/server/lib/tenant'
+import { canViewReports, getUserOutletIds } from '@/server/lib/tenant'
+import { withoutCostFields } from '@/server/lib/costFields'
+import { rupiahAmount } from '@/shared/schemas/money'
 import { supabaseAdmin } from '@/infra/supabase/server'
 
 const approvalActionSchema = z.enum(['void', 'refund'])
@@ -26,8 +28,8 @@ export const transactionApprovalsRouter = router({
         actionType: z
           .enum(['void', 'refund', 'discount_override', 'cash_drawer_open', 'payment_correction', 'shift_close'])
           .optional(),
-        limit: z.number().default(50),
-        offset: z.number().default(0),
+        limit: z.number().int().min(1).max(200).default(50),
+        offset: z.number().int().min(0).default(0),
       }),
     )
     .query(async ({ input, ctx }) => {
@@ -71,7 +73,9 @@ export const transactionApprovalsRouter = router({
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
       }
 
-      return { approvals: data || [] }
+      // An exchange request's details hold the new items' cost price; only those who see reports get it.
+      const approvals = data || []
+      return { approvals: (await canViewReports(ctx.userId, ctx.session)) ? approvals : withoutCostFields(approvals) }
     }),
 
   /**
@@ -85,7 +89,7 @@ export const transactionApprovalsRouter = router({
         shiftId: z.string().uuid().optional(),
         actionType: approvalActionSchema,
         reason: z.string().min(10, 'Reason must be at least 10 characters'),
-        amount: z.number().positive().optional(),
+        amount: rupiahAmount().min(1).optional(),
       }),
     )
     .mutation(async ({ input, ctx }) => {

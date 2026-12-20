@@ -33,6 +33,16 @@ function isRefusal(error: unknown): boolean {
   return !!status && status >= 400 && status < 500 && ![401, 408, 429].includes(status)
 }
 
+/** The signed-in user's id as the app stores it at login; null when unknown. */
+function signedInUserId(): string | null {
+  if (typeof window === 'undefined') return null
+  try {
+    return (JSON.parse(localStorage.getItem('user') ?? '{}') as { id?: string }).id ?? null
+  } catch {
+    return null
+  }
+}
+
 function toTransactionCreateInput(transaction: OfflineTransaction) {
   return {
     transactionId: transaction.transactionId,
@@ -230,10 +240,13 @@ export class SyncManager {
   private async syncTransactions(): Promise<number> {
     // Waiting sales, oldest first. A refused one waits for the cashier (retryFailed); every other failure is
     // retried on each run, however many times: the customer has paid, so the sale must reach the server.
+    // Only the signed-in cashier's sales: the server records a sale for the caller and their own shift, so a sale
+    // another cashier made offline on this device waits here until that cashier signs in again.
+    const me = signedInUserId()
     const pendingTransactions: OfflineTransaction[] = await offlineDb.transactions
       .where('synced')
       .equals(0) // 0 = false in IndexedDB
-      .filter((tx) => tx.failed !== 1)
+      .filter((tx) => tx.failed !== 1 && (!me || !tx.userId || tx.userId === 'anonymous' || tx.userId === me))
       .sortBy('timestamp')
 
     let syncedCount = 0

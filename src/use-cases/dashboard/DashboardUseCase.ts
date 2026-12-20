@@ -126,11 +126,18 @@ export class DashboardUseCase {
     return this.repo.getLowStock(outletIds, threshold)
   }
 
-  async getRecentTransactions(outletIds: string[], limit: number, days?: Period, statuses?: string[]) {
+  /** With `cashierId`, only that cashier's sales (a cashier reprinting their own receipts). */
+  async getRecentTransactions(
+    outletIds: string[],
+    limit: number,
+    days?: Period,
+    statuses?: string[],
+    cashierId?: string,
+  ) {
     if (outletIds.length === 0) return []
     const now = new Date()
     const { startTs, endTs } = buildDateRange(days, now)
-    return this.repo.getRecentTransactions(outletIds, limit, startTs, endTs, statuses)
+    return this.repo.getRecentTransactions(outletIds, limit, startTs, endTs, statuses, cashierId)
   }
 
   /** Everything the finance report export holds: the summary, every day of the period, and the best sellers. */

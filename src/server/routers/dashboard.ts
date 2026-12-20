@@ -149,14 +149,17 @@ export const dashboardRouter = router({
     .query(async ({ input, ctx }) => {
       const period = periodOf(input, 7)
       const asked = input?.limit || 5
-      const limit = asked > COUNTER_LIMIT && !(await canViewReports(ctx.userId, ctx.session)) ? COUNTER_LIMIT : asked
+      const reports = await canViewReports(ctx.userId, ctx.session)
+      const limit = asked > COUNTER_LIMIT && !reports ? COUNTER_LIMIT : asked
       const tenantId = ctx.session.tenantId!
       const useCase = container.dashboardUseCase()
       const outletIds = await resolveOutletIds(ctx.userId, tenantId, input?.outletId)
       const cacheKey = dashKey('top', tenantId, outletIds, `${periodKey(period)}:${limit}`)
-      return withCache(cacheKey, DASHBOARD_CACHE_TTL, async () => {
+      const rows = await withCache(cacheKey, DASHBOARD_CACHE_TTL, async () => {
         return useCase.getTopProducts(outletIds, period, limit)
       })
+      // The cashier's quick picks need only what sells; the store's revenue is for those who see reports.
+      return reports ? rows : rows.map((row) => ({ ...row, totalRevenue: undefined }))
     }),
 
   getLowStock: protectedProcedure
@@ -195,7 +198,10 @@ export const dashboardRouter = router({
     )
     .query(async ({ input, ctx }) => {
       const asked = input?.limit || 10
-      const limit = asked > COUNTER_LIMIT && !(await canViewReports(ctx.userId, ctx.session)) ? COUNTER_LIMIT : asked
+      const reports = await canViewReports(ctx.userId, ctx.session)
+      const limit = asked > COUNTER_LIMIT && !reports ? COUNTER_LIMIT : asked
+      // Without report rights, only the caller's own sales (the cashier screen reprints its recent receipts).
+      const cashierId = reports ? undefined : ctx.userId
       const period = periodOf(input)
       const statuses = input?.statuses
       const tenantId = ctx.session.tenantId!
@@ -205,10 +211,10 @@ export const dashboardRouter = router({
         'recent',
         tenantId,
         outletIds,
-        `${limit}:${periodKey(period)}:${statuses?.join(',') ?? 'any'}`,
+        `${limit}:${periodKey(period)}:${statuses?.join(',') ?? 'any'}:${cashierId ?? 'all'}`,
       )
       return withCache(cacheKey, 30, async () => {
-        return useCase.getRecentTransactions(outletIds, limit, period, statuses)
+        return useCase.getRecentTransactions(outletIds, limit, period, statuses, cashierId)
       })
     }),
 

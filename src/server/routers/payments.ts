@@ -10,6 +10,7 @@ import { createAuditLog } from '@/lib/audit'
 import { MONTHLY_TRANSACTION_LIMITS } from '@/lib/plans'
 import { normalizeReference, qrisWithAmount } from '@/lib/payment/qrisPayload'
 import { manualDiscountInput, priceOverrideInput } from '@/shared/schemas/manualDiscount'
+import { MONEY_MAX, rupiahAmount } from '@/shared/schemas/money'
 import {
   readNoteCheckout,
   saleNumberRecorded,
@@ -27,7 +28,7 @@ const checkoutItemSchema = z.object({
   productName: z.string().optional(),
   productSku: z.string().optional(),
   quantity: z.number().int().positive(),
-  unitPrice: z.number().nonnegative().optional(),
+  unitPrice: rupiahAmount().optional(),
   /** Sold below the catalogue price by the cashier, with the reason. */
   priceOverride: priceOverrideInput.optional(),
 })
@@ -83,19 +84,22 @@ function displayDetailsForMethod(method: CheckoutMethod, accountDetails: Record<
 }
 
 export const startCheckoutInput = z.object({
-  transactionId: z.string().min(1).optional(),
+  /** The sale number made on the device (transactions.transaction_id is varchar(50)). */
+  transactionId: z.string().min(1).max(50).optional(),
   outletId: z.string().uuid(),
   deviceId: z.string().uuid().optional(),
   shiftId: z.string().uuid(),
   method: checkoutMethodSchema,
-  amountPaid: z.number().nonnegative().optional(),
+  /** Cash handed over; any other method is charged the total exactly. */
+  amountPaid: rupiahAmount().optional(),
   items: z.array(checkoutItemSchema).min(1),
-  discountAmount: z.number().nonnegative().default(0),
+  discountAmount: z.number().nonnegative().max(MONEY_MAX).default(0),
   /** An amount the cashier takes off the whole sale, with a reason (not for service notes). */
   manualDiscount: manualDiscountInput.optional(),
   notes: z.string().optional(),
-  customerName: z.string().optional(),
-  customerPhone: z.string().optional(),
+  // payments.customer_name is varchar(255), customer_phone varchar(20).
+  customerName: z.string().max(255).optional(),
+  customerPhone: z.string().max(20).optional(),
   /** A promotion applied at the counter; its discount is priced on the server. */
   promotionCode: z.string().max(50).optional(),
   /** Paying a workshop service note: items, prices and discount then come from the note. */
@@ -181,6 +185,20 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
 
   if (input.deviceId && shift.device_id && shift.device_id !== input.deviceId) {
     throw new TRPCError({ code: 'BAD_REQUEST', message: 'Shift does not belong to this device' })
+  }
+
+  // A device named on the sale must be one the store registered for this outlet (as transactions.create checks).
+  // A sale already paid offline is still recorded if the device was retired since.
+  if (input.deviceId) {
+    const { data: device } = await supabaseAdmin
+      .from('pos_devices')
+      .select('id, outlet_id, status')
+      .eq('id', input.deviceId)
+      .eq('tenant_id', tenantId)
+      .maybeSingle()
+    if (!device || device.outlet_id !== input.outletId || (device.status !== 'active' && !options.offline)) {
+      throw new TRPCError({ code: 'BAD_REQUEST', message: 'This device is not registered for this outlet' })
+    }
   }
 
   const methodCode = methodToCode(input.method)

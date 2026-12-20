@@ -150,7 +150,8 @@ export interface TransactionRepository {
   /** The sale's append-only history (transaction_events), oldest first. */
   findEvents(tenantId: string, id: string): Promise<TransactionEvent[]>
   findById(id: string): Promise<TransactionWithRelations | null>
-  findByTransactionId(transactionId: string): Promise<TransactionWithRelations | null>
+  /** A sale of the tenant by its number; sale numbers are unique per tenant only. */
+  findByTransactionId(tenantId: string, transactionId: string): Promise<TransactionWithRelations | null>
   findByOutletIds(
     outletIds: string[],
     filters: TransactionFilters,

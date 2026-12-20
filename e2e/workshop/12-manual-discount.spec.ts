@@ -180,7 +180,10 @@ test('quick cashier: price change and percent discount with reasons; void needs 
 
   // The server refuses a discount without a proper reason or larger than the sale.
   const productId = await a.productId(ITEMS.sparkPlug.sku)
-  const base = { outletId, status: 'pending', paymentMethod: 'cash', items: [{ productId, quantity: 1 }] }
+  // transactions.create takes a sale only into the caller's own open shift.
+  const snapshot = await a.q<{ shifts: { id: string; outletId: string }[] }>('workshop.offline.snapshot')
+  const shiftId = snapshot.shifts.find((s) => s.outletId === outletId)!.id
+  const base = { outletId, shiftId, paymentMethod: 'cash', items: [{ productId, quantity: 1 }] }
   await expect(
     a.m('transactions.create', {
       ...base,

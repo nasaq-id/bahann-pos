@@ -4,6 +4,7 @@ import { router, protectedProcedure } from '../trpc'
 import { getUserOutletIds, hasStaffPermission } from '@/server/lib/tenant'
 import { supabaseAdmin } from '@/infra/supabase/server'
 import { businessDate } from '@/lib/business/timezone'
+import { rupiahAmount } from '@/shared/schemas/money'
 
 // The page draws each category's icon itself (lucide-react).
 const EXPENSE_CATEGORIES = [
@@ -16,6 +17,11 @@ const EXPENSE_CATEGORIES = [
   { value: 'sewa', label: 'Sewa' },
   { value: 'lainnya', label: 'Lainnya' },
 ] as const
+
+const categoryValues = EXPENSE_CATEGORIES.map((c) => c.value) as [
+  (typeof EXPENSE_CATEGORIES)[number]['value'],
+  ...(typeof EXPENSE_CATEGORIES)[number]['value'][],
+]
 
 /** The outlets the caller may see; a requested outlet must be one of them. */
 async function scopedOutletIds(userId: string, tenantId: string, outletId?: string): Promise<string[]> {
@@ -42,9 +48,9 @@ export const expensesRouter = router({
     .input(
       z.object({
         outletId: z.string().uuid(),
-        category: z.string().min(1),
+        category: z.enum(categoryValues),
         description: z.string().min(1),
-        amount: z.number().positive(),
+        amount: rupiahAmount().min(1),
         receiptUrl: z.string().optional(),
         expenseDate: z.string().optional(),
       }),

@@ -143,7 +143,7 @@ export class CreateTransactionUseCase {
   /** One checkout: everything is written by pos_checkout in one database transaction. */
   async execute(input: CreateTransactionInput): Promise<CreateTransactionResult> {
     if (input.transactionId) {
-      const existingTransaction = await this.transactionRepo.findByTransactionId(input.transactionId)
+      const existingTransaction = await this.transactionRepo.findByTransactionId(input.tenantId, input.transactionId)
 
       if (existingTransaction) {
         if (existingTransaction.outletId !== input.outletId) {
@@ -171,7 +171,9 @@ export class CreateTransactionUseCase {
     const discountAmount = voucherDiscount + (promotion?.discount ?? 0) + (manual?.amount ?? 0)
     const totalAmount = subtotal - discountAmount + taxAmount
     const instant = input.payment.instant
-    const amountPaid = instant ? (input.amountPaid ?? totalAmount) : 0
+    // Only cash can be given over the total; a card or any other method is charged the total exactly, so no
+    // change is recorded whatever the client sent.
+    const amountPaid = instant ? (input.paymentMethod === 'cash' ? (input.amountPaid ?? totalAmount) : totalAmount) : 0
     const changeAmount = instant ? amountPaid - totalAmount : 0
 
     if (instant && changeAmount < 0) {

@@ -11,6 +11,7 @@ import { listDueReminders, recordReminder, reminderSettings } from '@/server/lib
 import { DEFAULT_REMINDER_MESSAGE } from '@/domain/services/ServiceReminder'
 import { DISCOUNT_NOTE_MAX } from '@/domain/sales/manualDiscount'
 import { discountReasonSchema } from '@/shared/schemas/manualDiscount'
+import { rupiahAmount } from '@/shared/schemas/money'
 
 /**
  * Workshop (bengkel) module: customers and members, vehicles, mechanics, open
@@ -202,7 +203,7 @@ const notesRouter = router({
         id,
         productId: id,
         quantity: z.number().int().min(0).max(9999),
-        unitPrice: z.number().min(0).max(1_000_000_000).nullish(),
+        unitPrice: rupiahAmount(1_000_000_000).nullish(),
         priceReason: discountReasonSchema.nullish(),
         priceNote: z.string().max(DISCOUNT_NOTE_MAX).nullish(),
       }),
@@ -219,7 +220,7 @@ const notesRouter = router({
     .input(
       z.object({
         id,
-        amount: z.number().min(0).max(1_000_000_000),
+        amount: rupiahAmount(1_000_000_000),
         reason: discountReasonSchema.nullish(),
         note: z.string().max(DISCOUNT_NOTE_MAX).nullish(),
       }),

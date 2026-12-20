@@ -22,12 +22,15 @@ import {
   userHasPermission,
   discountCheckFor,
   assertCanViewReports,
+  canViewReports,
 } from '@/server/lib/tenant'
+import { withoutCostFields } from '@/server/lib/costFields'
 import { offlinePlanCeiling } from '@/domain/sales/offlineSale'
 import { container } from '@/infra/container'
 import { endOfBusinessDay, startOfBusinessDay, toRangeEnd, toRangeStart } from '@/lib/business/timezone'
 import { MONTHLY_TRANSACTION_LIMITS } from '@/lib/plans'
 import { manualDiscountInput, priceOverrideInput } from '@/shared/schemas/manualDiscount'
+import { MONEY_MAX, rupiahAmount } from '@/shared/schemas/money'
 import { loadManualDiscounts } from '@/server/lib/manualDiscountReport'
 import { assertSaleCustomer } from '@/server/lib/saleCustomer'
 
@@ -38,14 +41,14 @@ const transactionItemInput = z.object({
   productName: z.string().optional(),
   productSku: z.string().optional(),
   quantity: z.number().int().positive(),
-  unitPrice: z.number().nonnegative().optional(),
+  unitPrice: rupiahAmount().optional(),
   priceOverride: priceOverrideInput.optional(),
 })
 
 const exchangeInput = z.object({
   transactionId: z.string().uuid(),
   /** The new sale's number, made once on the device so a retry returns the same exchange. */
-  number: z.string().min(6).max(60),
+  number: z.string().min(6).max(50),
   returnLines: z
     .array(
       z.object({
@@ -66,7 +69,7 @@ const exchangeInput = z.object({
     .min(1)
     .max(200),
   paymentMethod: z.enum(['cash', 'card', 'transfer', 'ewallet']).optional(),
-  tendered: z.number().nonnegative().optional(),
+  tendered: rupiahAmount().optional(),
   reason: z.string().trim().min(10, 'Reason must be at least 10 characters').max(500),
 })
 
@@ -108,6 +111,15 @@ async function saleForExchange(userId: string, tenantId: string, transactionId: 
   await assertOutletAccessible(userId, tenantId, sale.outlet_id)
   await requirePermission(userId, tenantId, 'pos.refund.request', sale.outlet_id)
   return sale
+}
+
+/** An exchange plan as the caller may see it: the new items' cost price only for those who see reports. */
+async function planForCaller(
+  userId: string,
+  session: { role?: string | null; tenantId?: string | null },
+  plan: ExchangePlan,
+): Promise<ExchangePlan> {
+  return (await canViewReports(userId, session)) ? plan : withoutCostFields(plan)
 }
 
 export const transactionsRouter = router({
@@ -182,19 +194,19 @@ export const transactionsRouter = router({
   create: protectedProcedure
     .input(
       z.object({
-        transactionId: z.string().min(1).optional(),
+        /** The sale number made on the device (transactions.transaction_id is varchar(50)). */
+        transactionId: z.string().min(1).max(50).optional(),
         outletId: z.string().uuid(),
         deviceId: z.string().uuid().optional(),
         shiftId: z.string().uuid().optional(),
-        status: z.enum(['pending', 'completed']).optional(),
         items: z.array(transactionItemInput).min(1),
         paymentMethod: z.enum(['cash', 'card', 'transfer', 'ewallet']),
-        amountPaid: z.number().nonnegative().optional(),
+        amountPaid: rupiahAmount().optional(),
         /**
          * The promo discount; only with promotionId, and only for a sale already made offline with that
          * promotion. The server checks it against the promotion as it stood at the time of the sale.
          */
-        discountAmount: z.number().nonnegative().default(0),
+        discountAmount: z.number().nonnegative().max(MONEY_MAX).default(0),
         promotionId: z.string().uuid().optional(),
         manualDiscount: manualDiscountInput.optional(),
         notes: z.string().optional(),
@@ -265,10 +277,16 @@ export const transactionsRouter = router({
         shiftId = openThen?.id
       }
 
+      // A sale made now goes into the caller's open shift, as payments.startCheckout requires, so the drawer count
+      // includes it. Only a sale already paid offline may be recorded without one (none was found above).
+      if (!shiftId && !input.offline) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Shift is not open' })
+      }
+
       if (shiftId) {
         const { data: shift, error: shiftError } = await supabaseAdmin
           .from('shifts')
-          .select('id, tenant_id, outlet_id, status, device_id, opened_at, closed_at')
+          .select('id, tenant_id, outlet_id, cashier_user_id, status, device_id, opened_at, closed_at')
           .eq('id', shiftId)
           .eq('tenant_id', tenantId)
           .single()
@@ -279,6 +297,12 @@ export const transactionsRouter = router({
 
         if (shift.outlet_id !== input.outletId) {
           throw new TRPCError({ code: 'BAD_REQUEST', message: 'Shift does not belong to this outlet' })
+        }
+
+        // Another cashier's drawer never takes this caller's sale. An offline sale queued by someone else on a shared
+        // device is refused and kept on the device until that cashier signs in and sends it again.
+        if (shift.cashier_user_id !== ctx.userId) {
+          throw new TRPCError({ code: 'FORBIDDEN', message: 'Only the active shift cashier can checkout this sale' })
         }
 
         if (shift.status !== 'open' && !input.offline) {
@@ -326,9 +350,10 @@ export const transactionsRouter = router({
           shiftId,
           items: input.items,
           paymentMethod: input.paymentMethod,
-          // Every sale gets its payment record. A sale sent here was paid at the counter unless it is pending.
+          // Every sale gets its payment record. A sale sent here was paid at the counter: it is always completed
+          // (a waiting payment goes through payments.startCheckout, which gives it an expiry).
           payment: {
-            instant: (input.status ?? 'completed') === 'completed',
+            instant: true,
             methodCode: input.paymentMethod,
             paymentMethodId: null,
           },
@@ -416,7 +441,7 @@ export const transactionsRouter = router({
       z.object({
         transactionId: z.string().uuid(),
         reason: z.string().min(10, 'Reason must be at least 10 characters'),
-        refundAmount: z.number().positive().optional(),
+        refundAmount: rupiahAmount().min(1).optional(),
         /** Chosen items; without them the request is for refundAmount, or for what is left of the sale. */
         lines: z
           .array(
@@ -458,7 +483,7 @@ export const transactionsRouter = router({
         p_new_items: input.newItems as never,
       })
       if (error) throw approvalError(error)
-      return data as unknown as ExchangePlan
+      return planForCaller(ctx.userId, ctx.session, data as unknown as ExchangePlan)
     }),
 
   /**
@@ -526,8 +551,9 @@ export const transactionsRouter = router({
         reason: input.reason,
         exchange: { returnLines: input.returnLines, newItems: input.newItems, number: input.number },
       })
-      if (applied && outcome?.exchange) return { status: 'done' as const, result: outcome.exchange, plan: priced }
-      return { status: 'pending' as const, approvalId: approval.id, plan: priced }
+      const shown = await planForCaller(ctx.userId, ctx.session, priced)
+      if (applied && outcome?.exchange) return { status: 'done' as const, result: outcome.exchange, plan: shown }
+      return { status: 'pending' as const, approvalId: approval.id, plan: shown }
     }
 
     const { data, error } = await exchangeSale(plan)
@@ -544,7 +570,7 @@ export const transactionsRouter = router({
         metadata: { exchangeOf: input.transactionId, difference: done.difference },
       })
     }
-    return { status: 'done' as const, result: done, plan: priced }
+    return { status: 'done' as const, result: done, plan: await planForCaller(ctx.userId, ctx.session, priced) }
   }),
 
   getById: protectedProcedure.input(z.object({ id: z.string().uuid() })).query(async ({ input, ctx }) => {

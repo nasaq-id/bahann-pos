@@ -774,23 +774,27 @@ export const usersRouter = router({
   }),
 
   /**
-   * Verify a user's PIN (used during approval flow)
-   * Accepts targetUserId to verify kepala toko's PIN, not the requester's
+   * Checks the caller's own approval PIN. Approvals are decided by the approver on their own session
+   * (transactionApprovals.approve), so nobody checks a colleague's PIN here: that let any cashier guess the owner's
+   * PIN or lock it for 15 minutes. targetUserId, when sent, must be the caller.
    */
   verifyPin: protectedProcedure
     .input(
       z.object({
         pin: z.string().min(4).max(6).regex(/^\d+$/, 'PIN harus angka'),
-        targetUserId: z.string().uuid(),
+        targetUserId: z.string().uuid().optional(),
       }),
     )
     .mutation(async ({ input, ctx }) => {
       const tenantId = ctx.session.tenantId!
+      if (input.targetUserId && input.targetUserId !== ctx.userId) {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Hanya PIN Anda sendiri yang bisa diperiksa' })
+      }
 
       const { data: targetUser, error: userError } = await supabaseAdmin
         .from('users')
         .select('id, pin_code_hash, name')
-        .eq('id', input.targetUserId)
+        .eq('id', ctx.userId)
         .eq('tenant_id', tenantId)
         .single()
 
