@@ -20,6 +20,49 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-20 · 200 sales on production, two bug hunts, fixes and migration 084
+
+**Environment.** Production (https://lakupos.vercel.app) on a dedicated trial store, "Bengkel Uji Produksi (test 200)"
+(tenant `64e5f363-8a7e-4199-8cbf-2bd9c9b0243b`, `trial_store = true`, plan custom, WhatsApp off, dummy phone
+numbers, accounts `ci+bengkel-prod-p1220…@lakupos.test`). Writes only through the API and the screens; the database
+was only read. Evidence (scripts, per-sale logs, screenshots) stays in the session scratchpad; the store keeps its
+data as evidence and can be reset from the superadmin panel.
+
+**200-sale run (06:46–07:11 UTC).** Two agents at once: 123 API sales (cashiers 1–2: service notes, counter sales,
+two bursts of 10 at once, double tap, timeout + retry, abandoned QRIS, void with PIN, item refund, Aki shortage,
+shift closes) and 81 screen sales in headless Chrome (cashier 3, 18 offline, reloads, dropped connection while
+paying, double click, closed tab). Result: exactly 200 completed sales (Rp21.477.000) + 6 voided, 0 5xx, none
+doubled or lost; stock of all 10 tracked parts = opening − sold + restocked refunds; `reconcile_tenant` empty.
+startCheckout p50 0,75 s / p95 2,2 s (outside bursts p95 1,3 s); Bayar → receipt on screen ≈2 s quick sale,
+≈4 s note, 0,2 s offline.
+- Found: a note payment retried after its answer was lost was refused (`SERVICE_ORDER_NOT_OPEN`) although recorded
+  (no receipt for the cashier); 4 quick sales made offline after an offline reload had no shift (drawer +Rp210.000);
+  the notes page claimed "all sent" for ~5 s after an offline reload; double click on Bayar closed the dialog; the
+  cash tile read "Cash". Fixed in `3680f46`, re-checked on production (3/3 note retries replayed, offline sale
+  attached to the shift; on screen a–e all pass).
+
+**Bug hunt (07:46–08:34 UTC).** API edge cases/races (427 calls) and the cashier screens (26 sales). Tenant isolation
+held (every probe at another trial tenant's ids refused, its rows unchanged).
+- Critical: a part or discount added to a note while it was being paid was saved on the paid note but never charged
+  nor taken from stock; `transactions.create` let a cashier book cash into another cashier's shift or none.
+- High: a "pending" sale through `transactions.create` held stock forever and could change a closed drawer; goods
+  could not be received for a product below zero; one tap on a card tile recorded the sale as paid.
+- Medium/low: fractional rupiah accepted; 500s on bad input; cashiers received revenue and cost prices; a wrong
+  PIN counted twice (401 → refresh → resend); receipts printed the cashier's phone/email as the store's contact;
+  pending void/refund not shown on the row; cashiers shown approve buttons; no search by number or reprint;
+  promo not re-checked after cart changes; silent voucher; logout after 30 min closed; two tabs renewing the
+  session logged the user out everywhere; English words; phone layout.
+- Fixed in `d8ed8f4` (084 + server), `975611f` (screens, sessions), see their messages. Accepted: an offline-flagged
+  sale skips the stock check (offline by design, shows in reconcile), access token valid ≤15 min after logout.
+
+**Payment switches** (`c5c289f`): owner and superadmin turn each payment method on or off; only ready methods can be
+on. Checked locally against the API: QRIS/transfer/e-wallet locked until set up, cash cannot be turned off, debit
+off removes it from the cashier and leaves the platform template untouched, every change audited. The CI reference
+data now carries the six payment method templates copied from production.
+
+**Local suite on `c5c289f`.** Fresh local database (082 baseline + 083 + 084): 21/21 workshop specs pass after
+following the "Tunai" label (first run 7 failed only on the old "Cash" label).
+
 ## 2026-12-19 · A day of 500+ sales, on-site scenarios, fixes and migration 083
 
 **Environment.** Local only: Supabase in Docker with production's schema (baseline 082, then 083), `next dev` on

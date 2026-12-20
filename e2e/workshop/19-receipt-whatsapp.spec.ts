@@ -35,7 +35,7 @@ test('receipt: sent by WhatsApp straight from the receipt, and the number kept o
     .first()
     .click()
   await drawer.getByRole('button', { name: /Bayar/ }).click()
-  await page.getByRole('button', { name: /^Cash/ }).click()
+  await page.getByRole('button', { name: /^Tunai/ }).click()
   await page.getByRole('button', { name: 'Uang Pas' }).click()
   await page.getByRole('button', { name: /^Konfirmasi/ }).click()
 

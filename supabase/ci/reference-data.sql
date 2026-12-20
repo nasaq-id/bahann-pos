@@ -175,3 +175,16 @@ insert into public.platform_settings (key, value) values
   ('support_wa', '6280000000000'), ('solana_wallet_address', ''), ('solana_rpc_url', ''),
   ('qris_image_url', '')
 on conflict (key) do nothing;
+
+-- The platform's payment method templates (tenant_id null): each store's own rows override them
+-- (src/lib/payment/methodReadiness.ts). Copied from production on 20 Dec 2026.
+insert into public.payment_methods
+select * from json_populate_recordset(null::public.payment_methods, '[
+  {"account_details": null, "code": "cash", "created_at": "2025-11-16 13:26:59.536799+00", "display_order": "1", "fee_amount": "0.00", "fee_percentage": "0.00", "icon": "💵", "id": "b42a5f13-a9eb-4564-98fd-ab0f44c165d3", "instructions": "Pembayaran tunai langsung", "is_active": true, "name": "Cash", "requires_confirmation": false, "tenant_id": null, "type": "instant", "updated_at": "2025-11-16 13:26:59.536799+00"},
+  {"account_details": null, "code": "qris_static", "created_at": "2025-11-16 13:26:59.536799+00", "display_order": "2", "fee_amount": "0.00", "fee_percentage": "0.00", "icon": "📱", "id": "a2d70b40-2b2e-4366-9247-afaa75a75bb7", "instructions": "Scan QR code dan konfirmasi pembayaran", "is_active": true, "name": "QRIS", "requires_confirmation": true, "tenant_id": null, "type": "qris_static", "updated_at": "2025-11-16 13:26:59.536799+00"},
+  {"account_details": null, "code": "bank_transfer", "created_at": "2025-11-16 13:26:59.536799+00", "display_order": "3", "fee_amount": "0.00", "fee_percentage": "0.00", "icon": "🏦", "id": "d6f11981-9f0a-4806-a00c-1b93afd531c2", "instructions": "Transfer ke rekening dan upload bukti", "is_active": true, "name": "Transfer Bank", "requires_confirmation": true, "tenant_id": null, "type": "manual", "updated_at": "2025-11-16 13:26:59.536799+00"},
+  {"account_details": null, "code": "debit_card", "created_at": "2025-11-16 13:26:59.536799+00", "display_order": "4", "fee_amount": "0.00", "fee_percentage": "0.00", "icon": "💳", "id": "77f8e914-fbd5-454d-ae1d-1eda4c498cc3", "instructions": "Proses manual dengan mesin EDC", "is_active": true, "name": "Kartu Debit", "requires_confirmation": true, "tenant_id": null, "type": "manual", "updated_at": "2025-11-16 13:26:59.536799+00"},
+  {"account_details": null, "code": "credit_card", "created_at": "2025-11-16 13:26:59.536799+00", "display_order": "5", "fee_amount": "0.00", "fee_percentage": "0.00", "icon": "💳", "id": "463b5c42-5fb4-498c-8cb6-f056ae07c12e", "instructions": "Proses manual dengan mesin EDC", "is_active": true, "name": "Kartu Kredit", "requires_confirmation": true, "tenant_id": null, "type": "manual", "updated_at": "2025-11-16 13:26:59.536799+00"},
+  {"account_details": null, "code": "ewallet_manual", "created_at": "2025-11-16 13:26:59.536799+00", "display_order": "6", "fee_amount": "0.00", "fee_percentage": "0.00", "icon": "📲", "id": "36c9eacf-98a3-411c-8346-85d61abce231", "instructions": "Transfer via GoPay/OVO/Dana", "is_active": true, "name": "E-Wallet (Manual)", "requires_confirmation": true, "tenant_id": null, "type": "manual", "updated_at": "2025-11-16 13:26:59.536799+00"}
+]')
+on conflict (id) do nothing;

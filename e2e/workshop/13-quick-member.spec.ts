@@ -33,7 +33,7 @@ test('quick cashier: a member picked for a sale is kept on it, and a labour line
   await expect(drawer.getByTestId('sale-member')).toContainText(member.name)
 
   await drawer.getByRole('button', { name: /Bayar/ }).click()
-  await page.getByRole('button', { name: /^Cash/ }).click()
+  await page.getByRole('button', { name: /^Tunai/ }).click()
   await page.getByRole('button', { name: 'Uang Pas' }).click()
   await page.getByRole('button', { name: /^Konfirmasi/ }).click()
   const receipt = receiptDialog(page)
