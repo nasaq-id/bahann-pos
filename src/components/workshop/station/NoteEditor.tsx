@@ -71,6 +71,17 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
   const [paidNote, setPaidNote] = useState<WsNote | null>(null)
   const n: WsNote | undefined = station.notes.find((x) => x.id === noteId) ?? paidNote ?? undefined
   const unsynced = station.unsyncedNoteIds.has(noteId)
+  // Parts on other notes paid on this station but not yet confirmed by the server: the cached stock does not count
+  // them yet, so what is left is shown without them.
+  const unsentParts = new Map<string, number>()
+  for (const other of station.notes)
+    if (other.paid && other.id !== noteId)
+      for (const line of other.items)
+        unsentParts.set(line.productId, (unsentParts.get(line.productId) ?? 0) + line.quantity)
+  const stockLeft = (productId: string) => {
+    const cached = catalog.stock.get(productId)
+    return cached === undefined ? undefined : cached - (unsentParts.get(productId) ?? 0)
+  }
   const outletId = n?.outletId ?? ''
 
   // Online extras: the member's stamp card and vouchers, and the live shift.
@@ -111,11 +122,25 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
   const [priceEdit, setPriceEdit] = useState<{ productId: string; price: number } | null>(null)
   const [discountOpen, setDiscountOpen] = useState(false)
   const [shiftOpen, setShiftOpen] = useState(false)
+  /** The line just added from the search or the scanner, scrolled into view and marked for a moment. */
+  const [addedLine, setAddedLine] = useState<string | null>(null)
+  const addedQty = addedLine ? n?.items.find((i) => i.productId === addedLine)?.quantity : undefined
 
   useEffect(() => {
     const timer = setTimeout(() => setTerm(search.trim().toLowerCase()), 150)
     return () => clearTimeout(timer)
   }, [search])
+
+  // On a phone the lines sit below the fold: without this the cashier cannot see that the item went in.
+  // The line shows once the station has applied the operation, so this runs again when its quantity arrives.
+  useEffect(() => {
+    if (!addedLine) return
+    const row = document.querySelector<HTMLElement>(`[data-note-line="${addedLine}"]`)
+    if (!row) return
+    row.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    const timer = setTimeout(() => setAddedLine(null), 1500)
+    return () => clearTimeout(timer)
+  }, [addedLine, addedQty])
 
   // A note paid online leaves the open list on the next sync, possibly while its
   // receipt is on screen. The receipt is the fragment's second child in both views
@@ -228,7 +253,10 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
       existing?.unitPrice ?? null,
       existing ? keptReason(existing) : null,
     )
+    // The match list closes at once, so the lines do not move after the scroll to the added one.
     setSearch('')
+    setTerm('')
+    setAddedLine(productId)
   }
 
   const savePrice = async (i: Line, change: PriceChange) => {
@@ -539,7 +567,8 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder={t('workshop.note.searchItem')}
-                    className="h-12 w-full border border-border bg-white pl-10 pr-4 text-base text-fg focus:border-primary focus:outline-none"
+                    aria-label={t('workshop.note.searchItem')}
+                    className="h-12 w-full text-ellipsis border border-border bg-white pl-10 pr-4 text-base text-fg focus:border-primary focus:outline-none"
                   />
                 </div>
                 <Button
@@ -564,11 +593,20 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
                       <span className="text-left">
                         {p.itemType === 'SERVICE' && <Wrench className="mr-1 inline h-3.5 w-3.5 text-primary" />}
                         {p.name} <span className="text-muted">{p.sku}</span>
-                        {p.stockBehavior === 'TRACKED' && catalog.stock.has(p.id) && (
-                          <span className="ml-2 text-xs text-muted">
-                            {t('workshop.offline.stock').replace('{n}', String(catalog.stock.get(p.id)))}
-                          </span>
-                        )}
+                        {p.stockBehavior === 'TRACKED' &&
+                          (() => {
+                            const left = stockLeft(p.id)
+                            if (left === undefined) return null
+                            return left > 0 ? (
+                              <span className="ml-2 text-xs text-muted">
+                                {t('workshop.offline.stock').replace('{n}', String(left))}
+                              </span>
+                            ) : (
+                              <span className="ml-2 text-xs font-semibold text-danger">
+                                {t('workshop.offline.stockOut')}
+                              </span>
+                            )
+                          })()}
                       </span>
                       <span className="shrink-0 font-semibold tabular-nums">{formatCurrency(p.price)}</span>
                     </button>
@@ -583,7 +621,12 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
           ) : (
             <div className="divide-y divide-border">
               {n.items.map((i) => (
-                <div key={i.productId} className="flex min-h-14 flex-wrap items-center gap-3 py-2.5">
+                <div
+                  key={i.productId}
+                  data-note-line={i.productId}
+                  // The scroll margin keeps a line scrolled to clear of the sticky total bar below it.
+                  className={`flex min-h-14 scroll-mb-44 flex-wrap items-center gap-3 py-2.5 transition-colors duration-500 sm:scroll-mb-28 ${addedLine === i.productId ? 'bg-primary-soft' : ''}`}
+                >
                   <div className="flex-1 min-w-[160px]">
                     <p className="font-medium text-sm">
                       {i.itemType === 'SERVICE' && <Wrench className="mr-1 inline h-3.5 w-3.5 text-primary" />}

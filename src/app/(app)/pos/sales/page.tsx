@@ -18,6 +18,7 @@ import { printHtmlDocument } from '@/lib/print/printHtmlDocument'
 import { formatCurrency, generateTransactionId } from '@/lib/utils'
 import { offlineDb } from '@/lib/offline/database'
 import { readPosCache, writePosCache } from '@/lib/offline/posCache'
+import { useUnsentQuantities } from '@/lib/offline/unsentStock'
 import { useOffline } from '@/hooks/useOffline'
 import { cancelPendingCheckout } from '@/lib/offline/pendingCancels'
 import {
@@ -437,6 +438,16 @@ export default function SalesTransactionPage() {
 
   const selectedOutlet = outlets?.find((o) => o.id === selectedOutletId)
   const effectiveInventoryList = inventoryList ?? cachedInventoryList
+  // Sales made offline and not yet sent are not in that stock: taken off, so several offline sales cannot sell the
+  // same goods twice. When some are sent, the server's figure is read again.
+  const unsentQuantities = useUnsentQuantities(selectedOutletId || undefined)
+  const unsentTotal = [...unsentQuantities.values()].reduce((sum, q) => sum + q, 0)
+  const [lastUnsentTotal, setLastUnsentTotal] = useState(unsentTotal)
+  useEffect(() => {
+    if (unsentTotal === lastUnsentTotal) return
+    setLastUnsentTotal(unsentTotal)
+    if (unsentTotal < lastUnsentTotal && !isOffline) void utils.stock.getInventoryList.invalidate()
+  }, [unsentTotal, lastUnsentTotal, isOffline, utils])
 
   const filteredOutlets =
     outlets?.filter((o) => {
@@ -467,7 +478,10 @@ export default function SalesTransactionPage() {
   }
 
   type Product = NonNullable<typeof products>[number]
-  const stockOf = (productId: string) => effectiveInventoryList?.find((p) => p.id === productId)?.currentStock
+  const stockOf = (productId: string) => {
+    const known = effectiveInventoryList?.find((p) => p.id === productId)?.currentStock
+    return known === undefined ? undefined : Math.max(0, known - (unsentQuantities.get(productId) ?? 0))
+  }
   const isUntracked = (product: Product) =>
     product.stock_behavior === 'UNTRACKED' || product.stock_behavior === 'CONSUMED'
   const soldOut = (product: Product) => !isUntracked(product) && stockOf(product.id) === 0
@@ -1221,7 +1235,8 @@ export default function SalesTransactionPage() {
                     placeholder={t('pos.search.placeholder')}
                     disabled={!selectedOutletId}
                     aria-label={t('pos.search.placeholder')}
-                    className="h-12 w-full border border-border bg-surface-soft pl-10 pr-10 text-base text-fg focus:border-primary focus:bg-white focus:outline-none disabled:opacity-50"
+                    // Room on the right only while the clear button shows: on a phone the placeholder needs it.
+                    className={`h-12 w-full text-ellipsis border border-border bg-surface-soft pl-10 text-base text-fg focus:border-primary focus:bg-white focus:outline-none disabled:opacity-50 ${productSearch ? 'pr-10' : 'pr-3'}`}
                   />
                   {productSearch && (
                     <button
@@ -1355,8 +1370,9 @@ export default function SalesTransactionPage() {
                             {getInitials(product.name)}
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="flex items-center gap-1.5">
-                              <span className="truncate text-sm font-semibold text-fg md:text-base">
+                            {/* A long name wraps to two lines on a phone instead of being cut after a few words. */}
+                            <span className="flex items-start gap-1.5">
+                              <span className="line-clamp-2 min-w-0 break-words text-sm font-semibold leading-snug text-fg md:text-base">
                                 {product.name}
                               </span>
                               {typeBadge && (
@@ -1365,19 +1381,20 @@ export default function SalesTransactionPage() {
                                 </span>
                               )}
                             </span>
-                            <span className="mt-0.5 block truncate text-xs text-muted">
-                              {product.sku}
+                            {/* Only the SKU gives way to a narrow screen; the stock figure is always shown whole. */}
+                            <span className="mt-0.5 flex min-w-0 items-baseline text-xs text-muted">
+                              <span className="min-w-0 truncate">{product.sku}</span>
                               {!untracked && stock !== undefined && (
                                 <span
-                                  className={
+                                  className={`shrink-0 whitespace-nowrap ${
                                     stock === 0
                                       ? 'font-semibold text-red-700'
                                       : stock <= 10
                                         ? 'font-semibold text-amber-800'
                                         : ''
-                                  }
+                                  }`}
                                 >
-                                  {' · '}
+                                  {product.sku ? '\u00a0·\u00a0' : ''}
                                   {stock === 0 ? 'Habis' : stock <= 10 ? `Sisa ${stock}` : `Stok ${stock}`}
                                 </span>
                               )}
@@ -1482,8 +1499,8 @@ export default function SalesTransactionPage() {
                           <p className="line-clamp-2 text-xs font-semibold leading-snug text-neutral-900 md:text-sm">
                             {product.name}
                           </p>
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-xs font-extrabold text-neutral-900 md:text-sm">
+                          <div className="flex flex-wrap items-center justify-between gap-1">
+                            <span className="whitespace-nowrap text-xs font-extrabold text-neutral-900 md:text-sm">
                               {formatCurrency(product.price || 0)}
                             </span>
                             {typeBadge && (

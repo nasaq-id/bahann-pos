@@ -149,4 +149,4 @@ export async function payCash(page: Page, given?: number) {
 }
 
 /** The receipt preview that opens after a payment. */
-export const receiptDialog = (page: Page) => page.getByRole('dialog', { name: 'Preview Struk' })
+export const receiptDialog = (page: Page) => page.getByRole('dialog', { name: t('pos.receipt.preview') })

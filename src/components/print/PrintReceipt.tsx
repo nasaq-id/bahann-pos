@@ -127,19 +127,19 @@ export const PrintReceipt = forwardRef<HTMLDivElement, PrintReceiptProps>(({ dat
         {/* Transaction Info */}
         <div className="receipt-transaction-info">
           <div className="receipt-row">
-            <span className="receipt-label">No. Transaksi:</span>
+            <span className="receipt-label">{t('receipt.label.number')}:</span>
             <span className="receipt-value">{data.transactionId}</span>
           </div>
           <div className="receipt-row">
-            <span className="receipt-label">Tanggal:</span>
+            <span className="receipt-label">{t('receipt.label.date')}:</span>
             <span className="receipt-value">{data.date}</span>
           </div>
           <div className="receipt-row">
-            <span className="receipt-label">Waktu:</span>
+            <span className="receipt-label">{t('receipt.label.time')}:</span>
             <span className="receipt-value">{data.time}</span>
           </div>
           <div className="receipt-row">
-            <span className="receipt-label">Kasir:</span>
+            <span className="receipt-label">{t('receipt.label.cashier')}:</span>
             <span className="receipt-value">{data.cashier}</span>
           </div>
         </div>
@@ -149,7 +149,7 @@ export const PrintReceipt = forwardRef<HTMLDivElement, PrintReceiptProps>(({ dat
         {data.workshop && (
           <>
             <div className="receipt-row">
-              <span className="receipt-label">Nopol:</span>
+              <span className="receipt-label">{t('receipt.label.plate')}:</span>
               <span className="receipt-value">
                 {data.workshop.plate}
                 {data.workshop.vehicle ? ` · ${data.workshop.vehicle}` : ''}
@@ -157,13 +157,13 @@ export const PrintReceipt = forwardRef<HTMLDivElement, PrintReceiptProps>(({ dat
             </div>
             {data.workshop.mechanic && (
               <div className="receipt-row">
-                <span className="receipt-label">Mekanik:</span>
+                <span className="receipt-label">{t('receipt.label.mechanic')}:</span>
                 <span className="receipt-value">{data.workshop.mechanic}</span>
               </div>
             )}
             {data.workshop.odometerKm != null && (
               <div className="receipt-row">
-                <span className="receipt-label">Kilometer:</span>
+                <span className="receipt-label">{t('receipt.label.odometer')}:</span>
                 <span className="receipt-value">{data.workshop.odometerKm.toLocaleString('id-ID')}</span>
               </div>
             )}
@@ -176,10 +176,10 @@ export const PrintReceipt = forwardRef<HTMLDivElement, PrintReceiptProps>(({ dat
           <table className="receipt-items-table">
             <thead>
               <tr>
-                <th className="text-left">Item</th>
-                <th className="text-center">Qty</th>
-                <th className="text-right">Harga</th>
-                <th className="text-right">Total</th>
+                <th className="text-left">{t('receipt.col.item')}</th>
+                <th className="text-center">{t('receipt.col.qty')}</th>
+                <th className="text-right">{t('receipt.col.price')}</th>
+                <th className="text-right">{t('receipt.col.lineTotal')}</th>
               </tr>
             </thead>
             <tbody>
@@ -187,11 +187,14 @@ export const PrintReceipt = forwardRef<HTMLDivElement, PrintReceiptProps>(({ dat
                 <tr key={index}>
                   <td className="receipt-item-name">
                     <div>{item.name}</div>
-                    <div className="receipt-item-sku">SKU: {item.sku}</div>
+                    <div className="receipt-item-sku">
+                      {t('receipt.sku')}: {item.sku}
+                    </div>
                     {item.listPrice !== undefined && item.listPrice > item.unitPrice && (
                       <div className="receipt-item-sku">
-                        Normal {formatCurrency(item.listPrice)}, hemat{' '}
-                        {formatCurrency((item.listPrice - item.unitPrice) * item.quantity)}
+                        {t('receipt.saved')
+                          .replace('{list}', formatCurrency(item.listPrice))
+                          .replace('{saved}', formatCurrency((item.listPrice - item.unitPrice) * item.quantity))}
                       </div>
                     )}
                   </td>
@@ -209,20 +212,20 @@ export const PrintReceipt = forwardRef<HTMLDivElement, PrintReceiptProps>(({ dat
         {/* Totals */}
         <div className="receipt-totals">
           <div className="receipt-row">
-            <span className="receipt-label">Subtotal:</span>
+            <span className="receipt-label">{t('receipt.label.subtotal')}:</span>
             <span className="receipt-value">{formatCurrency(data.subtotal)}</span>
           </div>
 
           {(data.discount ?? 0) > 0 && (
             <div className="receipt-row">
-              <span className="receipt-label">Diskon:</span>
+              <span className="receipt-label">{t('receipt.label.discount')}:</span>
               <span className="receipt-value receipt-discount">-{formatCurrency(data.discount ?? 0)}</span>
             </div>
           )}
 
           {(data.tax ?? 0) > 0 && (
             <div className="receipt-row">
-              <span className="receipt-label">PPN (10%):</span>
+              <span className="receipt-label">{t('receipt.label.tax')}:</span>
               <span className="receipt-value">{formatCurrency(data.tax ?? 0)}</span>
             </div>
           )}
@@ -230,7 +233,7 @@ export const PrintReceipt = forwardRef<HTMLDivElement, PrintReceiptProps>(({ dat
           <div className="receipt-divider-bold"></div>
 
           <div className="receipt-row receipt-total-row">
-            <span className="receipt-label">TOTAL:</span>
+            <span className="receipt-label">{t('receipt.label.total')}:</span>
             <span className="receipt-value">{formatCurrency(data.total)}</span>
           </div>
         </div>
@@ -244,12 +247,12 @@ export const PrintReceipt = forwardRef<HTMLDivElement, PrintReceiptProps>(({ dat
             <span className="receipt-value receipt-payment-method">{methodLabel}</span>
           </div>
           <div className="receipt-row">
-            <span className="receipt-label">Bayar:</span>
+            <span className="receipt-label">{t('receipt.label.paid')}:</span>
             <span className="receipt-value">{formatCurrency(data.payment.amount)}</span>
           </div>
           {data.payment.change > 0 && (
             <div className="receipt-row">
-              <span className="receipt-label">Kembalian:</span>
+              <span className="receipt-label">{t('receipt.label.change')}:</span>
               <span className="receipt-value receipt-change">{formatCurrency(data.payment.change)}</span>
             </div>
           )}
@@ -260,11 +263,11 @@ export const PrintReceipt = forwardRef<HTMLDivElement, PrintReceiptProps>(({ dat
             <div className="receipt-divider"></div>
             <div className="receipt-notes">
               <p>
-                Member {loyalty.member.code ?? ''} · {loyalty.member.name}
+                {t('receipt.member')} {loyalty.member.code ?? ''} · {loyalty.member.name}
               </p>
               {loyalty.voucherUsed && (
                 <p>
-                  Voucher {loyalty.voucherUsed.code}: -{formatCurrency(loyalty.voucherUsed.discount)}
+                  {t('receipt.voucher')} {loyalty.voucherUsed.code}: -{formatCurrency(loyalty.voucherUsed.discount)}
                 </p>
               )}
               {loyalty.stamps && (
@@ -297,9 +300,9 @@ export const PrintReceipt = forwardRef<HTMLDivElement, PrintReceiptProps>(({ dat
 
         {/* Footer */}
         <div className="receipt-footer">
-          <p className="receipt-thank-you">Terima Kasih Atas Kunjungan Anda</p>
-          <p className="receipt-footer-text">Barang yang sudah dibeli tidak dapat dikembalikan</p>
-          <p className="receipt-footer-text">Simpan struk ini sebagai bukti pembayaran</p>
+          <p className="receipt-thank-you">{t('receipt.footer.thanks')}</p>
+          <p className="receipt-footer-text">{t('receipt.footer.noReturns')}</p>
+          <p className="receipt-footer-text">{t('receipt.footer.keep')}</p>
         </div>
       </div>
     </div>

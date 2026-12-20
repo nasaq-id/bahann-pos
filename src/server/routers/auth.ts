@@ -14,6 +14,8 @@ import { generateResetToken, sendNewUserNotification, sendWelcomeEmail, sendVeri
 import { AppError } from '@/shared/exceptions/AppError'
 import { checkRateLimit, RateLimitPresets } from '@/lib/security/rateLimiter'
 import { logger } from '@/lib/logger'
+import { revokeAccessToken } from '@/server/lib/accessTokenRevocation'
+import { decodeJWT } from '@/lib/jwt'
 import { container } from '@/infra/container'
 import { supabaseAdmin } from '@/infra/supabase/server'
 
@@ -260,9 +262,9 @@ export const authRouter = router({
    * Logout user (with Audit Logging and Refresh Token Revocation)
    */
   logout: protectedProcedure.mutation(async ({ ctx }) => {
-    // Access tokens are short-lived stateless JWTs, so there is no server-side
-    // session record to remove here. Revoking the refresh token below is what
-    // ends the session persistently — the access token then expires on its own.
+    // Access tokens are short-lived stateless JWTs: logout records this one as revoked
+    // (migration 085) so it stops working at once, and revokes the refresh token so the
+    // session cannot be renewed.
     //
     // Impersonation is different: it is a session row, so logging out must close
     // it and drop the overlay cookie. Otherwise the next sign-in from this browser
@@ -274,6 +276,16 @@ export const authRouter = router({
       logger.error('Failed to close impersonation session on logout', error)
     }
     await deleteImpersonationCookie()
+
+    // The access token this browser holds stops working now, not when it expires.
+    if (ctx.accessToken) {
+      try {
+        const exp = (decodeJWT(ctx.accessToken) as { exp?: number } | null)?.exp
+        await revokeAccessToken(ctx.accessToken, realUserId, exp)
+      } catch (error) {
+        logger.error('Failed to revoke the access token on logout', error)
+      }
+    }
 
     const refreshToken = await getRefreshCookie()
     if (refreshToken) {

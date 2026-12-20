@@ -4,6 +4,7 @@ import superjson from 'superjson'
 import { verifyJWT, JWTPayload } from '@/lib/jwt'
 import { parseAuthCookieFromHeader } from '@/lib/cookies'
 import { logger } from '@/lib/logger'
+import { isAccessTokenRevoked } from '@/server/lib/accessTokenRevocation'
 import { getTenantId, hasStaffPermission, userHasPermission } from '@/server/lib/tenant'
 import { appErrorToTrpcCode } from '@/server/lib/errors'
 import { errorRef, INTERNAL_ERROR_PREFIX } from '@/server/lib/errorReport'
@@ -58,6 +59,8 @@ export async function createContext(opts: FetchCreateContextFnOptions) {
   if (token) {
     try {
       const decoded = verifyJWT(token)
+      // A token ended by its logout is refused at once, not only when it expires (migration 085).
+      if (await isAccessTokenRevoked(token, (decoded as { exp?: number }).exp)) throw new Error('Access token revoked')
       userId = decoded.userId
 
       // The signed JWT is the single source of truth for session data.
@@ -127,6 +130,8 @@ export async function createContext(opts: FetchCreateContextFnOptions) {
   return {
     userId,
     session,
+    /** The access token this request carried, so logout can revoke it. */
+    accessToken: userId ? token : null,
     req: opts.req,
   }
 }
