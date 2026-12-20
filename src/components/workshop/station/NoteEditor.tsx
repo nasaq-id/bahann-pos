@@ -137,7 +137,29 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
     if (!addedLine) return
     const row = document.querySelector<HTMLElement>(`[data-note-line="${addedLine}"]`)
     if (!row) return
-    row.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    // Measured against the sticky total bar rather than with scrollIntoView, which leaves the line under the bar
+    // on a phone (the bar sits inside the same scrolling area).
+    const bar = document.querySelector<HTMLElement>('[data-note-total-bar]')
+    let box: HTMLElement | null = row.parentElement
+    while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement
+    const scroller = box ?? document.scrollingElement
+    if (scroller) {
+      const rowRect = row.getBoundingClientRect()
+      const top = box ? box.getBoundingClientRect().top : 0
+      const bottom = bar
+        ? bar.getBoundingClientRect().top
+        : box
+          ? box.getBoundingClientRect().bottom
+          : window.innerHeight
+      const gap = 8
+      const delta =
+        rowRect.bottom > bottom - gap
+          ? rowRect.bottom - (bottom - gap)
+          : rowRect.top < top + gap
+            ? rowRect.top - (top + gap)
+            : 0
+      if (delta !== 0) scroller.scrollBy({ top: delta, behavior: 'smooth' })
+    }
     const timer = setTimeout(() => setAddedLine(null), 1500)
     return () => clearTimeout(timer)
   }, [addedLine, addedQty])
@@ -716,7 +738,10 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
         )}
 
         {isOpen && (
-          <div className="glass-bar sticky bottom-0 z-30 -mx-4 rounded-none border-t border-border bg-white/95 px-4 py-3 backdrop-blur md:mx-0 md:rounded-xl md:border">
+          <div
+            data-note-total-bar
+            className="glass-bar sticky bottom-0 z-30 -mx-4 rounded-none border-t border-border bg-white/95 px-4 py-3 backdrop-blur md:mx-0 md:rounded-xl md:border"
+          >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-xs text-muted">
