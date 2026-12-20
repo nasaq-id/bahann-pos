@@ -33,6 +33,9 @@ test('phone: each line added to a note scrolls clear of the total bar', async ({
       }, item.name),
       `line ${item.name} below the total bar`,
     ).toBeGreaterThanOrEqual(0)
+    // The search stays on screen for the next item.
+    const box = await page.getByPlaceholder(t('workshop.note.searchItem')).boundingBox()
+    expect(box && box.y >= 0 && box.y + box.height <= 844, 'search box on screen').toBe(true)
   }
   await api(page).m('workshop.notes.cancel', { id: noteId, reason: 'E2E phone scroll' })
 })

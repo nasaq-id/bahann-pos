@@ -145,7 +145,12 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
     const scroller = box ?? document.scrollingElement
     if (scroller) {
       const rowRect = row.getBoundingClientRect()
-      const top = box ? box.getBoundingClientRect().top : 0
+      // Below the search, which stays at the top of the screen.
+      const search = document.querySelector<HTMLElement>('[data-note-search]')
+      const top = Math.max(
+        box ? box.getBoundingClientRect().top : 0,
+        search ? search.getBoundingClientRect().bottom : 0,
+      )
       const bottom = bar
         ? bar.getBoundingClientRect().top
         : box
@@ -573,9 +578,10 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
           )}
         </SectionCard>
 
-        <SectionCard title={t('workshop.note.items')}>
+        {/* Not clipped, so the search can stay at the top of the screen while the lines scroll under it. */}
+        <SectionCard title={t('workshop.note.items')} className="!overflow-visible">
           {isOpen && (
-            <div className="mb-4">
+            <div data-note-search className="sticky top-0 z-20 -mx-4 mb-4 bg-white px-4 py-2 md:-mx-6 md:px-6">
               <form
                 className="flex gap-2"
                 onSubmit={(e) => {
