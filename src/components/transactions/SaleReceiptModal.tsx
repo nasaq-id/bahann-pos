@@ -121,5 +121,14 @@ function receiptOf(
       change: Number(sale.changeAmount ?? 0),
     },
     notes: extra.notes || undefined,
+    workshop: sale.workshop
+      ? {
+          plate: sale.workshop.plate,
+          vehicle: sale.workshop.vehicle,
+          mechanic: sale.workshop.mechanic,
+          odometerKm: sale.workshop.odometerKm,
+          member: sale.workshop.member,
+        }
+      : undefined,
   }
 }

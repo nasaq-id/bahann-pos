@@ -25,7 +25,7 @@ import {
   canViewReports,
 } from '@/server/lib/tenant'
 import { withoutCostFields } from '@/server/lib/costFields'
-import { cardKindBySale } from '@/server/lib/saleMethodDetail'
+import { cardKindBySale, serviceNoteOfSale } from '@/server/lib/saleMethodDetail'
 import { offlinePlanCeiling } from '@/domain/sales/offlineSale'
 import { container } from '@/infra/container'
 import { endOfBusinessDay, startOfBusinessDay, toRangeEnd, toRangeStart } from '@/lib/business/timezone'
@@ -589,7 +589,9 @@ export const transactionsRouter = router({
     }
     const cardKind =
       sale.paymentMethod === 'card' ? (await cardKindBySale(tenantId, [sale.id])).get(sale.id) : undefined
-    return { ...sale, paymentMethod: cardKind ?? sale.paymentMethod }
+    // A service note's sale reprints with its plate, mechanic and member, as the receipt at payment did.
+    const workshop = await serviceNoteOfSale(tenantId, sale.id)
+    return { ...sale, paymentMethod: cardKind ?? sale.paymentMethod, workshop }
   }),
 
   /**

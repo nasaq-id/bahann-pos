@@ -1822,7 +1822,7 @@
   "receipt.method.cash": "Tunai",
   "receipt.method.qris": "QRIS",
   "receipt.method.transfer": "Transfer",
-  "receipt.method.debit": "Debit",
+  "receipt.method.debit": "Kartu Debit",
   "receipt.method.credit": "Kartu Kredit",
   "receipt.method.card": "Kartu",
   "receipt.method.ewallet": "E-wallet",

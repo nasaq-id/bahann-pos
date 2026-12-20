@@ -1822,7 +1822,7 @@
   "receipt.method.cash": "Cash",
   "receipt.method.qris": "QRIS",
   "receipt.method.transfer": "Transfer",
-  "receipt.method.debit": "Debit",
+  "receipt.method.debit": "Debit card",
   "receipt.method.credit": "Credit card",
   "receipt.method.card": "Card",
   "receipt.method.ewallet": "E-wallet",

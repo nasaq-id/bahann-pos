@@ -340,7 +340,15 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
       discount,
       total,
       payment: { method: args.method, amount: args.amountPaid, change: args.change },
-      notes: args.offline ? t('workshop.offline.receiptNote') : undefined,
+      // The same closing line as the cashier screen's receipt and a reprint.
+      notes: [
+        branding?.storeName
+          ? t('pos.receipt.thanksAt').replace('{store}', branding.storeName)
+          : t('pos.receipt.thanks'),
+        args.offline ? t('workshop.offline.receiptNote') : '',
+      ]
+        .filter(Boolean)
+        .join(' • '),
       workshop: {
         plate: n.vehicle.plateNumber,
         vehicle: [n.vehicle.brand, n.vehicle.model].filter(Boolean).join(' ') || undefined,

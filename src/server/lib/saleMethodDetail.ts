@@ -28,3 +28,37 @@ export async function cardKindBySale(tenantId: string, saleIds: string[]): Promi
   }
   return kinds
 }
+
+/** The service note a sale paid, as its receipt prints it: plate, vehicle, mechanic, odometer and member. */
+export interface SaleServiceNote {
+  plate: string
+  vehicle?: string
+  mechanic?: string
+  odometerKm: number | null
+  member?: { name: string; code: string | null }
+}
+
+export async function serviceNoteOfSale(tenantId: string, saleId: string): Promise<SaleServiceNote | null> {
+  const { data, error } = await supabaseAdmin
+    .from('service_orders')
+    .select(
+      'odometer_km, vehicles(plate_number, brand, model), mechanics(name), customers(name, is_member, member_code)',
+    )
+    .eq('tenant_id', tenantId)
+    .eq('transaction_id', saleId)
+    .maybeSingle()
+  if (error) throw new Error(`Failed to read the sale's service note: ${error.message}`)
+  // PostgREST gives a to-one embed as an object; the client's types allow an array too.
+  const one = <T>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null))
+  const vehicle = one<{ plate_number: string; brand: string | null; model: string | null }>(data?.vehicles)
+  if (!data || !vehicle) return null
+  const customer = one<{ name: string; is_member: boolean; member_code: string | null }>(data.customers)
+  const mechanic = one<{ name: string }>(data.mechanics)
+  return {
+    plate: vehicle.plate_number,
+    vehicle: [vehicle.brand, vehicle.model].filter(Boolean).join(' ') || undefined,
+    mechanic: mechanic?.name ?? undefined,
+    odometerKm: data.odometer_km,
+    member: customer?.is_member ? { name: customer.name, code: customer.member_code } : undefined,
+  }
+}
