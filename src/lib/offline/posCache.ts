@@ -3,9 +3,10 @@ import { logger } from '@/lib/logger'
 
 /**
  * The quick cashier's offline copy of products, outlets and stock per outlet, in IndexedDB.
- * Keys: 'products', 'outlets', 'inventory:<outletId>'.
+ * Keys: 'products', 'outlets', 'inventory:<outletId>', 'shift:<outletId>' (the cashier's open shift, so a sale
+ * made offline after a reload still belongs to it).
  */
-export type PosCacheKey = 'products' | 'outlets' | `inventory:${string}`
+export type PosCacheKey = 'products' | 'outlets' | `inventory:${string}` | `shift:${string}`
 
 // Where the same lists lived in localStorage before; moved over on first read, then removed.
 const LEGACY_KEYS: Record<string, (key: PosCacheKey) => string> = {
@@ -14,8 +15,9 @@ const LEGACY_KEYS: Record<string, (key: PosCacheKey) => string> = {
   inventory: (key) => `lakupos-inventory-cache:${key.slice('inventory:'.length)}`,
 }
 
-function legacyKey(key: PosCacheKey): string {
-  return LEGACY_KEYS[key.split(':')[0]](key)
+function legacyKey(key: PosCacheKey): string | null {
+  const legacy = LEGACY_KEYS[key.split(':')[0]]
+  return legacy ? legacy(key) : null
 }
 
 /** The signed-in user's email: a cache saved by another login on this device is not used. */
@@ -30,8 +32,9 @@ function cacheOwner(): string {
 export async function writePosCache(key: PosCacheKey, value: unknown): Promise<void> {
   try {
     await offlineDb.posCache.put({ key, owner: cacheOwner(), value, savedAt: Date.now() })
+    const legacy = legacyKey(key)
     try {
-      localStorage.removeItem(legacyKey(key))
+      if (legacy) localStorage.removeItem(legacy)
     } catch {}
   } catch (err) {
     // The live data still works; only the offline fallback is stale.
@@ -44,7 +47,8 @@ export async function readPosCache<T>(key: PosCacheKey): Promise<T | undefined> 
     const row = await offlineDb.posCache.get(key)
     if (row) return row.owner === cacheOwner() ? (row.value as T) : undefined
 
-    const legacy = localStorage.getItem(legacyKey(key))
+    const legacyName = legacyKey(key)
+    const legacy = legacyName ? localStorage.getItem(legacyName) : null
     if (!legacy) return undefined
     const value = JSON.parse(legacy) as T
     await writePosCache(key, value)

@@ -55,16 +55,21 @@ export function workshopCheckoutError(message: string): TRPCError | null {
  * Reads an open note into checkout items at their agreed prices and, when a voucher code is given, checks the
  * voucher and works out its discount. Nothing is written: pos_checkout claims the voucher, and cancels the note's
  * earlier unpaid checkouts, in the same database transaction as the sale.
+ *
+ * `replay`: the sale number is already recorded (the cashier's first request went through but its answer was
+ * lost). The note is then no longer open and its voucher already used; pos_checkout returns the stored sale
+ * before it looks at either, so they are not checked here.
  */
 export async function readNoteCheckout(
   tenantId: string,
   outletId: string,
   serviceOrderId: string,
   voucherCode: string | undefined,
+  options: { replay?: boolean } = {},
 ): Promise<NoteCheckout> {
   const order = await container.workshopRepo().getServiceOrder(tenantId, serviceOrderId)
   if (!order) domainError(DomainErrorCode.SERVICE_ORDER_NOT_FOUND)
-  if (order.status !== 'open') domainError(DomainErrorCode.SERVICE_ORDER_NOT_OPEN)
+  if (order.status !== 'open' && !options.replay) domainError(DomainErrorCode.SERVICE_ORDER_NOT_OPEN)
   if (order.outletId !== outletId) {
     throw new TRPCError({ code: 'BAD_REQUEST', message: 'Service note belongs to another outlet' })
   }
@@ -83,7 +88,7 @@ export async function readNoteCheckout(
   const subtotal = items.reduce((s, i) => s + i.agreedUnitPrice * i.quantity, 0)
 
   let voucher: NoteCheckout['voucher'] = null
-  if (voucherCode?.trim()) {
+  if (voucherCode?.trim() && !options.replay) {
     if (!order.customer?.isMember) domainError(DomainErrorCode.NOT_A_MEMBER)
     const code = voucherCode.trim().toUpperCase()
     const { data: found, error } = await supabaseAdmin
@@ -125,4 +130,17 @@ export async function readNoteCheckout(
     voucher,
     manualDiscount: order.manualDiscount,
   }
+}
+
+/** True when this store already recorded a sale under this number (a retried checkout). */
+export async function saleNumberRecorded(tenantId: string, transactionNumber: string | undefined): Promise<boolean> {
+  if (!transactionNumber) return false
+  const { data, error } = await supabaseAdmin
+    .from('transactions')
+    .select('id')
+    .eq('tenant_id', tenantId)
+    .eq('transaction_id', transactionNumber)
+    .maybeSingle()
+  if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
+  return !!data
 }

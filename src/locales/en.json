@@ -734,6 +734,7 @@
   "workshop.offline.offline": "Offline",
   "workshop.offline.waiting": "{n} change(s) waiting to be sent",
   "workshop.offline.allSent": "Everything is saved on the server",
+  "workshop.offline.checking": "Checking what is saved on this device…",
   "workshop.offline.dataAt": "Items & members as of {time}",
   "workshop.offline.failedCount": "{n} change(s) refused by the server, please review",
   "workshop.offline.foreign": "{n} change(s) from another account on this browser are unsent; sign in as that account to send them",

@@ -406,6 +406,24 @@ export default function SalesTransactionPage() {
     { outletId: selectedOutletId },
     { enabled: !!selectedOutletId && !isOffline },
   )
+  // The open shift as last seen online: a sale made offline after the page was reloaded offline still belongs to it.
+  const [cachedShiftId, setCachedShiftId] = useState<string | null>(null)
+  useEffect(() => {
+    setCachedShiftId(null)
+    if (!selectedOutletId) return
+    let current = true
+    readPosCache<{ id: string } | null>(`shift:${selectedOutletId}`).then((value) => {
+      if (current) setCachedShiftId(value?.id ?? null)
+    })
+    return () => {
+      current = false
+    }
+  }, [selectedOutletId])
+  useEffect(() => {
+    if (!selectedOutletId || !shiftChecked || isOffline) return
+    void writePosCache(`shift:${selectedOutletId}`, activeShift ? { id: activeShift.id } : null)
+    setCachedShiftId(activeShift?.id ?? null)
+  }, [activeShift, shiftChecked, isOffline, selectedOutletId])
 
   const selectedOutlet = outlets?.find((o) => o.id === selectedOutletId)
   const effectiveInventoryList = inventoryList ?? cachedInventoryList
@@ -910,7 +928,7 @@ export default function SalesTransactionPage() {
           transactionId: number,
           outletId: selectedOutletId,
           userId: getUserId(),
-          shiftId: activeShift?.id,
+          shiftId: activeShift?.id ?? cachedShiftId ?? undefined,
           items: cart.map((item) => ({
             productId: item.productId,
             productName: item.productName,

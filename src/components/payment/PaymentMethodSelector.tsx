@@ -80,7 +80,7 @@ export function PaymentMethodSelector({ value, onChange, amount, disabled = fals
   })
   const listedCash = listed.find((m) => m.type === 'cash')
   const methods: PaymentMethodOption[] = [
-    listedCash ? { ...listedCash, isActive: true } : cashOption,
+    listedCash ? { ...listedCash, name: t('payment.title.cash'), isActive: true } : cashOption,
     ...listed.filter((m) => m.type !== 'cash'),
   ]
 

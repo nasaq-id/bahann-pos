@@ -246,11 +246,30 @@ export const transactionsRouter = router({
       const occurredAt = input.offline ? new Date(input.offline.occurredAt) : undefined
       let shiftWindow: { openedAt: Date | null; closedAt: Date | null } | null = null
 
-      if (input.shiftId) {
+      // An offline sale queued without its shift (older app, or a page reloaded offline): it belongs to the shift
+      // this cashier had open at this outlet when the sale was made, so the drawer count includes it.
+      let shiftId = input.shiftId
+      if (!shiftId && input.offline) {
+        const at = new Date(input.offline.occurredAt).toISOString()
+        const { data: openThen } = await supabaseAdmin
+          .from('shifts')
+          .select('id')
+          .eq('tenant_id', tenantId)
+          .eq('outlet_id', input.outletId)
+          .eq('cashier_user_id', ctx.userId)
+          .lte('opened_at', at)
+          .or(`closed_at.is.null,closed_at.gte.${at}`)
+          .order('opened_at', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+        shiftId = openThen?.id
+      }
+
+      if (shiftId) {
         const { data: shift, error: shiftError } = await supabaseAdmin
           .from('shifts')
           .select('id, tenant_id, outlet_id, status, device_id, opened_at, closed_at')
-          .eq('id', input.shiftId)
+          .eq('id', shiftId)
           .eq('tenant_id', tenantId)
           .single()
 
@@ -304,7 +323,7 @@ export const transactionsRouter = router({
           outletId: input.outletId,
           cashierId: ctx.userId,
           deviceId: input.deviceId,
-          shiftId: input.shiftId,
+          shiftId,
           items: input.items,
           paymentMethod: input.paymentMethod,
           // Every sale gets its payment record. A sale sent here was paid at the counter unless it is pending.

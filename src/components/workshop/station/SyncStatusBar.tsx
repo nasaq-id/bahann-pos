@@ -50,6 +50,16 @@ export function SyncStatusBar({ status, notes, snapshotAt }: Props) {
     </Button>
   )
 
+  // The device's queue is still being read (it can take a few seconds after a reload): claim nothing yet.
+  if (!notes.loaded) {
+    return (
+      <div role="status" className="flex items-center justify-end gap-1 text-xs text-muted">
+        <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden />
+        <span>{t('workshop.offline.checking')}</span>
+      </div>
+    )
+  }
+
   // All sent and online: one quiet line, no coloured bar.
   if (calm) {
     return (

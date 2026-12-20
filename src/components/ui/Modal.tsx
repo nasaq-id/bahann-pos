@@ -59,8 +59,16 @@ export function Modal({
     closeRef.current = onClose
   })
 
+  // A double-click on the button that opens a dialog must not close it again: its second click lands on the backdrop.
+  const openedAtRef = useRef(0)
+  const closeFromBackdrop = () => {
+    if (Date.now() - openedAtRef.current < 500) return
+    onClose()
+  }
+
   useEffect(() => {
     if (!isOpen) return
+    openedAtRef.current = Date.now()
     stack.push(id)
     document.body.style.overflow = 'hidden'
     const handleEscape = (e: KeyboardEvent) => {
@@ -82,7 +90,7 @@ export function Modal({
     <div className="fixed inset-0 z-[70] overflow-y-auto" data-testid={testId}>
       <div
         className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
-        onClick={closeOnBackdropClick ? onClose : undefined}
+        onClick={closeOnBackdropClick ? closeFromBackdrop : undefined}
         aria-hidden="true"
       />
 

@@ -734,6 +734,7 @@
   "workshop.offline.offline": "Offline",
   "workshop.offline.waiting": "{n} perubahan menunggu dikirim",
   "workshop.offline.allSent": "Semua perubahan sudah tersimpan di server",
+  "workshop.offline.checking": "Memeriksa data yang tersimpan di perangkat…",
   "workshop.offline.dataAt": "Data barang & member per {time}",
   "workshop.offline.failedCount": "{n} perubahan ditolak server, perlu dicek",
   "workshop.offline.foreign": "{n} perubahan dari akun lain di browser ini belum terkirim; masuk dengan akun itu untuk mengirimnya",

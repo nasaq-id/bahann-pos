@@ -10,7 +10,12 @@ import { createAuditLog } from '@/lib/audit'
 import { MONTHLY_TRANSACTION_LIMITS } from '@/lib/plans'
 import { normalizeReference, qrisWithAmount } from '@/lib/payment/qrisPayload'
 import { manualDiscountInput, priceOverrideInput } from '@/shared/schemas/manualDiscount'
-import { readNoteCheckout, workshopCheckoutError, type NoteCheckout } from '@/server/lib/workshopSale'
+import {
+  readNoteCheckout,
+  saleNumberRecorded,
+  workshopCheckoutError,
+  type NoteCheckout,
+} from '@/server/lib/workshopSale'
 import { assertSaleCustomer } from '@/server/lib/saleCustomer'
 
 type CheckoutMethod = 'cash' | 'qris' | 'bank_transfer' | 'ewallet' | 'debit' | 'credit'
@@ -228,7 +233,10 @@ export async function runCheckout(ctx: CheckoutContext, input: StartCheckoutInpu
       : await container.listTransactionsUseCase().getPlanUsage(input.outletId, plan, planLimits)
 
   const note: NoteCheckout | null = input.serviceOrderId
-    ? await readNoteCheckout(tenantId, input.outletId, input.serviceOrderId, input.voucherCode)
+    ? await readNoteCheckout(tenantId, input.outletId, input.serviceOrderId, input.voucherCode, {
+        // A retry of a note payment whose answer was lost: the note is paid now, the stored sale is returned.
+        replay: await saleNumberRecorded(tenantId, input.transactionId),
+      })
     : null
 
   // A promo discount is priced on the server from its code; an amount without a code is not accepted.

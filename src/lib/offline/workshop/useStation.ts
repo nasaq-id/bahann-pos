@@ -110,6 +110,8 @@ export interface StationNotes {
   foreign: number
   /** Note ids with operations still waiting. */
   unsyncedNoteIds: Set<string>
+  /** False until this device's saved notes and queue have been read: until then nothing is known to be sent. */
+  loaded: boolean
 }
 
 export function useStationNotes(lookups: StationLookups): StationNotes {
@@ -119,9 +121,9 @@ export function useStationNotes(lookups: StationLookups): StationNotes {
         offlineDb.wsNotes.toArray(),
         offlineDb.wsOutbox.orderBy('seq').toArray(),
       ])
-      return { notes, outbox }
+      return { notes, outbox, loaded: true }
     },
-    { notes: [] as WsNote[], outbox: [] as WsOutboxItem[] },
+    { notes: [] as WsNote[], outbox: [] as WsOutboxItem[], loaded: false },
   )
 
   return useMemo(() => {
@@ -139,6 +141,7 @@ export function useStationNotes(lookups: StationLookups): StationNotes {
       failed: mine.filter((o) => o.status === 'failed'),
       foreign: raw.outbox.filter((o) => o.owner !== owner && o.status !== 'done').length,
       unsyncedNoteIds: new Set(pending.map((o) => o.noteId).filter((id): id is string => !!id)),
+      loaded: raw.loaded,
     }
   }, [raw, lookups])
 }
