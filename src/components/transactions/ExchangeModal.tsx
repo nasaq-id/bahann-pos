@@ -25,6 +25,8 @@ interface NewItem {
 export interface ExchangeOutcome {
   status: 'done' | 'pending'
   newNumber?: string
+  /** The new sale an exchange made, to show its receipt. */
+  newSaleId?: string
   difference: number
   change?: number
 }
@@ -125,6 +127,7 @@ export function ExchangeModal({
           ? {
               status: 'done',
               newNumber: out.result.newNumber,
+              newSaleId: out.result.newSaleId,
               difference: out.result.difference,
               change: out.result.change,
             }

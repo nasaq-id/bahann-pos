@@ -200,10 +200,14 @@ export function PeriodPills({
           <button
             type="button"
             aria-pressed={!!span}
+            aria-label={t('period.custom')}
+            title={t('period.custom')}
             className={`${pill(!!span)} inline-flex items-center justify-center gap-1`}
             onClick={() => onSpanChange(span ?? defaultSpan(today))}
           >
-            <CalendarDays className="h-3.5 w-3.5" /> {t('period.custom')}
+            {/* On a phone the calendar icon alone, so the pills fit a 390px screen without being cut off. */}
+            <CalendarDays className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span className="hidden sm:inline">{t('period.custom')}</span>
           </button>
         )}
       </div>

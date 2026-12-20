@@ -65,8 +65,11 @@ export function PaymentMethodSelector({ value, onChange, amount, disabled = fals
     type: 'cash',
     name: t('payment.title.cash'),
     icon: getMethodIcon('cash'),
+    description: t('payment.methodDesc.cash'),
     isActive: true,
   }
+  // The tile says what happens at the counter, from the locale file: the stored template instructions promised
+  // steps the screens do not have (a transfer proof upload) and were not translated.
   const listed: PaymentMethodOption[] = (data ?? []).map((method) => {
     const mappedType = mapDatabaseCodeToType(method.code)
     return {
@@ -74,7 +77,7 @@ export function PaymentMethodSelector({ value, onChange, amount, disabled = fals
       type: mappedType,
       name: method.name,
       icon: getMethodIcon(mappedType),
-      description: method.instructions ?? undefined,
+      description: t(`payment.methodDesc.${mappedType}`),
       isActive: method.is_active === true,
     }
   })

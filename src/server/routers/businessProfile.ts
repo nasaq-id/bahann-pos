@@ -32,13 +32,15 @@ function logoPath(url: string | null | undefined, tenantId: string): string | nu
 async function currentBranding(tenantId: string) {
   const { data, error } = await supabaseAdmin
     .from('tenants')
-    .select('display_name, logo_url')
+    .select('name, display_name, logo_url')
     .eq('id', tenantId)
     .maybeSingle()
   if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
   return {
     displayName: (data?.display_name as string | null) ?? null,
     logoUrl: (data?.logo_url as string | null) ?? null,
+    /** The name printed on receipts: the display name, else the store's registered name. */
+    storeName: (data?.display_name as string | null) || (data?.name as string | null) || null,
   }
 }
 
@@ -209,7 +211,7 @@ export const businessProfileRouter = router({
   /** The store's name and logo for the sidebar (migration 071); null fields mean the Laku POS ones. */
   branding: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = ctx.session?.tenantId
-    if (!tenantId) return { displayName: null, logoUrl: null }
+    if (!tenantId) return { displayName: null, logoUrl: null, storeName: null }
     return currentBranding(tenantId)
   }),
 

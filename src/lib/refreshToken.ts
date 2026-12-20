@@ -180,6 +180,54 @@ export class RefreshTokenRejectedError extends Error {
 }
 
 /**
+ * How long a refresh token that has just been rotated is still accepted, as Auth0 and Okta allow. Two tabs (or two
+ * requests of one tab after a laptop wakes) renewing the same expired session at the same moment present the same
+ * refresh token; without this the second one counted as theft and every session of the user was revoked. A token
+ * presented again after this window is still treated as reuse and revokes them all.
+ */
+export const REFRESH_REUSE_GRACE_MS = 30_000
+
+type StoredRefreshToken = {
+  id: string
+  user_id: string
+  expires_at: string
+  used_at: string | null
+  revoked_at: string | null
+  device_info?: Record<string, unknown> | null
+  ip_address?: string | null
+}
+
+/**
+ * What to do with a presented refresh token:
+ * - `rotate`: unused and valid, mark it used and issue the next pair;
+ * - `grace`: rotated moments ago (within REFRESH_REUSE_GRACE_MS) and not revoked, a concurrent renewal: issue a fresh
+ *   pair for the same user without revoking anything;
+ * - `reused`: rotated earlier than that, possible theft: revoke every token of the user;
+ * - `expired` / `revoked`: refuse.
+ */
+export function refreshTokenDecision(
+  token: Pick<StoredRefreshToken, 'expires_at' | 'used_at' | 'revoked_at'>,
+  now: Date = new Date(),
+): 'rotate' | 'grace' | 'reused' | 'expired' | 'revoked' {
+  if (new Date(token.expires_at) < now) return 'expired'
+  if (token.used_at) {
+    const sinceUse = now.getTime() - new Date(token.used_at).getTime()
+    if (!token.revoked_at && sinceUse <= REFRESH_REUSE_GRACE_MS) return 'grace'
+    return 'reused'
+  }
+  if (token.revoked_at) return 'revoked'
+  return 'rotate'
+}
+
+async function readStoredToken(tokenHash: string): Promise<StoredRefreshToken> {
+  const { data, error } = await supabase.from('refresh_tokens').select('*').eq('token_hash', tokenHash).single()
+  // PGRST116: no row, the token is unknown. Any other error is the database failing, not the token.
+  if (error && error.code !== 'PGRST116') throw new Error(`Failed to read refresh token: ${error.message}`)
+  if (!data) throw new RefreshTokenRejectedError('unknown')
+  return data as StoredRefreshToken
+}
+
+/**
  * Rotate refresh token (generate new tokens and invalidate old one)
  * This implements refresh token rotation for security
  *
@@ -189,28 +237,29 @@ export class RefreshTokenRejectedError extends Error {
 export async function rotateRefreshToken(refreshToken: string): Promise<{ refreshToken: string; accessToken: string }> {
   try {
     const tokenHash = hashToken(refreshToken)
+    let storedToken = await readStoredToken(tokenHash)
+    let decision = refreshTokenDecision(storedToken)
 
-    // Find refresh token in database
-    const { data: storedToken, error: fetchError } = await supabase
-      .from('refresh_tokens')
-      .select('*')
-      .eq('token_hash', tokenHash)
-      .single()
-
-    // PGRST116: no row, the token is unknown. Any other error is the database failing, not the token.
-    if (fetchError && fetchError.code !== 'PGRST116')
-      throw new Error(`Failed to read refresh token: ${fetchError.message}`)
-    if (!storedToken) {
-      throw new RefreshTokenRejectedError('unknown')
+    if (decision === 'rotate') {
+      // Mark it used only if nobody else did in the meantime, so two renewals racing on the same token cannot both
+      // rotate it unseen; the loser reads the row again and falls into the grace window.
+      const { data: claimed, error: claimError } = await supabase
+        .from('refresh_tokens')
+        .update({ used_at: new Date().toISOString() })
+        .eq('id', storedToken.id)
+        .is('used_at', null)
+        .is('revoked_at', null)
+        .select('id')
+      if (claimError) throw new Error(`Failed to mark refresh token used: ${claimError.message}`)
+      if (!claimed || claimed.length === 0) {
+        storedToken = await readStoredToken(tokenHash)
+        decision = refreshTokenDecision(storedToken)
+        // A concurrent claim cannot be a reuse of an old token: refuse without revoking the user's other sessions.
+        if (decision === 'reused' || decision === 'rotate') decision = 'revoked'
+      }
     }
 
-    // Check if token is expired
-    if (new Date(storedToken.expires_at) < new Date()) {
-      throw new RefreshTokenRejectedError('expired')
-    }
-
-    // Check if token was already used (prevents reuse attacks)
-    if (storedToken.used_at) {
+    if (decision === 'reused') {
       logger.warn('Refresh token reuse detected', {
         userId: storedToken.user_id,
         tokenId: storedToken.id,
@@ -219,22 +268,20 @@ export async function rotateRefreshToken(refreshToken: string): Promise<{ refres
       await revokeAllUserTokens(storedToken.user_id)
       throw new RefreshTokenRejectedError('reused')
     }
+    if (decision === 'expired' || decision === 'revoked') throw new RefreshTokenRejectedError(decision)
 
-    // Check if token was revoked
-    if (storedToken.revoked_at) {
-      throw new RefreshTokenRejectedError('revoked')
-    }
-
-    // Mark old token as used
-    await supabase.from('refresh_tokens').update({ used_at: new Date().toISOString() }).eq('id', storedToken.id)
-
-    // Create new refresh token
+    // `rotate` (claimed above) or `grace`: issue the next pair for the same user.
     const newTokens = await createRefreshToken(storedToken.user_id, {
       deviceInfo: storedToken.device_info || undefined,
       ipAddress: storedToken.ip_address || undefined,
     })
 
-    logger.info('Refresh token rotated', { userId: storedToken.user_id })
+    if (decision === 'grace')
+      logger.info('Refresh token presented again within the grace window', {
+        userId: storedToken.user_id,
+        tokenId: storedToken.id,
+      })
+    else logger.info('Refresh token rotated', { userId: storedToken.user_id })
 
     return newTokens
   } catch (error) {
@@ -253,14 +300,29 @@ export async function revokeRefreshToken(refreshToken: string): Promise<void> {
   try {
     const tokenHash = hashToken(refreshToken)
 
-    const { error } = await supabase
+    const now = new Date()
+    const { data: revoked, error } = await supabase
       .from('refresh_tokens')
-      .update({ revoked_at: new Date().toISOString() })
+      .update({ revoked_at: now.toISOString() })
       .eq('token_hash', tokenHash)
+      .select('user_id')
 
     if (error) {
       logger.error('Failed to revoke refresh token', error)
       throw new Error('Failed to revoke refresh token')
+    }
+
+    // Tokens this one replaced moments ago are still accepted for REFRESH_REUSE_GRACE_MS (another tab renewing at the
+    // same time); after a logout they must not bring the session back.
+    const userId = revoked?.[0]?.user_id as string | undefined
+    if (userId) {
+      const { error: graceError } = await supabase
+        .from('refresh_tokens')
+        .update({ revoked_at: now.toISOString() })
+        .eq('user_id', userId)
+        .is('revoked_at', null)
+        .gte('used_at', new Date(now.getTime() - REFRESH_REUSE_GRACE_MS).toISOString())
+      if (graceError) logger.error('Failed to revoke recently rotated refresh tokens', graceError)
     }
 
     logger.info('Refresh token revoked')

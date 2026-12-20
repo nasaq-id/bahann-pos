@@ -75,6 +75,8 @@ const periodKey = (p: Period) => (typeof p === 'object' ? `${p.from}..${p.to}` :
 
 /** What a cashier's counter asks for (a few best sellers, the last few sales); reports may ask for more. */
 const COUNTER_LIMIT = 10
+/** Every product sold in a period, as far as one database read goes. */
+const TOP_PRODUCTS_ALL = 1000
 
 export const dashboardRouter = router({
   /**
@@ -143,6 +145,11 @@ export const dashboardRouter = router({
           limit: z.number().int().min(1).max(1000).default(5),
           days: z.number().default(7),
           ...span,
+          /**
+           * 'revenue' ranks by money taken (the sales report's "best sellers by revenue"), for those who see revenue;
+           * anyone else always gets the ranking by quantity, as the cashier's quick picks use.
+           */
+          sortBy: z.enum(['quantity', 'revenue']).default('quantity'),
         })
         .optional(),
     )
@@ -151,13 +158,22 @@ export const dashboardRouter = router({
       const asked = input?.limit || 5
       const reports = await canViewReports(ctx.userId, ctx.session)
       const limit = asked > COUNTER_LIMIT && !reports ? COUNTER_LIMIT : asked
+      const byRevenue = reports && input?.sortBy === 'revenue'
       const tenantId = ctx.session.tenantId!
       const useCase = container.dashboardUseCase()
       const outletIds = await resolveOutletIds(ctx.userId, tenantId, input?.outletId)
-      const cacheKey = dashKey('top', tenantId, outletIds, `${periodKey(period)}:${limit}`)
+      // get_top_products keeps the rows with the most units sold; ranking by revenue reads every product sold in the
+      // period (up to 1000, the most the database hands out at once) and keeps the top ones by revenue.
+      const fetched = byRevenue ? TOP_PRODUCTS_ALL : limit
+      const cacheKey = dashKey('top', tenantId, outletIds, `${periodKey(period)}:${fetched}`)
       const rows = await withCache(cacheKey, DASHBOARD_CACHE_TTL, async () => {
-        return useCase.getTopProducts(outletIds, period, limit)
+        return useCase.getTopProducts(outletIds, period, fetched)
       })
+      if (byRevenue) {
+        return [...rows]
+          .sort((a, b) => b.totalRevenue - a.totalRevenue || b.totalQuantity - a.totalQuantity)
+          .slice(0, limit)
+      }
       // The cashier's quick picks need only what sells; the store's revenue is for those who see reports.
       return reports ? rows : rows.map((row) => ({ ...row, totalRevenue: undefined }))
     }),

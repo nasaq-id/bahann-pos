@@ -28,7 +28,8 @@ export function OpenShiftModal({ outletId, outletName, onClose, onOpened }: Prop
     setError('')
     try {
       await open.mutateAsync({ outletId, openingCash: Number(cash.replace(/\D/g, '') || '0') })
-      await utils.shifts.getActive.invalidate()
+      // The top bar's shift button reads myOpen: without it, it kept saying the shift was closed until a reload.
+      await Promise.all([utils.shifts.getActive.invalidate(), utils.shifts.myOpen.invalidate()])
       onOpened?.()
       onClose()
     } catch (err) {

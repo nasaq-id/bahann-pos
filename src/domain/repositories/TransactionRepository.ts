@@ -5,6 +5,8 @@ export interface TransactionFilters {
   status?: string
   dateFrom?: string
   dateTo?: string
+  /** Part of the sale number (also the number an offline sale was given on the device), letters, digits and '-'. */
+  search?: string
   limit?: number
   offset?: number
 }

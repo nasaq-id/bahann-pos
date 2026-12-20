@@ -80,6 +80,12 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
     { enabled: online && !!outletId, retry: false },
   )
   const { data: profile } = trpc.auth.getProfile.useQuery(undefined, { enabled: online, retry: false })
+  // The store's name and logo for the receipt header (migration 071), never the cashier's own details.
+  const { data: branding } = trpc.businessProfile.branding.useQuery(undefined, {
+    enabled: online,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  })
   const abandonCheckout = trpc.workshop.notes.abandonCheckout.useMutation()
   const cachedShift = catalog.shifts.find((s) => s.outletId === outletId) ?? null
   const shift = liveShift ? { id: liveShift.id, deviceId: liveShift.device_id ?? null } : cachedShift
@@ -310,11 +316,11 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
       date: at.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }),
       time: at.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
       cashier: profile?.name ?? cashierName(),
+      store: branding?.storeName ? { name: branding.storeName, logoUrl: branding.logoUrl } : undefined,
+      // The outlet's own details only: outlets keep no phone or email, so none is printed (never the cashier's).
       outlet: {
-        name: outlet?.name ?? 'Laku POS',
+        name: outlet?.name ?? '',
         address: outlet?.address ?? '',
-        phone: profile?.whatsappNumber ?? '',
-        email: profile?.email ?? '',
       },
       items: n.items.map((i) => ({
         name: i.productName,

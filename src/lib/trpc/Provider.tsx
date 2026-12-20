@@ -30,7 +30,10 @@ export function TRPCProvider({ children }: { children: React.ReactNode }) {
             retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
           },
           mutations: {
-            retry: 1, // Retry mutations once
+            // Never re-send a mutation by itself: a refused approval, void or refund (wrong PIN, no permission, over
+            // the limit) would be sent twice, and a PIN typo would count twice toward the lockout. Checkout keeps
+            // its own retries under one transaction number (src/lib/pos/saleAttempt.ts).
+            retry: false,
           },
         },
       }),

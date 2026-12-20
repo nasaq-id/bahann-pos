@@ -28,8 +28,9 @@ interface AppLayoutProps {
 // which has its own full-screen design.
 const PLAIN_ROUTES = ['/setup']
 
-// The phone scan button only where scanning leads somewhere (it opens the cashier with the code).
-const SCAN_ROUTES = ['/dashboard', '/products', '/warehouse', '/pos/notes', '/members', '/transactions']
+// The phone scan button only where scanning leads somewhere (it opens the cashier with the code). Not on the
+// transaction list: every row there has a line of buttons the button sat on, and a scan leads away from the list.
+const SCAN_ROUTES = ['/dashboard', '/products', '/warehouse', '/pos/notes', '/members']
 
 /** Soft brand-coloured light behind the glass panels. Static, so it costs one paint.
  * It sticks to the top of the scrolling <main>, takes no room, and stays under the page content. */
@@ -49,6 +50,7 @@ function GlassBackdrop() {
 export function AppLayout({ children }: AppLayoutProps) {
   const pathname = usePathname()
   const isGlass = !PLAIN_ROUTES.some((route) => pathname.startsWith(route))
+  const showScanFab = SCAN_ROUTES.some((route) => pathname.startsWith(route))
   const [mobileOpen, setMobileOpen] = useState(false)
   const sidebar = useSidebarOpen()
   useSidebarShortcut(sidebar.toggle)
@@ -222,14 +224,15 @@ export function AppLayout({ children }: AppLayoutProps) {
           <OfflineIndicator quiet={pathname.startsWith('/pos/notes')} />
 
           {/* relative without a z-index: paints over the backdrop and keeps page modals above the header */}
+          {/* With the phone scan button, room below the last card so the button never covers its actions. */}
           <div
-            className={`relative min-h-full px-3 pb-3 pt-3 sm:px-4 sm:pb-4 sm:pt-4 lg:px-6 lg:pb-6 lg:pt-5 ${isGlass ? 'glass-scope' : ''}`}
+            className={`relative min-h-full px-3 pt-3 sm:px-4 sm:pt-4 lg:px-6 lg:pt-5 ${showScanFab ? 'pb-24 md:pb-4 lg:pb-6' : 'pb-3 sm:pb-4 lg:pb-6'} ${isGlass ? 'glass-scope' : ''}`}
           >
             {children}
           </div>
         </main>
 
-        {SCAN_ROUTES.some((route) => pathname.startsWith(route)) && <MobileScanFab />}
+        {showScanFab && <MobileScanFab />}
         <SetupGuidePanel />
       </div>
     </SetupGuideProvider>

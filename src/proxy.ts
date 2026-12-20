@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server'
 import { storeDomain } from '@/lib/business/storeHosts'
 
 const AUTH_COOKIE_NAME = 'auth_token'
+const REFRESH_COOKIE_NAME = 'refresh_token'
 
 const PUBLIC_PATHS = [
   '/login',
@@ -21,6 +22,9 @@ const PUBLIC_PATHS = [
   // Vercel Cron sends no session cookie; each cron route checks CRON_SECRET itself.
   // Without this the cron was redirected to /login and never ran.
   '/api/cron/',
+  // Sentry's browser tunnel (next.config.ts tunnelRoute). Errors on the login page come from visitors without a
+  // session; redirecting the envelope to /login answered 405 and lost them.
+  '/monitoring',
 ]
 
 function isPublicPath(pathname: string): boolean {
@@ -58,7 +62,10 @@ export default function middleware(request: NextRequest) {
     return NextResponse.next()
   }
 
-  if (!token) {
+  // The access cookie lasts 30 minutes, the refresh cookie 30 days. With only the refresh cookie left (app closed for a
+  // while) the page loads and its first API call renews the session (authFetch); if the refresh token is no longer
+  // accepted, that call sends the user to /login. The API itself still requires a valid access token.
+  if (!token && !request.cookies.get(REFRESH_COOKIE_NAME)?.value) {
     const loginUrl = new URL('/login', request.url)
     loginUrl.searchParams.set('redirect', pathname)
     return NextResponse.redirect(loginUrl)

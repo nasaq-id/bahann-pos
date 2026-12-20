@@ -67,15 +67,24 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
   const [closed, setClosed] = useState<ClosedShift | null>(null)
 
   const { data: outletsData } = trpc.outlets.getAll.useQuery(undefined, { enabled: open })
-  const { data: myOpen } = trpc.shifts.myOpen.useQuery(undefined, { enabled: open })
+  // Read fresh on every opening (the app keeps queries for 5 minutes): a shift opened or a sale made elsewhere on the
+  // page shows here, and the top bar's button follows the same cache.
+  const { data: myOpen } = trpc.shifts.myOpen.useQuery(undefined, { enabled: open, refetchOnMount: 'always' })
   const outlets = outletsData?.outlets ?? []
   // The outlet picked, else the one with the cashier's open shift, else the only one there is.
   const outletId = pickedOutlet || myOpen?.[0]?.outlet_id || (outlets.length === 1 ? outlets[0].id : '')
-  const { data: active, isLoading } = trpc.shifts.getActive.useQuery({ outletId }, { enabled: open && !!outletId })
+  const { data: active, isLoading } = trpc.shifts.getActive.useQuery(
+    { outletId },
+    { enabled: open && !!outletId, refetchOnMount: 'always' },
+  )
   const canReview = canReviewShifts(useSavedRole())
   const { data: pending } = usePendingShiftReviews(open && canReview)
   const markChecked = trpc.shifts.approve.useMutation({ onSuccess: () => utils.shifts.list.invalidate() })
-  const { data: presets = [] } = trpc.shifts.cashPresets.useQuery(undefined, { enabled: open, staleTime: 5 * 60_000 })
+  // Fetched ahead by the top bar's button (see ShiftButton); a skeleton stands in while they are still on the way.
+  const { data: presets = [], isPending: presetsLoading } = trpc.shifts.cashPresets.useQuery(undefined, {
+    enabled: open,
+    staleTime: 5 * 60_000,
+  })
   const savePresets = trpc.shifts.setCashPresets.useMutation({
     onSuccess: () => {
       setPresetDraft(null)
@@ -256,7 +265,21 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
                     </div>
                   </div>
                 ) : (
-                  <div role="group" aria-label={t('shift.presets')} className="grid grid-cols-3 gap-2">
+                  <div
+                    role="group"
+                    aria-label={t('shift.presets')}
+                    aria-busy={presetsLoading}
+                    className="grid grid-cols-3 gap-2"
+                  >
+                    {presetsLoading &&
+                      [0, 1, 2, 3, 4].map((i) => (
+                        <span
+                          key={i}
+                          aria-hidden
+                          className="h-10 animate-pulse rounded-full bg-surface-soft"
+                          data-testid="shift-preset-skeleton"
+                        />
+                      ))}
                     {presets.map((n) => {
                       const on = openingCash === String(n)
                       return (

@@ -1,6 +1,7 @@
 'use client'
 
 import { forwardRef } from 'react'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
 import './receipt.css'
 
 export interface ReceiptItem {
@@ -18,10 +19,13 @@ export interface ReceiptData {
   date: string
   time: string
   cashier: string
+  /** The store printed at the top (tenant display name or name, and logo); never the cashier's own details. */
+  store?: { name: string; logoUrl?: string | null }
   outlet: {
     name: string
     address: string
-    phone: string
+    /** The store's or outlet's own contact, left out when there is none. */
+    phone?: string
     email?: string
   }
   items: ReceiptItem[]
@@ -37,6 +41,29 @@ export interface ReceiptData {
   notes?: string
   /** Workshop service note details, printed when the sale paid a note. */
   workshop?: ReceiptWorkshop
+  /** The member of a quick-cashier sale and their stamp card (a service note carries it in `workshop`). */
+  member?: ReceiptMember
+}
+
+export interface ReceiptMember {
+  name: string
+  code: string | null
+  stamps?: { balance: number; required: number }
+  newVouchers?: string[]
+}
+
+/** The receipt's name for a payment method code (the PaymentModal's and the sale's codes). */
+const METHOD_KEYS: Record<string, string> = {
+  cash: 'receipt.method.cash',
+  qris: 'receipt.method.qris',
+  bank_transfer: 'receipt.method.transfer',
+  transfer: 'receipt.method.transfer',
+  debit: 'receipt.method.debit',
+  credit: 'receipt.method.credit',
+  credit_card: 'receipt.method.credit',
+  card: 'receipt.method.card',
+  ewallet: 'receipt.method.ewallet',
+  e_wallet: 'receipt.method.ewallet',
 }
 
 export interface ReceiptWorkshop {
@@ -55,16 +82,40 @@ interface PrintReceiptProps {
 }
 
 export const PrintReceipt = forwardRef<HTMLDivElement, PrintReceiptProps>(({ data }, ref) => {
+  const { t } = useLanguage()
+  const methodKey = METHOD_KEYS[data.payment.method.toLowerCase()]
+  const methodLabel = methodKey ? t(methodKey) : data.payment.method
+  const storeName = data.store?.name || data.outlet.name
+  // A service note's member block, else a quick-cashier member.
+  const loyalty = data.workshop?.member
+    ? {
+        member: data.workshop.member,
+        voucherUsed: data.workshop.voucherUsed,
+        stamps: data.workshop.stamps,
+        newVouchers: data.workshop.newVouchers,
+      }
+    : data.member
+      ? {
+          member: { name: data.member.name, code: data.member.code },
+          voucherUsed: undefined,
+          stamps: data.member.stamps,
+          newVouchers: data.member.newVouchers,
+        }
+      : null
   return (
     <div ref={ref} className="receipt-container">
       <div className="receipt">
         {/* Header */}
         <div className="receipt-header">
           <div className="receipt-logo">
-            <h1>Laku POS</h1>
+            {data.store?.logoUrl && (
+              // eslint-disable-next-line @next/next/no-img-element -- printed through a plain HTML document
+              <img src={data.store.logoUrl} alt="" className="receipt-logo-img" />
+            )}
+            <h1>{storeName}</h1>
           </div>
           <div className="receipt-outlet-info">
-            <h2>{data.outlet.name}</h2>
+            {data.outlet.name && data.outlet.name !== storeName && <h2>{data.outlet.name}</h2>}
             {data.outlet.address && <p>{data.outlet.address}</p>}
             {data.outlet.phone && <p>Tel: {data.outlet.phone}</p>}
             {data.outlet.email && <p>Email: {data.outlet.email}</p>}
@@ -189,8 +240,8 @@ export const PrintReceipt = forwardRef<HTMLDivElement, PrintReceiptProps>(({ dat
         {/* Payment */}
         <div className="receipt-payment">
           <div className="receipt-row">
-            <span className="receipt-label">Metode Bayar:</span>
-            <span className="receipt-value receipt-payment-method">{data.payment.method.toUpperCase()}</span>
+            <span className="receipt-label">{t('receipt.method')}:</span>
+            <span className="receipt-value receipt-payment-method">{methodLabel}</span>
           </div>
           <div className="receipt-row">
             <span className="receipt-label">Bayar:</span>
@@ -204,26 +255,28 @@ export const PrintReceipt = forwardRef<HTMLDivElement, PrintReceiptProps>(({ dat
           )}
         </div>
 
-        {data.workshop?.member && (
+        {loyalty && (
           <>
             <div className="receipt-divider"></div>
             <div className="receipt-notes">
               <p>
-                Member {data.workshop.member.code ?? ''} · {data.workshop.member.name}
+                Member {loyalty.member.code ?? ''} · {loyalty.member.name}
               </p>
-              {data.workshop.voucherUsed && (
+              {loyalty.voucherUsed && (
                 <p>
-                  Voucher {data.workshop.voucherUsed.code}: -{formatCurrency(data.workshop.voucherUsed.discount)}
+                  Voucher {loyalty.voucherUsed.code}: -{formatCurrency(loyalty.voucherUsed.discount)}
                 </p>
               )}
-              {data.workshop.stamps && (
+              {loyalty.stamps && (
                 <p>
-                  Kartu servis: {data.workshop.stamps.balance} dari {data.workshop.stamps.required}
+                  {t('receipt.stamps')
+                    .replace('{balance}', String(loyalty.stamps.balance))
+                    .replace('{required}', String(loyalty.stamps.required))}
                 </p>
               )}
-              {data.workshop.newVouchers?.map((code) => (
+              {loyalty.newVouchers?.map((code) => (
                 <p key={code}>
-                  <strong>Selamat! Voucher servis gratis: {code}</strong>
+                  <strong>{t('receipt.newVoucher').replace('{code}', code)}</strong>
                 </p>
               ))}
             </div>

@@ -48,9 +48,11 @@ export default function ReportsPage() {
     outletId: selectedOutletId || undefined,
     ...periodInput(period),
   })
+  // Ranked by revenue, as the card's title says (this page is for those who see revenue).
   const { data: topProducts } = trpc.dashboard.getTopProducts.useQuery({
     outletId: selectedOutletId || undefined,
     ...periodInput(period),
+    sortBy: 'revenue',
   })
 
   const avgDailyRevenue = salesTrend?.length ? salesTrend.reduce((s, d) => s + d.revenue, 0) / salesTrend.length : 0
@@ -200,7 +202,9 @@ export default function ReportsPage() {
                       </div>
                       <div className="shrink-0 text-right">
                         <p className="text-sm font-bold text-fg tabular-nums">{formatCurrency(p.totalRevenue ?? 0)}</p>
-                        <p className="text-xs text-muted tabular-nums">{pct.toFixed(1)}%</p>
+                        <p className="text-xs text-muted tabular-nums">
+                          {pct.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%
+                        </p>
                       </div>
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">

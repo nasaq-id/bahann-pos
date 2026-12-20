@@ -98,8 +98,19 @@ export default function ApprovalsPage() {
   const { showToast } = useToast()
   const utils = trpc.useUtils()
 
-  // Check if user has PIN set
-  const { data: pinData } = trpc.users.hasPin.useQuery()
+  // Who may decide which request: the same role permissions the server checks (pos.*.approve). Anyone else, such as
+  // the cashier who asked, sees their own requests and what became of them; no buttons the server would refuse.
+  const { data: actions } = trpc.transactions.myActions.useQuery()
+  const canApproveAny = !!actions && (actions.canApproveVoid || actions.canApproveRefund)
+  const canDecide = (a: Approval) =>
+    a.action_type === 'void'
+      ? !!actions?.canApproveVoid
+      : a.action_type === 'refund' || a.action_type === 'exchange'
+        ? !!actions?.canApproveRefund
+        : false
+
+  // Approving needs the approver's own PIN; only approvers are asked to set one.
+  const { data: pinData } = trpc.users.hasPin.useQuery(undefined, { enabled: canApproveAny })
 
   // Fetch all approvals (we'll filter client-side for tabs, or use status param)
   const {
@@ -253,11 +264,11 @@ export default function ApprovalsPage() {
     <div className="space-y-4 md:space-y-6">
       <PageHeader
         title={pendingCount > 0 ? `${t('approvals.title')} (${pendingCount})` : t('approvals.title')}
-        subtitle={t('approvals.subtitle')}
+        subtitle={actions && !canApproveAny ? t('approvals.subtitleMine') : t('approvals.subtitle')}
       />
 
       {/* Approving needs the approver's PIN. */}
-      {pinData && !pinData.hasPin && (
+      {canApproveAny && pinData && !pinData.hasPin && (
         <Banner
           tone="warning"
           title={t('approvals.pinMissing.title')}
@@ -317,8 +328,9 @@ export default function ApprovalsPage() {
                 }
                 details={refundDetails(approval.details)}
                 reason={approval.reason || ''}
-                onApprove={() => handleApprove(approval.id)}
-                onReject={() => handleRejectClick(approval.id)}
+                onApprove={canDecide(approval) ? () => handleApprove(approval.id) : undefined}
+                onReject={canDecide(approval) ? () => handleRejectClick(approval.id) : undefined}
+                waitingLabel={t('approvals.waiting')}
                 disabled={approveMutation.isPending || rejectMutation.isPending}
               />
             ))}

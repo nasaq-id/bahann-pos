@@ -5,6 +5,11 @@ import { Check, Copy } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { ModalFooter } from '@/components/ui/ModalFooter'
 import { trpc } from '@/lib/trpc/client'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { formatCurrency } from '@/lib/utils'
+
+/** Marker for a checkout past its expiry (shown translated). */
+const EXPIRED = 'expired'
 
 interface EWalletDisplayProps {
   amount: number
@@ -20,6 +25,7 @@ const WALLETS = [
 ]
 
 export function EWalletDisplay({ amount, transactionId, expiresAt, onCancel, onConfirm }: EWalletDisplayProps) {
+  const { t } = useLanguage()
   const { data: settings } = trpc.payments.getSettings.useQuery()
   const ewalletPhone = settings?.ewallet.phone || process.env.NEXT_PUBLIC_SUPPORT_WA || '-'
 
@@ -32,16 +38,18 @@ export function EWalletDisplay({ amount, transactionId, expiresAt, onCancel, onC
     const interval = setInterval(() => {
       const remaining = expiresAt.getTime() - Date.now()
       if (remaining <= 0) {
-        setTimeRemaining('Expired')
+        setTimeRemaining(EXPIRED)
         clearInterval(interval)
       } else {
         const hours = Math.floor(remaining / (1000 * 60 * 60))
         const minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60))
-        setTimeRemaining(`${hours} jam ${minutes} menit`)
+        setTimeRemaining(
+          t('payment.transfer.timeLeft').replace('{hours}', String(hours)).replace('{minutes}', String(minutes)),
+        )
       }
     }, 1000)
     return () => clearInterval(interval)
-  }, [expiresAt])
+  }, [expiresAt, t])
 
   const copyToClipboard = (text: string, field: string) => {
     navigator.clipboard.writeText(text)
@@ -74,7 +82,9 @@ export function EWalletDisplay({ amount, transactionId, expiresAt, onCancel, onC
       <div className="rounded-xl bg-primary p-4 text-white md:p-5">
         <div className="space-y-4">
           <div>
-            <p className="mb-1 text-sm text-white/85">Kirim ke nomor {selectedWallet}</p>
+            <p className="mb-1 text-sm text-white/85">
+              {t('payment.ewallet.sendTo').replace('{wallet}', selectedWallet)}
+            </p>
             <div className="flex items-center justify-between bg-white/10 rounded-lg p-3">
               <p className="text-base md:text-2xl font-mono font-bold tracking-wider">{ewalletPhone}</p>
               <button
@@ -83,11 +93,11 @@ export function EWalletDisplay({ amount, transactionId, expiresAt, onCancel, onC
               >
                 {copied === 'phone' ? (
                   <>
-                    <Check className="w-4 h-4" /> Copied
+                    <Check className="w-4 h-4" /> {t('payment.copied')}
                   </>
                 ) : (
                   <>
-                    <Copy className="w-4 h-4" /> Copy
+                    <Copy className="w-4 h-4" /> {t('payment.copy')}
                   </>
                 )}
               </button>
@@ -98,94 +108,60 @@ export function EWalletDisplay({ amount, transactionId, expiresAt, onCancel, onC
 
       {/* Amount */}
       <div className="rounded-xl border border-border bg-surface-soft p-4">
-        <p className="text-sm font-medium text-muted mb-2">Jumlah Transfer</p>
+        <p className="text-sm font-medium text-muted mb-2">{t('payment.transfer.amount')}</p>
         <div className="flex items-center justify-between">
-          <p className="text-2xl font-bold tabular-nums text-fg md:text-3xl">
-            {new Intl.NumberFormat('id-ID', {
-              style: 'currency',
-              currency: 'IDR',
-              minimumFractionDigits: 0,
-            }).format(amount)}
-          </p>
+          <p className="text-2xl font-bold tabular-nums text-fg md:text-3xl">{formatCurrency(amount)}</p>
           <button
             onClick={() => copyToClipboard(amount.toString(), 'amount')}
             className="inline-flex items-center gap-1.5 min-h-10 rounded-full border border-border bg-white px-4 font-medium text-fg transition-colors hover:bg-surface-muted"
           >
             {copied === 'amount' ? (
               <>
-                <Check className="w-4 h-4" /> Copied
+                <Check className="w-4 h-4" /> {t('payment.copied')}
               </>
             ) : (
               <>
-                <Copy className="w-4 h-4" /> Copy
+                <Copy className="w-4 h-4" /> {t('payment.copy')}
               </>
             )}
           </button>
         </div>
-        <p className="text-xs text-muted mt-2">Transfer dengan nominal EXACT</p>
+        <p className="text-xs text-muted mt-2">{t('payment.transfer.exact')}</p>
       </div>
 
       {/* Transaction Info */}
       <div className="space-y-2 rounded-xl bg-surface-soft p-4">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium text-muted">ID Transaksi</span>
+          <span className="text-sm font-medium text-muted">{t('payment.transfer.saleNumber')}</span>
           <span className="text-sm font-mono text-fg">{transactionId}</span>
         </div>
         {expiresAt && (
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-muted">Berlaku hingga</span>
-            <span className={`text-sm font-semibold ${timeRemaining === 'Expired' ? 'text-danger' : 'text-success'}`}>
-              {timeRemaining || 'Calculating...'}
+            <span className="text-sm font-medium text-muted">{t('payment.transfer.validFor')}</span>
+            <span className={`text-sm font-semibold ${timeRemaining === EXPIRED ? 'text-danger' : 'text-success'}`}>
+              {timeRemaining === EXPIRED ? t('payment.transfer.expired') : timeRemaining || '…'}
             </span>
           </div>
         )}
       </div>
 
-      {/* Instructions */}
+      {/* What the customer does; the cashier then checks the money arrived. */}
       <details className="rounded-xl border border-border p-4">
-        <summary className="cursor-pointer font-semibold text-fg">Cara pembayaran ({selectedWallet})</summary>
-        <ol className="mt-3 space-y-2 text-sm text-muted">
-          <li className="flex gap-2">
-            <span className="font-bold">1.</span>
-            <span>Buka aplikasi {selectedWallet} di HP Anda</span>
+        <summary className="cursor-pointer font-semibold text-fg">
+          {t('payment.transfer.howTitle')} ({selectedWallet})
+        </summary>
+        <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-muted">
+          <li>{t('payment.ewallet.step1').replace('{wallet}', selectedWallet)}</li>
+          <li>
+            {t('payment.ewallet.step2')} <strong>{ewalletPhone}</strong>
           </li>
-          <li className="flex gap-2">
-            <span className="font-bold">2.</span>
-            <span>Pilih menu "Kirim" atau "Transfer"</span>
+          <li>
+            {t('payment.transfer.step3')} <strong>{formatCurrency(amount)}</strong>
           </li>
-          <li className="flex gap-2">
-            <span className="font-bold">3.</span>
-            <span>
-              Masukkan nomor: <strong>{ewalletPhone}</strong>
-            </span>
+          <li>
+            {t('payment.transfer.step4')} <strong>{transactionId}</strong>
           </li>
-          <li className="flex gap-2">
-            <span className="font-bold">4.</span>
-            <span>
-              Masukkan nominal:{' '}
-              <strong>
-                {new Intl.NumberFormat('id-ID', {
-                  style: 'currency',
-                  currency: 'IDR',
-                  minimumFractionDigits: 0,
-                }).format(amount)}
-              </strong>
-            </span>
-          </li>
-          <li className="flex gap-2">
-            <span className="font-bold">5.</span>
-            <span>
-              Isi catatan/berita: <strong>{transactionId}</strong>
-            </span>
-          </li>
-          <li className="flex gap-2">
-            <span className="font-bold">6.</span>
-            <span>Konfirmasi dan selesaikan transfer</span>
-          </li>
-          <li className="flex gap-2">
-            <span className="font-bold">7.</span>
-            <span>Tunjukkan bukti transfer ke kasir</span>
-          </li>
+          <li>{t('payment.transfer.step5')}</li>
         </ol>
       </details>
 
@@ -193,12 +169,12 @@ export function EWalletDisplay({ amount, transactionId, expiresAt, onCancel, onC
       <ModalFooter className="border-t border-border pt-4">
         {onCancel && (
           <Button variant="outline" size="lg" onClick={onCancel}>
-            Batal
+            {t('common.cancel')}
           </Button>
         )}
         {onConfirm && (
-          <Button variant="primary" size="lg" onClick={onConfirm}>
-            Sudah Transfer - Konfirmasi
+          <Button variant="primary" size="xl" onClick={onConfirm}>
+            {t('payment.transfer.confirm')}
           </Button>
         )}
       </ModalFooter>

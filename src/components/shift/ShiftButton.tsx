@@ -19,6 +19,8 @@ export function ShiftButton() {
   const [open, setOpen] = useState(false)
   const { data: myOpen } = trpc.shifts.myOpen.useQuery(undefined, { staleTime: 60_000, retry: false })
   const shiftOpen = (myOpen?.length ?? 0) > 0
+  // The opening-cash amounts are fetched ahead while no shift is open, so the modal shows them at once.
+  trpc.shifts.cashPresets.useQuery(undefined, { enabled: !!myOpen && !shiftOpen, staleTime: 5 * 60_000, retry: false })
   // An owner also sees how many cash differences wait to be checked.
   const { data: pending } = usePendingShiftReviews(canReviewShifts(useSavedRole()))
   const toCheck = pending?.shifts.length ?? 0

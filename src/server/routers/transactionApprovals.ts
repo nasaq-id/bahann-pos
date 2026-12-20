@@ -9,7 +9,7 @@ import { assertPin } from '@/server/lib/pin'
 import { TRPCError } from '@trpc/server'
 import { createApprovalRequest, decideApproval } from '@/server/lib/approvals'
 import { router, protectedProcedure } from '../trpc'
-import { canViewReports, getUserOutletIds } from '@/server/lib/tenant'
+import { canViewReports, getUserOutletIds, mayActOnSales } from '@/server/lib/tenant'
 import { withoutCostFields } from '@/server/lib/costFields'
 import { rupiahAmount } from '@/shared/schemas/money'
 import { supabaseAdmin } from '@/infra/supabase/server'
@@ -18,7 +18,8 @@ const approvalActionSchema = z.enum(['void', 'refund'])
 
 export const transactionApprovalsRouter = router({
   /**
-   * List pending approvals for the user's accessible outlets
+   * Requests at the user's outlets. Someone who may approve voids or refunds sees them all; anyone else (a cashier)
+   * sees only the requests they made, with their status, not other cashiers' requests and reasons.
    */
   list: protectedProcedure
     .input(
@@ -65,6 +66,13 @@ export const transactionApprovalsRouter = router({
       }
       if (input.actionType) {
         query = query.eq('action_type', input.actionType)
+      }
+      const [approveVoid, approveRefund] = await Promise.all([
+        mayActOnSales(ctx.userId, tenantId, 'pos.transaction.void.approve'),
+        mayActOnSales(ctx.userId, tenantId, 'pos.refund.approve'),
+      ])
+      if (!approveVoid && !approveRefund) {
+        query = query.eq('requested_by', ctx.userId)
       }
 
       const { data, error } = await query

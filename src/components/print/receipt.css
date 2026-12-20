@@ -23,10 +23,20 @@
 }
 
 .receipt-logo h1 {
-  font-size: 24px;
+  font-size: 20px;
   font-weight: bold;
   margin: 0;
-  letter-spacing: 2px;
+  letter-spacing: 1px;
+  overflow-wrap: anywhere;
+}
+
+.receipt-logo-img {
+  display: block;
+  max-height: 48px;
+  max-width: 60%;
+  margin: 0 auto 6px;
+  object-fit: contain;
+  filter: grayscale(1);
 }
 
 .receipt-outlet-info {

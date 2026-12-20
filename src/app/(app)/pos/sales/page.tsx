@@ -12,7 +12,7 @@ import { PrintPreviewModal } from '@/components/print/PrintPreviewModal'
 import { PrintReceipt, ReceiptData } from '@/components/print/PrintReceipt'
 import { BarcodeScanner } from '@/components/barcode/BarcodeScanner'
 import { PaymentModal } from '@/components/payment'
-import type { AbandonedCheckout, PaidTransaction } from '@/components/payment/PaymentModal'
+import type { AbandonedCheckout, LoyaltyOutcome, PaidTransaction } from '@/components/payment/PaymentModal'
 import { OfflineCashPaymentModal } from '@/components/payment/OfflineCashPaymentModal'
 import { printHtmlDocument } from '@/lib/print/printHtmlDocument'
 import { formatCurrency, generateTransactionId } from '@/lib/utils'
@@ -71,6 +71,7 @@ import { friendlyError } from '@/lib/errors/friendlyError'
 import { SUPPORT_WHATSAPP_NUMBER } from '@/lib/contact'
 import { Pager } from '@/components/ui/DataTable'
 import { useOpsBadges } from '@/components/layout/useOpsBadges'
+import { useToast } from '@/components/ui/Toast'
 
 /** Product cards drawn at once; the rest are reached by searching or scanning. */
 // The product list shows a page of this many at a time; search and scan still cover the whole catalogue.
@@ -194,6 +195,8 @@ export default function SalesTransactionPage() {
     promoName: string
     promoId: string
     promoCode: string
+    /** The cart subtotal the discount was priced for: another subtotal prices it again (see the effect below). */
+    pricedFor: number
   } | null>(null)
 
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false)
@@ -335,6 +338,13 @@ export default function SalesTransactionPage() {
     if (outletsResponse?.outlets) void writePosCache('outlets', outletsResponse.outlets)
   }, [outletsResponse])
   const { data: userProfile } = trpc.auth.getProfile.useQuery()
+  // The store's name and logo for the receipt header (migration 071), never the cashier's own details.
+  const { data: branding } = trpc.businessProfile.branding.useQuery(undefined, {
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  })
+  const utils = trpc.useUtils()
+  const { showToast } = useToast()
 
   const { isOnline, syncStatus, pendingTransactions } = useOffline()
   const isOffline = !isOnline
@@ -712,6 +722,8 @@ export default function SalesTransactionPage() {
   const totalDiscount = discountAmount + manualCut
   const cartTotal = cartSubtotal - totalDiscount
   const discountProblem = manualCut > 0 && manualCut > cartSubtotal - discountAmount
+  // The cart changed since the promo was priced: checkout waits for it to be priced again.
+  const promoStale = !!appliedPromo && appliedPromo.pricedFor !== cartSubtotal
   const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0)
   const currentFingerprint = cartFingerprint({
     outletId: selectedOutletId,
@@ -733,7 +745,8 @@ export default function SalesTransactionPage() {
       cart.length === 0 ||
       !selectedOutletId ||
       (!isOffline && !activeShift) ||
-      discountProblem)
+      discountProblem ||
+      promoStale)
   const checkoutLabel = !selectedOutletId
     ? t('pos.checkout.pickOutlet')
     : !isOffline && !activeShift
@@ -772,13 +785,61 @@ export default function SalesTransactionPage() {
         cartTotal: cartSubtotal,
         items: cart.map((item) => ({ productId: item.productId, quantity: item.quantity, unitPrice: item.unitPrice })),
       })
-      setAppliedPromo(result)
+      setAppliedPromo({ ...result, pricedFor: cartSubtotal })
       setError('')
     } catch (err: unknown) {
       setError(friendlyError(err, 'Kode promo tidak valid'))
       setAppliedPromo(null)
     }
   }
+
+  // The promo's discount depends on the cart (minimum spend, percentage, cap): whenever the subtotal changes it is
+  // priced again, and dropped with a notice once the cart no longer qualifies, instead of the server refusing it at
+  // Konfirmasi. Offline it cannot be checked, so it is dropped too.
+  useEffect(() => {
+    if (!appliedPromo || appliedPromo.pricedFor === cartSubtotal) return
+    const promo = appliedPromo
+    const drop = (reason: string) => {
+      setAppliedPromo(null)
+      setPromoCode('')
+      setNotice(t('pos.promo.dropped').replace('{name}', promo.promoName).replace('{reason}', reason))
+      setTimeout(() => setNotice(''), 8000)
+    }
+    if (cart.length === 0) {
+      setAppliedPromo(null)
+      setPromoCode('')
+      return
+    }
+    if (isOffline) {
+      drop(t('pos.promo.needsOnline'))
+      return
+    }
+    let current = true
+    const subtotal = cartSubtotal
+    const timer = setTimeout(() => {
+      validatePromoMutation
+        .mutateAsync({
+          code: promo.promoCode,
+          cartTotal: subtotal,
+          items: cart.map((item) => ({
+            productId: item.productId,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+          })),
+        })
+        .then((result) => {
+          if (current) setAppliedPromo({ ...result, pricedFor: subtotal })
+        })
+        .catch((err: unknown) => {
+          if (current) drop(friendlyError(err, t('pos.promo.noLongerValid')))
+        })
+    }, 300)
+    return () => {
+      current = false
+      clearTimeout(timer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- priced again when the subtotal changes, not per render
+  }, [cartSubtotal, appliedPromo, isOffline])
 
   const handleRemovePromo = () => {
     setAppliedPromo(null)
@@ -835,20 +896,37 @@ export default function SalesTransactionPage() {
     return mapping[method] || 'cash'
   }
 
-  const makeReceipt = (number: string, paymentMethod: string, amountPaid: number, change: number, offline = false) => {
+  const makeReceipt = (
+    number: string,
+    paymentMethod: string,
+    amountPaid: number,
+    change: number,
+    offline = false,
+    loyalty?: LoyaltyOutcome | null,
+  ) => {
     const now = new Date()
-    const thanks = `Terima kasih telah berbelanja di ${selectedOutlet?.name || 'Laku POS'}`
+    const storeName = branding?.storeName || selectedOutlet?.name || ''
+    const thanks = storeName ? t('pos.receipt.thanksAt').replace('{store}', storeName) : t('pos.receipt.thanks')
     const receipt: ReceiptData = {
       transactionId: number,
       date: now.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }),
       time: now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
       cashier: getUserName(),
+      store: storeName ? { name: storeName, logoUrl: branding?.logoUrl ?? null } : undefined,
+      // The outlet's own details only: outlets keep no phone or email, so none is printed (never the cashier's).
       outlet: {
-        name: selectedOutlet?.name || 'Laku POS',
+        name: selectedOutlet?.name || '',
         address: selectedOutlet?.address || '',
-        phone: userProfile?.whatsappNumber || '',
-        email: userProfile?.email || '',
       },
+      member:
+        member && (member.isMember || loyalty?.required)
+          ? {
+              name: member.name,
+              code: member.memberCode,
+              stamps: loyalty?.required ? { balance: loyalty.balance ?? 0, required: loyalty.required } : undefined,
+              newVouchers: loyalty?.vouchers?.length ? loyalty.vouchers : undefined,
+            }
+          : undefined,
       items: cart.map((item) => ({
         name: item.productName,
         sku: item.productSku,
@@ -888,10 +966,18 @@ export default function SalesTransactionPage() {
     setManualDiscount(null)
     setMember(null)
     refetchPlanUsage()
+    // The top bar's shift button and modal count this sale (they read the same shift queries).
+    void utils.shifts.getActive.invalidate()
+    void utils.shifts.myOpen.invalidate()
     setTimeout(() => setShowSuccess(false), 3000)
   }
 
-  const handlePaymentSuccess = async (paymentId: string, paymentMethod: string, transaction?: PaidTransaction) => {
+  const handlePaymentSuccess = async (
+    paymentId: string,
+    paymentMethod: string,
+    transaction?: PaidTransaction,
+    loyalty?: LoyaltyOutcome | null,
+  ) => {
     // A late answer for a number this cart no longer pays under (already queued offline, or finished): the server
     // holds one sale for it, nothing more to show.
     if (transaction?.number && !isCurrentAttempt(attemptRef.current, transaction.number)) return
@@ -899,8 +985,18 @@ export default function SalesTransactionPage() {
       setIsPaymentModalOpen(false)
       const number = transaction?.number || attemptRef.current?.number || generateTransactionId()
       // The checkout already recorded the promotion with the sale.
-      const receipt = makeReceipt(number, paymentMethod, transaction?.amountPaid ?? cartTotal, transaction?.change ?? 0)
+      const receipt = makeReceipt(
+        number,
+        paymentMethod,
+        transaction?.amountPaid ?? cartTotal,
+        transaction?.change ?? 0,
+        false,
+        loyalty,
+      )
       finishSale(receipt, transaction?.id && transaction.id !== number ? transaction.id : null, false)
+      // A full stamp card issued a voucher: said out loud, the cashier tells the customer (it is on the receipt too).
+      if (loyalty?.vouchers?.length)
+        showToast(t('workshop.note.voucherEarned').replace('{code}', loyalty.vouchers.join(', ')), 'success')
     } catch (err: unknown) {
       const message = friendlyError(err, 'Gagal mencatat penjualan')
       if (message.includes('PLAN_LIMIT_REACHED')) setShowUpgradeModal(true)

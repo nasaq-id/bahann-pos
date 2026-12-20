@@ -10,6 +10,11 @@ import { useState, useEffect } from 'react'
 import { AlertTriangle, Check, Copy } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { ModalFooter } from '@/components/ui/ModalFooter'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { formatCurrency } from '@/lib/utils'
+
+/** Marker for a checkout past its expiry (shown translated). */
+const EXPIRED = 'expired'
 
 interface BankTransferDisplayProps {
   bankAccount?: Record<string, unknown> | null
@@ -28,6 +33,7 @@ export function BankTransferDisplay({
   onCancel,
   onConfirm,
 }: BankTransferDisplayProps) {
+  const { t } = useLanguage()
   const [copied, setCopied] = useState<string | null>(null)
   const [timeRemaining, setTimeRemaining] = useState<string>('')
 
@@ -39,17 +45,19 @@ export function BankTransferDisplay({
       const remaining = expiresAt.getTime() - now.getTime()
 
       if (remaining <= 0) {
-        setTimeRemaining('Expired')
+        setTimeRemaining(EXPIRED)
         clearInterval(interval)
       } else {
         const hours = Math.floor(remaining / (1000 * 60 * 60))
         const minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60))
-        setTimeRemaining(`${hours} jam ${minutes} menit`)
+        setTimeRemaining(
+          t('payment.transfer.timeLeft').replace('{hours}', String(hours)).replace('{minutes}', String(minutes)),
+        )
       }
     }, 1000)
 
     return () => clearInterval(interval)
-  }, [expiresAt])
+  }, [expiresAt, t])
 
   const copyToClipboard = (text: string, field: string) => {
     navigator.clipboard.writeText(text)
@@ -60,7 +68,7 @@ export function BankTransferDisplay({
   if (!bankAccount) {
     return (
       <div className="text-center py-4 md:py-8">
-        <p className="text-red-600">Data rekening bank tidak ditemukan</p>
+        <p className="text-danger">{t('payment.transfer.noAccount')}</p>
       </div>
     )
   }
@@ -76,13 +84,13 @@ export function BankTransferDisplay({
         <div className="space-y-4">
           {/* Bank Name */}
           <div>
-            <p className="mb-1 text-sm text-white/85">Nama Bank</p>
+            <p className="mb-1 text-sm text-white/85">{t('payment.transfer.bankName')}</p>
             <p className="text-base md:text-2xl font-bold">{bankName}</p>
           </div>
 
           {/* Account Number */}
           <div>
-            <p className="mb-1 text-sm text-white/85">Nomor Rekening</p>
+            <p className="mb-1 text-sm text-white/85">{t('payment.transfer.accountNumber')}</p>
             <div className="flex items-center justify-between bg-white/10 rounded-lg p-3">
               <p className="text-sm md:text-xl font-mono font-bold tracking-wider">{accountNumber}</p>
               <button
@@ -91,11 +99,11 @@ export function BankTransferDisplay({
               >
                 {copied === 'account' ? (
                   <>
-                    <Check className="w-4 h-4" /> Copied
+                    <Check className="w-4 h-4" /> {t('payment.copied')}
                   </>
                 ) : (
                   <>
-                    <Copy className="w-4 h-4" /> Copy
+                    <Copy className="w-4 h-4" /> {t('payment.copy')}
                   </>
                 )}
               </button>
@@ -104,7 +112,7 @@ export function BankTransferDisplay({
 
           {/* Account Holder */}
           <div>
-            <p className="mb-1 text-sm text-white/85">Atas Nama</p>
+            <p className="mb-1 text-sm text-white/85">{t('payment.transfer.accountHolder')}</p>
             <p className="text-xs md:text-lg font-semibold">{accountHolder}</p>
           </div>
         </div>
@@ -112,131 +120,79 @@ export function BankTransferDisplay({
 
       {/* Payment Amount */}
       <div className="rounded-xl border border-border bg-surface-soft p-4">
-        <p className="text-sm font-medium text-muted mb-2">Jumlah Transfer</p>
+        <p className="text-sm font-medium text-muted mb-2">{t('payment.transfer.amount')}</p>
         <div className="flex items-center justify-between">
-          <p className="text-2xl font-bold tabular-nums text-fg md:text-3xl">
-            {new Intl.NumberFormat('id-ID', {
-              style: 'currency',
-              currency: 'IDR',
-              minimumFractionDigits: 0,
-            }).format(amount)}
-          </p>
+          <p className="text-2xl font-bold tabular-nums text-fg md:text-3xl">{formatCurrency(amount)}</p>
           <button
             onClick={() => copyToClipboard(amount.toString(), 'amount')}
             className="inline-flex items-center gap-1.5 min-h-10 rounded-full border border-border bg-white px-4 font-medium text-fg transition-colors hover:bg-surface-muted"
           >
             {copied === 'amount' ? (
               <>
-                <Check className="w-4 h-4" /> Copied
+                <Check className="w-4 h-4" /> {t('payment.copied')}
               </>
             ) : (
               <>
-                <Copy className="w-4 h-4" /> Copy
+                <Copy className="w-4 h-4" /> {t('payment.copy')}
               </>
             )}
           </button>
         </div>
-        <p className="text-xs text-muted mt-2">Transfer dengan nominal EXACT (tidak lebih, tidak kurang)</p>
+        <p className="text-xs text-muted mt-2">{t('payment.transfer.exact')}</p>
       </div>
 
       {/* Transaction Info */}
       <div className="space-y-2 rounded-xl bg-surface-soft p-4">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium text-muted">ID Transaksi</span>
+          <span className="text-sm font-medium text-muted">{t('payment.transfer.saleNumber')}</span>
           <span className="text-sm font-mono text-fg">{transactionId}</span>
         </div>
 
         {expiresAt && (
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-muted">Berlaku hingga</span>
-            <span className={`text-sm font-semibold ${timeRemaining === 'Expired' ? 'text-danger' : 'text-success'}`}>
-              {timeRemaining || 'Calculating...'}
+            <span className="text-sm font-medium text-muted">{t('payment.transfer.validFor')}</span>
+            <span className={`text-sm font-semibold ${timeRemaining === EXPIRED ? 'text-danger' : 'text-success'}`}>
+              {timeRemaining === EXPIRED ? t('payment.transfer.expired') : timeRemaining || '…'}
             </span>
           </div>
         )}
       </div>
 
-      {/* Instructions */}
+      {/* What the customer does; the cashier then checks the money arrived (no proof is uploaded here). */}
       <details className="rounded-xl border border-border p-4">
-        <summary className="cursor-pointer font-semibold text-fg">Cara pembayaran</summary>
-        <ol className="mt-3 space-y-2 text-sm text-muted">
-          <li className="flex gap-2">
-            <span className="font-bold">1.</span>
-            <span>Buka aplikasi mobile banking atau internet banking Anda</span>
+        <summary className="cursor-pointer font-semibold text-fg">{t('payment.transfer.howTitle')}</summary>
+        <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-muted">
+          <li>{t('payment.transfer.step1')}</li>
+          <li>
+            {t('payment.transfer.step2')} <strong>{accountNumber}</strong> ({accountHolder})
           </li>
-          <li className="flex gap-2">
-            <span className="font-bold">2.</span>
-            <span>Pilih menu &quot;Transfer&quot; atau &quot;Transfer Antar Bank&quot;</span>
+          <li>
+            {t('payment.transfer.step3')} <strong>{formatCurrency(amount)}</strong>
           </li>
-          <li className="flex gap-2">
-            <span className="font-bold">3.</span>
-            <span>
-              Masukkan nomor rekening: <strong>{accountNumber}</strong>
-            </span>
+          <li>
+            {t('payment.transfer.step4')} <strong>{transactionId}</strong>
           </li>
-          <li className="flex gap-2">
-            <span className="font-bold">4.</span>
-            <span>
-              Pastikan nama penerima: <strong>{accountHolder}</strong>
-            </span>
-          </li>
-          <li className="flex gap-2">
-            <span className="font-bold">5.</span>
-            <span>
-              Masukkan nominal transfer:{' '}
-              <strong>
-                {new Intl.NumberFormat('id-ID', {
-                  style: 'currency',
-                  currency: 'IDR',
-                  minimumFractionDigits: 0,
-                }).format(amount)}
-              </strong>
-            </span>
-          </li>
-          <li className="flex gap-2">
-            <span className="font-bold">6.</span>
-            <span>
-              Isi berita transfer dengan: <strong>{transactionId}</strong>
-            </span>
-          </li>
-          <li className="flex gap-2">
-            <span className="font-bold">7.</span>
-            <span>Konfirmasi dan selesaikan transfer</span>
-          </li>
-          <li className="flex gap-2">
-            <span className="font-bold">8.</span>
-            <span>Screenshot atau simpan bukti transfer</span>
-          </li>
-          <li className="flex gap-2">
-            <span className="font-bold">9.</span>
-            <span>Tunjukkan bukti transfer ke kasir untuk konfirmasi</span>
-          </li>
+          <li>{t('payment.transfer.step5')}</li>
         </ol>
       </details>
 
-      {/* Important Notice */}
       <div className="rounded-xl border border-warning-border bg-warning-bg p-4">
-        <h4 className="mb-2 flex items-center gap-1.5 font-semibold text-warning-fg">
-          <AlertTriangle className="h-4 w-4" /> Penting:
-        </h4>
-        <ul className="space-y-1 text-sm text-warning-fg">
-          <li>• Transfer harus EXACT sesuai nominal yang tertera</li>
-          <li>• Sertakan ID transaksi di berita transfer</li>
-          <li>• Simpan bukti transfer untuk konfirmasi</li>
-          <li>• Pembayaran akan diverifikasi manual oleh kasir</li>
-        </ul>
+        <p className="flex items-start gap-1.5 text-sm text-warning-fg">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          {t('payment.transfer.checkFirst')}
+        </p>
       </div>
 
       {/* Action Buttons */}
       <ModalFooter className="border-t border-border pt-4">
         {onCancel && (
           <Button variant="outline" size="lg" onClick={onCancel}>
-            Batal
+            {t('common.cancel')}
           </Button>
         )}
         {onConfirm && (
-          <Button variant="primary" size="lg" onClick={onConfirm}>
-            Sudah Transfer - Konfirmasi
+          <Button variant="primary" size="xl" onClick={onConfirm}>
+            {t('payment.transfer.confirm')}
           </Button>
         )}
       </ModalFooter>

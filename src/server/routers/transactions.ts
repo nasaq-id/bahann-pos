@@ -19,7 +19,7 @@ import {
   getUserOutletIds,
   requirePermission,
   assertOutletAccessible,
-  userHasPermission,
+  mayActOnSales,
   discountCheckFor,
   assertCanViewReports,
   canViewReports,
@@ -129,11 +129,13 @@ export const transactionsRouter = router({
    */
   myActions: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = ctx.session.tenantId!
+    // An impersonating superadmin passes requirePermission, so the page offers them the same actions.
+    const may = (key: string) => mayActOnSales(ctx.userId, tenantId, key)
     const [canRequestVoid, canRequestRefund, canApproveVoid, canApproveRefund, approvalRequired] = await Promise.all([
-      userHasPermission(ctx.userId, tenantId, 'pos.transaction.void.request'),
-      userHasPermission(ctx.userId, tenantId, 'pos.refund.request'),
-      userHasPermission(ctx.userId, tenantId, 'pos.transaction.void.approve'),
-      userHasPermission(ctx.userId, tenantId, 'pos.refund.approve'),
+      may('pos.transaction.void.request'),
+      may('pos.refund.request'),
+      may('pos.transaction.void.approve'),
+      may('pos.refund.approve'),
       correctionsNeedApproval(tenantId),
     ])
     /** approvalRequired: false when cashiers run voids, refunds and exchanges themselves (the owner gets notices). */
@@ -659,6 +661,8 @@ export const transactionsRouter = router({
         status: z.enum(['pending', 'completed', 'voided', 'refunded']).optional(),
         dateFrom: z.string().optional(),
         dateTo: z.string().optional(),
+        /** Part of the sale number, as printed on the receipt (an offline sale keeps the number made on the device). */
+        search: z.string().max(60).optional(),
         // The database hands out at most 1000 rows per request; exports read 500 at a time.
         limit: z.number().int().min(1).max(500).default(50),
         offset: z.number().int().min(0).default(0),
@@ -673,16 +677,37 @@ export const transactionsRouter = router({
       }
 
       const useCase = container.listTransactionsUseCase()
+      // Sale numbers are letters, digits and '-'; anything else (spaces, LIKE wildcards) is dropped.
+      const search = (input.search ?? '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 50) || undefined
 
       try {
-        return await useCase.list(tenantOutlets, {
+        const page = await useCase.list(tenantOutlets, {
           outletId: input.outletId,
           status: input.status,
           dateFrom: input.dateFrom ? toRangeStart(input.dateFrom) : undefined,
           dateTo: input.dateTo ? toRangeEnd(input.dateTo) : undefined,
+          search,
           limit: input.limit,
           offset: input.offset,
         })
+        // A void, refund or exchange still waiting for a manager, one lookup for the whole page: the row says so and
+        // offers nothing the server would refuse while it waits (pos_request_approval allows one per sale).
+        const ids = page.transactions.map((tx) => tx.id)
+        const waiting = new Map<string, string>()
+        if (ids.length) {
+          const { data: pending, error: pendingError } = await supabaseAdmin
+            .from('transaction_approvals')
+            .select('transaction_id, action_type')
+            .eq('tenant_id', tenantId)
+            .eq('status', 'pending')
+            .in('transaction_id', ids)
+          if (pendingError) throw new Error(`Failed to read pending approvals: ${pendingError.message}`)
+          for (const p of pending ?? []) if (p.transaction_id) waiting.set(p.transaction_id, p.action_type)
+        }
+        return {
+          ...page,
+          transactions: page.transactions.map((tx) => ({ ...tx, pendingApproval: waiting.get(tx.id) ?? null })),
+        }
       } catch (error) {
         throw new TRPCError({
           code: 'INTERNAL_SERVER_ERROR',

@@ -35,7 +35,7 @@ export function PrintPreviewModal({ isOpen, onClose, receiptData, saleId, notSen
     if (!componentRef.current) return
     setPrintError('')
     const didPrint = await printHtmlDocument({
-      title: 'Struk Pembayaran',
+      title: t('print.receiptTitle'),
       bodyHtml: componentRef.current.outerHTML,
     })
     if (!didPrint) setPrintError(t('print.failed'))
@@ -67,7 +67,7 @@ export function PrintPreviewModal({ isOpen, onClose, receiptData, saleId, notSen
             </Button>
           )}
           <Button variant="primary" onClick={handlePrint} iconLeft={<Printer className="h-4 w-4" aria-hidden />}>
-            Print Struk
+            {t('print.receiptButton')}
           </Button>
         </ModalFooter>
       }

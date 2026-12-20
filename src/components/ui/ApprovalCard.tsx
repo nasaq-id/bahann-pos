@@ -10,8 +10,11 @@ interface ApprovalCardProps {
   /** What a refund asks for, one entry per item (e.g. "2× Busi NGK · kembali ke stok"). */
   details?: string[]
   reason: string
-  onApprove: () => void | Promise<void>
-  onReject: () => void | Promise<void>
+  /** Without onApprove and onReject (someone who may not decide, e.g. the cashier who asked) no buttons show. */
+  onApprove?: () => void | Promise<void>
+  onReject?: () => void | Promise<void>
+  /** Shown in place of the buttons when the viewer may not decide. */
+  waitingLabel?: string
   disabled?: boolean
   className?: string
 }
@@ -25,22 +28,24 @@ export function ApprovalCard({
   reason,
   onApprove,
   onReject,
+  waitingLabel,
   disabled = false,
   className = '',
 }: ApprovalCardProps) {
   const [dismissing, setDismissing] = useState(false)
 
   const handleApprove = async () => {
-    if (disabled) return
+    if (disabled || !onApprove) return
     setDismissing(true)
     await onApprove()
   }
 
   const handleReject = async () => {
-    if (disabled) return
+    if (disabled || !onReject) return
     setDismissing(true)
     await onReject()
   }
+  const canDecide = !!onApprove && !!onReject
 
   return (
     <div
@@ -71,12 +76,19 @@ export function ApprovalCard({
           </p>
         </div>
 
+        {!canDecide && waitingLabel && (
+          <span className="shrink-0 rounded-full bg-warning-bg px-3 py-1 text-xs font-semibold text-warning">
+            {waitingLabel}
+          </span>
+        )}
+
         {/* Action buttons — always on right */}
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            onClick={handleReject}
-            disabled={disabled}
-            className="
+        {canDecide && (
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={handleReject}
+              disabled={disabled}
+              className="
               px-4 py-2 text-[13px] font-semibold
               rounded-full
               text-text-muted bg-bg border border-border
@@ -84,13 +96,13 @@ export function ApprovalCard({
               disabled:opacity-50 disabled:cursor-not-allowed
               transition-colors duration-150
             "
-          >
-            Tolak
-          </button>
-          <button
-            onClick={handleApprove}
-            disabled={disabled}
-            className="
+            >
+              Tolak
+            </button>
+            <button
+              onClick={handleApprove}
+              disabled={disabled}
+              className="
               px-4 py-2 text-[13px] font-semibold
               rounded-full
               text-white bg-success
@@ -98,10 +110,11 @@ export function ApprovalCard({
               disabled:opacity-50 disabled:cursor-not-allowed
               transition-colors duration-150
             "
-          >
-            Setuju
-          </button>
-        </div>
+            >
+              Setuju
+            </button>
+          </div>
+        )}
       </div>
 
       {details && details.length > 0 && (

@@ -22,6 +22,7 @@ import { QRISDisplay } from './QRISDisplay'
 import { BankTransferDisplay } from './BankTransferDisplay'
 import { CashPaymentDisplay } from './CashPaymentDisplay'
 import { EWalletDisplay } from './EWalletDisplay'
+import { CardPaymentDisplay } from './CardPaymentDisplay'
 import { trpc } from '@/lib/trpc/client'
 import type { DiscountReason, ManualDiscount } from '@/domain/sales/manualDiscount'
 import { friendlyError } from '@/lib/errors/friendlyError'
@@ -121,7 +122,7 @@ interface PaymentModalProps {
   onError?: (error: string) => void
 }
 
-type PaymentStep = 'method' | 'processing' | 'cash' | 'qris' | 'bank_transfer' | 'ewallet' | 'completed'
+type PaymentStep = 'method' | 'processing' | 'cash' | 'card' | 'qris' | 'bank_transfer' | 'ewallet' | 'completed'
 
 function getErrorMessage(error: unknown, fallback: string) {
   const message = (error as { message?: string } | null)?.message ?? ''
@@ -183,7 +184,7 @@ export function PaymentModal({
   // A request waits for the connection (React Query pauses mutations while offline and sends them when it is back).
   const waitingForNetwork = startCheckout.isPaused || confirmCheckout.isPaused
 
-  const startPayment = async (method: PaymentMethod, amountPaid?: number) => {
+  const startPayment = async (method: PaymentMethod, amountPaid?: number, extraNote?: string) => {
     if (!outletId || !shiftId) {
       throw new Error('Shift kasir belum aktif. Buka shift sebelum checkout online.')
     }
@@ -191,7 +192,7 @@ export function PaymentModal({
     const number = transactionId
     onAttemptChange?.({ type: 'sent', number, method })
     try {
-      return await sendCheckout(method, amountPaid)
+      return await sendCheckout(method, amountPaid, extraNote)
     } catch (err) {
       // The server answered and refused: nothing is recorded under this number. No answer: it may be.
       if (answered(err)) onAttemptChange?.({ type: 'refused', number })
@@ -199,7 +200,7 @@ export function PaymentModal({
     }
   }
 
-  const sendCheckout = (method: PaymentMethod, amountPaid?: number) =>
+  const sendCheckout = (method: PaymentMethod, amountPaid?: number, extraNote?: string) =>
     startCheckout.mutateAsync({
       transactionId,
       outletId,
@@ -211,7 +212,7 @@ export function PaymentModal({
       discountAmount,
       promotionCode,
       manualDiscount: manualDiscount ?? undefined,
-      notes,
+      notes: [notes, extraNote].filter(Boolean).join(' | ') || undefined,
       customerName,
       customerPhone,
       serviceOrderId,
@@ -266,13 +267,14 @@ export function PaymentModal({
       return
     }
 
-    // Debit/credit - instant payment
+    // Debit/credit: the amount to key into the EDC, then the cashier confirms the card was approved. Nothing is
+    // recorded on the tile itself (a mis-tap next to Tunai, or a declined card, must not book a paid sale).
     if (method === 'debit' || method === 'credit') {
-      await processInstantPayment(method)
+      setStep('card')
     }
   }
 
-  const processInstantPayment = async (method: PaymentMethod, cashGiven?: number) => {
+  const processInstantPayment = async (method: PaymentMethod, cashGiven?: number, extraNote?: string) => {
     if (loading) return
     setLoading(true)
     setError('')
@@ -280,7 +282,7 @@ export function PaymentModal({
     try {
       const amountPaid = cashGiven ?? amount
       // Only cash says how much was handed over; any other method is charged the total by the server.
-      const result = await startPayment(method, cashGiven)
+      const result = await startPayment(method, cashGiven, extraNote)
       if (!(await acceptResult(result, method))) return
 
       setPaymentResult(result)
@@ -447,6 +449,7 @@ export function PaymentModal({
     processing: t('payment.title.method'),
     qris: t('payment.title.qris'),
     cash: t('payment.title.cash'),
+    card: t(selectedMethod === 'credit' ? 'payment.title.credit' : 'payment.title.debit'),
     bank_transfer: t('payment.title.transfer'),
     ewallet: t('payment.title.ewallet'),
     completed: t('payment.title.done'),
@@ -519,6 +522,23 @@ export function PaymentModal({
           loading={loading}
           onCancel={handleCancel}
           onConfirm={(cashGiven) => processInstantPayment('cash', cashGiven)}
+        />
+      )}
+
+      {/* Step: Card on the EDC */}
+      {step === 'card' && (selectedMethod === 'debit' || selectedMethod === 'credit') && (
+        <CardPaymentDisplay
+          method={selectedMethod}
+          amount={amount}
+          loading={loading}
+          onCancel={handleCancel}
+          onConfirm={(code) =>
+            processInstantPayment(
+              selectedMethod,
+              undefined,
+              code ? t('payment.card.noteLine').replace('{code}', code) : undefined,
+            )
+          }
         />
       )}
 

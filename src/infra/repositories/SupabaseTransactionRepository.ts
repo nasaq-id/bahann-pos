@@ -396,7 +396,8 @@ export class SupabaseTransactionRepository implements TransactionRepository {
         outlets (id, name),
         cashier:users!cashier_id (id, name)
       `,
-        { count: 'estimated' },
+        // A search narrows the list to a few rows, where the planner's estimate is far off: count those exactly.
+        { count: filters.search ? 'exact' : 'estimated' },
       )
       .in('outlet_id', outletIds)
       .order('created_at', { ascending: false })
@@ -406,6 +407,8 @@ export class SupabaseTransactionRepository implements TransactionRepository {
     if (filters.status) query = query.eq('status', filters.status)
     if (filters.dateFrom) query = query.gte('created_at', filters.dateFrom)
     if (filters.dateTo) query = query.lte('created_at', filters.dateTo)
+    // The router keeps only letters, digits and '-', so nothing here is a LIKE wildcard.
+    if (filters.search) query = query.ilike('transaction_id', `%${filters.search}%`)
 
     const limit = filters.limit ?? 50
     const offset = filters.offset ?? 0

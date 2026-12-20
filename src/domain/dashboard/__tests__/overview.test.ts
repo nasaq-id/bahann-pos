@@ -147,3 +147,24 @@ describe('buildOverview with refunds', () => {
     expect(o.recent.map((r) => r.total)).toEqual([110000])
   })
 })
+
+describe('buildOverview with sale discounts', () => {
+  // 2 oil (110.000) and a service (50.000) with 16.000 off the sale; an amount-only refund of 4.000 the same day.
+  const rows = [sale('2026-11-27 10', 144000, [oil(2), service]), sale('2026-11-27 12', -4000, [], { refund: true })]
+  const o = build(rows)
+  const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0)
+
+  it('splits the revenue it reports, so categories, items and goods/services add up to it', () => {
+    expect(o.current.revenue).toBe(140000)
+    expect(sum(o.categories.map((c) => c.revenue))).toBeCloseTo(140000)
+    const today = o.daily[6]
+    expect(today.goods + today.services).toBeCloseTo(140000)
+    // 10% off every line: 99.000 oil, 45.000 service; the unsplit refund is its own category.
+    expect(o.categories.find((c) => c.category === 'Oli')?.revenue).toBeCloseTo(99000)
+    expect(o.categories.find((c) => c.category === 'Jasa')?.revenue).toBeCloseTo(45000)
+    expect(o.categories.find((c) => c.category === 'Lainnya')?.revenue).toBeCloseTo(-4000)
+    expect(o.topItems.find((i) => i.name === 'Oli')).toMatchObject({ quantity: 2 })
+    expect(o.topItems.find((i) => i.name === 'Oli')?.revenue).toBeCloseTo(99000)
+    expect(o.topItems.some((i) => i.name === 'Lainnya')).toBe(false)
+  })
+})

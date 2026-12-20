@@ -43,7 +43,7 @@ export interface DayPoint {
   date: string
   revenue: number
   transactions: number
-  /** Revenue split by line type, before sale-level discounts. */
+  /** Revenue split by line type, sale-level discounts spread over the lines (goods + services = revenue). */
   goods: number
   services: number
 }
@@ -79,6 +79,37 @@ const SERVICE_TYPES = new Set(['SERVICE'])
 
 export function isServiceLine(line: Pick<SaleLine, 'itemType'>): boolean {
   return line.itemType !== null && SERVICE_TYPES.has(line.itemType)
+}
+
+/** Category of a sale or refund that has no lines to split it by (an amount-only refund). */
+export const UNSPLIT_CATEGORY = 'Lainnya'
+
+/**
+ * The row's lines with what was actually paid: a sale-level discount (promo, voucher, manual amount off) spread over
+ * the lines in proportion to their totals, as refunds are (pos_refund_plan). So categories, items and the goods /
+ * services split add up to the revenue figure. A row without lines (an amount-only refund) gets one line for its
+ * whole total, in UNSPLIT_CATEGORY.
+ */
+export function paidLines(row: SaleRow): SaleLine[] {
+  const gross = row.lines.reduce((s, l) => s + l.lineTotal, 0)
+  if (gross === 0) {
+    if (row.total === 0) return row.lines
+    return [
+      ...row.lines,
+      {
+        productId: null,
+        name: UNSPLIT_CATEGORY,
+        itemType: null,
+        category: UNSPLIT_CATEGORY,
+        quantity: 0,
+        lineTotal: row.total,
+        unitCost: null,
+      },
+    ]
+  }
+  if (gross === row.total) return row.lines
+  const ratio = row.total / gross
+  return row.lines.map((l) => ({ ...l, lineTotal: l.lineTotal * ratio }))
 }
 
 export function kpisOf(rows: SaleRow[]): PeriodKpis {
@@ -128,7 +159,7 @@ export function buildOverview(input: {
     if (!point) continue
     point.revenue += row.total
     if (!row.refund) point.transactions += 1
-    for (const l of row.lines) {
+    for (const l of paidLines(row)) {
       if (isServiceLine(l)) point.services += l.lineTotal
       else point.goods += l.lineTotal
     }
@@ -152,15 +183,17 @@ export function buildOverview(input: {
   }
 
   const lines = current.flatMap((r) => r.lines)
+  const paid = current.flatMap(paidLines)
   const categoryTotals = new Map<string, number>()
-  for (const l of lines) {
+  for (const l of paid) {
     const category = isServiceLine(l) ? 'Jasa' : l.category?.trim() || 'Lainnya'
     categoryTotals.set(category, (categoryTotals.get(category) ?? 0) + l.lineTotal)
   }
   const lineRevenue = [...categoryTotals.values()].reduce((s, v) => s + v, 0)
 
   const items = new Map<string, { name: string; isService: boolean; quantity: number; revenue: number }>()
-  for (const l of lines) {
+  // Quantity-less filler lines (an amount-only refund) are not an item.
+  for (const l of paid.filter((x) => x.quantity !== 0 || x.productId)) {
     const key = l.productId ?? `name:${l.name}`
     const item = items.get(key) ?? { name: l.name, isService: isServiceLine(l), quantity: 0, revenue: 0 }
     item.quantity += l.quantity

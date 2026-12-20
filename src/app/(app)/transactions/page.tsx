@@ -1,11 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
-import { FilterRow, FilterSelect, PeriodPills } from '@/components/ui/FilterBar'
-import { Receipt, FileSpreadsheet, FileText, Lock } from 'lucide-react'
+import { FilterRow, FilterSearch, FilterSelect, PeriodPills } from '@/components/ui/FilterBar'
+import { Receipt, FileSpreadsheet, FileText, Lock, Printer } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorState } from '@/components/ui/ErrorState'
@@ -25,6 +25,7 @@ import { friendlyError } from '@/lib/errors/friendlyError'
 import { RefundModal } from '@/components/transactions/RefundModal'
 import { ExchangeModal, type ExchangeOutcome } from '@/components/transactions/ExchangeModal'
 import { SendReceiptModal } from '@/components/transactions/SendReceiptModal'
+import { SaleReceiptModal } from '@/components/transactions/SaleReceiptModal'
 
 // The list is read a page at a time from the server; the export reads everything.
 const PAGE_SIZE = 25
@@ -55,6 +56,20 @@ export default function TransactionsPage() {
   const [showRefund, setShowRefund] = useState(false)
   const [showExchange, setShowExchange] = useState(false)
   const [showReceipt, setShowReceipt] = useState(false)
+  // A sale's receipt to print again: from a row, or the new sale an exchange just made.
+  const [printSale, setPrintSale] = useState<string | null>(null)
+  // The sale number typed in the search box, sent to the server once typing stops.
+  const [searchInput, setSearchInput] = useState('')
+  const [search, setSearch] = useState('')
+  useEffect(() => {
+    const next = searchInput.trim()
+    if (next === search) return
+    const timer = setTimeout(() => {
+      setSearch(next)
+      setPage(1)
+    }, 350)
+    return () => clearTimeout(timer)
+  }, [searchInput, search])
 
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(PAGE_SIZE)
@@ -64,8 +79,8 @@ export default function TransactionsPage() {
   }
   const dateFrom = span ? span.from : period > 0 ? addDays(businessDate(), -(period - 1)) : undefined
   const dateTo = span ? span.to : undefined
-  const query = { ...filters, dateFrom, dateTo }
-  const filtered = !!(filters.status || filters.outletId || dateFrom)
+  const query = { ...filters, dateFrom, dateTo, search: search || undefined }
+  const filtered = !!(filters.status || filters.outletId || dateFrom || search)
   const { data, isLoading, isError, refetch } = trpc.transactions.list.useQuery(
     { ...query, limit: pageSize, offset: (page - 1) * pageSize },
     { placeholderData: (prev) => prev },
@@ -103,21 +118,32 @@ export default function TransactionsPage() {
   }
 
   // A sale from an exchange is refunded, never voided (pos_request_approval refuses it).
+  // Nothing more is offered while a void, refund or exchange request for the sale waits: the server refuses a second.
   const canVoid = (tx: {
     status: string
     createdAt: string | Date
     refundAmount?: number | null
     exchangeCredit?: number
+    pendingApproval?: string | null
   }): boolean =>
     tx.status === 'completed' &&
+    !tx.pendingApproval &&
     !(tx.refundAmount ?? 0) &&
     !(tx.exchangeCredit ?? 0) &&
     new Date(tx.createdAt).toDateString() === new Date().toDateString() &&
     !!actions?.canRequestVoid
 
   // A completed sale with something left to refund; it may already be partly refunded.
-  const canRefund = (tx: { status: string; totalAmount: number; refundAmount?: number | null }): boolean =>
-    tx.status === 'completed' && tx.totalAmount - (tx.refundAmount ?? 0) > 0 && !!actions?.canRequestRefund
+  const canRefund = (tx: {
+    status: string
+    totalAmount: number
+    refundAmount?: number | null
+    pendingApproval?: string | null
+  }): boolean =>
+    tx.status === 'completed' &&
+    !tx.pendingApproval &&
+    tx.totalAmount - (tx.refundAmount ?? 0) > 0 &&
+    !!actions?.canRequestRefund
 
   const outletOptions = outletsData?.outlets?.map((o) => ({ value: o.id, label: o.name })) || []
 
@@ -190,6 +216,8 @@ export default function TransactionsPage() {
     changeFilters(() => ({}))
     setPeriod(0)
     setSpan(null)
+    setSearchInput('')
+    setSearch('')
   }
   const exchangeDone = (outcome: ExchangeOutcome) => {
     refetch()
@@ -203,6 +231,8 @@ export default function TransactionsPage() {
         ? ` ${t('transactions.exchange.donePaid').replace('{amount}', formatCurrency(outcome.difference))}${outcome.change ? ` ${t('transactions.exchange.doneChange').replace('{amount}', formatCurrency(outcome.change))}` : ''}`
         : ''
     showToast(`${t('transactions.exchange.done').replace('{number}', outcome.newNumber ?? '')}${paid}`, 'success')
+    // The customer leaves with the new sale's receipt, as after any sale at the counter.
+    if (outcome.newSaleId) setPrintSale(outcome.newSaleId)
   }
 
   type Row = NonNullable<typeof data>['transactions'][number]
@@ -231,6 +261,12 @@ export default function TransactionsPage() {
     )
   }
 
+  const approvalLabel = (action: string) => {
+    const k = `approvals.action.${action}`
+    const v = t(k)
+    return v === k ? action : v
+  }
+
   const statusCell = (tx: Row) => (
     <div>
       <Pill className={STATUS_BADGE[tx.status as TransactionStatus]}>{t(`export.status.${tx.status}`)}</Pill>
@@ -240,6 +276,13 @@ export default function TransactionsPage() {
       {tx.status === 'completed' && (tx.refundAmount ?? 0) > 0 && (
         <span className="mt-1 block text-xs font-medium text-info">
           {t('transactions.partialRefund')} {formatCurrency(tx.refundAmount ?? 0)}
+        </span>
+      )}
+      {tx.pendingApproval && (
+        <span className="mt-1 block" data-testid="pending-approval">
+          <Pill className="bg-warning-bg text-warning">
+            {t('transactions.pendingApproval').replace('{action}', approvalLabel(tx.pendingApproval))}
+          </Pill>
         </span>
       )}
     </div>
@@ -296,6 +339,16 @@ export default function TransactionsPage() {
           {t('transactions.sendReceipt.button')}
         </Button>
       )}
+      {tx.status === 'completed' && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setPrintSale(tx.id)}
+          iconLeft={<Printer className="h-4 w-4" aria-hidden />}
+        >
+          {t('transactions.reprint.button')}
+        </Button>
+      )}
     </div>
   )
 
@@ -344,6 +397,12 @@ export default function TransactionsPage() {
 
       {/* Filters: one row of 40px controls; the period pills spare most days any date typing. */}
       <FilterRow>
+        <FilterSearch
+          value={searchInput}
+          onChange={setSearchInput}
+          placeholder={t('transactions.search.placeholder')}
+          className="md:w-56"
+        />
         <FilterSelect
           value={filters.status || ''}
           placeholder={t('transactions.filter.allStatus')}
@@ -522,6 +581,8 @@ export default function TransactionsPage() {
           }}
         />
       )}
+
+      {printSale && <SaleReceiptModal transactionId={printSale} onClose={() => setPrintSale(null)} />}
 
       {showRefund && selectedTx && (
         <RefundModal

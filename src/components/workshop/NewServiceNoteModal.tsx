@@ -10,6 +10,7 @@ import { trpc } from '@/lib/trpc/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { workshopErrorMessage } from '@/lib/workshop/errors'
 import { normalizePlate } from '@/domain/workshop/rules'
+import { normalizeWaNumber } from '@/lib/business/whatsappText'
 import { enqueue, newId } from '@/lib/offline/workshop/station'
 import type { StationCatalog, StationNotes } from '@/lib/offline/workshop/useStation'
 import { StampProgress } from './StampProgress'
@@ -70,6 +71,12 @@ export function NewServiceNoteModal({ isOpen, onClose, outletId, catalog, statio
           )
           .slice(0, 5)
       : []
+
+  // A new customer typed with a number that already belongs to another customer of the store (a member's stamps and
+  // service reminders would split between the two): said, with a tap to use that customer instead. Not blocking,
+  // since family members may share a phone.
+  const newPhone = owner.kind === 'new' ? normalizeWaNumber(owner.phone) : null
+  const samePhone = newPhone ? (catalog.customers.find((c) => normalizeWaNumber(c.phone) === newPhone) ?? null) : null
 
   const reset = () => {
     setPlateInput('')
@@ -304,6 +311,32 @@ export function NewServiceNoteModal({ isOpen, onClose, outletId, catalog, statio
                       fullWidth
                     />
                   </div>
+                  {samePhone && (
+                    <div
+                      role="status"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning-border bg-warning-bg p-3 text-sm"
+                      data-testid="duplicate-phone"
+                    >
+                      <span className="flex min-w-0 items-start gap-2 text-warning-fg">
+                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                        <span>
+                          {t('workshop.newNote.phoneTaken').replace(
+                            '{name}',
+                            samePhone.isMember && samePhone.memberCode
+                              ? `${samePhone.name} (${samePhone.memberCode})`
+                              : samePhone.name,
+                          )}
+                        </span>
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setOwner({ kind: 'existing', id: samePhone.id, name: samePhone.name })}
+                      >
+                        {t('workshop.newNote.useExisting').replace('{name}', samePhone.name)}
+                      </Button>
+                    </div>
+                  )}
                   <label className="flex items-center gap-2 text-sm">
                     <input
                       type="checkbox"

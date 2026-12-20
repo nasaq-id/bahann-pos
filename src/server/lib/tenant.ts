@@ -69,6 +69,16 @@ export async function userHasPermission(
 }
 
 /**
+ * Whether requirePermission would let the user through for the permission at any of their outlets: an
+ * impersonating superadmin always, anyone else by the database grant. For pages that hide what the server refuses.
+ */
+export async function mayActOnSales(userId: string, tenantId: string, permissionKey: string): Promise<boolean> {
+  const requestContext = getRequestContext()
+  if (requestContext?.impersonationId && requestContext.tenantId === tenantId) return true
+  return userHasPermission(userId, tenantId, permissionKey)
+}
+
+/**
  * Returns all outlet IDs for a tenant (admin-level access).
  */
 export async function getTenantOutletIds(tenantId: string): Promise<string[]> {

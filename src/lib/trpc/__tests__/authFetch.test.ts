@@ -26,6 +26,7 @@ describe('authFetch', () => {
   let refreshOk: boolean
 
   beforeEach(() => {
+    localStorage.clear()
     accessValid = false
     refreshOk = true
     fetchMock = jest.fn(async (url: string) => {
@@ -88,5 +89,26 @@ describe('authFetch', () => {
     const res = await authFetch('/api/trpc/dashboard.getStats')
     expect(res.status).toBe(401)
     expect(refreshCalls()).toBe(1)
+  })
+
+  it('replays without refreshing when another tab renewed the session after the request was sent', async () => {
+    fetchMock.mockImplementationOnce(async () => {
+      // Another tab of this browser renews the session (shared cookies) while this request is refused.
+      await new Promise((r) => setTimeout(r, 2))
+      localStorage.setItem('lakupos:session-refreshed-at', String(Date.now()))
+      accessValid = true
+      return json(401, [{ error: { json: { data: { code: 'UNAUTHORIZED' } } } }])
+    })
+    const res = await authFetch('/api/trpc/dashboard.getStats')
+    expect(res.status).toBe(200)
+    expect(refreshCalls()).toBe(0)
+  })
+
+  it('still refreshes when the last renewal by another tab is older than the refused request', async () => {
+    localStorage.setItem('lakupos:session-refreshed-at', String(Date.now() - 60_000))
+    const res = await authFetch('/api/trpc/dashboard.getStats')
+    expect(res.status).toBe(200)
+    expect(refreshCalls()).toBe(1)
+    expect(Number(localStorage.getItem('lakupos:session-refreshed-at'))).toBeGreaterThan(Date.now() - 5_000)
   })
 })
