@@ -2252,6 +2252,7 @@
   "audit.action.ACTIVATE": "Diaktifkan",
   "audit.action.IMPERSONATE_START": "Mulai masuk sebagai toko",
   "audit.action.IMPERSONATE_END": "Selesai masuk sebagai toko",
+  "audit.action.FAILED": "Ditolak",
   "profile.pin.title": "PIN Persetujuan",
   "profile.pin.body": "Saat kasir mengajukan void atau refund, Anda menyetujui dengan PIN 4–6 digit ini.",
   "profile.pin.set": "Sudah diatur",

@@ -9,6 +9,7 @@
 
 import { BUSINESS_TIMEZONE } from '@/lib/business/timezone'
 import { formatCurrency } from '@/lib/utils'
+import type { Font as ExcelFont } from 'exceljs'
 
 export type ColumnKind = 'text' | 'money' | 'number' | 'datetime' | 'date'
 
@@ -40,6 +41,8 @@ export interface ExportHeader {
   store?: string
   /** Filters and period, one line each. */
   lines?: string[]
+  /** The store's logo for the Excel letterhead; the Laku POS mark when absent. */
+  logoUrl?: string | null
 }
 
 /** Words the writer needs; the caller passes them from i18n. */
@@ -113,73 +116,260 @@ function sheetName(name: string): string {
   return name.replace(/[:\\/?*[\]]/g, ' ').slice(0, 31) || 'Sheet'
 }
 
-export async function downloadXlsx(filename: string, header: ExportHeader, sheets: AnySheet[], words: ExportWords) {
-  const XLSX = await import('xlsx')
-  const book = XLSX.utils.book_new()
+/** The Laku POS mark, used when the store has no logo of its own. */
+export const DEFAULT_EXPORT_LOGO = '/icon-192x192.png'
+
+/** Excel styling: Laku teal, hairline grid, one typeface at 12pt (Excel falls back to its default if it is missing). */
+const XLSX_FONT = 'Plus Jakarta Sans'
+const XLSX_BRAND = 'FF0F5F56'
+const XLSX_BRAND_SOFT = 'FFE5F3EF'
+const XLSX_INK = 'FF1F2A27'
+const XLSX_MUTED = 'FF5F6B66'
+const XLSX_GRID = 'FFC9D3CF'
+const XLSX_ZEBRA = 'FFF6F8F7'
+
+interface LogoImage {
+  buffer: ArrayBuffer
+  extension: 'png' | 'jpeg'
+  /** Width over height. */
+  ratio: number
+}
+
+/** PNG width/height from its IHDR chunk, for the logo's aspect ratio when no canvas is available. */
+function pngRatio(bytes: Uint8Array): number {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const w = view.getUint32(16)
+  const h = view.getUint32(20)
+  return w > 0 && h > 0 ? w / h : 1
+}
+
+/**
+ * The logo as PNG or JPEG bytes. In the browser it is redrawn on a canvas, so a WebP logo (which Excel cannot show)
+ * works too; a logo that cannot be read leaves the header without one rather than failing the export.
+ */
+async function loadLogo(url: string): Promise<LogoImage | null> {
+  try {
+    const response = await fetch(url)
+    if (!response.ok) return null
+    const blob = await response.blob()
+    if (typeof document !== 'undefined' && typeof createImageBitmap === 'function') {
+      const bitmap = await createImageBitmap(blob)
+      const scale = Math.min(1, 256 / Math.max(bitmap.width, bitmap.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+      canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+      const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+      if (!png) return null
+      return { buffer: await png.arrayBuffer(), extension: 'png', ratio: bitmap.width / bitmap.height }
+    }
+    const buffer = await blob.arrayBuffer()
+    const bytes = new Uint8Array(buffer)
+    if (bytes[0] === 0x89 && bytes[1] === 0x50) return { buffer, extension: 'png', ratio: pngRatio(bytes) }
+    if (bytes[0] === 0xff && bytes[1] === 0xd8) return { buffer, extension: 'jpeg', ratio: 1 }
+    return null
+  } catch {
+    return null
+  }
+}
+
+/** Saves the finished file; replaced in tests. */
+export const fileSaver = {
+  save(filename: string, data: ArrayBuffer) {
+    const blob = new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  },
+}
+
+/**
+ * The .xlsx file: on every sheet a letterhead (logo, store, title, filters, when it was made) closed by a double
+ * rule, then the table with a teal heading row, a hairline grid, light banding, an autofilter, frozen headings,
+ * and the totals row. Printing is landscape, one page wide, with the heading row repeated.
+ */
+export async function buildXlsx(header: ExportHeader, sheets: AnySheet[], words: ExportWords): Promise<ArrayBuffer> {
+  const { default: ExcelJS } = await import('exceljs')
+  const book = new ExcelJS.Workbook()
+  book.creator = 'Laku POS'
   const generated = `${words.generatedAt}: ${wibDateTime(new Date())} WIB`
+  const logo = await loadLogo(header.logoUrl || DEFAULT_EXPORT_LOGO)
+  const logoId = logo ? book.addImage({ buffer: logo.buffer, extension: logo.extension }) : null
+
+  // family 2 (sans serif) makes Excel fall back to a sans font, not a serif one, where the typeface is not installed.
+  const font = (extra: Partial<ExcelFont> = {}): Partial<ExcelFont> => ({
+    name: XLSX_FONT,
+    family: 2,
+    size: 12,
+    ...extra,
+  })
+  const thin = { style: 'thin' as const, color: { argb: XLSX_GRID } }
+  const grid = { top: thin, left: thin, bottom: thin, right: thin }
 
   for (const sheet of sheets) {
-    const top: (string | null)[][] = []
-    if (header.store) top.push([header.store])
-    top.push([header.title])
-    for (const line of header.lines ?? []) top.push([line])
-    top.push([generated], [])
-    const headerRow = top.length
-
-    const ws = XLSX.utils.aoa_to_sheet([...top, sheet.columns.map((c) => c.header)])
     const cols = sheet.columns
+    const width = Math.max(cols.length, 1)
+    const ws = book.addWorksheet(sheetName(sheet.name), {
+      pageSetup: {
+        paperSize: 9,
+        orientation: 'landscape',
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 0,
+        margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 },
+      },
+    })
 
-    sheet.rows.forEach((row, i) => {
+    // Letterhead, centred across the table's width.
+    const top: { text: string; font: Partial<ExcelFont>; height: number }[] = []
+    if (header.store)
+      top.push({ text: header.store, font: font({ size: 18, bold: true, color: { argb: XLSX_BRAND } }), height: 30 })
+    top.push({ text: header.title, font: font({ size: 14, bold: true, color: { argb: XLSX_INK } }), height: 24 })
+    for (const line of header.lines ?? [])
+      top.push({ text: line, font: font({ color: { argb: XLSX_MUTED } }), height: 19 })
+    top.push({ text: generated, font: font({ color: { argb: XLSX_MUTED } }), height: 19 })
+    top.forEach((line, i) => {
+      const row = ws.getRow(i + 1)
+      row.height = line.height
+      const cell = row.getCell(1)
+      cell.value = line.text
+      cell.font = line.font
+      cell.alignment = { horizontal: 'center', vertical: 'middle' }
+      if (width > 1) ws.mergeCells(i + 1, 1, i + 1, width)
+    })
+    for (let c = 1; c <= width; c++) {
+      ws.getRow(top.length).getCell(c).border = { bottom: { style: 'double', color: { argb: XLSX_BRAND } } }
+    }
+    if (logoId !== null && logo) {
+      const kopPx = (top.reduce((sum, line) => sum + line.height, 0) * 4) / 3
+      const height = Math.min(72, Math.max(32, kopPx - 12))
+      ws.addImage(logoId, {
+        tl: { col: 0.08, row: 0.12 },
+        ext: { width: Math.round(height * logo.ratio), height: Math.round(height) },
+        editAs: 'oneCell',
+      })
+    }
+    ws.getRow(top.length + 1).height = 10
+
+    // Heading row.
+    const headerRow = top.length + 2
+    const heading = ws.getRow(headerRow)
+    heading.height = 26
+    cols.forEach((col, c) => {
+      const cell = heading.getCell(c + 1)
+      cell.value = col.header
+      cell.font = font({ bold: true, color: { argb: 'FFFFFFFF' } })
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XLSX_BRAND } }
+      // Centred, so the autofilter button at the right edge never covers a heading.
+      cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }
+      cell.border = grid
+    })
+
+    // Body.
+    const bodyFont = font({ color: { argb: XLSX_INK } })
+    const band = { type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb: XLSX_ZEBRA } }
+    sheet.rows.forEach((data, i) => {
+      const row = ws.getRow(headerRow + 1 + i)
+      row.height = 20
       cols.forEach((col, c) => {
-        const address = XLSX.utils.encode_cell({ r: headerRow + 1 + i, c })
-        const v = col.value(row)
-        if (v === null || v === undefined || v === '') return
-        if (isNumeric(col.kind)) {
-          const n = Number(v)
-          ws[address] = Number.isFinite(n) ? { t: 'n', v: n, z: '#,##0' } : { t: 's', v: String(v) }
-        } else if (col.kind === 'datetime' || col.kind === 'date') {
-          const serial = excelSerial(v as string | Date, col.kind === 'date')
-          ws[address] =
-            serial === null
-              ? { t: 's', v: String(v) }
-              : { t: 'n', v: serial, z: col.kind === 'date' ? 'dd/mm/yyyy' : 'dd/mm/yyyy hh:mm' }
-        } else {
-          ws[address] = { t: 's', v: String(v) }
+        const cell = row.getCell(c + 1)
+        const v = col.value(data)
+        if (v !== null && v !== undefined && v !== '') {
+          if (isNumeric(col.kind)) {
+            const n = Number(v)
+            if (Number.isFinite(n)) {
+              cell.value = n
+              cell.numFmt = '#,##0'
+            } else cell.value = String(v)
+          } else if (col.kind === 'datetime' || col.kind === 'date') {
+            const serial = excelSerial(v as string | Date, col.kind === 'date')
+            if (serial === null) cell.value = String(v)
+            else {
+              cell.value = serial
+              cell.numFmt = col.kind === 'date' ? 'dd/mm/yyyy' : 'dd/mm/yyyy hh:mm'
+            }
+          } else cell.value = String(v)
         }
+        cell.font = bodyFont
+        cell.border = grid
+        cell.alignment = { horizontal: isNumeric(col.kind) ? 'right' : 'left', vertical: 'middle' }
+        if (i % 2 === 1) cell.fill = band
       })
     })
 
+    // Totals.
     let lastRow = headerRow + sheet.rows.length
     if (cols.some((c) => c.total) && sheet.rows.length > 0) {
       lastRow += 1
+      const row = ws.getRow(lastRow)
+      row.height = 24
+      const strong = { style: 'medium' as const, color: { argb: XLSX_BRAND } }
       cols.forEach((col, c) => {
-        const address = XLSX.utils.encode_cell({ r: lastRow, c })
-        if (c === 0 && !col.total) ws[address] = { t: 's', v: words.total }
+        const cell = row.getCell(c + 1)
+        if (c === 0 && !col.total) cell.value = words.total
         else if (col.total) {
-          const from = XLSX.utils.encode_cell({ r: headerRow + 1, c })
-          const to = XLSX.utils.encode_cell({ r: headerRow + sheet.rows.length, c })
-          ws[address] = { t: 'n', v: columnTotal(col, sheet.rows), f: `SUM(${from}:${to})`, z: '#,##0' }
+          const from = `${ws.getColumn(c + 1).letter}${headerRow + 1}`
+          const to = `${ws.getColumn(c + 1).letter}${headerRow + sheet.rows.length}`
+          cell.value = { formula: `SUM(${from}:${to})`, result: columnTotal(col, sheet.rows) }
+          cell.numFmt = '#,##0'
         }
+        cell.font = font({ bold: true, color: { argb: XLSX_INK } })
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XLSX_BRAND_SOFT } }
+        cell.border = { ...grid, top: strong, bottom: strong }
+        cell.alignment = { horizontal: isNumeric(col.kind) || col.total ? 'right' : 'left', vertical: 'middle' }
       })
     }
 
-    ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: lastRow, c: Math.max(cols.length - 1, 0) } })
-    ws['!autofilter'] = {
-      ref: XLSX.utils.encode_range({
-        s: { r: headerRow, c: 0 },
-        e: { r: headerRow + sheet.rows.length, c: cols.length - 1 },
-      }),
+    if (cols.length > 0) {
+      ws.autoFilter = {
+        from: { row: headerRow, column: 1 },
+        to: { row: headerRow + sheet.rows.length, column: cols.length },
+      }
     }
-    ws['!cols'] = cols.map((col) => {
-      const longest = Math.max(col.header.length, ...sheet.rows.slice(0, 500).map((row) => plainCell(col, row).length))
-      const base = col.kind === 'datetime' ? 17 : col.kind === 'date' ? 11 : longest + 2
-      return { wch: Math.min(Math.max(base, 8), 60) }
+    ws.views = [{ state: 'frozen', ySplit: headerRow, xSplit: 0, showGridLines: false }]
+    ws.pageSetup.printTitlesRow = `${headerRow}:${headerRow}`
+    cols.forEach((col, c) => {
+      // The heading also holds the autofilter button.
+      const longest = Math.max(
+        col.header.length + 4,
+        ...sheet.rows.slice(0, 500).map((row) => plainCell(col, row).length),
+      )
+      const base = col.kind === 'datetime' ? 18 : col.kind === 'date' ? 13 : Math.ceil(longest * 1.15) + 3
+      ws.getColumn(c + 1).width = Math.min(Math.max(base, 10), 64)
     })
-
-    XLSX.utils.book_append_sheet(book, ws, sheetName(sheet.name))
   }
 
-  XLSX.writeFile(book, filename, { compression: true })
+  return (await book.xlsx.writeBuffer()) as ArrayBuffer
+}
+
+export async function downloadXlsx(filename: string, header: ExportHeader, sheets: AnySheet[], words: ExportWords) {
+  fileSaver.save(filename, await buildXlsx(header, sheets, words))
+  recordExport(filename, 'xlsx', header, sheets)
+}
+
+/**
+ * Tells the server an export was made (audit.recordExport), so the activity log shows who took which data out.
+ * In the background: a failure never stops the download, and outside the browser (tests) nothing is sent.
+ */
+function recordExport(filename: string, format: 'xlsx' | 'pdf', header: ExportHeader, sheets: AnySheet[]) {
+  if (typeof window === 'undefined' || process.env.NODE_ENV === 'test') return
+  const rows = sheets.reduce((sum, sheet) => sum + sheet.rows.length, 0)
+  const kind = filename.replace(/-\d{4}-\d{2}-\d{2}.*$/, '').replace(/\.(xlsx|pdf)$/, '') || header.title
+  import('@/lib/trpc/client')
+    .then(({ vanillaTrpc }) =>
+      vanillaTrpc.audit.recordExport.mutate({
+        kind: kind.slice(0, 60),
+        format,
+        rows,
+        filters: [header.title, ...(header.lines ?? [])].slice(0, 10).map((l) => l.slice(0, 200)),
+      }),
+    )
+    .catch(() => {})
 }
 
 export interface PdfOptions {
@@ -316,6 +506,7 @@ export async function downloadPdf(
 
   if (typeof doc.putTotalPages === 'function') doc.putTotalPages(pagesToken)
   doc.save(filename)
+  recordExport(filename, 'pdf', header, sheets)
 }
 
 /**

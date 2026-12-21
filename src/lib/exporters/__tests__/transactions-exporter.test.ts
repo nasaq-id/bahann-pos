@@ -5,10 +5,14 @@ import {
   netAmount,
   type ExportTransaction,
 } from '@/lib/exporters/transactions-exporter'
-import { fetchAllPages, wibDate, wibDateTime } from '@/lib/exporters/sheet'
+import { fetchAllPages, fileSaver, wibDate, wibDateTime } from '@/lib/exporters/sheet'
 
+const XLSX = jest.requireActual('xlsx') as typeof import('xlsx')
+// The writer hands the finished file to fileSaver.save; read it back as Excel would.
 const writeFile = jest.fn()
-jest.mock('xlsx', () => ({ ...jest.requireActual('xlsx'), writeFile: (...args: unknown[]) => writeFile(...args) }))
+jest.spyOn(fileSaver, 'save').mockImplementation((filename: string, data: ArrayBuffer) => {
+  writeFile(XLSX.read(new Uint8Array(data), { type: 'array', cellNF: true, cellFormula: true }), filename)
+})
 
 const save = jest.fn()
 const autoTable = jest.fn()

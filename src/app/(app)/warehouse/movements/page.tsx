@@ -110,7 +110,8 @@ export default function StockMovementsPage() {
         `riwayat-stok-${businessDate()}.xlsx`,
         {
           title: t('movements.title'),
-          store: branding?.displayName || undefined,
+          store: branding?.storeName || undefined,
+          logoUrl: branding?.logoUrl,
           lines: [
             `${t('transactions.export.filter.outlet')}: ${outletName ?? t('transactions.export.allOutlets')}   ·   ${t('movements.source')}: ${t(`movements.source.${source || 'all'}`)}`,
             ...(query ? [`${t('movements.export.search')}: ${query}`] : []),

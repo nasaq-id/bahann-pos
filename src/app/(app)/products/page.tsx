@@ -844,7 +844,8 @@ export default function ProductsPage() {
         `produk-${businessDate()}.xlsx`,
         {
           title: t('products.export.title'),
-          store: branding?.displayName || undefined,
+          store: branding?.storeName || undefined,
+          logoUrl: branding?.logoUrl,
           lines: lines.length ? lines : [t('products.export.all')],
         },
         [

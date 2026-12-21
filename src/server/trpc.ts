@@ -13,7 +13,9 @@ import { DomainException } from '@/domain/errors/DomainException'
 import { after } from 'next/server'
 import { whatsappConfigured } from '@/server/lib/whatsappConfig'
 import { parseImpersonationCookieFromHeader } from '@/lib/impersonation/sessionCookie'
-import { runWithRequestContext } from '@/lib/impersonation/requestContext'
+import { getRequestContext, runWithRequestContext } from '@/lib/impersonation/requestContext'
+import { createAuditLog } from '@/lib/audit'
+import { activityEntry } from '@/server/lib/activityLog'
 import { container } from '@/infra/container'
 
 /**
@@ -243,7 +245,64 @@ const sendWhatsAppAfterMutation = t.middleware(async ({ ctx, type, next }) => {
   return result
 })
 
-export const publicProcedure = t.procedure.use(mapDomainErrors).use(withRequestContext).use(sendWhatsAppAfterMutation)
+/**
+ * The activity log (src/server/lib/activityLog.ts): after every mutation by a signed-in user, one audit entry unless
+ * the procedure wrote its own, and a FAILED entry when the change was refused. Written after the response is out
+ * (outside a request, in tests and scripts, straight away); a failed write never fails the mutation.
+ */
+const recordActivity = t.middleware(async ({ ctx, type, path, getRawInput, next }) => {
+  const session = ctx.session
+  const context = getRequestContext()
+  if (type !== 'mutation' || !session?.userId || !context) return next()
+  const started = Date.now()
+  const before = context.auditEntries ?? 0
+  const result = await next()
+  try {
+    let input: unknown
+    try {
+      input = await getRawInput()
+    } catch {
+      input = undefined
+    }
+    const entry = activityEntry(
+      { userId: session.userId, email: session.email },
+      {
+        path,
+        input,
+        ok: result.ok,
+        data: result.ok ? result.data : undefined,
+        error: result.ok ? undefined : { code: result.error.code, message: result.error.message },
+        durationMs: Date.now() - started,
+        ownEntries: (context.auditEntries ?? 0) - before,
+      },
+    )
+    if (entry) {
+      const headers = ctx.req?.headers
+      const full = {
+        ...entry,
+        tenantId: context.tenantId,
+        actorUserId: context.actorUserId,
+        impersonationId: context.impersonationId,
+        ipAddress: headers?.get('x-forwarded-for')?.split(',')[0]?.trim() || headers?.get('x-real-ip') || undefined,
+        userAgent: headers?.get('user-agent')?.slice(0, 300) || undefined,
+      }
+      try {
+        after(() => createAuditLog(full))
+      } catch {
+        await createAuditLog(full) // not inside a request
+      }
+    }
+  } catch (error) {
+    logger.warn('activity log entry skipped', { path, error: String(error) })
+  }
+  return result
+})
+
+export const publicProcedure = t.procedure
+  .use(mapDomainErrors)
+  .use(withRequestContext)
+  .use(recordActivity)
+  .use(sendWhatsAppAfterMutation)
 
 /**
  * Protected procedure - requires authentication

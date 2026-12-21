@@ -169,7 +169,8 @@ export default function SalesHistoryPage() {
       const { periodLine } = await import('@/lib/exporters/report-exporter')
       const header = {
         title: t('history.export.title'),
-        store: branding?.displayName || undefined,
+        store: branding?.storeName || undefined,
+        logoUrl: branding?.logoUrl,
         lines: [
           periodLine(period, t),
           `${t('transactions.export.filter.outlet')}: ${outlets.find((o) => o.id === selectedOutletId)?.name ?? t('transactions.export.allOutlets')}`,

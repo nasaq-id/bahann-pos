@@ -94,7 +94,8 @@ export default function InventoryMonitorPage() {
         `stok-${businessDate()}.xlsx`,
         {
           title: t('inventory.export.title'),
-          store: branding?.displayName || undefined,
+          store: branding?.storeName || undefined,
+          logoUrl: branding?.logoUrl,
           lines: [
             `${t('transactions.export.filter.outlet')}: ${selectedOutlet?.name ?? t('transactions.export.allOutlets')}`,
             ...(searchQuery.trim() ? [`${t('movements.export.search')}: ${searchQuery.trim()}`] : []),

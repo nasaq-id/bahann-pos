@@ -2252,6 +2252,7 @@
   "audit.action.ACTIVATE": "Activated",
   "audit.action.IMPERSONATE_START": "Support view started",
   "audit.action.IMPERSONATE_END": "Support view ended",
+  "audit.action.FAILED": "Refused",
   "profile.pin.title": "Approval PIN",
   "profile.pin.body": "When a cashier asks to void or refund, you approve with this 4–6 digit PIN.",
   "profile.pin.set": "Set",

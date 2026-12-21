@@ -24,6 +24,8 @@ export type AuditAction =
   | 'ACTIVATE'
   | 'IMPERSONATE_START'
   | 'IMPERSONATE_END'
+  /** A change the server refused (activity log). */
+  | 'FAILED'
 
 export type AuditEntity =
   | 'user'
@@ -51,6 +53,9 @@ export type AuditEntity =
   | 'loyalty_program'
   | 'voucher'
   | 'reconciliation'
+  | 'export'
+  /** Activity log entries name the API area (stock, shifts, workshop…); see src/server/lib/activityLog.ts. */
+  | (string & {})
 
 export interface AuditLogData {
   userId: string
@@ -151,6 +156,7 @@ export async function createAuditLog(data: AuditLogData): Promise<void> {
   // is the impersonated tenant user while impersonating.
   // audit_logs is immutable, so these values must be right at insert time.
   const requestContext = getRequestContext()
+  if (requestContext) requestContext.auditEntries = (requestContext.auditEntries ?? 0) + 1
   const row: AuditRow = withUuidEntity({
     id: crypto.randomUUID(),
     user_id: data.userId,

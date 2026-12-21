@@ -37,7 +37,8 @@ export default function ReportExporter({ outletId, outletName, period }: ReportE
       const exporter = await import('@/lib/exporters/report-exporter')
       const header = {
         title: t('reports.export.title'),
-        store: branding?.displayName || undefined,
+        store: branding?.storeName || undefined,
+        logoUrl: branding?.logoUrl,
         lines: [
           exporter.periodLine(period, t),
           `${t('transactions.export.filter.outlet')}: ${outletName ?? t('transactions.export.allOutlets')}`,

@@ -5,3 +5,6 @@ coverage/
 pnpm-lock.yaml
 # Written by `pnpm gen:types` (supabase gen types); formatting it would show as a change on every regeneration.
 src/infra/database.types.ts
+
+# Test reports and their evidence files are kept as generated
+docs/testing/laporan/

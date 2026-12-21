@@ -5,7 +5,8 @@
  */
 
 import { z } from 'zod'
-import { router, staffProcedure } from '../trpc'
+import { protectedProcedure, router, staffProcedure } from '../trpc'
+import { createAuditLog } from '@/lib/audit'
 import { container } from '@/infra/container'
 import { TRPCError } from '@trpc/server'
 
@@ -93,4 +94,28 @@ export const auditRouter = router({
     )
     return uc.getFilterOptions(tenantUserIds)
   }),
+
+  /**
+   * Records an export the browser made (Excel or PDF of products, sales, stock or reports): the file is built on
+   * the device, so this is the only trace that the data left the app.
+   */
+  recordExport: protectedProcedure
+    .input(
+      z.object({
+        kind: z.string().trim().min(1).max(60),
+        format: z.enum(['xlsx', 'pdf']),
+        rows: z.number().int().min(0).max(10_000_000),
+        filters: z.array(z.string().max(200)).max(10).optional(),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      await createAuditLog({
+        userId: ctx.userId,
+        userEmail: ctx.session.email,
+        action: 'EXPORT',
+        entityType: 'export',
+        metadata: { kind: input.kind, format: input.format, rows: input.rows, filters: input.filters ?? [] },
+      })
+      return { ok: true }
+    }),
 })

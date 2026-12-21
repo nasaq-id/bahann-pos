@@ -27,6 +27,8 @@ export interface RequestAuditContext {
   actorUserId: string
   /** Set only while a superadmin is impersonating a tenant. */
   impersonationId: string | null
+  /** Audit entries this request wrote itself; the activity log adds one only when it wrote none. */
+  auditEntries?: number
 }
 
 const storage = new AsyncLocalStorage<RequestAuditContext>()

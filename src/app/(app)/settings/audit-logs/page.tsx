@@ -58,6 +58,7 @@ export default function AuditLogsPage() {
     CREATE: 'bg-success-bg text-success',
     UPDATE: 'bg-primary-soft text-primary-hover',
     DELETE: 'bg-danger-bg text-danger',
+    FAILED: 'bg-warning-bg text-warning',
   }
   const actionTone = (action: string) => ACTION_TONE[action] ?? 'bg-surface-soft text-muted'
   // Known actions in the reader's language; anything newer as the server wrote it.
@@ -191,8 +192,16 @@ export default function AuditLogsPage() {
             {
               key: 'entity',
               header: t('audit.list.col.entity'),
-              cell: (log) => log.entity_type,
-              className: 'capitalize',
+              // Activity-log entries name the exact action (e.g. stock.receive) under the area.
+              cell: (log) => {
+                const procedure = (log.metadata as { procedure?: unknown } | null)?.procedure
+                return (
+                  <div>
+                    <div className="capitalize">{log.entity_type}</div>
+                    {typeof procedure === 'string' && <div className="text-xs text-muted">{procedure}</div>}
+                  </div>
+                )
+              },
             },
             {
               key: 'entityId',

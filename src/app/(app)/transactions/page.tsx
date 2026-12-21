@@ -176,7 +176,12 @@ export default function TransactionsPage() {
           .filter(Boolean)
           .join('   ·   '),
       ]
-      const header = { title: t('transactions.export.title'), store: branding?.displayName || undefined, lines }
+      const header = {
+        title: t('transactions.export.title'),
+        store: branding?.storeName || undefined,
+        logoUrl: branding?.logoUrl,
+        lines,
+      }
 
       const exporter = await import('@/lib/exporters/transactions-exporter')
       if (format === 'xlsx') await exporter.exportTransactionsXlsx(rows, header, t)

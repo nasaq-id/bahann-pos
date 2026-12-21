@@ -1,8 +1,13 @@
 import type { WorkBook } from 'xlsx'
 import { exportReportXlsx, periodLine, type ReportData } from '@/lib/exporters/report-exporter'
+import { fileSaver } from '@/lib/exporters/sheet'
 
+const XLSX = jest.requireActual('xlsx') as typeof import('xlsx')
+// The writer hands the finished file to fileSaver.save; read it back as Excel would.
 const writeFile = jest.fn()
-jest.mock('xlsx', () => ({ ...jest.requireActual('xlsx'), writeFile: (...args: unknown[]) => writeFile(...args) }))
+jest.spyOn(fileSaver, 'save').mockImplementation((filename: string, data: ArrayBuffer) => {
+  writeFile(XLSX.read(new Uint8Array(data), { type: 'array', cellNF: true, cellFormula: true }), filename)
+})
 
 const t = (key: string) => key
 
@@ -45,7 +50,6 @@ describe('report exporter', () => {
       'reports.export.sheet.products',
     ])
 
-    const XLSX = jest.requireActual('xlsx')
     const rows = (name: string): unknown[][] => XLSX.utils.sheet_to_json(book.Sheets[name], { header: 1, raw: true })
     expect(rows('reports.export.sheet.summary').flat()).toContain('reports.export.uncosted')
 

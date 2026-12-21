@@ -20,6 +20,31 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-21 · Try-out store cleared of test data; a styled Excel writer; the activity log
+
+- Mr Bengkel (Uji Coba) held 1,423 products while the shop expects about 900. Breakdown: 893 from the Inventory
+  file (BRG codes), 515 from the BARANG BENGKEL file (the "Konfirmasi" sheet, all marked still sold by the shop) and
+  15 sample items from the store's setup. A name check found the BARANG BENGKEL list overlaps the Inventory list
+  under other spellings (5 identical once spacing and punctuation are ignored, 27 sharing 80% of their words); left
+  for the shop to confirm.
+- Removed in one transaction (backup of every row kept outside the repo): the 15 sample products with their 18
+  stock rows and 13 movements, 15 test sales with their items, payments, confirmations and history, 1 shift, 3
+  service notes, 2 sample customers, 4 motors, 2 mechanics, 10 daily-sales rows and 146 device reports. None of the
+  shop's products had ever been sold in a test sale. After: 1,408 products, 691 stock rows totalling 2,839 (1,675 +
+  1,164 from the two imports), `reconcile_tenant` empty. The owner's password was reset at the user's request.
+- Excel exports: ExcelJS instead of SheetJS's free build, which cannot write styles or images. Every export gets
+  the letterhead and the grid; the export call is recorded in the audit log.
+- Activity log: every mutation by a signed-in user is recorded (see CLAUDE.md, Audit logging).
+
+| # | Environment | Scenario | Expected | Result |
+|---|---|---|---|---|
+| S1 | Unit (Jest) | activity entries (secrets hidden, lists shortened, action names, own entry skips, refusals, heartbeats); exporter tests read the ExcelJS file back | as specified | ✅ 402 passed |
+| S2 | Local E2E, full workshop suite | all flows with the middleware in place | pass | ✅ 22/23 on the second run, the 23rd (01) failed to launch Chrome in 180 s and passed alone; the first run was cut by the Mac sleeping |
+| S3 | Local DB after specs 01, 11, 16 | activity entries for calls without their own entry | `shifts.open`, `shifts.submit`, `shifts.approve`, `stock.record`, `workshop.vehicles.save` present, input readable, no password stored | ✅ |
+| S4 | Excel, the try-out store's 1,423 products (before the clean-up) | letterhead, logo, grid, headings clear of the filter buttons | as specified | ✅ after two fixes (headings covered by the filter button; a missing font fell back to serif, family 2 set) |
+
+---
+
 ## 2026-12-21 · The rest of Mr Bengkel's catalogue imported into the try-out store
 
 - The shop sent back "Lengkapi-Data-Barang-Mr-Bengkel" (the 2 Dec "Perlu Dilengkapi" 324 + "Konfirmasi" 524 sheets).
