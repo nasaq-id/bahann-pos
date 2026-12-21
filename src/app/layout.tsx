@@ -8,6 +8,7 @@ import { ThemeProvider } from '@/lib/theme/ThemeContext'
 import { PWAProvider } from '@/lib/pwa/PWAContext'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { ToastProvider } from '@/components/ui/Toast'
+import { StoreDocumentBrand } from '@/components/layout/StoreDocumentBrand'
 
 export const metadata: Metadata = {
   title: 'Laku POS - Point of Sale untuk Warung',
@@ -47,6 +48,7 @@ export default function RootLayout({
             <ToastProvider>
               <ErrorBoundary>
                 <TRPCProvider>
+                  <StoreDocumentBrand />
                   <LanguageProvider>{children}</LanguageProvider>
                 </TRPCProvider>
               </ErrorBoundary>

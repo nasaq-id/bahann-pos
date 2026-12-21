@@ -257,17 +257,15 @@ export default function ProductBarcodesPage() {
           options={categories.map((c) => ({ value: c, label: c }))}
         />
         <FilterSelect
-          value={mode}
+          // The empty value (the select's own first line) is "without a barcode", so it is listed once.
+          value={mode === 'all' ? 'all' : ''}
           onChange={(v) => {
             setMode(v === 'all' ? 'all' : 'missing')
             setDoneHere(new Set())
           }}
           placeholder={t('products.barcodes.filter.missing')}
           ariaLabel={t('products.barcodes.filter.missing')}
-          options={[
-            { value: 'missing', label: t('products.barcodes.filter.missing') },
-            { value: 'all', label: t('products.barcodes.filter.all') },
-          ]}
+          options={[{ value: 'all', label: t('products.barcodes.filter.all') }]}
         />
       </FilterRow>
 
