@@ -208,8 +208,12 @@ export const businessProfileRouter = router({
     const { data: files } = await supabaseAdmin.storage
       .from(LOGO_BUCKET)
       .list(data.id as string, { search: STORE_ICON_FILE, limit: 1 })
-    const iconUrl = files?.some((f) => f.name === STORE_ICON_FILE)
-      ? supabaseAdmin.storage.from(LOGO_BUCKET).getPublicUrl(`${data.id}/${STORE_ICON_FILE}`).data.publicUrl
+    // The file's time in the URL, so a browser that cached the old icon fetches a replaced one.
+    const icon = files?.find((f) => f.name === STORE_ICON_FILE)
+    const iconUrl = icon
+      ? `${supabaseAdmin.storage.from(LOGO_BUCKET).getPublicUrl(`${data.id}/${STORE_ICON_FILE}`).data.publicUrl}?v=${
+          Date.parse(icon.updated_at ?? '') || 0
+        }`
       : null
     return {
       name: (data.display_name as string | null) || (data.name as string),
