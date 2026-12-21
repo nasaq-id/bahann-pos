@@ -26,6 +26,7 @@ import {
   Pencil,
   Plus,
   Barcode,
+  ScanBarcode,
   Printer,
   X,
   ChefHat,
@@ -1037,15 +1038,14 @@ export default function ProductsPage() {
               >
                 {t('products.import.open')}
               </Button>
+              {/* Scanning each item's own code; the store codes for the rest are made from that page. */}
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => handleAssignBarcodes(false)}
-                disabled={assignBarcodes.isPending}
-                title={t('products.codes.assignAllHint')}
-                iconLeft={<Barcode className="h-4 w-4" aria-hidden />}
+                onClick={() => router.push('/products/barcodes')}
+                iconLeft={<ScanBarcode className="h-4 w-4" aria-hidden />}
               >
-                {t('products.codes.assignAll')}
+                {t('products.barcodes.open')}
               </Button>
               <Button
                 variant="outline"
@@ -1067,6 +1067,16 @@ export default function ProductsPage() {
                 {t('common.add')}
               </Button>
             </>
+          ) : myActions ? (
+            // Staff without the catalogue (cashiers) may still put the codes on the items they handle.
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => router.push('/products/barcodes')}
+              iconLeft={<ScanBarcode className="h-4 w-4" aria-hidden />}
+            >
+              {t('products.barcodes.open')}
+            </Button>
           ) : undefined
         }
       />

@@ -20,6 +20,28 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-21 · Barcodes put on items by scanning: Pasang Barcode, and the counter learns unknown codes
+
+Why: Mr Bengkel's 1,408 items came in from the spreadsheet with no barcodes; the shop has a USB laser scanner.
+
+- **Pasang Barcode** (`/products/barcodes`, from the products page): one item is ready, a scan puts its code on it
+  (`products.assignBarcode`) and the next item without a code becomes ready; the last scan can be undone
+  (`products.clearBarcode`, which needs the code expected); a code another item has is refused with that item's
+  name; replacing or removing a code needs `product.manage`, giving an item without one does not. "Buat barcode
+  kosong" moved here, behind a confirmation. Every change is an audit entry with the old and new code.
+- **Counter**: on the quick cashier and the service note station, an unknown scan opens "Barcode belum dikenal"
+  while online; the item picked gets the code and goes in the cart / on the note (the station's cached catalogue
+  learns it too, so the next scan works offline).
+- The scanner hook also ends a scan on Tab (some scanners ship set to Tab instead of Enter).
+
+Local run (worktree, local Supabase): new spec `23-barcode-assign` (two tests: the page with undo and a refused
+code; the counter dialog on the quick cashier and a service note, and a cashier refused a replacement) passed;
+full workshop suite **25/25 passed** (5.2 min); Jest 402 passed; tsc, lint (0 errors) and format clean.
+Spec 06 now makes the store codes from the Pasang Barcode page.
+
+Also: the Mr Bengkel try-out store's logo set to the shop's mascot (square crop of the owner's logo) through
+`businessProfile.uploadLogo` as the owner; shown on the mrbengkel.com login page.
+
 ## 2026-12-21 · Try-out store cleared of test data; a styled Excel writer; the activity log
 
 - Mr Bengkel (Uji Coba) held 1,423 products while the shop expects about 900. Breakdown: 893 from the Inventory

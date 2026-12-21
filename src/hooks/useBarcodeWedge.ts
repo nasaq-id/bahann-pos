@@ -61,7 +61,8 @@ export function useBarcodeWedge(
       }
       lastKeyAt = e.timeStamp
 
-      if (e.key === 'Enter') {
+      // Most scanners end a code with Enter; some come set to Tab. Typing by hand never fills the buffer this fast.
+      if (e.key === 'Enter' || (e.key === 'Tab' && buffer.length >= MIN_LENGTH)) {
         if (buffer.length >= MIN_LENGTH) {
           e.preventDefault()
           if (inFields) e.stopPropagation()

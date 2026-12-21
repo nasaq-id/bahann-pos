@@ -50,7 +50,9 @@ function GlassBackdrop() {
 export function AppLayout({ children }: AppLayoutProps) {
   const pathname = usePathname()
   const isGlass = !PLAIN_ROUTES.some((route) => pathname.startsWith(route))
-  const showScanFab = SCAN_ROUTES.some((route) => pathname.startsWith(route))
+  // Not on Pasang Barcode: a scan there is meant for the item on screen, and the page has its own camera button.
+  const showScanFab =
+    SCAN_ROUTES.some((route) => pathname.startsWith(route)) && !pathname.startsWith('/products/barcodes')
   const [mobileOpen, setMobileOpen] = useState(false)
   const sidebar = useSidebarOpen()
   useSidebarShortcut(sidebar.toggle)

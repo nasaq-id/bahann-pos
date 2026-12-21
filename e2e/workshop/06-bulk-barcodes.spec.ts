@@ -25,8 +25,13 @@ test('"fill missing barcodes" covers goods but leaves services alone', async ({ 
   })
 
   try {
-    await page.reload()
+    // Made from the Pasang Barcode page (the products page links to it), after a confirmation.
+    await page.goto('/products/barcodes')
     await page.getByRole('button', { name: t('products.codes.assignAll') }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: t('products.codes.assignAll') })
+      .click()
     await expect(page.getByText(/produk diberi barcode baru/)).toBeVisible()
 
     const [p, s] = await a

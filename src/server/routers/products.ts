@@ -11,6 +11,7 @@ import { PRICING_MODELS } from '@/domain/catalog/value-objects/pricing-model'
 import { supabaseAdmin } from '@/infra/supabase/server'
 import { formatSku, internalBarcode, skuPrefix } from '@/domain/catalog/productCodes'
 import { catalogImportInput, importCatalog } from '@/server/lib/catalogImport'
+import { assignBarcode, assignBarcodeInput, clearBarcode, clearBarcodeInput } from '@/server/lib/barcodeAssign'
 
 /** Changing the catalogue and its prices: owners, admins and store managers (product.manage, migration 078). */
 const catalogProcedure = staffProcedure('product.manage')
@@ -406,6 +407,23 @@ export const productsRouter = router({
       })
       return { count: assigned.length, assigned }
     }),
+
+  /**
+   * Puts a product's own printed barcode on it (src/server/lib/barcodeAssign.ts): the Pasang Barcode page and the
+   * counter's "not known yet" dialog. Any staff member for an item without one; replacing needs product.manage.
+   */
+  assignBarcode: protectedProcedure
+    .input(assignBarcodeInput)
+    .mutation(({ input, ctx }) =>
+      assignBarcode({ userId: ctx.userId, email: ctx.session.email, session: ctx.session }, input),
+    ),
+
+  /** Takes a barcode off again: product.manage, or an undo of the caller's own scan in the last ten minutes. */
+  clearBarcode: protectedProcedure
+    .input(clearBarcodeInput)
+    .mutation(({ input, ctx }) =>
+      clearBarcode({ userId: ctx.userId, email: ctx.session.email, session: ctx.session }, input),
+    ),
 
   /** Name, codes and price of the given products, for printing labels. */
   getForLabels: protectedProcedure

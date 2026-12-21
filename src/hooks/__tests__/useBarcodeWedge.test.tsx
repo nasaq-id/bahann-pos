@@ -2,9 +2,9 @@ import { renderHook } from '@testing-library/react'
 import { useBarcodeWedge } from '../useBarcodeWedge'
 
 /** Types `text` then Enter on `target`, `gapMs` apart, as the scanner or a person would. */
-function type(text: string, gapMs: number, target: EventTarget = document.body) {
+function type(text: string, gapMs: number, target: EventTarget = document.body, end = 'Enter') {
   let at = 1000
-  for (const key of [...text, 'Enter']) {
+  for (const key of [...text, end]) {
     const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
     Object.defineProperty(event, 'timeStamp', { value: at })
     target.dispatchEvent(event)
@@ -25,6 +25,15 @@ describe('useBarcodeWedge', () => {
     renderHook(() => useBarcodeWedge(onScan))
     type('JAS-00001', 4)
     expect(onScan).toHaveBeenCalledWith('JAS-00001')
+  })
+
+  it('also takes a scanner set to end a code with Tab, and leaves a Tab pressed by hand alone', () => {
+    const onScan = jest.fn()
+    renderHook(() => useBarcodeWedge(onScan))
+    type('8991234567890', 4, document.body, 'Tab')
+    expect(onScan).toHaveBeenCalledWith('8991234567890')
+    type('ab', 120, document.body, 'Tab')
+    expect(onScan).toHaveBeenCalledTimes(1)
   })
 
   it('ignores typing at human speed', () => {

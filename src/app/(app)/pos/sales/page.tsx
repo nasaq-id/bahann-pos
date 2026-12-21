@@ -73,6 +73,7 @@ import { SUPPORT_WHATSAPP_NUMBER } from '@/lib/contact'
 import { Pager } from '@/components/ui/DataTable'
 import { useOpsBadges } from '@/components/layout/useOpsBadges'
 import { useToast } from '@/components/ui/Toast'
+import { AssignBarcodeModal } from '@/components/products/AssignBarcodeModal'
 
 /** Product cards drawn at once; the rest are reached by searching or scanning. */
 // The product list shows a page of this many at a time; search and scan still cover the whole catalogue.
@@ -658,11 +659,26 @@ export default function SalesTransactionPage() {
     )
   }
 
+  // A scanned code no product carries yet, waiting for the cashier to say which item it is.
+  const [unknownCode, setUnknownCode] = useState<string | null>(null)
+  const onBarcodeAssigned = (picked: { id: string; name: string; barcode?: string | null }) => {
+    setUnknownCode(null)
+    const product = products.find((p) => p.id === picked.id)
+    if (product) addProduct({ ...product, barcode: picked.barcode ?? product.barcode })
+    showToast(t('products.barcodes.assign.toCart').replace('{name}', picked.name), 'success')
+    void utils.products.getAll.invalidate()
+  }
+
   const handleBarcodeScan = (barcode: string) => {
     setIsScannerOpen(false)
     const product = findByCode(barcode)
     if (!product) {
-      setError(`Produk dengan barcode ${barcode.trim()} tidak ditemukan`)
+      // Online, an unknown code can be put on its item here and now (AssignBarcodeModal); offline only the message.
+      if (typeof navigator === 'undefined' || navigator.onLine) {
+        setUnknownCode(barcode.trim())
+        return
+      }
+      setError(t('pos.scan.notFound').replace('{code}', barcode.trim()))
       setTimeout(() => setError(''), 3000)
       return
     }
@@ -672,7 +688,7 @@ export default function SalesTransactionPage() {
   // A scan with no text field focused (the USB scanner types like a keyboard).
   useBarcodeWedge(
     handleBarcodeScan,
-    !!selectedOutletId && !isPaymentModalOpen && !isOfflinePayOpen && !isShiftModalOpen,
+    !!selectedOutletId && !isPaymentModalOpen && !isOfflinePayOpen && !isShiftModalOpen && !unknownCode,
   )
 
   /**
@@ -2316,6 +2332,21 @@ export default function SalesTransactionPage() {
         />
       )}
       {isScannerOpen && <BarcodeScanner onScan={handleBarcodeScan} onClose={() => setIsScannerOpen(false)} />}
+      {unknownCode && (
+        <AssignBarcodeModal
+          code={unknownCode}
+          products={products.map((p) => ({
+            id: p.id,
+            name: p.name,
+            sku: p.sku,
+            barcode: p.barcode,
+            category: p.category,
+            itemType: p.item_type,
+          }))}
+          onAssigned={onBarcodeAssigned}
+          onClose={() => setUnknownCode(null)}
+        />
+      )}
       <PaymentModal
         isOpen={isPaymentModalOpen}
         // Closing keeps the sale's number: paying this cart again is the same sale (see saleAttempt.ts).

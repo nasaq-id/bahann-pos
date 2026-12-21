@@ -38,6 +38,8 @@ import type { StationCatalog, StationNotes } from '@/lib/offline/workshop/useSta
 import { OfflineCashModal } from './OfflineCashModal'
 import { OpenShiftModal } from '@/components/shift/OpenShiftModal'
 import { BarcodeWedge } from '@/hooks/useBarcodeWedge'
+import { AssignBarcodeModal } from '@/components/products/AssignBarcodeModal'
+import { offlineDb } from '@/lib/offline/database'
 import { PriceOverrideModal, type PriceChange } from '@/components/discount/PriceOverrideModal'
 import { ManualDiscountModal } from '@/components/discount/ManualDiscountModal'
 import type { DiscountJustification, ManualDiscount } from '@/domain/sales/manualDiscount'
@@ -115,6 +117,8 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
   const [search, setSearch] = useState('')
   const [term, setTerm] = useState('')
   const [scannerOpen, setScannerOpen] = useState(false)
+  // A scanned code no item carries yet: online, the cashier says which item it is (AssignBarcodeModal).
+  const [unknownCode, setUnknownCode] = useState<string | null>(null)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [cancelReason, setCancelReason] = useState('')
   const [draft, setDraft] = useState<{ mechanicId: string; complaint: string; odometer: string } | null>(null)
@@ -319,17 +323,32 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
     return exact ?? (matches.length === 1 ? matches[0] : undefined)
   }
 
+  const notFound = (code: string) => {
+    if (online) setUnknownCode(code.trim())
+    else showToast(t('workshop.note.notFound').replace('{code}', code.trim()), 'error')
+  }
+  const onBarcodeAssigned = async (picked: { id: string; name: string; barcode?: string | null }) => {
+    setUnknownCode(null)
+    // The cached catalogue learns the code at once, so the next scan works even offline.
+    await offlineDb.wsProducts.update(picked.id, { barcode: picked.barcode ?? null })
+    await addProduct(picked.id)
+    showToast(t('products.barcodes.assign.toNote').replace('{name}', picked.name), 'success')
+  }
+
   const submitSearch = async () => {
     const pick = findByCode(search)
     if (pick) await addProduct(pick.id)
-    else if (search.trim()) showToast(t('workshop.note.notFound').replace('{code}', search.trim()), 'error')
+    else if (/^[0-9A-Za-z-]{8,}$/.test(search.trim()) && /\d/.test(search)) {
+      notFound(search)
+      setSearch('')
+    } else if (search.trim()) showToast(t('workshop.note.notFound').replace('{code}', search.trim()), 'error')
   }
 
   const onScan = async (code: string) => {
     setScannerOpen(false)
     const p = findByCode(code)
     if (p) await addProduct(p.id)
-    else showToast(t('workshop.note.notFound').replace('{code}', code), 'error')
+    else notFound(code)
   }
 
   const saveDetails = async () => {
@@ -834,8 +853,25 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
         {/* A scan with no text field focused adds the item to this note. */}
         <BarcodeWedge
           onScan={(c) => void onScan(c)}
-          enabled={isOpen && !payOpen && !offlinePayOpen && !cancelOpen && !discountOpen && !shiftOpen && !priceEdit}
+          enabled={
+            isOpen &&
+            !payOpen &&
+            !offlinePayOpen &&
+            !cancelOpen &&
+            !discountOpen &&
+            !shiftOpen &&
+            !priceEdit &&
+            !unknownCode
+          }
         />
+        {unknownCode && (
+          <AssignBarcodeModal
+            code={unknownCode}
+            products={catalog.products}
+            onAssigned={(p) => void onBarcodeAssigned(p)}
+            onClose={() => setUnknownCode(null)}
+          />
+        )}
 
         {payOpen && shift && (
           <PaymentModal
