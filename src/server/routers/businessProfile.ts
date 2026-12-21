@@ -17,6 +17,7 @@ const profileRepo = new SupabaseBusinessProfileRepository()
 const setupFacts = new SupabaseSetupFactsRepository()
 
 const LOGO_BUCKET = 'tenant-logos'
+const STORE_ICON_FILE = 'icon.png'
 const LOGO_TYPES: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }
 const LOGO_MAX_BYTES = 512 * 1024
 
@@ -198,13 +199,22 @@ export const businessProfileRouter = router({
     // Any host that is not Laku POS's own is a store domain; only one set on a store gives a name.
     const { data } = await supabaseAdmin
       .from('tenants')
-      .select('name, display_name, logo_url')
+      .select('id, name, display_name, logo_url')
       .eq('custom_domain', domain)
       .maybeSingle()
     if (!data) return null
+    // The browser tab's icon: `<tenant id>/icon.png` in the logo bucket when the store has one (a transparent mark
+    // cut close, so it reads at 16 px), else the logo.
+    const { data: files } = await supabaseAdmin.storage
+      .from(LOGO_BUCKET)
+      .list(data.id as string, { search: STORE_ICON_FILE, limit: 1 })
+    const iconUrl = files?.some((f) => f.name === STORE_ICON_FILE)
+      ? supabaseAdmin.storage.from(LOGO_BUCKET).getPublicUrl(`${data.id}/${STORE_ICON_FILE}`).data.publicUrl
+      : null
     return {
       name: (data.display_name as string | null) || (data.name as string),
       logoUrl: (data.logo_url as string | null) ?? null,
+      iconUrl,
     }
   }),
 

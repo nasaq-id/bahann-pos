@@ -6,7 +6,8 @@ import { trpc } from '@/lib/trpc/client'
 import { useStoreHost } from '@/components/auth/AuthShell'
 
 /**
- * On a store's own domain (e.g. mrbengkel.com) the browser tab shows the store's name and logo instead of Laku POS.
+ * On a store's own domain (e.g. mrbengkel.com) the browser tab shows the store's name and its tab icon (else its
+ * logo) instead of Laku POS.
  * Done in the browser so every page stays static: the root layout's metadata is Laku POS's, and this puts the
  * store's back after each navigation and whenever something rewrites the title.
  */
@@ -20,20 +21,21 @@ export function StoreDocumentBrand() {
 
   useEffect(() => {
     if (!store) return
+    const icon = store.iconUrl ?? store.logoUrl
     const apply = () => {
       if (document.title !== store.name) document.title = store.name
-      if (!store.logoUrl) return
+      if (!icon) return
       for (const rel of ['icon', 'apple-touch-icon']) {
         const links = document.head.querySelectorAll<HTMLLinkElement>(`link[rel="${rel}"]`)
         if (links.length === 0) {
           const link = document.createElement('link')
           link.rel = rel
-          link.href = store.logoUrl
+          link.href = icon
           document.head.appendChild(link)
         }
         links.forEach((link) => {
-          if (link.href !== store.logoUrl) {
-            link.href = store.logoUrl!
+          if (link.href !== icon) {
+            link.href = icon
             link.removeAttribute('type')
           }
         })
