@@ -20,6 +20,27 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-21 · The rest of Mr Bengkel's catalogue imported into the try-out store
+
+- The shop sent back "Lengkapi-Data-Barang-Mr-Bengkel" (the 2 Dec "Perlu Dilengkapi" 324 + "Konfirmasi" 524 sheets).
+  Compared with the file we sent: prices, costs and stock filled in, 15 names corrected per sheet, all 524
+  "Konfirmasi" items marked still sold by the shop (the column was empty when sent), 3 items marked no longer sold.
+- Held back and asked over WhatsApp (14 rows): 4 still without a price (BEARING 6204 ASPIRA, KAMPAS REM BLK MIO 5MX
+  DAYTONA, VBELT ONLY KZR JANGEBY, SHOCKBREKER LEXI YGP), 8 with cost above price, and BEARING 6001 YGP in both
+  sheets with different prices.
+- The other 831 rows went into the template columns (Jenis = Barang) and through the same `parseCatalog` and
+  `importCatalog` the products page uses, run as the store owner with service credentials (no audit-log entry for
+  this import), existing items skipped, opening stock at the store's outlet.
+
+| # | Environment | Scenario | Expected | Result |
+|---|---|---|---|---|
+| S1 | Local parse of the built file | `parseCatalog` | 831 rows, no errors or warnings, no duplicate names | ✅ 831 / 0 / 0 |
+| S2 | Production DB, try-out store (read) | SKUs and names against the 592 products already there | no clash | ✅ 0 SKU, 0 name |
+| S3 | Production DB, try-out store | `importCatalog` in two batches (500 + 331) | 831 new, 0 failed, 338 stocked | ✅ 831 / 0 updated / 0 skipped / 0 failed / 338 stocked |
+| S4 | Production DB | products, stock rows and movements against the file | 1,423 products; 338 stock rows and movements totalling 1,164; each row's name, SKU, category, price, cost and stock as in the file | ✅ 1,423; 338 / 1,164; 831 checked, 0 mismatches |
+
+---
+
 ## 2026-12-20 · 200 sales on production, two bug hunts, fixes and migration 084
 
 **Environment.** Production (https://lakupos.vercel.app) on a dedicated trial store, "Bengkel Uji Produksi (test 200)"
