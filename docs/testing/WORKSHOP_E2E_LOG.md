@@ -40,7 +40,9 @@ full workshop suite **25/25 passed** (5.2 min); Jest 402 passed; tsc, lint (0 er
 Spec 06 now makes the store codes from the Pasang Barcode page.
 
 Also: the Mr Bengkel try-out store's logo set to the shop's mascot (square crop of the owner's logo) through
-`businessProfile.uploadLogo` as the owner; shown on the mrbengkel.com login page.
+`businessProfile.uploadLogo` as the owner; shown on the mrbengkel.com login page. Revised the same day at the
+owner's request: yellow background instead of black, and the login page no longer puts a white frame around a
+store's logo (only this store had one).
 
 ## 2026-12-21 · Try-out store cleared of test data; a styled Excel writer; the activity log
 

@@ -140,12 +140,15 @@ export function useStoreHost(): string | null {
   )
 }
 
-/** The store's logo, or the Laku POS mark until the store uploads one (light on the dark card from lg up). */
+/**
+ * The store's logo as uploaded, without a frame (its own background fills the tile), or the Laku POS mark until the
+ * store uploads one (light on the dark card from lg up).
+ */
 function StoreMark({ store, className, onDark = false }: { store: StoreBrand; className: string; onDark?: boolean }) {
   if (store.logoUrl) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={store.logoUrl} alt={store.name} className={`${className} rounded-xl bg-white object-contain p-1`} />
+      <img src={store.logoUrl} alt={store.name} className={`${className} rounded-xl object-cover`} />
     )
   }
   if (onDark) return <img src="/logo-light.svg" alt="" className={`${className} object-contain`} />
