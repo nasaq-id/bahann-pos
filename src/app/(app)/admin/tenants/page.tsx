@@ -22,6 +22,8 @@ import {
 } from 'lucide-react'
 import { ImpersonationStartModal } from '@/components/admin/ImpersonationStartModal'
 import { ImpersonationHistory } from '@/components/admin/ImpersonationHistory'
+import { takeImpersonationEndedNotice } from '@/lib/impersonation/client'
+import { Banner } from '@/components/ui/Banner'
 import { StoreDomainCard } from '@/components/admin/StoreDomainCard'
 import { PaymentMethodSwitches } from '@/components/payment/PaymentMethodSwitches'
 
@@ -147,6 +149,12 @@ function TenantsContent() {
   const [filterPlan, setFilterPlan] = useState('')
   const [filterSuspended, setFilterSuspended] = useState<boolean | undefined>(undefined)
   const [showImpersonate, setShowImpersonate] = useState(false)
+  // Back here because an impersonation ended by itself (ImpersonationGuard): say so once.
+  const [impersonationEnded, setImpersonationEnded] = useState(false)
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the notice lives in the browser's session storage
+    if (takeImpersonationEndedNotice()) setImpersonationEnded(true)
+  }, [])
 
   useEffect(() => {
     const user = localStorage.getItem('user')
@@ -820,6 +828,12 @@ function TenantsContent() {
           <ArrowLeft className="w-4 h-4" /> Dashboard
         </button>
       </div>
+
+      {impersonationEnded && (
+        <Banner tone="warning" title={t('impersonation.ended.title')} onDismiss={() => setImpersonationEnded(false)}>
+          {t('impersonation.ended.notice')}
+        </Banner>
+      )}
 
       {/* Plan Distribution Summary */}
       {globalStats && (

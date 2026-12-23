@@ -27,6 +27,11 @@ export interface RequestAuditContext {
   actorUserId: string
   /** Set only while a superadmin is impersonating a tenant. */
   impersonationId: string | null
+  /**
+   * The role an impersonation session acts with. Only 'admin' carries tenant-wide authority; a session viewing the
+   * store as its manager or a cashier gets exactly that user's grants and outlets, like the person themselves.
+   */
+  impersonationRole?: 'admin' | 'manager' | 'user' | null
   /** Audit entries this request wrote itself; the activity log adds one only when it wrote none. */
   auditEntries?: number
 }
@@ -39,4 +44,19 @@ export function runWithRequestContext<T>(context: RequestAuditContext, fn: () =>
 
 export function getRequestContext(): RequestAuditContext | undefined {
   return storage.getStore()
+}
+
+/**
+ * Whether this request is a superadmin acting as the given tenant's owner or admin, which holds every permission and
+ * every outlet of the store. False when viewing it as a store manager or cashier: those sessions are checked against
+ * the user's own grants, so the superadmin can never do more than the person they are helping.
+ */
+export function impersonatingAsTenantAdmin(tenantId: string | null | undefined): boolean {
+  const context = storage.getStore()
+  return (
+    !!tenantId &&
+    !!context?.impersonationId &&
+    context.tenantId === tenantId &&
+    (context.impersonationRole ?? 'admin') === 'admin'
+  )
 }

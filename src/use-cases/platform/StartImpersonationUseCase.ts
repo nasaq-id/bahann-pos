@@ -11,6 +11,8 @@ export const IMPERSONATION_TTL_MINUTES = 60
 export interface StartImpersonationCommand {
   impersonatorId: string
   tenantId: string
+  /** The store's user to view it as (owner, admin, store manager or cashier); its owner or an admin when omitted. */
+  targetUserId?: string
   reason: string
   ipAddress?: string
   userAgent?: string
@@ -36,6 +38,18 @@ export class StartImpersonationUseCase {
 
     const now = command.now ?? new Date()
 
+    const target = command.targetUserId
+      ? await this.repo.findTenantMember(command.tenantId, command.targetUserId)
+      : await this.repo.findTenantAdmin(command.tenantId)
+    if (!target) {
+      throw new AppError(
+        command.targetUserId
+          ? 'That account is not an active owner, admin, store manager or cashier of this tenant'
+          : 'This tenant has no active admin account to impersonate',
+        404,
+      )
+    }
+
     // A leftover open session can only ever be stale: an actively impersonating
     // superadmin cannot reach this use case at all, because superAdminProcedure
     // refuses impersonated sessions. Refusing with 409 therefore deadlocks the
@@ -46,11 +60,6 @@ export class StartImpersonationUseCase {
     const existing = await this.repo.findActiveByImpersonator(command.impersonatorId, now.toISOString())
     if (existing) {
       await this.repo.endAllForImpersonator(command.impersonatorId, command.impersonatorId, 'superseded')
-    }
-
-    const target = await this.repo.findTenantAdmin(command.tenantId)
-    if (!target) {
-      throw new AppError('This tenant has no active admin account to impersonate', 404)
     }
 
     const expiresAt = new Date(now.getTime() + IMPERSONATION_TTL_MINUTES * 60 * 1000)

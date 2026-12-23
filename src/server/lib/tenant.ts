@@ -9,7 +9,7 @@
 
 import { supabaseAdmin } from '@/infra/supabase/server'
 import { TRPCError } from '@trpc/server'
-import { getRequestContext } from '@/lib/impersonation/requestContext'
+import { impersonatingAsTenantAdmin } from '@/lib/impersonation/requestContext'
 
 /**
  * Returns the tenant_id for the current user.
@@ -33,8 +33,7 @@ export async function getTenantId(userId: string, sessionTenantId?: string): Pro
  * entire application appear empty to the operator.
  */
 export async function getUserOutletIds(userId: string, tenantId: string): Promise<string[]> {
-  const requestContext = getRequestContext()
-  if (requestContext?.impersonationId && requestContext.tenantId === tenantId) {
+  if (impersonatingAsTenantAdmin(tenantId)) {
     return getTenantOutletIds(tenantId)
   }
 
@@ -73,8 +72,7 @@ export async function userHasPermission(
  * impersonating superadmin always, anyone else by the database grant. For pages that hide what the server refuses.
  */
 export async function mayActOnSales(userId: string, tenantId: string, permissionKey: string): Promise<boolean> {
-  const requestContext = getRequestContext()
-  if (requestContext?.impersonationId && requestContext.tenantId === tenantId) return true
+  if (impersonatingAsTenantAdmin(tenantId)) return true
   return userHasPermission(userId, tenantId, permissionKey)
 }
 
@@ -102,8 +100,7 @@ export async function requirePermission(
   // RBAC rows the target happens to have — so a tenant admin with no
   // user_role_assignments (a common legacy state) leaves the platform operator
   // unable to do anything at all.
-  const requestContext = getRequestContext()
-  if (requestContext?.impersonationId && requestContext.tenantId === tenantId) {
+  if (impersonatingAsTenantAdmin(tenantId)) {
     return
   }
 
@@ -189,8 +186,7 @@ export function discountPermissionChecker(
 ): (permission: string) => Promise<boolean> {
   return async (permission) => {
     if (role === 'admin' || role === 'super_admin') return true
-    const requestContext = getRequestContext()
-    if (requestContext?.impersonationId && requestContext.tenantId === tenantId) return true
+    if (impersonatingAsTenantAdmin(tenantId)) return true
     return userHasPermission(userId, tenantId, permission, outletId)
   }
 }
@@ -207,8 +203,7 @@ export async function hasStaffPermission(
   if (session.role === 'admin' || session.role === 'super_admin') return true
   const tenantId = session.tenantId
   if (!tenantId) return false
-  const requestContext = getRequestContext()
-  if (requestContext?.impersonationId && requestContext.tenantId === tenantId) return true
+  if (impersonatingAsTenantAdmin(tenantId)) return true
   return userHasPermission(userId, tenantId, permissionKey)
 }
 

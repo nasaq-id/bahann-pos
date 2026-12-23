@@ -39,7 +39,34 @@ export interface SessionData extends JWTPayload {
   impersonationExpiresAt?: string
   /** Display name of the impersonated tenant, for the persistent banner. */
   impersonationTenantName?: string
+  /** The role the impersonation acts with: the store's admin, its manager, or a cashier. */
+  impersonationRole?: 'admin' | 'manager' | 'user'
+  /**
+   * The browser still carries an impersonation cookie whose session is over (expired, exited elsewhere, target
+   * suspended). Requests are then refused with IMPERSONATION_ENDED instead of quietly reading and writing the
+   * superadmin's own account under a screen that still shows the store (see refuseEndedImpersonation).
+   */
+  impersonationEnded?: boolean
+  /** The impersonation cookie could not be checked (the database did not answer); store calls are refused for now. */
+  impersonationUnresolved?: boolean
 }
+
+/** What a request refused because its impersonation is over carries, for the browser to recognise. */
+export const IMPERSONATION_ENDED = 'IMPERSONATION_ENDED'
+
+/** Calls that still work once an impersonation is over: reading that state, leaving it, and signing out. */
+const ALLOWED_AFTER_IMPERSONATION = new Set(['impersonation.current', 'impersonation.end', 'auth.logout', 'auth.me'])
+
+/**
+ * Calls about the person's own credentials and sessions, refused while impersonating whatever the role: a superadmin
+ * helping a store must not sign its owner out of every device, change their name or contact, or send them mail.
+ */
+const REFUSED_WHILE_IMPERSONATING = new Set([
+  'auth.revokeAllSessions',
+  'auth.updateProfile',
+  'auth.resendVerification',
+  'users.setPin',
+])
 
 /**
  * tRPC Context
@@ -97,7 +124,9 @@ export async function createContext(opts: FetchCreateContextFnOptions) {
               .findActiveContextById(impersonationId, new Date().toISOString())
 
             // Only the superadmin who opened the session may use it.
-            if (active && active.impersonatorId === session.userId) {
+            if (!active || active.impersonatorId !== session.userId) {
+              session.impersonationEnded = true
+            } else {
               session.impersonating = true
               session.impersonatorId = session.userId
               session.impersonatorEmail = session.email
@@ -110,15 +139,18 @@ export async function createContext(opts: FetchCreateContextFnOptions) {
               session.outletId = active.targetOutletId ?? undefined
               session.name = active.targetUserName
               session.email = active.targetUserEmail
-              // Act as the tenant admin. `superAdminProcedure` re-reads the role
-              // from the database by userId, so it needs its own guard — a
-              // tenant's owner may itself be the platform superadmin.
-              session.role = 'admin'
+              // Act with the target's own role: the store's admin, its manager or a cashier, read from the
+              // database on every request. `superAdminProcedure` re-reads the role from the database by userId, so
+              // it needs its own guard — a tenant's owner may itself be the platform superadmin.
+              session.role = active.targetRole
+              session.impersonationRole = active.targetRole
               userId = active.targetUserId
             }
           } catch (error) {
-            // Never let this lock the superadmin out: fall back to their own
-            // identity and log it.
+            // Not known whether the session is still on. Falling back to the superadmin's own identity would put
+            // the store's screen over their own data, so store calls wait (refused, retried) while leaving the
+            // impersonation and signing out still work.
+            session.impersonationUnresolved = true
             logger.error('Failed to resolve impersonation session', { error, impersonationId })
           }
         }
@@ -219,6 +251,7 @@ const withRequestContext = t.middleware(({ ctx, next }) => {
       tenantId: session.tenantId ?? null,
       actorUserId: session.impersonatorId ?? session.userId,
       impersonationId: session.impersonationId ?? null,
+      impersonationRole: session.impersonationRole ?? null,
     },
     () => next(),
   )
@@ -305,15 +338,40 @@ export const publicProcedure = t.procedure
   .use(sendWhatsAppAfterMutation)
 
 /**
+ * The impersonation guard for every store procedure (protected, admin, staff, permission and outlet scoped; not the
+ * superadmin panel's own). An impersonation that is over refuses everything but reading that state, leaving it and
+ * signing out, so a screen still showing the store can never act on the superadmin's own account; and the person's
+ * own credentials stay out of reach while impersonating.
+ */
+function guardImpersonation(session: SessionData | null, path: string): void {
+  if (!session) return
+  if (session.impersonationUnresolved && path !== 'impersonation.end' && path !== 'auth.logout') {
+    throw new TRPCError({ code: 'SERVICE_UNAVAILABLE', message: 'Impersonation session could not be checked' })
+  }
+  if (session.impersonationEnded && !ALLOWED_AFTER_IMPERSONATION.has(path)) {
+    // 412, not 403: offline queues treat it as "try again later" (src/lib/offline/sync-manager.ts), so a sale waiting
+    // on this device is never marked refused because the screen's impersonation ran out.
+    throw new TRPCError({ code: 'PRECONDITION_FAILED', message: IMPERSONATION_ENDED })
+  }
+  if (session.impersonating && REFUSED_WHILE_IMPERSONATING.has(path)) {
+    throw new TRPCError({
+      code: 'FORBIDDEN',
+      message: 'Not available while impersonating: this belongs to the account holder.',
+    })
+  }
+}
+
+/**
  * Protected procedure - requires authentication
  */
-export const protectedProcedure = publicProcedure.use(({ ctx, next }) => {
+export const protectedProcedure = publicProcedure.use(({ ctx, path, next }) => {
   if (!ctx.userId || !ctx.session) {
     throw new TRPCError({
       code: 'UNAUTHORIZED',
       message: 'You must be logged in to access this resource',
     })
   }
+  guardImpersonation(ctx.session, path)
 
   return next({
     ctx: {
@@ -341,13 +399,14 @@ export async function isTenantAdmin(
  * Admin procedure - requires authentication AND admin-level role
  * Checks via RBAC: OWNER or ADMIN_TENANT role
  */
-export const adminProcedure = publicProcedure.use(async ({ ctx, next }) => {
+export const adminProcedure = publicProcedure.use(async ({ ctx, path, next }) => {
   if (!ctx.userId || !ctx.session) {
     throw new TRPCError({
       code: 'UNAUTHORIZED',
       message: 'You must be logged in to access this resource',
     })
   }
+  guardImpersonation(ctx.session, path)
 
   if (!(await isTenantAdmin(ctx.userId, ctx.session))) {
     throw new TRPCError({
@@ -412,13 +471,14 @@ export const superAdminProcedure = publicProcedure.use(async ({ ctx, next }) => 
  * @param outletIdExtractor - Optional function to extract outletId from input
  */
 export const requirePermission = (permissionKey: string, outletIdExtractor?: (input: any) => string | undefined) => {
-  return t.middleware(async ({ ctx, next, getRawInput }) => {
+  return t.middleware(async ({ ctx, path, next, getRawInput }) => {
     if (!ctx.userId || !ctx.session) {
       throw new TRPCError({
         code: 'UNAUTHORIZED',
         message: 'You must be logged in to access this resource',
       })
     }
+    guardImpersonation(ctx.session, path)
 
     const tenantId = ctx.session.tenantId
     if (!tenantId) {
@@ -459,13 +519,14 @@ export const requirePermission = (permissionKey: string, outletIdExtractor?: (in
 /**
  * Outlet-scoped procedure - requires user to have access to the specified outlet
  */
-export const outletScopedProcedure = publicProcedure.use(async ({ ctx, next }) => {
+export const outletScopedProcedure = publicProcedure.use(async ({ ctx, path, next }) => {
   if (!ctx.userId || !ctx.session) {
     throw new TRPCError({
       code: 'UNAUTHORIZED',
       message: 'You must be logged in to access this resource',
     })
   }
+  guardImpersonation(ctx.session, path)
 
   const tenantId = ctx.session.tenantId
   if (!tenantId) {

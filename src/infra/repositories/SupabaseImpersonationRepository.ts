@@ -1,6 +1,8 @@
 import { supabaseAdmin as supabase } from '../supabase/server'
+import { impersonationRoleOf } from '@/domain/repositories/ImpersonationRepository'
 import type {
   ActiveImpersonation,
+  ImpersonationCandidate,
   ImpersonationHistoryEntry,
   ImpersonationRepository,
   ImpersonationSessionRow,
@@ -22,8 +24,32 @@ interface RawSessionRow {
 }
 
 interface RawContextRow extends RawSessionRow {
-  target: { id: string; name: string; email: string; outlet_id: string | null; is_suspended: boolean } | null
-  tenant: { name: string } | null
+  target: {
+    id: string
+    name: string
+    email: string
+    role: string | null
+    tenant_id: string | null
+    outlet_id: string | null
+    is_suspended: boolean
+  } | null
+  tenant: { name: string; owner_user_id: string | null } | null
+}
+
+interface RawMember {
+  id: string
+  name: string
+  email: string
+  role: string | null
+  outlet_id: string | null
+}
+
+/** Roles a session may act as. A platform superadmin account only as its own store's owner (checked by callers). */
+const TARGET_ROLES = ['admin', 'super_admin', 'owner', 'manager', 'user']
+
+function isEligible(member: RawMember, ownerId: string | null): boolean {
+  if (!member.role || !TARGET_ROLES.includes(member.role)) return false
+  return member.role !== 'super_admin' || member.id === ownerId
 }
 
 interface RawHistoryRow extends RawSessionRow {
@@ -67,10 +93,11 @@ export class SupabaseImpersonationRepository implements ImpersonationRepository 
       .in('role', ['admin', 'super_admin'])
 
     if (userError) throw new Error(userError.message)
-    if (!candidates || candidates.length === 0) return null
 
     const ownerId = (tenant as { owner_user_id: string | null }).owner_user_id
-    const chosen = candidates.find((c) => c.id === ownerId) ?? candidates[0]
+    const usable = ((candidates ?? []) as RawMember[]).filter((c) => isEligible(c, ownerId))
+    if (usable.length === 0) return null
+    const chosen = usable.find((c) => c.id === ownerId) ?? usable[0]
 
     return {
       tenantId: tenant.id,
@@ -78,9 +105,87 @@ export class SupabaseImpersonationRepository implements ImpersonationRepository 
       userId: chosen.id,
       userName: chosen.name,
       userEmail: chosen.email,
-      userRole: chosen.role,
+      userRole: chosen.role ?? 'admin',
       outletId: chosen.outlet_id ?? null,
     }
+  }
+
+  async findTenantMember(tenantId: string, userId: string): Promise<TenantAdminTarget | null> {
+    const { data: tenant, error: tenantError } = await supabase
+      .from('tenants')
+      .select('id, name, owner_user_id')
+      .eq('id', tenantId)
+      .maybeSingle()
+    if (tenantError) throw new Error(tenantError.message)
+    if (!tenant) return null
+
+    const { data: member, error } = await supabase
+      .from('users')
+      .select('id, name, email, role, outlet_id')
+      .eq('id', userId)
+      .eq('tenant_id', tenantId)
+      .eq('is_suspended', false)
+      .maybeSingle()
+    if (error) throw new Error(error.message)
+    if (!member) return null
+
+    const ownerId = (tenant as { owner_user_id: string | null }).owner_user_id
+    if (!isEligible(member as RawMember, ownerId)) return null
+
+    return {
+      tenantId: tenant.id,
+      tenantName: tenant.name,
+      userId: member.id,
+      userName: member.name,
+      userEmail: member.email,
+      userRole: member.role ?? 'user',
+      outletId: member.outlet_id ?? null,
+    }
+  }
+
+  async listCandidates(tenantId: string): Promise<ImpersonationCandidate[]> {
+    const { data: tenant, error: tenantError } = await supabase
+      .from('tenants')
+      .select('owner_user_id')
+      .eq('id', tenantId)
+      .maybeSingle()
+    if (tenantError) throw new Error(tenantError.message)
+    if (!tenant) return []
+    const ownerId = (tenant as { owner_user_id: string | null }).owner_user_id
+
+    const { data: members, error } = await supabase
+      .from('users')
+      .select('id, name, email, role, outlet_id')
+      .eq('tenant_id', tenantId)
+      .eq('is_suspended', false)
+    if (error) throw new Error(error.message)
+
+    const eligible = ((members ?? []) as RawMember[]).filter((m) => isEligible(m, ownerId))
+    const outletIds = [...new Set(eligible.map((m) => m.outlet_id).filter((id): id is string => !!id))]
+    const outletNames = new Map<string, string>()
+    if (outletIds.length > 0) {
+      const { data: outlets, error: outletError } = await supabase
+        .from('outlets')
+        .select('id, name')
+        .in('id', outletIds)
+      if (outletError) throw new Error(outletError.message)
+      for (const o of (outlets ?? []) as Array<{ id: string; name: string }>) outletNames.set(o.id, o.name)
+    }
+
+    const rank = { admin: 0, manager: 1, user: 2 } as const
+    return eligible
+      .map((m) => ({
+        userId: m.id,
+        name: m.name,
+        email: m.email,
+        role: impersonationRoleOf(m.role),
+        isOwner: m.id === ownerId,
+        outletName: m.outlet_id ? (outletNames.get(m.outlet_id) ?? null) : null,
+      }))
+      .sort(
+        (a, b) =>
+          Number(b.isOwner) - Number(a.isOwner) || rank[a.role] - rank[b.role] || a.name.localeCompare(b.name, 'id'),
+      )
   }
 
   async findActiveByImpersonator(impersonatorId: string, now: string): Promise<ImpersonationSessionRow | null> {
@@ -112,8 +217,8 @@ export class SupabaseImpersonationRepository implements ImpersonationRepository 
         expires_at,
         ended_at,
         end_reason,
-        target:users!impersonation_sessions_target_user_id_fkey(id, name, email, outlet_id, is_suspended),
-        tenant:tenants!impersonation_sessions_tenant_id_fkey(name)
+        target:users!impersonation_sessions_target_user_id_fkey(id, name, email, role, tenant_id, outlet_id, is_suspended),
+        tenant:tenants!impersonation_sessions_tenant_id_fkey(name, owner_user_id)
       `,
       )
       .eq('id', id)
@@ -125,8 +230,11 @@ export class SupabaseImpersonationRepository implements ImpersonationRepository 
     if (!data) return null
 
     const row = data as unknown as RawContextRow
-    // A deactivated or deleted target revokes the borrowed access immediately.
+    // A deactivated or deleted target revokes the borrowed access immediately, and so does one moved to another
+    // store or whose role no longer qualifies (a superadmin account that is not this store's owner).
     if (!row.target || row.target.is_suspended) return null
+    if (row.target.tenant_id !== row.tenant_id) return null
+    if (!isEligible(row.target as RawMember, row.tenant?.owner_user_id ?? null)) return null
 
     return {
       id: row.id,
@@ -137,6 +245,8 @@ export class SupabaseImpersonationRepository implements ImpersonationRepository 
       targetUserName: row.target.name,
       targetUserEmail: row.target.email,
       targetOutletId: row.target.outlet_id ?? null,
+      // Read on every request: a cashier promoted or demoted mid-session is viewed with the new role at once.
+      targetRole: impersonationRoleOf(row.target.role),
       reason: row.reason,
       expiresAt: row.expires_at,
     }

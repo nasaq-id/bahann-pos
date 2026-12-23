@@ -49,6 +49,12 @@ const SERVER_MESSAGES_ID: Record<string, string> = {
     'Profil usaha sudah ada. Ubah lewat Pengaturan → Usaha.',
   'Not available while impersonating a tenant. Exit impersonation first.':
     'Tidak bisa saat sedang masuk sebagai tenant. Keluar dari mode tenant dulu.',
+  IMPERSONATION_ENDED:
+    'Sesi impersonate sudah berakhir. Kamu dikembalikan ke akunmu sendiri; tidak ada yang tersimpan.',
+  'Not available while impersonating: this belongs to the account holder.':
+    'Tidak bisa saat impersonate: ini urusan pemilik akunnya sendiri (sandi, sesi, profil, PIN).',
+  'That account is not an active owner, admin, store manager or cashier of this tenant':
+    'Akun itu bukan pemilik, admin, kepala toko atau kasir aktif di toko ini.',
   'A promo discount needs its promo code': 'Diskon promo harus memakai kode promo. Terapkan ulang kodenya lalu bayar.',
   'Promotion usage limit reached': 'Kuota promo ini sudah habis. Hapus promonya lalu bayar.',
   'Payment has expired': 'Waktu pembayaran ini sudah habis. Buat pembayaran baru.',

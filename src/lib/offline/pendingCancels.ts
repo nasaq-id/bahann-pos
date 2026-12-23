@@ -30,7 +30,7 @@ export interface CancelOutcome {
 function worthRetrying(err: unknown): boolean {
   if (err instanceof TRPCClientError) {
     const status = (err.data as { httpStatus?: number } | undefined)?.httpStatus
-    return !status || status >= 500 || status === 401 || status === 408 || status === 429
+    return !status || status >= 500 || status === 401 || status === 408 || status === 412 || status === 429
   }
   return true
 }

@@ -4,6 +4,7 @@ import { AppLayout } from '@/components/layout/AppLayout'
 import { EmailVerificationBanner } from '@/components/layout/EmailVerificationBanner'
 import { PlanExpiryBanner } from '@/components/layout/PlanExpiryBanner'
 import { ImpersonationBanner } from '@/components/layout/ImpersonationBanner'
+import { ImpersonationGuard } from '@/components/layout/ImpersonationGuard'
 import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { trpc } from '@/lib/trpc/client'
@@ -112,16 +113,24 @@ export default function AppGroupLayout({ children }: { children: React.ReactNode
   if ((!isSetupPage && profileLoading) || role === null || !canOpenRoute(role, pathname)) {
     return (
       <div className="min-h-screen flex items-center justify-center">
+        <ImpersonationGuard />
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500" />
       </div>
     )
   }
 
   // First-run setup is a page of its own, like login: no sidebar or menu to wander off into yet.
-  if (isSetupPage) return <>{children}</>
+  if (isSetupPage)
+    return (
+      <>
+        <ImpersonationGuard />
+        {children}
+      </>
+    )
 
   return (
     <AppLayout>
+      <ImpersonationGuard />
       <ImpersonationBanner />
       <EmailVerificationBanner />
       <PlanExpiryBanner />

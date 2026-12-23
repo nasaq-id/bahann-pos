@@ -240,7 +240,8 @@ export const authRouter = router({
               : 'Akun bisnis Anda telah dinonaktifkan. Hubungi pemilik.',
         })
       })
-      await Promise.all([setAuthCookie(accessToken), setRefreshCookie(refreshToken)])
+      // A fresh sign-in never carries on an impersonation left in this browser.
+      await Promise.all([setAuthCookie(accessToken), setRefreshCookie(refreshToken), deleteImpersonationCookie()])
 
       // Fire-and-forget audit log (non-critical, don't block response)
       createAuditLog({

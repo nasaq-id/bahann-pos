@@ -3,6 +3,7 @@ import { router, protectedProcedure, superAdminProcedure } from '../trpc'
 import { container } from '@/infra/container'
 import { createAuditLog, extractRequestMetadata } from '@/lib/audit'
 import { setImpersonationCookie, deleteImpersonationCookie } from '@/lib/impersonation/sessionCookie'
+import { impersonationRoleOf } from '@/domain/repositories/ImpersonationRepository'
 
 /**
  * Superadmin impersonation ("masuk sebagai tenant").
@@ -14,7 +15,16 @@ import { setImpersonationCookie, deleteImpersonationCookie } from '@/lib/imperso
  */
 export const impersonationRouter = router({
   /**
-   * Enter one tenant's context as its admin.
+   * The store's users a superadmin can view it as: owner and admins, store managers and cashiers (active only),
+   * owner first. The start dialog offers these.
+   */
+  candidates: superAdminProcedure
+    .input(z.object({ tenantId: z.string().uuid() }))
+    .query(({ input }) => container.impersonationRepo().listCandidates(input.tenantId)),
+
+  /**
+   * Enter one tenant's context as its owner or admin, or, with targetUserId, as one of its store managers or
+   * cashiers: the session then has exactly that person's role, permissions and outlets.
    *
    * Only a platform superadmin can reach this, and never while already
    * impersonating — superAdminProcedure refuses impersonated sessions, which
@@ -24,6 +34,7 @@ export const impersonationRouter = router({
     .input(
       z.object({
         tenantId: z.string().uuid(),
+        targetUserId: z.string().uuid().optional(),
         reason: z.string().trim().min(3).max(500),
       }),
     )
@@ -33,12 +44,14 @@ export const impersonationRouter = router({
       const { session, target, superseded } = await container.startImpersonationUseCase().execute({
         impersonatorId: ctx.userId,
         tenantId: input.tenantId,
+        targetUserId: input.targetUserId,
         reason: input.reason,
         ipAddress: requestMeta.ipAddress,
         userAgent: requestMeta.userAgent,
       })
 
       await setImpersonationCookie(session.id, new Date(session.expiresAt))
+      const targetRole = impersonationRoleOf(target.userRole)
 
       await createAuditLog({
         userId: ctx.userId,
@@ -56,6 +69,7 @@ export const impersonationRouter = router({
           tenantName: target.tenantName,
           targetUserId: target.userId,
           targetEmail: target.userEmail,
+          targetRole,
           reason: input.reason,
           expiresAt: session.expiresAt,
         },
@@ -65,8 +79,11 @@ export const impersonationRouter = router({
       return {
         success: true,
         tenantName: target.tenantName,
+        impersonatorId: ctx.userId,
+        targetUserId: target.userId,
         targetName: target.userName,
         targetEmail: target.userEmail,
+        targetRole,
         expiresAt: session.expiresAt,
         superseded,
       }
@@ -81,14 +98,20 @@ export const impersonationRouter = router({
       ctx.session
 
     if (!impersonating || !impersonationId) {
-      return { impersonating: false as const }
+      // ended: this browser still carries a session that is over, so its screen shows a store the server no longer
+      // acts for; the browser leaves it (src/components/layout/ImpersonationGuard.tsx).
+      return { impersonating: false as const, ended: ctx.session.impersonationEnded === true }
     }
 
     return {
       impersonating: true as const,
+      ended: false as const,
       sessionId: impersonationId,
       tenantName: impersonationTenantName ?? 'Unknown',
+      targetUserId: ctx.userId,
       targetName: ctx.session.name,
+      targetEmail: ctx.session.email,
+      targetRole: ctx.session.impersonationRole ?? 'admin',
       reason: impersonationReason ?? '',
       expiresAt: impersonationExpiresAt ?? null,
     }

@@ -30,7 +30,8 @@ function getErrorMessage(error: unknown): string {
 function isRefusal(error: unknown): boolean {
   if (!(error instanceof TRPCClientError)) return false
   const status = (error.data as { httpStatus?: number } | undefined)?.httpStatus
-  return !!status && status >= 400 && status < 500 && ![401, 408, 429].includes(status)
+  // 412: the impersonation this screen showed is over (src/server/trpc.ts); the sale waits for its own person.
+  return !!status && status >= 400 && status < 500 && ![401, 408, 412, 429].includes(status)
 }
 
 /** The signed-in user's id as the app stores it at login; null when unknown. */

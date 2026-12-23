@@ -7,6 +7,20 @@
  * projection on top of it.
  */
 
+/**
+ * The roles a superadmin can view a store as: its owner or admin, its store manager (Kepala Toko), or a cashier.
+ * The session gets exactly that role and that user's own grants and outlets, so the superadmin sees what the
+ * person who asked for help sees.
+ */
+export type ImpersonationRole = 'admin' | 'manager' | 'user'
+
+/** Maps a stored users.role to the role an impersonation session acts with; anything unknown is a cashier. */
+export function impersonationRoleOf(storedRole: string | null | undefined): ImpersonationRole {
+  if (storedRole === 'admin' || storedRole === 'super_admin' || storedRole === 'owner') return 'admin'
+  if (storedRole === 'manager') return 'manager'
+  return 'user'
+}
+
 /** A tenant principal that a superadmin can act as. */
 export interface TenantAdminTarget {
   tenantId: string
@@ -32,8 +46,20 @@ export interface ActiveImpersonation {
   targetUserName: string
   targetUserEmail: string
   targetOutletId: string | null
+  /** The role the session acts with, read from the target user on every request. */
+  targetRole: ImpersonationRole
   reason: string
   expiresAt: string
+}
+
+/** A user of a store the superadmin may view the store as, for the start dialog. */
+export interface ImpersonationCandidate {
+  userId: string
+  name: string
+  email: string
+  role: ImpersonationRole
+  isOwner: boolean
+  outletName: string | null
 }
 
 export interface ImpersonationSessionRow {
@@ -82,6 +108,15 @@ export interface ImpersonationRepository {
    * than silently doing nothing).
    */
   findTenantAdmin(tenantId: string): Promise<TenantAdminTarget | null>
+
+  /**
+   * One chosen user of the tenant to act as: active, of this tenant, and an admin, store manager or cashier. A
+   * platform superadmin account is only a valid target when it is the tenant's owner. Null otherwise.
+   */
+  findTenantMember(tenantId: string, userId: string): Promise<TenantAdminTarget | null>
+
+  /** Every user of the tenant findTenantMember would accept, owner first. */
+  listCandidates(tenantId: string): Promise<ImpersonationCandidate[]>
 
   /** The superadmin's currently open and unexpired session, if any. */
   findActiveByImpersonator(impersonatorId: string, now: string): Promise<ImpersonationSessionRow | null>

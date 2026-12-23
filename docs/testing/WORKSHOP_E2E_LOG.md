@@ -20,6 +20,31 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-23 · Superadmin impersonation: by role (owner, store manager, cashier) and an expired session
+
+Why: the platform operator helps a store without asking for its people's passwords, so the screen must be the
+person's own, and an impersonation that runs out must never leave the store's screen over the operator's account.
+
+Environment: local Supabase and `next dev -p 3123` in the e2e worktree (throwaway store "Uji Bengkel (test)" with
+a store manager and a cashier created by its admin through `users.create`); Playwright chromium, one worker.
+
+- **Before (bug, 23 Dec audit):** with `expires_at` forced into the past, the banner went, the sidebar still showed
+  the store and its admin, and `/products` showed the operator's own empty store ("Belum ada produk"); writes would
+  have gone to the operator's own account.
+- **By role:** for each of the owner, the store manager and the cashier, a real sign-in and the impersonation were
+  compared: landing page, sidebar links, `/settings/business` (where a manager and a cashier are sent away), and
+  the server answer to `users.list`, `businessProfile.setupGuide`, `dashboard.getOverview`,
+  `transactions.myActions`, `products.myActions`. All identical for all three (cashier: 403 on the first three;
+  manager: 403 on `users.list` and the setup guide, 200 on the dashboard; owner: 200). `auth.revokeAllSessions` is
+  refused while impersonating (403) for every role. The banner names the role ("sebagai Kasir · Kasir Uji").
+- **Expired session:** after forcing `expires_at` into the past, `products.getAll` and
+  `businessProfile.setDisplayName` both answered 412 `IMPERSONATION_ENDED`; the screen left the store by itself
+  (30 s on an open page, under 1 s on the next page opened), restored the operator's own identity, and the tenant
+  list showed "Sesi impersonate sudah berakhir"; the store's display name was unchanged; the platform panel worked.
+- Unit tests: `src/server/lib/__tests__/impersonationScope.test.ts` (an admin session holds the store, a manager
+  or cashier session only that person's grants and outlets) and
+  `src/use-cases/platform/__tests__/StartImpersonationUseCase.test.ts`.
+
 ## 2026-12-21 · Barcodes put on items by scanning: Pasang Barcode, and the counter learns unknown codes
 
 Why: Mr Bengkel's 1,408 items came in from the spreadsheet with no barcodes; the shop has a USB laser scanner.
