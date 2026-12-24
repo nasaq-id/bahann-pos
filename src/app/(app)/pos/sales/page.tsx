@@ -1629,7 +1629,8 @@ export default function SalesTransactionPage() {
               </button>
             </div>
 
-            {/* Cart, one line per item, so every scan shows up next to the total */}
+            {/* Cart, one entry per item, so every scan shows up next to the total: the whole name (two lines at most,
+                two batteries of the same make differ only at the end), then its quantity, total and remove. */}
             {cart.length > 0 && (
               <div
                 ref={cartListRef}
@@ -1639,43 +1640,45 @@ export default function SalesTransactionPage() {
                   <div
                     key={item.productId}
                     data-product-id={item.productId}
-                    className={`flex min-h-11 items-center gap-1.5 px-2.5 py-1 text-sm ${item.productId === lastAddedId ? 'bg-emerald-400/20' : ''}`}
+                    className={`px-2.5 py-1.5 text-sm ${item.productId === lastAddedId ? 'bg-emerald-400/20' : ''}`}
                   >
                     <button
                       onClick={() => setPriceEditId(item.productId)}
                       title={`${item.productSku} · ${formatCurrency(item.unitPrice)} — ${t('discount.line.button')}`}
-                      className="min-w-0 flex-1 truncate text-left text-neutral-100 hover:text-white"
+                      className="line-clamp-2 w-full text-left leading-snug text-neutral-100 hover:text-white"
                     >
                       {item.productName}
                       {priceOverrideOf(item) && <span className="ml-1 text-amber-300">*</span>}
                     </button>
-                    <button
-                      onClick={() => handleUpdateQuantity(item.productId, item.quantity - 1)}
-                      aria-label={`Kurangi ${item.productName}`}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/25 text-white/90 hover:border-emerald-300"
-                    >
-                      <Minus className="h-3.5 w-3.5" />
-                    </button>
-                    <span className="w-6 shrink-0 text-center font-semibold tabular-nums text-white">
-                      {item.quantity}
-                    </span>
-                    <button
-                      onClick={() => handleUpdateQuantity(item.productId, item.quantity + 1)}
-                      aria-label={`Tambah ${item.productName}`}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/25 text-white/90 hover:border-emerald-300"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                    </button>
-                    <span className="w-[5.25rem] shrink-0 text-right font-semibold tabular-nums text-white">
-                      {formatCurrency(item.total)}
-                    </span>
-                    <button
-                      onClick={() => handleRemoveFromCart(item.productId)}
-                      aria-label={`Hapus ${item.productName}`}
-                      className="flex h-8 w-7 shrink-0 items-center justify-center text-white/70 hover:text-red-300"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
+                    <div className="mt-1 flex items-center gap-1.5">
+                      <button
+                        onClick={() => handleUpdateQuantity(item.productId, item.quantity - 1)}
+                        aria-label={`Kurangi ${item.productName}`}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 text-white/90 hover:border-emerald-300"
+                      >
+                        <Minus className="h-4 w-4" />
+                      </button>
+                      <span className="w-7 shrink-0 text-center font-semibold tabular-nums text-white">
+                        {item.quantity}
+                      </span>
+                      <button
+                        onClick={() => handleUpdateQuantity(item.productId, item.quantity + 1)}
+                        aria-label={`Tambah ${item.productName}`}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 text-white/90 hover:border-emerald-300"
+                      >
+                        <Plus className="h-4 w-4" />
+                      </button>
+                      <span className="min-w-0 flex-1 truncate text-right font-semibold tabular-nums text-white">
+                        {formatCurrency(item.total)}
+                      </span>
+                      <button
+                        onClick={() => handleRemoveFromCart(item.productId)}
+                        aria-label={`Hapus ${item.productName}`}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-red-300"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
