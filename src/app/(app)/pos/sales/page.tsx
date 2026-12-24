@@ -75,6 +75,7 @@ import { useOpsBadges } from '@/components/layout/useOpsBadges'
 import { useToast } from '@/components/ui/Toast'
 import { AssignBarcodeModal } from '@/components/products/AssignBarcodeModal'
 import { matchesSearch, searchWords } from '@/lib/products/productSearch'
+import { quantityAllowed } from '@/lib/pos/cartRules'
 
 /** Product cards drawn at once; the rest are reached by searching or scanning. */
 // The product list shows a page of this many at a time; search and scan still cover the whole catalogue.
@@ -612,15 +613,22 @@ export default function SalesTransactionPage() {
     .filter((p): p is Product => !!p)
   const inCartQty = new Map(cart.map((item) => [item.productId, item.quantity]))
 
+  /**
+   * Whether a line may go from `current` to `next` units at this outlet; says so when it may not. Every way the cart
+   * grows (a tap, a scan, the + of a cart line) asks here, so the stock limit is the same everywhere.
+   */
+  const withinStock = (product: Product, current: number, next: number) => {
+    const stock = selectedOutletId ? stockOf(product.id) : undefined
+    if (quantityAllowed(current, next, stock, !isUntracked(product))) return true
+    setError(t('pos.cart.stockLimit').replace('{name}', product.name).replace('{n}', String(stock)))
+    setTimeout(() => setError(''), 3000)
+    return false
+  }
+
   /** One more of a product in the cart: a tap on the product, a scan, or Enter in the search all land here. */
   const addProduct = (product: Product) => {
     const inCart = inCartQty.get(product.id) ?? 0
-    const stock = stockOf(product.id)
-    if (!isUntracked(product) && selectedOutletId && stock !== undefined && stock < inCart + 1) {
-      setError(`Stok ${product.name} tidak cukup! Hanya ${stock} unit tersedia`)
-      setTimeout(() => setError(''), 3000)
-      return
-    }
+    if (!withinStock(product, inCart, inCart + 1)) return
     const unitPrice = product.price || 0
     setCart((current) =>
       current.some((item) => item.productId === product.id)
@@ -721,6 +729,9 @@ export default function SalesTransactionPage() {
 
   const handleUpdateQuantity = (productId: string, newQuantity: number) => {
     if (newQuantity <= 0) return
+    const line = cart.find((item) => item.productId === productId)
+    const product = products?.find((p) => p.id === productId)
+    if (line && product && !withinStock(product, line.quantity, newQuantity)) return
     setCart(
       cart.map((item) =>
         item.productId === productId ? { ...item, quantity: newQuantity, total: newQuantity * item.unitPrice } : item,
@@ -2105,6 +2116,15 @@ export default function SalesTransactionPage() {
                 </button>
               </div>
             </div>
+
+            {error && (
+              <div
+                role="alert"
+                className="shrink-0 border-b border-danger-border bg-danger-bg px-3 py-2 text-sm font-semibold text-danger-fg"
+              >
+                {error}
+              </div>
+            )}
 
             <div className="flex-1 overflow-y-auto p-3 space-y-2">
               {memberRow(false)}

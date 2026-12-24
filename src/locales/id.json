@@ -1614,6 +1614,7 @@
   "pos.status.pending": "{n} belum terkirim",
   "pos.status.quota": "Kuota transaksi paket bulan ini",
   "pos.cart.emptyHint": "Cari produk atau scan barcode untuk mulai transaksi.",
+  "pos.cart.stockLimit": "Stok {name} tinggal {n}, tidak bisa ditambah lagi.",
   "pos.quickPicks": "Terlaris",
   "pos.recent.addAgain": "Tambah lagi ke keranjang",
   "pos.hold.button": "Tahan",
