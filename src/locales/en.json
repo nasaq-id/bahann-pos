@@ -1615,6 +1615,8 @@
   "pos.status.quota": "This month's plan transaction quota",
   "pos.cart.emptyHint": "Search for a product or scan a barcode to start a sale.",
   "pos.cart.stockLimit": "Only {n} of {name} in stock; no more can be added.",
+  "pos.cart.cleared": "Cart emptied",
+  "pos.cart.undo": "Undo",
   "pos.quickPicks": "Best sellers",
   "pos.recent.addAgain": "Add to the cart again",
   "pos.hold.button": "Hold",

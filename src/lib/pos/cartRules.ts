@@ -12,3 +12,21 @@ export function quantityAllowed(current: number, next: number, stock: number | u
   if (!tracked || stock === undefined) return true
   return next <= stock
 }
+
+/** What "Kosongkan" took away, kept a few seconds so it can be put back exactly. */
+export interface ClearedCart<Item, Discount, Member> {
+  items: Item[]
+  manualDiscount: Discount | null
+  member: Member | null
+  clearedAt: number
+}
+
+export const CLEAR_UNDO_MS = 8000
+
+/**
+ * The undo is offered only while the counter is still empty and the time has not run out: once the cashier starts
+ * the next cart, putting the old one back would overwrite it.
+ */
+export function canUndoClear(cleared: { clearedAt: number } | null, cartLength: number, now: number): boolean {
+  return !!cleared && cartLength === 0 && now - cleared.clearedAt < CLEAR_UNDO_MS
+}

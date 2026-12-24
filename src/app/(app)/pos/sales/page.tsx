@@ -75,7 +75,7 @@ import { useOpsBadges } from '@/components/layout/useOpsBadges'
 import { useToast } from '@/components/ui/Toast'
 import { AssignBarcodeModal } from '@/components/products/AssignBarcodeModal'
 import { matchesSearch, searchWords } from '@/lib/products/productSearch'
-import { quantityAllowed } from '@/lib/pos/cartRules'
+import { CLEAR_UNDO_MS, canUndoClear, quantityAllowed, type ClearedCart } from '@/lib/pos/cartRules'
 
 /** Product cards drawn at once; the rest are reached by searching or scanning. */
 // The product list shows a page of this many at a time; search and scan still cover the whole catalogue.
@@ -588,6 +588,39 @@ export default function SalesTransactionPage() {
     setPromoCode('')
     setIsHeldOpen(false)
   }
+  // "Kosongkan" empties the cart for the next customer (promo, discount by hand and member go too, so none of them
+  // carries over) and offers to put it all back for a few seconds.
+  const [clearedCart, setClearedCart] = useState<ClearedCart<CartItem, ManualDiscount, SaleMember> | null>(null)
+  const clearCart = () => {
+    if (cart.length === 0) return
+    setClearedCart({ items: cart, manualDiscount, member, clearedAt: Date.now() })
+    setCart([])
+    setAppliedPromo(null)
+    setPromoCode('')
+    setManualDiscount(null)
+    setMember(null)
+  }
+  const undoClear = () => {
+    if (!clearedCart || !canUndoClear(clearedCart, cart.length, Date.now())) return
+    setCart(clearedCart.items)
+    setManualDiscount(clearedCart.manualDiscount)
+    setMember(clearedCart.member)
+    setClearedCart(null)
+  }
+  useEffect(() => {
+    if (!clearedCart) return
+    const timer = setTimeout(() => setClearedCart(null), CLEAR_UNDO_MS)
+    return () => clearTimeout(timer)
+  }, [clearedCart])
+  // The next cart has started: putting the old one back would overwrite it.
+  useEffect(() => {
+    if (cart.length > 0) setClearedCart(null)
+  }, [cart.length])
+  // Another outlet has another stock and another cart.
+  useEffect(() => {
+    setClearedCart(null)
+  }, [selectedOutletId])
+
   const [dropping, setDropping] = useState<HeldCart | null>(null)
   const dropHeld = (held: HeldCart) => setDropping(held)
   const confirmDrop = () => {
@@ -2070,6 +2103,24 @@ export default function SalesTransactionPage() {
         confirmLabel={t('pos.hold.drop')}
       />
 
+      {clearedCart && cart.length === 0 && (
+        <div
+          role="status"
+          data-testid="cart-cleared"
+          className="fixed inset-x-4 bottom-4 z-[60] mx-auto flex max-w-sm items-center justify-between gap-3 rounded-xl bg-fg px-4 py-2 text-sm text-white shadow-2xl"
+        >
+          <span>{t('pos.cart.cleared')}</span>
+          <button
+            type="button"
+            onClick={undoClear}
+            data-testid="cart-undo"
+            className="min-h-10 rounded-lg px-3 font-bold text-amber-300 hover:bg-white/10"
+          >
+            {t('pos.cart.undo')}
+          </button>
+        </div>
+      )}
+
       {isCartOpen && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <div className="absolute inset-0 cursor-pointer bg-black/40" onClick={() => setIsCartOpen(false)} />
@@ -2101,8 +2152,9 @@ export default function SalesTransactionPage() {
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="!text-danger hover:!bg-danger-bg"
-                    onClick={() => setCart([])}
+                    className="ml-3 !text-danger hover:!bg-danger-bg"
+                    onClick={clearCart}
+                    data-testid="clear-cart"
                   >
                     {t('pos.checkout.clear')}
                   </Button>
