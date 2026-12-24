@@ -43,6 +43,7 @@ import { offlineDb } from '@/lib/offline/database'
 import { PriceOverrideModal, type PriceChange } from '@/components/discount/PriceOverrideModal'
 import { ManualDiscountModal } from '@/components/discount/ManualDiscountModal'
 import type { DiscountJustification, ManualDiscount } from '@/domain/sales/manualDiscount'
+import { matchesSearch, searchWords } from '@/lib/products/productSearch'
 
 interface Props {
   noteId: string
@@ -216,16 +217,7 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
 
   // Searched in the cached catalogue, so it works offline and is instant.
   const matches =
-    term.length >= 2
-      ? catalog.products
-          .filter(
-            (p) =>
-              p.name.toLowerCase().includes(term) ||
-              p.sku.toLowerCase().includes(term) ||
-              (p.barcode ?? '').includes(term),
-          )
-          .slice(0, 8)
-      : []
+    term.length >= 2 ? catalog.products.filter((p) => matchesSearch(p, searchWords(term))).slice(0, 8) : []
 
   // Vouchers are redeemed online only: offline, two stations could spend the same one.
   const vouchers = online && !unsynced ? (serverNote.data?.vouchers ?? []) : []

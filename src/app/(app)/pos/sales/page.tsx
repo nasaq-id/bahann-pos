@@ -74,6 +74,7 @@ import { Pager } from '@/components/ui/DataTable'
 import { useOpsBadges } from '@/components/layout/useOpsBadges'
 import { useToast } from '@/components/ui/Toast'
 import { AssignBarcodeModal } from '@/components/products/AssignBarcodeModal'
+import { matchesSearch, searchWords } from '@/lib/products/productSearch'
 
 /** Product cards drawn at once; the rest are reached by searching or scanning. */
 // The product list shows a page of this many at a time; search and scan still cover the whole catalogue.
@@ -456,16 +457,11 @@ export default function SalesTransactionPage() {
       return o.name.toLowerCase().includes(q) || (o.address || '').toLowerCase().includes(q)
     }) || []
 
+  const productSearchWords = searchWords(productSearch)
   const filteredProducts =
-    products?.filter((p) => {
-      const q = productSearch.toLowerCase()
-      const matchesSearch =
-        p.name.toLowerCase().includes(q) ||
-        p.sku.toLowerCase().includes(q) ||
-        (p.barcode && p.barcode.toLowerCase().includes(q))
-      const matchesCategory = !selectedCategory || p.category === selectedCategory
-      return matchesSearch && matchesCategory
-    }) || []
+    products?.filter(
+      (p) => matchesSearch(p, productSearchWords) && (!selectedCategory || p.category === selectedCategory),
+    ) || []
 
   // Get unique categories from products
   const categories = [...new Set(products?.map((p) => p.category).filter((c): c is string => !!c))].sort()
@@ -494,6 +490,10 @@ export default function SalesTransactionPage() {
   const productPageCount = Math.max(1, Math.ceil(orderedProducts.length / PRODUCTS_PER_PAGE))
   const productPage = productPageState.key === productListKey ? Math.min(productPageState.page, productPageCount) : 1
   const visibleProducts = orderedProducts.slice((productPage - 1) * PRODUCTS_PER_PAGE, productPage * PRODUCTS_PER_PAGE)
+  // A new search or category starts the list from the top, not where the last one was scrolled to.
+  useEffect(() => {
+    productListRef.current?.scrollTo({ top: 0 })
+  }, [productSearch, selectedCategory])
   const goToProductPage = (page: number) => {
     setProductPageState({ key: productListKey, page })
     productListRef.current?.scrollTo({ top: 0 })
