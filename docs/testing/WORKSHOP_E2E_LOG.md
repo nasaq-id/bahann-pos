@@ -20,6 +20,33 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-24 · Quick cashier: search by words, the stock limit on +, Kosongkan with undo, the side panel's cart and Bayar
+
+Why: an audit of the cashier screen on lakupos.vercel.app (Windows 11, Chrome, 1440x900, USB scanner) found five
+problems; branch `fix/kasir-ux`, one commit each.
+
+Environment: local Supabase and `next dev -p 3123` in the e2e worktree, store "Uji Bengkel (test)" with 22 extra
+tracked items for the run (long workshop names, AKI DRYPLUS 7S 7AH with stock 1 and 7V 7AH; removed afterwards);
+Playwright chromium, one worker. Throwaway specs, not committed.
+
+- **Search:** "kampas beat" finds KAMPAS REM BLK BEAT/VARIO KZL AHM, "7ah dryplus" finds both batteries, "kampas mio
+  xyz" nothing (before: whole-text match only). Same function on the service note editor.
+- **Stock limit:** AKI 7S (1 left, 1 in the cart): + in the side panel and in the cart drawer both keep it at 1 and
+  show "Stok AKI DRYPLUS 7S 7AH tinggal 1, tidak bisa ditambah lagi." (in the drawer too); + on an item with stock
+  goes up; - always works. Before: + took it to 2.
+- **Server, over the stock:** a cart forced to 2 x AKI 7S through localStorage and paid in cash was refused by the
+  server ("Stok "AKI DRYPLUS 7S 7AH" tidak cukup: sisa 1, diminta 2."); no sale written, stock still 1. Online sales are
+  checked (`INSUFFICIENT_STOCK`); only a sale sent with `offline: true` may go below zero (by design, 066), and that
+  flag comes from the client.
+- **Kosongkan:** "Keranjang dikosongkan" with "Urungkan"; the undo put back the three lines exactly (the stored cart
+  equal to the one before, including a price changed by hand with its reason and note); gone once the next item was
+  added, and by itself after 8 s.
+- **Side panel, Bayar on screen:** 1, 5, 10 and 20 lines at 1440x820, 1366x650, 1280x712 and 1024x768 (inner size):
+  Bayar fully visible in 16 of 16 (before: 4 of 16). The two batteries now read in full.
+- **Panel moving up after the payment dialog closes:** not reproduced locally before the fix (Esc, the dialog's
+  first button, after picking Tunai; no element scrolled). The likely causes were closed off (see the commit).
+- Checks: lint (0 errors), format, `tsc --noEmit`, jest 424 passed / 2 skipped, build: all passed.
+
 ## 2026-12-23 · Superadmin impersonation: by role (owner, store manager, cashier) and an expired session
 
 Why: the platform operator helps a store without asking for its people's passwords, so the screen must be the
