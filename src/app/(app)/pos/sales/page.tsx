@@ -211,6 +211,7 @@ export default function SalesTransactionPage() {
   const [showSuccess, setShowSuccess] = useState(false)
   // The line a scan or click just added, highlighted in the cart so the cashier sees what went in.
   const [lastAddedId, setLastAddedId] = useState<string | null>(null)
+  const cartListRef = useRef<HTMLDivElement>(null)
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
   const [isPromoExpanded, setIsPromoExpanded] = useState(false)
   const [isScannerOpen, setIsScannerOpen] = useState(false)
@@ -491,6 +492,17 @@ export default function SalesTransactionPage() {
   const productPageCount = Math.max(1, Math.ceil(orderedProducts.length / PRODUCTS_PER_PAGE))
   const productPage = productPageState.key === productListKey ? Math.min(productPageState.page, productPageCount) : 1
   const visibleProducts = orderedProducts.slice((productPage - 1) * PRODUCTS_PER_PAGE, productPage * PRODUCTS_PER_PAGE)
+  // The line just added is scrolled into view inside the cart list only (scrollIntoView would also move the panels
+  // around it).
+  useEffect(() => {
+    const list = cartListRef.current
+    const row = lastAddedId ? list?.querySelector<HTMLElement>(`[data-product-id="${lastAddedId}"]`) : null
+    if (!list || !row) return
+    if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop
+    else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight)
+      list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight
+  }, [lastAddedId, cart])
+
   // A new search or category starts the list from the top, not where the last one was scrolled to.
   useEffect(() => {
     productListRef.current?.scrollTo({ top: 0 })
@@ -1594,10 +1606,13 @@ export default function SalesTransactionPage() {
         </div>
 
         {/* Right: Payment + Recent Transactions + Receipt — hidden on mobile (handled by sticky bar + cart drawer) */}
-        <div className="hidden md:flex flex-col gap-4 w-[22rem] shrink-0 overflow-hidden">
-          {/* Payment card */}
-          <div className="glass-panel-dark shrink-0 rounded-xl bg-primary p-4 text-white shadow-[0_20px_45px_-25px_rgba(28,25,23,0.75)]">
-            <div className="flex items-center justify-between gap-3">
+        {/* overflow-clip, not overflow-hidden: a clipped box is not a scroll container, so focus or a scroll into view
+            can never move the panel up under its own top edge. */}
+        <div className="hidden md:flex flex-col gap-4 w-[22rem] shrink-0 overflow-clip">
+          {/* Payment card: the cart list takes what is left and scrolls; the total and Bayar stay at the bottom.
+              Recent sales below give way first when the screen is short. */}
+          <div className="glass-panel-dark flex min-h-0 shrink flex-col rounded-xl bg-primary p-4 text-white shadow-[0_20px_45px_-25px_rgba(28,25,23,0.75)]">
+            <div className="flex shrink-0 items-center justify-between gap-3">
               <p className="text-base font-semibold text-white">{t('pos.checkout.title')}</p>
               <button
                 onClick={() => setIsCartOpen(true)}
@@ -1616,11 +1631,14 @@ export default function SalesTransactionPage() {
 
             {/* Cart, one line per item, so every scan shows up next to the total */}
             {cart.length > 0 && (
-              <div className="mt-3 max-h-[38vh] overflow-y-auto rounded-xl border border-white/10 bg-white/5 divide-y divide-white/10">
+              <div
+                ref={cartListRef}
+                className="relative mt-3 min-h-[5.5rem] shrink overflow-y-auto rounded-xl border border-white/10 bg-white/5 divide-y divide-white/10"
+              >
                 {cart.map((item) => (
                   <div
                     key={item.productId}
-                    ref={item.productId === lastAddedId ? (el) => el?.scrollIntoView({ block: 'nearest' }) : undefined}
+                    data-product-id={item.productId}
                     className={`flex min-h-11 items-center gap-1.5 px-2.5 py-1 text-sm ${item.productId === lastAddedId ? 'bg-emerald-400/20' : ''}`}
                   >
                     <button
@@ -1663,160 +1681,164 @@ export default function SalesTransactionPage() {
               </div>
             )}
 
-            <div className="mt-3">{memberRow(true)}</div>
+            <div className="shrink-0">
+              <div className="mt-3">{memberRow(true)}</div>
 
-            {/* Total on one line with its label; subtotal and discount share the next line */}
-            <div className="mt-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
-              <div className="flex items-end justify-between gap-3">
-                <div className="shrink-0 pb-1">
-                  <p className="text-xs text-white/80">{t('pos.checkout.total')}</p>
-                  <p className="text-xs text-white/75">
-                    {t('pos.checkout.items').replace('{n}', String(cartItemCount))}
+              {/* Total on one line with its label; subtotal and discount share the next line */}
+              <div className="mt-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+                <div className="flex items-end justify-between gap-3">
+                  <div className="shrink-0 pb-1">
+                    <p className="text-xs text-white/80">{t('pos.checkout.total')}</p>
+                    <p className="text-xs text-white/75">
+                      {t('pos.checkout.items').replace('{n}', String(cartItemCount))}
+                    </p>
+                  </div>
+                  <p className="truncate text-3xl font-semibold tabular-nums tracking-tight text-white">
+                    {cart.length > 0 ? formatCurrency(cartTotal) : 'Rp 0'}
                   </p>
                 </div>
-                <p className="truncate text-3xl font-semibold tabular-nums tracking-tight text-white">
-                  {cart.length > 0 ? formatCurrency(cartTotal) : 'Rp 0'}
-                </p>
-              </div>
-              <div className="mt-2 flex items-center justify-between gap-2 border-t border-white/10 pt-2 text-sm text-white/80">
-                <span>
-                  {t('pos.checkout.subtotal')} <span className="text-white">{formatCurrency(cartSubtotal)}</span>
-                </span>
-                <span>
-                  {t('pos.checkout.discount')}{' '}
-                  <span className={totalDiscount > 0 ? 'text-emerald-300' : 'text-white'}>
-                    {totalDiscount > 0 ? `- ${formatCurrency(totalDiscount)}` : formatCurrency(0)}
+                <div className="mt-2 flex items-center justify-between gap-2 border-t border-white/10 pt-2 text-sm text-white/80">
+                  <span>
+                    {t('pos.checkout.subtotal')} <span className="text-white">{formatCurrency(cartSubtotal)}</span>
                   </span>
-                </span>
-              </div>
-            </div>
-            {cart.length === 0 && (
-              <p className="mt-3 rounded-lg border border-dashed border-white/20 px-3 py-2.5 text-sm text-white/85">
-                {t('pos.cart.emptyHint')}
-              </p>
-            )}
-
-            {/* Hold the sale / pick a held one up again */}
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => holdCart()}
-                disabled={cart.length === 0}
-                data-testid="hold-cart"
-                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 text-sm font-semibold text-white transition-colors hover:bg-white/15 disabled:opacity-40"
-              >
-                <PauseCircle className="h-4 w-4" /> {t('pos.hold.button')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsHeldOpen(true)}
-                disabled={heldCarts.length === 0}
-                data-testid="held-list"
-                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 text-sm font-semibold text-white transition-colors hover:bg-white/15 disabled:opacity-40"
-              >
-                <ClipboardList className="h-4 w-4" /> {t('pos.hold.list').replace('{n}', String(heldCarts.length))}
-              </button>
-            </div>
-
-            {/* Promo and a discount by hand: only once something is in the cart. */}
-            {cart.length > 0 && (
-              <>
-                <div className="mt-4">
-                  <button
-                    onClick={() => setIsPromoExpanded(!isPromoExpanded)}
-                    aria-expanded={isPromoExpanded}
-                    className="-mx-2 flex min-h-10 w-full items-center justify-between rounded-lg px-2 text-left transition-colors hover:bg-white/5"
-                  >
-                    <span className="text-sm font-semibold text-white/90">{t('pos.promo.title')}</span>
-                    <ChevronDown
-                      className={`h-4 w-4 text-white/70 transition-transform ${isPromoExpanded ? 'rotate-180' : ''}`}
-                      aria-hidden
-                    />
-                  </button>
-                  {isPromoExpanded && !appliedPromo && (
-                    <div className="flex gap-2 mt-2">
-                      <Input
-                        type="text"
-                        placeholder={t('pos.promo.title')}
-                        value={promoCode}
-                        onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-                        fullWidth
-                        className="!rounded-lg !border-white/15 !bg-white/10 !text-white !placeholder:text-white/50"
-                      />
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleApplyPromo}
-                        disabled={!promoCode || validatePromoMutation.isPending}
-                        className="!rounded-lg !border-white/15 !bg-white/10 !text-white hover:!bg-white/15"
-                      >
-                        {validatePromoMutation.isPending ? '...' : t('pos.promo.apply')}
-                      </Button>
-                    </div>
-                  )}
-                  {appliedPromo && (
-                    <div className="mt-2 flex items-center justify-between rounded-lg border border-white/15 bg-white/10 p-2">
-                      <div>
-                        <p className="text-sm font-semibold text-white">{appliedPromo.promoName}</p>
-                        <p className="text-xs text-emerald-200">
-                          {t('pos.promo.saves').replace('{amount}', formatCurrency(appliedPromo.discountAmount))}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={handleRemovePromo}
-                        aria-label={t('pos.promo.remove')}
-                        className="flex h-10 w-10 items-center justify-center rounded-full text-white/80 hover:bg-white/10"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {/* Manual discount */}
-                <div className="mt-3">
-                  <button
-                    onClick={() => setIsDiscountOpen(true)}
-                    disabled={cart.length === 0}
-                    className="-mx-2 flex min-h-10 w-full items-center justify-between rounded-lg px-2 text-left text-sm font-semibold text-white/90 hover:bg-white/5 disabled:opacity-50"
-                  >
-                    <span className="inline-flex items-center gap-1.5">
-                      <BadgePercent className="h-3.5 w-3.5" /> {t('discount.total.button')}
+                  <span>
+                    {t('pos.checkout.discount')}{' '}
+                    <span className={totalDiscount > 0 ? 'text-emerald-300' : 'text-white'}>
+                      {totalDiscount > 0 ? `- ${formatCurrency(totalDiscount)}` : formatCurrency(0)}
                     </span>
-                    {manualDiscount && (
-                      <span className="text-emerald-300">-{formatCurrency(manualDiscount.amount)}</span>
-                    )}
-                  </button>
-                  {manualDiscount && (
-                    <p className={`mt-1 text-xs ${discountProblem ? 'text-red-300' : 'text-white/70'}`}>
-                      {discountProblem ? t('discount.total.tooLarge') : t(`discount.reason.${manualDiscount.reason}`)}
-                    </p>
-                  )}
+                  </span>
                 </div>
-              </>
-            )}
+              </div>
+              {cart.length === 0 && (
+                <p className="mt-3 rounded-lg border border-dashed border-white/20 px-3 py-2.5 text-sm text-white/85">
+                  {t('pos.cart.emptyHint')}
+                </p>
+              )}
 
-            {/* The main action of the page: about a fifth bigger than a regular large button */}
-            <Button
-              variant="primary"
-              size="lg"
-              fullWidth
-              onClick={handleCompleteSale}
-              disabled={checkoutDisabled}
-              className="mt-4 !min-h-[56px] !border-white !bg-white !text-lg !font-bold !text-primary hover:!bg-white/90"
-            >
-              <span className="inline-flex items-center gap-2">
-                <CreditCard className="h-5 w-5" />
-                {checkoutLabel}
-              </span>
-            </Button>
+              {/* Hold the sale / pick a held one up again */}
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => holdCart()}
+                  disabled={cart.length === 0}
+                  data-testid="hold-cart"
+                  className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 text-sm font-semibold text-white transition-colors hover:bg-white/15 disabled:opacity-40"
+                >
+                  <PauseCircle className="h-4 w-4" /> {t('pos.hold.button')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsHeldOpen(true)}
+                  disabled={heldCarts.length === 0}
+                  data-testid="held-list"
+                  className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 text-sm font-semibold text-white transition-colors hover:bg-white/15 disabled:opacity-40"
+                >
+                  <ClipboardList className="h-4 w-4" /> {t('pos.hold.list').replace('{n}', String(heldCarts.length))}
+                </button>
+              </div>
 
-            <p className="mt-3 text-center text-xs text-white/75">{t('pos.checkout.shortcuts')}</p>
+              {/* Promo and a discount by hand: only once something is in the cart. */}
+              {cart.length > 0 && (
+                <>
+                  <div className="mt-4">
+                    <button
+                      onClick={() => setIsPromoExpanded(!isPromoExpanded)}
+                      aria-expanded={isPromoExpanded}
+                      className="-mx-2 flex min-h-10 w-full items-center justify-between rounded-lg px-2 text-left transition-colors hover:bg-white/5"
+                    >
+                      <span className="text-sm font-semibold text-white/90">{t('pos.promo.title')}</span>
+                      <ChevronDown
+                        className={`h-4 w-4 text-white/70 transition-transform ${isPromoExpanded ? 'rotate-180' : ''}`}
+                        aria-hidden
+                      />
+                    </button>
+                    {isPromoExpanded && !appliedPromo && (
+                      <div className="flex gap-2 mt-2">
+                        <Input
+                          type="text"
+                          placeholder={t('pos.promo.title')}
+                          value={promoCode}
+                          onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                          fullWidth
+                          className="!rounded-lg !border-white/15 !bg-white/10 !text-white !placeholder:text-white/50"
+                        />
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleApplyPromo}
+                          disabled={!promoCode || validatePromoMutation.isPending}
+                          className="!rounded-lg !border-white/15 !bg-white/10 !text-white hover:!bg-white/15"
+                        >
+                          {validatePromoMutation.isPending ? '...' : t('pos.promo.apply')}
+                        </Button>
+                      </div>
+                    )}
+                    {appliedPromo && (
+                      <div className="mt-2 flex items-center justify-between rounded-lg border border-white/15 bg-white/10 p-2">
+                        <div>
+                          <p className="text-sm font-semibold text-white">{appliedPromo.promoName}</p>
+                          <p className="text-xs text-emerald-200">
+                            {t('pos.promo.saves').replace('{amount}', formatCurrency(appliedPromo.discountAmount))}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleRemovePromo}
+                          aria-label={t('pos.promo.remove')}
+                          className="flex h-10 w-10 items-center justify-center rounded-full text-white/80 hover:bg-white/10"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Manual discount */}
+                  <div className="mt-3">
+                    <button
+                      onClick={() => setIsDiscountOpen(true)}
+                      disabled={cart.length === 0}
+                      className="-mx-2 flex min-h-10 w-full items-center justify-between rounded-lg px-2 text-left text-sm font-semibold text-white/90 hover:bg-white/5 disabled:opacity-50"
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <BadgePercent className="h-3.5 w-3.5" /> {t('discount.total.button')}
+                      </span>
+                      {manualDiscount && (
+                        <span className="text-emerald-300">-{formatCurrency(manualDiscount.amount)}</span>
+                      )}
+                    </button>
+                    {manualDiscount && (
+                      <p className={`mt-1 text-xs ${discountProblem ? 'text-red-300' : 'text-white/70'}`}>
+                        {discountProblem ? t('discount.total.tooLarge') : t(`discount.reason.${manualDiscount.reason}`)}
+                      </p>
+                    )}
+                  </div>
+                </>
+              )}
+
+              {/* The main action of the page: about a fifth bigger than a regular large button */}
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
+                onClick={handleCompleteSale}
+                disabled={checkoutDisabled}
+                className="mt-4 !min-h-[56px] !border-white !bg-white !text-lg !font-bold !text-primary hover:!bg-white/90"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <CreditCard className="h-5 w-5" />
+                  {checkoutLabel}
+                </span>
+              </Button>
+
+              <p className="mt-3 text-center text-xs text-white/75 [@media(max-height:720px)]:hidden">
+                {t('pos.checkout.shortcuts')}
+              </p>
+            </div>
           </div>
 
           {/* Bottom: Recent Transactions, then Receipt below */}
-          <div className="flex flex-col flex-1 overflow-hidden min-h-0 gap-2">
+          <div className="flex flex-col flex-1 overflow-clip min-h-0 gap-2">
             {/* Recent Transactions */}
             <div className="flex flex-col flex-1 overflow-hidden min-w-0 min-h-0">
               <div className="mb-1.5 flex shrink-0 items-center justify-between">
