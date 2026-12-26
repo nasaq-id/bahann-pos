@@ -129,6 +129,7 @@ export const container = {
       container.dailyStockRepo(),
       container.productRepo(),
       container.promotionUseCase(),
+      container.stockMovementRepo(),
     ),
   listTransactionsUseCase: () => new ListTransactionsUseCase(container.transactionRepo()),
 

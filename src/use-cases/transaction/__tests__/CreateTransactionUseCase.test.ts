@@ -23,7 +23,19 @@ const sale = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 })
 
-function makeUseCase({ stockAkhir = 18 as number | null, products = [product()] } = {}) {
+type Ledger = { before: Record<string, unknown> | null; after: Record<string, unknown>[] }
+const move = (previousStock: number, newStock: number, userId: string | null = 'someone', referenceType = 'sale') => ({
+  previousStock,
+  newStock,
+  userId,
+  referenceType,
+})
+
+function makeUseCase({
+  stockAkhir = 18 as number | null,
+  products = [product()],
+  ledger = { before: null, after: [] } as Ledger,
+} = {}) {
   const stored = {
     id: 'tx-1',
     transactionId: 'TRX-1',
@@ -58,13 +70,15 @@ function makeUseCase({ stockAkhir = 18 as number | null, products = [product()] 
     validate: jest.fn().mockResolvedValue({ discountAmount: 1000, promoId: 'promo-1' }),
     priceForOfflineSale: jest.fn().mockResolvedValue({ discountAmount: 1000, promoId: 'promo-1' }),
   }
+  const stockLedger = { ledgerSince: jest.fn().mockResolvedValue(ledger) }
   const useCase = new CreateTransactionUseCase(
     transactionRepo as never,
     dailyStockRepo as never,
     productRepo as never,
     promotions,
+    stockLedger as never,
   )
-  return { useCase, transactionRepo, dailyStockRepo, stored, promotions }
+  return { useCase, transactionRepo, dailyStockRepo, stored, promotions, stockLedger }
 }
 
 const baseInput = {
@@ -127,18 +141,64 @@ describe('CreateTransactionUseCase stock check', () => {
     expect(unrecorded.transactionRepo.checkout).toHaveBeenCalled()
   })
 
-  it('lets an offline sale that was already paid through, for the database to take what is left', async () => {
-    const { useCase, transactionRepo, dailyStockRepo } = makeUseCase({ stockAkhir: 1 })
+  const shift = { openedAt: new Date(Date.now() - 60 * 60_000), closedAt: null }
+  const offlineSale = {
+    ...baseInput,
+    amountPaid: 50000,
+    occurredAt: new Date(Date.now() - 10 * 60_000),
+    offlineShift: shift,
+    allowShortStock: true,
+  }
 
-    await useCase.execute({
-      ...baseInput,
-      amountPaid: 50000,
-      allowShortStock: true,
-      items: [{ productId: 'prod-1', quantity: 5 }],
+  it('lets an offline sale go short when other cashiers took the stock while the device was offline', async () => {
+    // 6 when the shift opened, someone else sold 5 since: 1 left, but this cashier could have seen 6.
+    const { useCase, transactionRepo, stockLedger } = makeUseCase({
+      stockAkhir: 1,
+      ledger: { before: move(10, 6), after: [move(6, 1, 'other-cashier')] },
     })
 
-    expect(dailyStockRepo.getLatestByProduct).not.toHaveBeenCalled()
+    await useCase.execute({ ...offlineSale, items: [{ productId: 'prod-1', quantity: 5 }] })
+
+    expect(stockLedger.ledgerSince).toHaveBeenCalledWith('tenant-1', 'outlet-1', 'prod-1', shift.openedAt)
     expect(transactionRepo.checkout.mock.calls[0][0].allowShortStock).toBe(true)
+  })
+
+  it('refuses an offline sale of more than the stock its cashier could ever have seen', async () => {
+    // 1 when the shift opened and nothing came in: "offline" cannot sell 2.
+    const { useCase, transactionRepo } = makeUseCase({ stockAkhir: 1, ledger: { before: move(3, 1), after: [] } })
+
+    await expect(
+      useCase.execute({ ...offlineSale, items: [{ productId: 'prod-1', quantity: 2 }] }),
+    ).rejects.toBeInstanceOf(InsufficientStockError)
+    expect(transactionRepo.checkout).not.toHaveBeenCalled()
+  })
+
+  it("counts the cashier's own sales since the shift opened, and goods that came in", async () => {
+    // 4 at open, this cashier sold 3 (online or offline), 2 came in: 3 seen at most.
+    const ledger = { before: move(0, 4), after: [move(4, 1, 'user-1'), move(1, 3, 'clerk', 'receive')] }
+    const within = makeUseCase({ stockAkhir: 0, ledger })
+    await within.useCase.execute({ ...offlineSale, items: [{ productId: 'prod-1', quantity: 3 }] })
+    expect(within.transactionRepo.checkout.mock.calls[0][0].allowShortStock).toBe(true)
+
+    const past = makeUseCase({ stockAkhir: 0, ledger })
+    await expect(
+      past.useCase.execute({ ...offlineSale, items: [{ productId: 'prod-1', quantity: 4 }] }),
+    ).rejects.toBeInstanceOf(InsufficientStockError)
+  })
+
+  it('never lets a sale that only says it was offline go short without a shift to measure from', async () => {
+    const { useCase, transactionRepo } = makeUseCase({ stockAkhir: 1 })
+    await expect(
+      useCase.execute({ ...offlineSale, offlineShift: null, items: [{ productId: 'prod-1', quantity: 5 }] }),
+    ).rejects.toBeInstanceOf(InsufficientStockError)
+    expect(transactionRepo.checkout).not.toHaveBeenCalled()
+  })
+
+  it('does not read the history when an offline sale is within stock', async () => {
+    const { useCase, transactionRepo, stockLedger } = makeUseCase({ stockAkhir: 18 })
+    await useCase.execute({ ...offlineSale, items: [{ productId: 'prod-1', quantity: 5 }] })
+    expect(stockLedger.ledgerSince).not.toHaveBeenCalled()
+    expect(transactionRepo.checkout).toHaveBeenCalled()
   })
 
   it('names the product when the database finds the stock short under its lock', async () => {

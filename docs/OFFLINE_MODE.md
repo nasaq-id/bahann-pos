@@ -37,8 +37,13 @@ whatever was not yet replicated when that disk dies. Instead:
 
 - Recorded at the time they were made (`created_at`), with the receipt number from the station.
 - The note is pinned to the lines and prices the customer was charged before the sale is recorded.
-- Not refused for a stock shortfall: the line takes what is left (down to 0) and the gap is logged
-  ("Offline sale oversold …"). Not refused for the plan limit.
+- A stock shortfall does not refuse it when the cashier could have seen that stock offline: the stock
+  when their shift opened, plus goods in since (receipts, voids, refunds), less what they sold since
+  (`offlineStockAllowance`, `src/domain/sales/offlineStock.ts`, read from `stock_movements`). The line
+  then takes the stock below zero and the gap is logged ("Offline sale oversold …"; `STOCK_SHORTAGE`
+  on the sale). A sale past that is refused like an online one (`INSUFFICIENT_STOCK`) and stays on
+  the device as refused: the `offline` flag comes from the client, so on its own it never lifts the
+  stock check (before 26 Dec 2026 it did). Only a little past the plan limit (`offlinePlanCeiling`).
 - Accepted on a shift the same cashier has closed meanwhile; the EOD page refuses to close a shift
   while offline work is still waiting, so this is only a fallback.
 

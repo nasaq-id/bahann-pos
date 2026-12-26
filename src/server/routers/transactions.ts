@@ -215,9 +215,10 @@ export const transactionsRouter = router({
         notes: z.string().optional(),
         /**
          * A sale made while offline, sent now by the sync manager: it keeps its own
-         * time and is not refused for a stock shortfall — the customer already paid.
-         * Its time must be recent and inside its shift, and it may go only a little
-         * past the plan limit (src/domain/sales/offlineSale.ts).
+         * time and a stock shortfall does not refuse it when the cashier could have
+         * seen that stock offline (src/domain/sales/offlineStock.ts) — the customer
+         * already paid. Its time must be recent and inside its shift, and it may go
+         * only a little past the plan limit (src/domain/sales/offlineSale.ts).
          */
         offline: z.object({ occurredAt: z.string().datetime() }).optional(),
         /** A member chosen at the quick cashier, sent with a sale made offline. */

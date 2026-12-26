@@ -11,6 +11,8 @@ import { StockBehavior } from '@/domain/catalog/value-objects/stock-behavior'
 import { DomainErrorCode, DomainException, InsufficientStockError } from '@/domain/errors/DomainException'
 import { logger } from '@/lib/logger'
 import { checkOfflineSaleTime } from '@/domain/sales/offlineSale'
+import { offlineStockAllowance } from '@/domain/sales/offlineStock'
+import type { StockMovementRepository } from '@/domain/repositories/StockMovementRepository'
 import {
   SMALL_DISCOUNT_MAX_PERCENT,
   checkManualDiscount,
@@ -84,8 +86,9 @@ export interface CreateTransactionInput {
   /** For a sale made offline: when its shift opened and closed, if it names one. */
   offlineShift?: { openedAt: Date | null; closedAt: Date | null } | null
   /**
-   * A sale made offline was already paid, so a stock shortfall cannot refuse it:
-   * the line takes what is left (down to 0) and the shortfall is logged.
+   * A sale made offline was already paid, so a stock shortfall inside what the device could have seen does not
+   * refuse it: the line takes the stock below zero and the shortfall is logged. The client's word is not enough:
+   * the shortfall must fit offlineStockAllowance for the cashier's shift, or the sale is refused like an online one.
    */
   allowShortStock?: boolean
 }
@@ -138,6 +141,7 @@ export class CreateTransactionUseCase {
     private readonly dailyStockRepo: DailyStockRepository,
     private readonly productRepo: ProductRepository,
     private readonly promotions: PromotionPricer,
+    private readonly stockLedger: Pick<StockMovementRepository, 'ledgerSince'>,
   ) {}
 
   /** One checkout: everything is written by pos_checkout in one database transaction. */
@@ -182,7 +186,8 @@ export class CreateTransactionUseCase {
 
     // Refuse a short line before anything is written. The database checks again under the stock lock as it
     // moves stock; a payment confirmed later (QRIS) can then only log a shortfall.
-    if (!input.allowShortStock) await this.checkStock(resolvedItems, input.outletId, input.tenantId)
+    const allowShortStock = !!input.allowShortStock && (await this.offlineShortfallCovered(resolvedItems, input))
+    if (!allowShortStock) await this.checkStock(resolvedItems, input.outletId, input.tenantId)
 
     const transactionId =
       input.transactionId ?? `TRX-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`
@@ -244,7 +249,7 @@ export class CreateTransactionUseCase {
             }
           : null,
         promotion,
-        allowShortStock: !!input.allowShortStock,
+        allowShortStock,
         actorId: input.cashierId,
       })
     } catch (error) {
@@ -448,7 +453,36 @@ export class CreateTransactionUseCase {
   }
 
   /** Refuses a tracked line that asks for more than the outlet's current stock. */
-  private async checkStock(items: ResolvedTransactionItem[], outletId: string, tenantId: string): Promise<void> {
+  /**
+   * Whether every short tracked line of an offline sale fits what its cashier could have seen offline
+   * (offlineStockAllowance). A sale with no shift to measure from never goes short.
+   */
+  private async offlineShortfallCovered(items: ResolvedTransactionItem[], input: CreateTransactionInput) {
+    const openedAt = input.offlineShift?.openedAt
+    if (!openedAt) return false
+    const wanted = await this.trackedQuantities(items, input.tenantId)
+    for (const [productId, line] of wanted) {
+      const latest = await this.dailyStockRepo.getLatestByProduct(input.outletId, productId)
+      if (!latest || latest.stockAkhir >= line.quantity) continue
+      const ledger = await this.stockLedger.ledgerSince(input.tenantId, input.outletId, productId, openedAt)
+      const allowance = offlineStockAllowance(ledger, latest.stockAkhir, input.cashierId)
+      if (line.quantity > allowance) {
+        logger.warn('Offline sale refused: more than the cashier could have seen in stock', {
+          productId,
+          outletId: input.outletId,
+          cashierId: input.cashierId,
+          wanted: line.quantity,
+          stock: latest.stockAkhir,
+          allowance,
+        })
+        return false
+      }
+    }
+    return true
+  }
+
+  /** Quantity per stock-tracked product of a sale. */
+  private async trackedQuantities(items: ResolvedTransactionItem[], tenantId: string) {
     const products = await this.productRepo.getByIds(
       items.map((item) => item.productId),
       tenantId,
@@ -460,7 +494,6 @@ export class CreateTransactionUseCase {
         )
         .map((product) => product.id),
     )
-
     const wanted = new Map<string, { name: string; quantity: number }>()
     for (const item of items) {
       if (!tracked.has(item.productId)) continue
@@ -468,6 +501,11 @@ export class CreateTransactionUseCase {
       line.quantity += item.quantity
       wanted.set(item.productId, line)
     }
+    return wanted
+  }
+
+  private async checkStock(items: ResolvedTransactionItem[], outletId: string, tenantId: string): Promise<void> {
+    const wanted = await this.trackedQuantities(items, tenantId)
 
     for (const [productId, line] of wanted) {
       // No stock record at all: the product is not counted at this outlet.

@@ -5,6 +5,15 @@ import {
   type StockMovement,
   type StockMovementFilters,
 } from '@/domain/repositories/StockMovementRepository'
+import type { LedgerMovement, LedgerSince } from '@/domain/sales/offlineStock'
+
+type LedgerRow = { previous_stock: number; new_stock: number; user_id: string | null; reference_type: string | null }
+const toLedger = (row: LedgerRow): LedgerMovement => ({
+  previousStock: row.previous_stock,
+  newStock: row.new_stock,
+  userId: row.user_id,
+  referenceType: row.reference_type,
+})
 
 export class SupabaseStockMovementRepository implements StockMovementRepository {
   async insert(movement: {
@@ -30,6 +39,28 @@ export class SupabaseStockMovementRepository implements StockMovementRepository 
     })
 
     if (error) throw new Error(`Failed to insert stock movement: ${error.message}`)
+  }
+
+  async ledgerSince(tenantId: string, outletId: string, productId: string, since: Date): Promise<LedgerSince> {
+    const at = since.toISOString()
+    const base = () =>
+      supabase
+        .from('stock_movements')
+        .select('previous_stock, new_stock, user_id, reference_type')
+        .eq('tenant_id', tenantId)
+        .eq('outlet_id', outletId)
+        .eq('product_id', productId)
+    const [before, after] = await Promise.all([
+      base().lte('created_at', at).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1),
+      // A shift's worth of one product's movements; capped so a runaway history cannot stall a checkout.
+      base().gt('created_at', at).order('created_at', { ascending: true }).order('id', { ascending: true }).limit(5000),
+    ])
+    if (before.error) throw new Error(`Failed to read stock history: ${before.error.message}`)
+    if (after.error) throw new Error(`Failed to read stock history: ${after.error.message}`)
+    return {
+      before: before.data?.[0] ? toLedger(before.data[0] as LedgerRow) : null,
+      after: ((after.data ?? []) as LedgerRow[]).map(toLedger),
+    }
   }
 
   async list(filters: StockMovementFilters): Promise<{ data: StockMovement[]; total: number }> {

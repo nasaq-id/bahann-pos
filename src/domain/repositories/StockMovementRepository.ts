@@ -1,3 +1,5 @@
+import type { LedgerSince } from '@/domain/sales/offlineStock'
+
 export interface StockMovement {
   id: string
   movement_type: string
@@ -38,4 +40,6 @@ export interface StockMovementRepository {
     reason?: string | null
   }): Promise<void>
   list(filters: StockMovementFilters): Promise<{ data: StockMovement[]; total: number }>
+  /** A product's stock history at an outlet from `since` on, with the last movement before it. */
+  ledgerSince(tenantId: string, outletId: string, productId: string, since: Date): Promise<LedgerSince>
 }
