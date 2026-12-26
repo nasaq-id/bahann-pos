@@ -20,6 +20,26 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-26 · Offline sales: the offline flag alone no longer lifts the stock check
+
+Why: found while checking the 24 Dec cashier fixes: `transactions.create` with `offline: true` skipped the stock
+check, and that flag comes from the client, so an app that was online could sell past the stock.
+
+Environment: local Supabase and `next dev -p 3123` in the e2e worktree, store "Uji Bengkel (test)", its open
+shift; two items made for the run (UJI OFFLINE ABUSE with 1 in stock, UJI OFFLINE RACE with 5, of which the store
+manager then took 4 out). Calls through `transactions.create` as the shift's cashier; throwaway spec, not committed.
+
+- **Claimed offline, never had the stock:** 2 x ABUSE (1 in stock all along) refused, "Insufficient stock … 1
+  available, 2 requested"; stock still 1.
+- **Real offline race:** 3 x RACE (5 when seen, someone else took 4, 1 left) accepted: sale `UXO-race-…`,
+  completed, stock -2 (the gap logged as before).
+- **Past what the cashier could have seen:** another 3 x RACE by the same cashier refused ("-2 available, 3
+  requested"); 5 seen less 3 they sold = 2.
+- Existing offline specs `07-offline`, `08-offline-push`, `09-offline-reload`, `10-pos-offline`, `21-offline-stock`
+  and `01-walk-in`: 6 passed.
+- Checks: lint (0 errors), format, `tsc --noEmit`, jest 433 passed / 2 skipped (new: `offlineStock.test.ts`, five
+  cases in `CreateTransactionUseCase.test.ts`), build: all passed.
+
 ## 2026-12-24 · Quick cashier: search by words, the stock limit on +, Kosongkan with undo, the side panel's cart and Bayar
 
 Why: an audit of the cashier screen on lakupos.vercel.app (Windows 11, Chrome, 1440x900, USB scanner) found five
