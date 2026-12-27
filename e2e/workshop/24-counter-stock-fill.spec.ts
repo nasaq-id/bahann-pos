@@ -173,7 +173,10 @@ test('service note: an empty part is filled in on the station and paid', async (
   const noteId = await openNoteViaDialog(page, plate, { brand: 'Honda', model: 'Beat' })
 
   await page.getByPlaceholder(t('workshop.note.searchItem')).fill(part.sku)
-  await page.getByRole('button', { name: new RegExp(part.name) }).first().click()
+  await page
+    .getByRole('button', { name: new RegExp(part.name) })
+    .first()
+    .click()
   const modal = page.getByTestId('stock-fill-modal')
   await expect(modal).toContainText(part.name)
   await modal.getByTestId('stock-fill-quantity').fill('3')
@@ -205,7 +208,10 @@ test('service note offline: the fill waits in the outbox and reaches the server 
   const plate = freshPlate('SO')
   const noteId = await openNoteViaDialog(page, plate, { brand: 'Yamaha', model: 'Mio' })
   await page.getByPlaceholder(t('workshop.note.searchItem')).fill(part.sku)
-  await page.getByRole('button', { name: new RegExp(part.name) }).first().click()
+  await page
+    .getByRole('button', { name: new RegExp(part.name) })
+    .first()
+    .click()
   const modal = page.getByTestId('stock-fill-modal')
   await expect(modal).toContainText(t('pos.stockFill.recordedOffline').slice(0, 30))
   await modal.getByTestId('stock-fill-quantity').fill('3')
