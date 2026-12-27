@@ -1,572 +1,275 @@
-# AGDS Corp POS - Warehouse & Point of Sale System
+# Laku POS
 
-Modern, full-stack warehouse and point-of-sale management system built with **Next.js**, **tRPC**, **JWT authentication**, **Redis**, and **Supabase**.
+Laku POS is a multi-tenant point-of-sale system for small shops in Indonesia: retail stores, food and drink outlets,
+and motorbike workshops (bengkel). One deployment serves many stores. Each store has its own catalogue, outlets,
+staff, cash shifts and reports, and can also run on its own domain with its own name and logo.
 
-## 🎯 Features
+It is built with Next.js 16 (App Router), React 19, tRPC 11, Supabase (PostgreSQL) and Redis, and follows a
+clean-architecture layout. The money and stock rules run inside database functions, one transaction each.
 
-### Authentication & Security
-- ✅ JWT-based authentication with **7-day session** expiry
-- ✅ Redis session management for scalability
-- ✅ Secure password hashing with bcrypt
-- ✅ Protected routes and API endpoints
+> Working on the code with an AI assistant? [CLAUDE.md](CLAUDE.md) is the detailed engineering guide: the rules
+> per layer, the history of every migration and the conventions this README only summarises.
 
-### Warehouse Management
-- ✅ Daily stock movement tracking (stock in/out)
-- ✅ Stock validation (awal + in - out = akhir)
-- ✅ Multi-outlet inventory monitoring
-- ✅ Low stock alerts
-- ✅ Real-time stock updates
+## Contents
 
-### Point of Sale (POS)
-- ✅ Sales transaction recording
-- ✅ Automatic revenue calculation
-- ✅ Sales history and analytics
-- ✅ Multi-outlet sales tracking
-- ✅ Daily sales summaries
+- [Features](#features)
+- [Tech stack](#tech-stack)
+- [Architecture](#architecture)
+- [Getting started](#getting-started)
+- [Commands](#commands)
+- [Environment variables](#environment-variables)
+- [Database and migrations](#database-and-migrations)
+- [Testing](#testing)
+- [CI and deployment](#ci-and-deployment)
+- [Documentation](#documentation)
+- [License](#license)
 
-### UI/UX Design
-- ✅ Minimalist white background
-- ✅ 3D shadow effects on buttons and containers
-- ✅ **Tablet/iPad optimized layout** (primary target)
-- ✅ Responsive design for all screen sizes
-- ✅ Intuitive navigation with sidebar
-- ✅ Real-time form validation
+## Features
 
-## 🛠 Tech Stack
+**Selling**
+- Quick cashier (`/pos/sales`): word-by-word search on name, SKU and barcode; USB/laser barcode scanners and the
+  camera; categories; a cart that survives a reload; an undo after clearing the cart; and stock limits checked on
+  the screen and on the server.
+- Payments: cash, card, bank transfer, e-wallet and static QRIS. The store's own QRIS image is read in the
+  browser, and each sale's amount is filled in. A QRIS, transfer or e-wallet sale holds its stock while it waits for
+  the money and gives the stock back if it is cancelled or expires.
+- Promotions, vouchers, members with stamp cards, and manual discounts that need a reason.
+- Receipts printed or sent from the cashier's own WhatsApp.
+- Corrections: voids, item refunds, amount refunds and exchanges. The owner approves them with a PIN, or the store
+  lets cashiers make them directly and the owner gets a copy of each one.
 
-### Frontend
-- **Next.js 16** (App Router)
-- **React 19**
-- **TypeScript 5**
-- **Tailwind CSS 4**
-- **tRPC** (Type-safe API)
-- **React Query** (Data fetching)
-- **Recharts** (Data visualization)
+**Workshop module** (bengkel, [docs/BENGKEL_MODULE.md](docs/BENGKEL_MODULE.md))
+- Service notes per number plate, with labour and parts lines, agreed labour prices and one open note per plate.
+- Service reminders by mileage or by the motor's own rhythm, sent by hand through WhatsApp.
+- Shelf and price labels on A4 sheets, and bulk barcodes for items that have none.
 
-### Backend
-- **Next.js API Routes**
-- **tRPC Server**
-- **Supabase** (PostgreSQL)
-- **Redis** (Session management)
-- **JWT** (Authentication)
+**Stock**
+- Every stock change (sale, void, refund, goods received, adjustment, transfer) goes through one database function
+  under a per-product lock and is written to the stock history with its reason.
+- Low-stock alerts, reorder settings, and a catalogue import from a shop's own Excel file.
 
-### Architecture
-- **Domain-Driven Design (DDD)**
-- **Clean Architecture**
-- **Repository Pattern**
-- **Dependency Injection**
+**Offline** ([docs/OFFLINE_MODE.md](docs/OFFLINE_MODE.md))
+- PWA with a service worker. The quick cashier keeps offline sales in IndexedDB (Dexie) and syncs them every
+  30 seconds once it is back online.
+- The workshop station is local-first: cached data plus an outbox of operations, pushed idempotently by op id.
+- The server bounds the stock an offline sale may take below zero by what the device could have seen while offline
+  (stock at the start of its shift, plus goods in, minus its own sales). The offline flag alone never skips the
+  stock check.
 
-## 📦 Installation
+**Store operations**
+- Cash shifts opened and closed from the top bar, with a blind count. The owner checks any difference.
+- Expenses; a dashboard and reports (sales, best sellers, manual discounts, refunds).
+- Excel (.xlsx, with the store's letterhead) and PDF exports of lists and reports.
+- WhatsApp Cloud API notifications to the owner for corrections and receipts to customers (optional,
+  [docs/WHATSAPP.md](docs/WHATSAPP.md)).
+- A setup guide that tells a new owner the next step.
 
-### Prerequisites
-- Node.js 18+ (or 20+)
-- pnpm (recommended) or npm
-- Redis server
-- Supabase account
+**Roles and access**
+- Owner/admin, store manager (Kepala Toko) and cashier (Kasir). Page access is decided in
+  `src/lib/rbac/routes.ts` and enforced on the server with database permission grants.
+- A superadmin panel for tenants, plans, trials, store domains, reconciliation and failed audit entries.
+- Superadmin impersonation: enter a store as its owner, store manager or a cashier, with that person's role, grants
+  and outlets. The session is time-boxed and refused once it ends.
 
-### 1. Clone the repository
-```bash
-git clone <repository-url>
-cd bahann-pos
+**Integrity and security**
+- JWT in httpOnly cookies, refresh tokens, Redis sessions, logout that revokes the access token at once, and rate
+  limits on login and the API.
+- An append-only history of every sale (`transaction_events`), CHECK constraints and same-tenant triggers.
+- A nightly reconciliation of sales, stock, payments and refunds.
+- An audit log of every mutation, including refused ones and exports.
+
+## Tech stack
+
+| Area | Tools |
+|---|---|
+| Framework | Next.js 16 (App Router, React Compiler), React 19, TypeScript 5 |
+| API | tRPC 11, React Query, Zod 4 |
+| Database | Supabase (PostgreSQL, Storage), SQL migrations with database functions for sales and stock |
+| Sessions and cache | Redis: ioredis locally, Upstash in production |
+| UI | Tailwind CSS 4 with design tokens in `src/app/globals.css`, Recharts (lazy-loaded) |
+| Offline | Service worker (`public/sw.js`), Dexie (IndexedDB) |
+| Exports | ExcelJS, PDF through `src/lib/exporters/sheet.ts` |
+| Monitoring | Sentry |
+| Tests | Jest, Testing Library, Playwright |
+| Hosting | Vercel (region `sin1`), Vercel Cron |
+
+## Architecture
+
+Dependencies point one way:
+
+```
+domain → use-cases → infra → server (tRPC) → app (pages and components)
 ```
 
-### 2. Install dependencies
+| Layer | Path | Holds |
+|---|---|---|
+| Domain | `src/domain/` | Entities, value objects (`BusinessType`, `ItemType`, `StockBehavior`, `PricingModel`), repository interfaces and pure services (stock, pricing, setup guide, service reminders, offline stock allowance). No framework code |
+| Use cases | `src/use-cases/` | Application logic per area (transaction, sale, stock, product, auth, workshop, …), depending only on domain interfaces |
+| Infra | `src/infra/` | Supabase repositories, the DI container `container.ts`, generated `database.types.ts` |
+| Server | `src/server/` | `trpc.ts` (context, `protectedProcedure`, `adminProcedure`, `staffProcedure`, `requirePermission`), the routers in `routers/`, and server helpers in `lib/` |
+| App | `src/app/` | Pages; signed-in pages under `(app)/`, API routes under `api/` (`trpc`, `health`, `cron`) |
+| Lib | `src/lib/` | JWT, cookies, Redis, audit, payment and QRIS, offline, exporters, i18n, RBAC, impersonation |
+| Shared | `src/shared/` | `AppError`, Zod schemas, validation helpers |
+
+**tRPC routers** (`src/server/routers/_app.ts`): auth, users, outlets, outletGroups, products, stock, stockAlerts,
+sales, transactions, transactionApprovals, payments, paymentRequests, promotions, cashSessions, shifts, expenses,
+dashboard, notices, audit, businessProfile, posDevices, whatsapp, workshop, workshopOffline, impersonation, admin,
+superAdmin, contact.
+
+**Signed-in pages** (`src/app/(app)/`): dashboard, pos, products, warehouse, transactions, payments, approvals,
+promotions, members, expenses, alerts, notices, reports, outlets, eod, settings, setup, profile, help, about, admin.
+
+**Business types**: a store picks Retail, Food and drink, Service or Hybrid at `/setup`. A product is a product,
+menu item, service or package, and its stock is tracked, untracked or consumed. Invalid combinations are refused by
+`ItemFactory.validateCombo()`. See [docs/MODULAR_POS_ARCHITECTURE.md](docs/MODULAR_POS_ARCHITECTURE.md).
+
+**Language**: code, comments and errors are in English. The UI text lives in `src/locales/id.json` and
+`src/locales/en.json`, read through `useLanguage().t(...)`.
+
+## Getting started
+
+Requirements: Node.js 22, pnpm 11, the [Supabase CLI](https://supabase.com/docs/guides/cli) with Docker (for a local
+database), and `psql`. Redis is optional locally: without it, features that need it are turned off.
+
 ```bash
+git clone <repository-url> laku-pos
+cd laku-pos
 pnpm install
 ```
 
-### 3. Setup environment variables
+### Local database
+
+The same throwaway database CI uses: production's schema at the baseline migration, the reference rows, and every
+later migration.
+
 ```bash
-cp .env.example .env
+supabase start          # local Postgres, API and Studio (ports 54321-54323)
+scripts/ci-db.sh        # load the schema, reference data and newer migrations
+supabase status -o env  # the URL and keys for .env.local
 ```
 
-Edit `.env` with your configuration:
+To start over, run `supabase db reset --local` and then `scripts/ci-db.sh` again.
+
+### Environment
+
+Copy `.env.example` to `.env.local` and fill in at least the following:
+
 ```env
-# Supabase
-NEXT_PUBLIC_SUPABASE_URL=your-supabase-url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
-
-# JWT Secret (change this!)
-JWT_SECRET=your-super-secret-jwt-key-change-this-in-production
-
-# Redis
-REDIS_HOST=localhost
-REDIS_PORT=6379
-REDIS_PASSWORD=
-
-# Next.js
-PORT=3000
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<ANON_KEY from supabase status>
+SUPABASE_SERVICE_ROLE_KEY=<SERVICE_ROLE_KEY from supabase status>
+JWT_SECRET=<any long random string>
+NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
-### 4. Setup Supabase database
+Do not point a development machine at the production database. Keep that `.env.local` out of any checkout you use
+for tests.
 
-Run the migration to create the `users` table:
-
-```sql
--- migrations/001_create_users_table.sql
-CREATE TABLE IF NOT EXISTS users (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  email VARCHAR(255) UNIQUE NOT NULL,
-  name VARCHAR(255) NOT NULL,
-  password_hash VARCHAR(255) NOT NULL,
-  outlet_id UUID REFERENCES outlets(id) ON DELETE SET NULL,
-  role VARCHAR(50) DEFAULT 'user',
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
-CREATE INDEX idx_users_email ON users(email);
-CREATE INDEX idx_users_outlet_id ON users(outlet_id);
-```
-
-**Note:** Tables `products`, `outlets`, `daily_sales`, and `daily_stock` should already exist in your Supabase project.
-
-### 5. Start Redis server
-```bash
-# macOS (via Homebrew)
-brew services start redis
-
-# Linux
-sudo systemctl start redis
-
-# Docker
-docker run -d -p 6379:6379 redis:alpine
-```
-
-### 6. Run development server
-```bash
-pnpm dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-## 📁 Project Structure
-
-```
-bahann-pos/
-├── src/
-│   ├── app/                          # Next.js app directory
-│   │   ├── (app)/                    # Authenticated app routes
-│   │   │   ├── dashboard/            # Dashboard page
-│   │   │   ├── warehouse/            # Warehouse pages
-│   │   │   │   └── stock/            # Stock management
-│   │   │   ├── pos/                  # POS pages
-│   │   │   │   └── sales/            # Sales transaction
-│   │   │   └── layout.tsx            # App layout with sidebar
-│   │   ├── api/trpc/[trpc]/          # tRPC API handler
-│   │   ├── login/                    # Login page
-│   │   ├── register/                 # Register page
-│   │   └── layout.tsx                # Root layout
-│   │
-│   ├── components/                   # React components
-│   │   ├── ui/                       # UI components
-│   │   │   ├── Button.tsx            # 3D shadow button
-│   │   │   ├── Card.tsx              # 3D shadow card
-│   │   │   └── Input.tsx             # Form inputs
-│   │   └── layout/                   # Layout components
-│   │       ├── Sidebar.tsx           # Navigation sidebar
-│   │       └── AppLayout.tsx         # Main app layout
-│   │
-│   ├── domain/                       # Business logic (DDD)
-│   │   ├── entities/                 # Domain entities
-│   │   │   ├── User.ts
-│   │   │   ├── Product.ts
-│   │   │   ├── DailySale.ts
-│   │   │   └── DailyStock.ts
-│   │   └── repositories/             # Repository interfaces
-│   │       ├── UserRepository.ts
-│   │       ├── DailySaleRepository.ts
-│   │       └── DailyStockRepository.ts
-│   │
-│   ├── use-cases/                    # Application logic
-│   │   ├── auth/                     # Auth use cases
-│   │   │   ├── RegisterUserUseCase.ts
-│   │   │   ├── LoginUserUseCase.ts
-│   │   │   └── LogoutUserUseCase.ts
-│   │   ├── sale/                     # Sales use cases
-│   │   │   └── RecordDailySaleUseCase.ts
-│   │   └── stock/                    # Stock use cases
-│   │       └── RecordDailyStockUseCase.ts
-│   │
-│   ├── infra/                        # Infrastructure layer
-│   │   ├── supabase/                 # Supabase client
-│   │   │   └── client.ts
-│   │   ├── repositories/             # Repository implementations
-│   │   │   ├── SupabaseUserRepository.ts
-│   │   │   ├── SupabaseDailySaleRepository.ts
-│   │   │   └── SupabaseDailyStockRepository.ts
-│   │   ├── container.ts              # Dependency injection
-│   │   └── database.types.ts         # Supabase types
-│   │
-│   ├── server/                       # tRPC server
-│   │   ├── routers/                  # tRPC routers
-│   │   │   ├── _app.ts               # Root router
-│   │   │   ├── auth.ts               # Auth router
-│   │   │   ├── stock.ts              # Stock router
-│   │   │   └── sales.ts              # Sales router
-│   │   └── trpc.ts                   # tRPC config
-│   │
-│   ├── lib/                          # Utilities
-│   │   ├── trpc/                     # tRPC client setup
-│   │   │   ├── client.ts
-│   │   │   └── Provider.tsx
-│   │   ├── jwt.ts                    # JWT utilities
-│   │   └── redis.ts                  # Redis client
-│   │
-│   └── shared/                       # Shared utilities
-│       ├── exceptions/
-│       │   └── AppError.ts
-│       └── utils/
-│           └── validation.ts
-│
-├── migrations/                       # Database migrations
-│   └── 001_create_users_table.sql
-├── package.json
-├── tsconfig.json
-└── README.md
-```
-
-## 🗄 Database Schema
-
-### Tables
-
-#### `users`
-```sql
-- id: UUID (PK)
-- email: VARCHAR(255) UNIQUE
-- name: VARCHAR(255)
-- password_hash: VARCHAR(255)
-- outlet_id: UUID (FK → outlets.id)
-- role: VARCHAR(50)
-- created_at: TIMESTAMP
-```
-
-#### `products`
-```sql
-- id: UUID (PK)
-- sku: VARCHAR UNIQUE
-- name: VARCHAR
-- category: VARCHAR
-- price: NUMERIC
-- created_at: TIMESTAMP
-```
-
-#### `outlets`
-```sql
-- id: UUID (PK)
-- name: VARCHAR
-- created_at: TIMESTAMP
-```
-
-#### `daily_stock`
-```sql
-- id: UUID (PK)
-- product_id: UUID (FK → products.id)
-- outlet_id: UUID (FK → outlets.id)
-- stock_date: DATE
-- stock_awal: NUMERIC
-- stock_in: NUMERIC
-- stock_out: NUMERIC
-- stock_akhir: NUMERIC
-- created_at: TIMESTAMP
-```
-
-#### `daily_sales`
-```sql
-- id: UUID (PK)
-- product_id: UUID (FK → products.id)
-- outlet_id: UUID (FK → outlets.id)
-- sale_date: DATE
-- quantity_sold: NUMERIC
-- revenue: NUMERIC
-- created_at: TIMESTAMP
-```
-
-## 🔌 API Routes (tRPC)
-
-### Authentication
-```typescript
-// Register
-trpc.auth.register.useMutation({
-  email: string
-  password: string
-  name: string
-  outletId?: string
-  role?: string
-})
-
-// Login
-trpc.auth.login.useMutation({
-  email: string
-  password: string
-})
-
-// Logout
-trpc.auth.logout.useMutation()
-
-// Get current user
-trpc.auth.me.useQuery()
-```
-
-### Stock Management
-```typescript
-// Record stock
-trpc.stock.record.useMutation({
-  productId: string
-  outletId: string
-  stockDate: string (YYYY-MM-DD)
-  stockAwal: number
-  stockIn: number
-  stockOut: number
-  stockAkhir: number
-})
-
-// Get latest stock
-trpc.stock.getLatest.useQuery({
-  productId: string
-  outletId: string
-})
-
-// Get stock by date
-trpc.stock.getByDate.useQuery({
-  outletId: string
-  stockDate: string
-})
-```
-
-### Sales
-```typescript
-// Record sale
-trpc.sales.record.useMutation({
-  productId: string
-  outletId: string
-  saleDate: string (YYYY-MM-DD)
-  quantitySold: number
-  unitPrice: number
-})
-
-// Get sales by date range
-trpc.sales.getByDateRange.useQuery({
-  outletId: string
-  startDate: string
-  endDate: string
-})
-```
-
-## 🎨 UI Components
-
-### Button
-```tsx
-<Button variant="primary" size="lg" fullWidth>
-  Click Me
-</Button>
-```
-Variants: `primary`, `secondary`, `outline`, `danger`
-Sizes: `sm`, `md`, `lg`
-
-### Card
-```tsx
-<Card variant="elevated" padding="lg">
-  <CardHeader>
-    <CardTitle>Title</CardTitle>
-  </CardHeader>
-  <CardBody>
-    Content
-  </CardBody>
-</Card>
-```
-Variants: `default`, `elevated`, `flat`
-Padding: `none`, `sm`, `md`, `lg`
-
-### Input
-```tsx
-<Input
-  label="Email"
-  type="email"
-  placeholder="Enter email"
-  fullWidth
-  error="Error message"
-/>
-```
-
-## 📱 Responsive Design
-
-The UI is **optimized for tablets/iPad** as the primary target:
-
-- **Tablet (768px+)**: Primary optimized layout with sidebar
-- **Mobile (< 768px)**: Responsive stacked layout
-- **Desktop (1024px+)**: Full multi-column layout
-
-## 🔐 Authentication Flow
-
-1. User registers via `/register` with email, password, and name
-2. Password is hashed with bcrypt (10 rounds)
-3. User credentials stored in Supabase `users` table
-4. User logs in via `/login`
-5. JWT token generated with **7-day expiry**
-6. Session created in Redis with **7-day TTL**
-7. Token stored in `localStorage`
-8. Protected routes check for valid token
-9. Session refreshed on activity
-10. User logs out → session deleted from Redis
-
-## 🚀 Deployment
-
-### Production Deployment (Vercel)
-
-**Quick Deploy:**
-```bash
-# Run deployment script (includes pre-deployment checks)
-./scripts/deploy.sh
-
-# Or deploy manually
-vercel --prod
-```
-
-### Environment Variables (Production)
-
-**Required:**
-- `NEXT_PUBLIC_SUPABASE_URL` - Your Supabase project URL
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY` - Supabase anonymous key
-- `SUPABASE_SERVICE_ROLE_KEY` - Supabase service role key (server-only)
-- `JWT_SECRET` - Strong random secret (32+ characters)
-- `REDIS_URL` - Upstash Redis connection URL
-- `REDIS_TOKEN` - Upstash Redis token
-- `NEXT_PUBLIC_APP_URL` - Production domain URL
-
-**Optional:**
-- `NEXT_PUBLIC_SENTRY_DSN` - Error tracking (Sentry)
-- `NEXT_PUBLIC_GA_ID` - Google Analytics
-
-See [deployment/ENV_VARIABLES.md](deployment/ENV_VARIABLES.md) for complete list.
-
-### Redis (Production)
-
-**Recommended: Upstash** (optimized for serverless/Vercel)
-
-1. Sign up at [Upstash](https://console.upstash.com)
-2. Create database: `agds-pos-production`
-3. Copy Redis URL and Token
-4. Add to Vercel environment variables
-
-Alternative Upstash Redis client available: `src/lib/redis-upstash.ts`
-
-### Health Checks
-
-After deployment, verify system health:
+### Run
 
 ```bash
-# Automated health check
-./scripts/health-check.sh https://pos.yourdomain.com
-
-# Or check manually
-curl https://pos.yourdomain.com/api/health
-curl https://pos.yourdomain.com/api/health/database
-curl https://pos.yourdomain.com/api/health/redis
+pnpm dev                # http://localhost:3000
 ```
 
-### Production Documentation
+Register an account, then pick the business type at `/setup`. `node scripts/set-super-admin.js` makes the user
+whose email is in `SUPER_ADMIN_EMAIL` (read from `.env.local`) the superadmin.
 
-Comprehensive guides available in `/deployment`:
-
-- **[ENV_VARIABLES.md](deployment/ENV_VARIABLES.md)** - Environment variables reference
-- **[PRE_DEPLOYMENT_CHECKLIST.md](deployment/PRE_DEPLOYMENT_CHECKLIST.md)** - Pre-deployment checklist
-- **[MONITORING_SETUP.md](deployment/MONITORING_SETUP.md)** - Monitoring & alerting setup
-- **[SECURITY.md](deployment/SECURITY.md)** - Security best practices & audit
-- **[RUNBOOK.md](deployment/RUNBOOK.md)** - Operations guide & troubleshooting
-
-### Performance Optimizations
-
-This application includes comprehensive performance optimizations:
-
-- ✅ Code splitting (30-40% bundle size reduction)
-- ✅ Lazy loading for heavy components (Recharts, modals, forms)
-- ✅ Optimized webpack configuration
-- ✅ Security headers enabled
-- ✅ Production build optimizations
-
-See [docs/CODE_SPLITTING_OPTIMIZATION.md](docs/CODE_SPLITTING_OPTIMIZATION.md) for details.
-
-### Deployment Workflow
-
-1. **Pre-Deployment Checks**
-   - Run `./scripts/deploy.sh` (automated checks)
-   - Review [deployment/PRE_DEPLOYMENT_CHECKLIST.md](deployment/PRE_DEPLOYMENT_CHECKLIST.md)
-
-2. **Deploy to Vercel**
-   - Automatic deployment from `main` branch
-   - Or manual: `vercel --prod`
-
-3. **Post-Deployment**
-   - Health checks: `./scripts/health-check.sh`
-   - Monitor errors and performance
-   - Verify critical features
-
-4. **Rollback (if needed)**
-   - Vercel Dashboard → Deployments → Rollback
-   - Or CLI: `vercel rollback`
-
-## 📝 Scripts
-
-### Development Scripts
+## Commands
 
 ```bash
-# Development
-npm run dev
-
-# Build for production
-npm run build
-
-# Start production server
-npm start
-
-# Linting
-npm run lint
-
-# Generate Supabase types
-npm run gen:types
-
-# Bundle analysis
-npm run analyze
+pnpm dev                # development server
+pnpm build              # production build
+pnpm start              # serve the build
+pnpm lint               # ESLint (also flags hex colours, tiny text and dark: classes outside the tokens)
+pnpm format             # Prettier: single quotes, no semicolons, 120 columns (CI runs format:check)
+pnpm exec tsc --noEmit  # type check
+pnpm test               # Jest; one file: pnpm test -- path/to/file.test.ts
+pnpm test:coverage
+pnpm test:e2e           # Playwright
+pnpm test:e2e:workshop  # the workshop and cashier browser suite (e2e/workshop)
+pnpm gen:types          # regenerate src/infra/database.types.ts from Supabase
+pnpm analyze            # bundle analysis
 ```
 
-### Deployment & Operations Scripts
+On a machine with little memory, run one heavy job at a time (dev server, build, type check or E2E), and keep
+Playwright to `--workers=1`.
 
-```bash
-# Deploy to production (with pre-deployment checks)
-./scripts/deploy.sh
+## Environment variables
 
-# Health check
-./scripts/health-check.sh https://pos.yourdomain.com
+| Variable | Needed for |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Database and storage (required) |
+| `JWT_SECRET` | Signing sessions (required) |
+| `NEXT_PUBLIC_APP_URL` | Links in emails and messages (required) |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Redis in production (Upstash) |
+| `REDIS_URL` or `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` | Redis through ioredis |
+| `CRON_SECRET` | Authorises the cron routes |
+| `SUPER_ADMIN_EMAIL`, `NEXT_PUBLIC_SUPER_ADMIN_EMAIL` | The superadmin account |
+| `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | WhatsApp Cloud API; when these are empty, messages are queued and not sent |
+| `VERCEL_API_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID` | Attaching a store's own domain to the Vercel project |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `FROM_EMAIL` | Email |
+| `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | Error tracking |
+| `NEXT_PUBLIC_SUPPORT_WA`, `NEXT_PUBLIC_BANK_*` | Contact and payment details shown on the upgrade page |
 
-# Database backup
-./scripts/backup-database.sh
-```
+The full list is in [deployment/ENV_VARIABLES.md](deployment/ENV_VARIABLES.md).
 
-## 🧪 Testing
+## Database and migrations
 
-```bash
-# TODO: Add testing setup
-# - Unit tests (Vitest)
-# - Integration tests
-# - E2E tests (Playwright)
-```
+- The migrations are in `supabase/migrations/` (`001_…` to `085_…`). Most of the sale, payment, refund and stock
+  logic lives in database functions such as `pos_checkout`, `pos_refund_sale`, `pos_exchange_sale` and
+  `stock_apply`. Every stock change goes through `stock_apply`, so the app never writes `daily_stock` for a sale.
+- Production applies migrations by hand
+  (`supabase db query --linked --project-ref <ref> -f supabase/migrations/<file>.sql`) and records each filename in
+  `public._migrations`.
+- CI tries every migration after the baseline on a production-shaped database before it reaches production
+  (`supabase/ci/`, `scripts/ci-db.sh`).
+- Never add a second foreign key between two tables the API embeds. PostgREST embeds become ambiguous and every read
+  of a sale with its items fails.
+- New columns get English names.
 
-## 📄 License
+## Testing
 
-MIT
+- **Unit and integration**: Jest, with tests next to the code in `__tests__/` folders (domain services, use cases,
+  routers, components).
+- **Browser and API flows**: Playwright. The workshop and cashier suite in `e2e/workshop/` covers walk-ins,
+  members and vouchers, offline sales and sync, catalogue import, manual discounts, role access, shifts, reminders,
+  WhatsApp receipts and barcode scanning. See [e2e/workshop/README.md](e2e/workshop/README.md) for its setup and
+  variables.
+- To run the suite against a local database, use a checkout without a production `.env.local`, then:
 
-## 👨‍💻 Contributing
+  ```bash
+  supabase start && scripts/ci-db.sh && scripts/ci-e2e.sh
+  ```
 
-1. Fork the repository
-2. Create feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit changes (`git commit -m 'Add amazing feature'`)
-4. Push to branch (`git push origin feature/amazing-feature`)
-5. Open Pull Request
+- Every end-to-end run is written up in [docs/testing/WORKSHOP_E2E_LOG.md](docs/testing/WORKSHOP_E2E_LOG.md): the
+  environment, the steps, expected and actual results, the evidence, and any bugs with their fix commits.
 
-## 📞 Support
+## CI and deployment
 
-For issues or questions, please open an issue on GitHub.
+- **CI** (`.github/workflows/ci.yml`) runs lint, format check, type check, Jest, build, and the workshop E2E suite on
+  a throwaway Supabase database.
+- **Deployment**: Vercel builds `main` (region `sin1`). Health checks are at `/api/health`, `/api/health/database`
+  and `/api/health/redis` (`scripts/health-check.sh <url>`).
+- **Cron jobs** (`vercel.json`): `expire-trials`, `reconcile` (nightly reconciliation), `whatsapp` (message retries)
+  and `audit-retry` (audit entries the database refused earlier).
+- **Operations guides** in [deployment/](deployment/): [pre-deployment checklist](deployment/PRE_DEPLOYMENT_CHECKLIST.md),
+  [runbook](deployment/RUNBOOK.md), [monitoring](deployment/MONITORING_SETUP.md), [security](deployment/SECURITY.md),
+  and backups (`scripts/backup-database.sh`).
 
----
+## Documentation
 
-**Built with ❤️ using Next.js, tRPC, and TypeScript**
+| Document | About |
+|---|---|
+| [CLAUDE.md](CLAUDE.md) | Engineering guide: layers, access rules, every migration and its reason |
+| [docs/MODULAR_POS_ARCHITECTURE.md](docs/MODULAR_POS_ARCHITECTURE.md) | Business types, item types, stock behaviour, pricing |
+| [docs/BENGKEL_MODULE.md](docs/BENGKEL_MODULE.md) | Workshop module: service notes, members, vouchers, reminders, manual discounts |
+| [docs/OFFLINE_MODE.md](docs/OFFLINE_MODE.md) | Offline sales, the workshop outbox and sync rules |
+| [docs/WHATSAPP.md](docs/WHATSAPP.md) | WhatsApp Cloud API setup and the message outbox |
+| [docs/AUDIT_LOGGING.md](docs/AUDIT_LOGGING.md) | Audit log |
+| [docs/REFRESH_TOKEN.md](docs/REFRESH_TOKEN.md) | Sessions and refresh tokens |
+| [docs/UX_POLISH_PLAN_2026-12-06.md](docs/UX_POLISH_PLAN_2026-12-06.md) | UI contract: page layout, dialogs, tokens, cashier sizes |
+| [docs/NAMING_CONVENTIONS.md](docs/NAMING_CONVENTIONS.md) | Naming conventions |
+
+## License
+
+[MIT](LICENSE) © 2025-2026 nohypelabs
