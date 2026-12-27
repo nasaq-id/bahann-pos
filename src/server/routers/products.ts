@@ -3,6 +3,8 @@ import { TRPCError } from '@trpc/server'
 import { router, protectedProcedure, staffProcedure } from '../trpc'
 import { container } from '@/infra/container'
 import { createAuditLog } from '@/lib/audit'
+import { getRequestContext } from '@/lib/impersonation/requestContext'
+import { PRICE_REASON_MAX, priceChangeNeedsReason } from '@/domain/catalog/priceChange'
 import { assertProductBelongsToTenant, canViewReports, hasStaffPermission } from '@/server/lib/tenant'
 import { DomainException } from '@/domain/errors/DomainException'
 import { ITEM_TYPES } from '@/domain/catalog/value-objects/item-type'
@@ -164,6 +166,8 @@ export const productsRouter = router({
         category: z.string().optional(),
         price: z.number().positive().optional(),
         costPrice: z.number().nonnegative().nullable().optional(),
+        /** Required when a selling price or cost already set changes (priceChangeNeedsReason). */
+        priceReason: z.string().trim().max(PRICE_REASON_MAX).optional(),
         itemType: z.enum(ITEM_TYPES as [string, ...string[]]).optional(),
         stockBehavior: z.enum(STOCK_BEHAVIORS as [string, ...string[]]).optional(),
         pricingModel: z.enum(PRICING_MODELS as [string, ...string[]]).optional(),
@@ -186,9 +190,28 @@ export const productsRouter = router({
       const productRepo = container.productRepo()
       const oldData = await productRepo.getById(input.id)
       const useCase = container.updateProductUseCase()
+      const { priceReason, ...fields } = input
+      if (
+        oldData &&
+        priceChangeNeedsReason(
+          { price: oldData.price, cost: oldData.cost_price },
+          { price: fields.price ?? null, cost: fields.costPrice },
+        ) &&
+        !priceReason
+      )
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'PRICE_REASON_REQUIRED' })
 
       try {
-        const data = await useCase.execute(input)
+        const data = await useCase.execute({
+          ...fields,
+          // Read by the price-history trigger in the same UPDATE (migration 087).
+          priceChange: {
+            by: ctx.userId,
+            actor: getRequestContext()?.actorUserId ?? ctx.userId,
+            reason: priceReason ?? null,
+            source: 'product_form',
+          },
+        })
 
         await createAuditLog({
           userId: ctx.userId,
@@ -206,6 +229,7 @@ export const productsRouter = router({
               price: input.price,
               costPrice: input.costPrice,
             },
+            priceReason: priceReason ?? null,
           },
           metadata: { sku: input.sku, name: input.name },
         })

@@ -148,7 +148,8 @@ async function applyOp(ctx: OpContext, op: OfflineOp): Promise<unknown> {
     }
 
     case 'stock.fill': {
-      // push already runs each opId once; the fill is accepted even if someone filled the stock meanwhile.
+      // Applied once per opId even if push runs it again (the database keys the movement on it, migration 088);
+      // accepted even if someone filled the stock meanwhile.
       return fillStockAtCounter(
         { userId, tenantId, email: ctx.session.email },
         {
@@ -352,11 +353,19 @@ export const workshopOfflineRouter = router({
 
       try {
         const result = await applyOp(opCtx, op)
-        await supabaseAdmin
+        const { error: markError } = await supabaseAdmin
           .from('offline_ops')
           .update({ status: 'done', result: result ?? null, updated_at: new Date().toISOString() })
           .eq('tenant_id', tenantId)
           .eq('op_id', op.opId)
+        // Not fatal: the claim is taken over later and every operation repeats without effect (stock.fill through
+        // its id, migration 088); logged so a stuck claim can be explained.
+        if (markError)
+          logger.warn('Offline operation applied but not marked done', {
+            tenantId,
+            opId: op.opId,
+            error: markError.message,
+          })
         results.push({ opId: op.opId, status: 'done', result })
       } catch (err) {
         const message = errorMessage(err)

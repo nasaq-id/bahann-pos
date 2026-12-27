@@ -7,7 +7,7 @@ import { router, protectedProcedure } from '../trpc'
 import { supabaseAdmin } from '@/infra/supabase/server'
 import { userHasPermission } from '@/server/lib/tenant'
 
-export type NoticeKind = 'void' | 'refund' | 'exchange' | 'discount' | 'qris' | 'stock_fill'
+export type NoticeKind = 'void' | 'refund' | 'exchange' | 'discount' | 'qris' | 'stock_fill' | 'price_change'
 
 interface NoticeRow {
   at: string
@@ -88,6 +88,53 @@ async function counterFills(tenantId: string, before: string | undefined, limit:
   }))
 }
 
+interface PriceRow {
+  at: string
+  id: string
+  actor_id: string | null
+  actor_name: string | null
+  product_name: string | null
+  product_count: number
+  old_price: number | null
+  new_price: number | null
+  old_cost: number | null
+  new_cost: number | null
+  reason: string | null
+  source: string
+}
+
+const num = (v: number | null) => (v === null ? null : Number(v))
+
+/** Price and cost changes (migration 087): one per product-form change, one per import. */
+async function priceChanges(tenantId: string, before: string | undefined, limit: number) {
+  const { data, error } = await supabaseAdmin.rpc('price_change_notices', {
+    p_tenant_id: tenantId,
+    p_before: before ?? null,
+    p_limit: limit,
+  })
+  if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
+  return ((data ?? []) as PriceRow[]).map((r) => ({
+    at: r.at,
+    kind: 'price_change' as const,
+    actorId: r.actor_id,
+    transactionId: r.id,
+    saleNumber: '',
+    outletName: null,
+    actorName: r.actor_name,
+    amount: 0,
+    reason: r.reason,
+    details: {
+      productName: r.product_name ?? '',
+      productCount: Number(r.product_count),
+      oldPrice: num(r.old_price),
+      newPrice: num(r.new_price),
+      oldCost: num(r.old_cost),
+      newCost: num(r.new_cost),
+      source: r.source,
+    },
+  }))
+}
+
 export const noticesRouter = router({
   /** Newest first; pass the oldest `at` shown as `before` for the next page. */
   list: protectedProcedure
@@ -119,7 +166,10 @@ export const noticesRouter = router({
       if (error) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message })
       const seenAt = read?.seen_at ?? null
       const limit = input?.limit ?? 50
-      const fills = await counterFills(tenantId, input?.before, limit)
+      const [fills, prices] = await Promise.all([
+        counterFills(tenantId, input?.before, limit),
+        priceChanges(tenantId, input?.before, limit),
+      ])
       const sales = ((data ?? []) as NoticeRow[]).map((n) => ({
         at: n.at,
         kind: n.kind as NoticeKind,
@@ -142,6 +192,12 @@ export const noticesRouter = router({
           quantity?: number
           previousStock?: number | null
           newStock?: number | null
+          productCount?: number
+          oldPrice?: number | null
+          newPrice?: number | null
+          oldCost?: number | null
+          newCost?: number | null
+          source?: string
         },
         // QRIS confirmations are listed for the record but never counted as unread (migration 074).
         unread: n.kind !== 'qris' && n.actor_id !== ctx.userId && (!seenAt || n.at > seenAt),
@@ -150,8 +206,14 @@ export const noticesRouter = router({
         ...f,
         unread: actorId !== ctx.userId && (!seenAt || f.at > seenAt),
       }))
-      // Both lists are newest first and cut at the same limit, so the first `limit` of the two together is the page.
-      const notices = [...sales, ...stockFills].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, limit)
+      const priceNotices = prices.map(({ actorId, ...p }) => ({
+        ...p,
+        unread: actorId !== ctx.userId && (!seenAt || p.at > seenAt),
+      }))
+      // Every list is newest first and cut at the same limit, so the first `limit` of them together is the page.
+      const notices = [...sales, ...stockFills, ...priceNotices]
+        .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
+        .slice(0, limit)
       return { notices }
     }),
 
@@ -179,7 +241,13 @@ export const noticesRouter = router({
     if (read?.seen_at) fills = fills.gt('created_at', read.seen_at)
     const { count: fillCount, error: fillError } = await fills
     if (fillError) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: fillError.message })
-    return { count: Number(data ?? 0) + (fillCount ?? 0), canSee: true }
+    const { data: priceCount, error: priceError } = await supabaseAdmin.rpc('price_change_notices_unread', {
+      p_tenant_id: tenantId,
+      p_user_id: ctx.userId,
+      p_since: read?.seen_at ?? null,
+    })
+    if (priceError) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: priceError.message })
+    return { count: Number(data ?? 0) + (fillCount ?? 0) + Number(priceCount ?? 0), canSee: true }
   }),
 
   markSeen: protectedProcedure.mutation(async ({ ctx }) => {

@@ -6,6 +6,7 @@ import { TRPCError } from '@trpc/server'
 import { container } from '@/infra/container'
 import { supabaseAdmin } from '@/infra/supabase/server'
 import { createAuditLog } from '@/lib/audit'
+import { logger } from '@/lib/logger'
 import { assertOutletAccessible, assertProductsInTenant, requirePermission } from '@/server/lib/tenant'
 import { AppError } from '@/shared/exceptions/AppError'
 import type { FillStockAtCounterResult } from '@/use-cases/stock/FillStockAtCounterUseCase'
@@ -50,6 +51,7 @@ export async function fillStockAtCounter(
       userId: ctx.userId,
       note: input.note,
       offline: !!input.offline,
+      fillId: input.offline?.fillId,
     })
   } catch (err) {
     if (err instanceof AppError && REFUSALS[err.message])
@@ -106,12 +108,20 @@ export async function fillStockAtCounterOnce(
     throw new TRPCError({ code: 'CONFLICT', message: 'IN_PROGRESS' })
   }
 
-  const mark = (fields: Record<string, unknown>) =>
-    supabaseAdmin
+  // A failed mark leaves the claim 'processing'; it is taken over later and the fill sent again, which the
+  // database answers with the movement already recorded under the fill id (migration 088).
+  const mark = async (fields: Record<string, unknown>) => {
+    const { error: markError } = await supabaseAdmin
       .from('offline_ops')
       .update({ ...fields, updated_at: new Date().toISOString() })
       .eq('tenant_id', ctx.tenantId)
       .eq('op_id', input.offline.fillId)
+    if (markError)
+      logger.warn('Offline stock fill applied but not marked', {
+        fillId: input.offline.fillId,
+        error: markError.message,
+      })
+  }
   try {
     const result = await fillStockAtCounter(ctx, input)
     await mark({ status: 'done', result })

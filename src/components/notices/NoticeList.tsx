@@ -1,13 +1,13 @@
 'use client'
 
-import { BadgePercent, Ban, PackagePlus, QrCode, Repeat, Undo2 } from 'lucide-react'
+import { BadgePercent, Ban, PackagePlus, QrCode, Repeat, Tag, Undo2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { formatCurrency } from '@/lib/utils'
 
 export interface Notice {
   at: string
-  kind: 'void' | 'refund' | 'exchange' | 'discount' | 'qris' | 'stock_fill'
+  kind: 'void' | 'refund' | 'exchange' | 'discount' | 'qris' | 'stock_fill' | 'price_change'
   transactionId: string
   saleNumber: string
   outletName: string | null
@@ -26,6 +26,13 @@ export interface Notice {
     quantity?: number
     previousStock?: number | null
     newStock?: number | null
+    /** A price or cost change (one product), or an import that changed prices (productCount products). */
+    productCount?: number
+    oldPrice?: number | null
+    newPrice?: number | null
+    oldCost?: number | null
+    newCost?: number | null
+    source?: string
   }
   unread: boolean
 }
@@ -37,6 +44,7 @@ const ICONS: Record<Notice['kind'], ReactNode> = {
   discount: <BadgePercent className="h-4 w-4" />,
   qris: <QrCode className="h-4 w-4" />,
   stock_fill: <PackagePlus className="h-4 w-4" />,
+  price_change: <Tag className="h-4 w-4" />,
 }
 
 /** What cashiers did to sales, one line each: what, how much, who, where, when, why, and whether a PIN was used. */
@@ -55,6 +63,20 @@ export function NoticeList({ notices }: { notices: Notice[] }) {
       const key =
         n.amount > 0 ? 'notices.exchange.paid' : n.amount < 0 ? 'notices.exchange.back' : 'notices.exchange.even'
       return t(key).replace('{number}', n.saleNumber).replace('{amount}', amount)
+    }
+    if (n.kind === 'price_change') {
+      const d = n.details
+      if (d.source === 'catalog_import' && !d.productName)
+        return t('notices.price_change.import').replace('{n}', String(d.productCount ?? 0))
+      const money = (v: number | null | undefined) => (v === null || v === undefined ? '—' : formatCurrency(v))
+      const parts: string[] = []
+      if (d.oldPrice !== d.newPrice)
+        parts.push(
+          t('notices.price_change.price').replace('{from}', money(d.oldPrice)).replace('{to}', money(d.newPrice)),
+        )
+      if (d.oldCost !== d.newCost)
+        parts.push(t('notices.price_change.cost').replace('{from}', money(d.oldCost)).replace('{to}', money(d.newCost)))
+      return `${t('notices.price_change.title').replace('{name}', d.productName ?? '')}: ${parts.join(' · ')}`
     }
     if (n.kind === 'stock_fill')
       return t('notices.stock_fill')

@@ -19,6 +19,8 @@ export interface DailyStockRepository {
     userId: string
     /** 'receive' (goods in), 'adjustment' (taken out by hand) or 'counter_fill' (filled in from the cashier screen). */
     kind?: 'receive' | 'adjustment' | 'counter_fill'
+    /** A counter fill's own id (migration 088): the same id is applied once. */
+    referenceId?: string | null
     /** Why, or a note (supplier, invoice, "rusak"), kept on the stock movement. */
     reason?: string | null
   }): Promise<{ previousStock: number; newStock: number }>

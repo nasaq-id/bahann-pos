@@ -1,4 +1,4 @@
-import { type ProductRepository, type ProductRow } from '@/domain/repositories/ProductRepository'
+import { type PriceChangeMeta, type ProductRepository, type ProductRow } from '@/domain/repositories/ProductRepository'
 import { ItemFactory } from '@/domain/services/ItemFactory'
 import type { ItemType } from '@/domain/catalog/value-objects/item-type'
 import type { StockBehavior } from '@/domain/catalog/value-objects/stock-behavior'
@@ -20,6 +20,7 @@ export interface UpdateProductInput {
   durationMinutes?: number
   imageUrl?: string | null
   image_url?: string | null
+  priceChange?: PriceChangeMeta
 }
 
 export class UpdateProductUseCase {
@@ -52,6 +53,7 @@ export class UpdateProductUseCase {
       durationMinutes: input.durationMinutes !== undefined ? input.durationMinutes || null : undefined,
       imageUrl:
         input.imageUrl !== undefined ? input.imageUrl : input.image_url !== undefined ? input.image_url : undefined,
+      priceChange: input.priceChange,
     })
   }
 }

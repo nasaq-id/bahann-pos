@@ -41,6 +41,18 @@ export interface UpdateProductData {
   durationMinutes?: number | null
   imageUrl?: string | null
   image_url?: string | null
+  /** Who, why and from where a price or cost changes; product_price_history keeps it (migration 087). */
+  priceChange?: PriceChangeMeta
+}
+
+export interface PriceChangeMeta {
+  by: string
+  /** The real person behind an impersonation; the same as `by` otherwise. */
+  actor?: string | null
+  reason?: string | null
+  source: 'product_form' | 'catalog_import'
+  /** One id per import, so the owner sees an import as one notice. */
+  batchId?: string | null
 }
 
 export interface ProductRow {

@@ -12,6 +12,8 @@ CREATE TEMP TABLE e2e ON COMMIT DROP AS
 -- transaction_events is append-only; a purge of throwaway test tenants is the one allowed delete (062).
 SET LOCAL lakupos.ledger_purge = 'on';
 DELETE FROM transaction_events WHERE tenant_id IN (SELECT id FROM e2e);
+-- product_price_history is append-only the same way (087).
+DELETE FROM product_price_history WHERE tenant_id IN (SELECT id FROM e2e);
 DELETE FROM transaction_refund_items WHERE tenant_id IN (SELECT id FROM e2e);
 DELETE FROM transaction_refunds WHERE tenant_id IN (SELECT id FROM e2e);
 DELETE FROM transaction_exchanges WHERE tenant_id IN (SELECT id FROM e2e);

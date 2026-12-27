@@ -44,6 +44,7 @@ import { CATALOG_KIND_LABEL, CATALOG_TEMPLATE_HEADER, type ImportKind } from '@/
 import { FilterRow, FilterSearch, FilterSelect } from '@/components/ui/FilterBar'
 import { friendlyError } from '@/lib/errors/friendlyError'
 import { businessDate } from '@/lib/business/timezone'
+import { PRICE_REASON_MAX, priceChangeNeedsReason } from '@/domain/catalog/priceChange'
 
 const fmtCurrency = (amount: number | null) =>
   amount
@@ -236,6 +237,17 @@ function ProductFormModal({
   const generateCode = trpc.products.generateCode.useMutation()
   const isPending = createProduct.isPending || updateProduct.isPending
   const [formError, setFormError] = useState('')
+  const [priceReason, setPriceReason] = useState('')
+  // Changing a selling price or cost already set needs a reason, kept in the price history (migration 087).
+  const needsPriceReason =
+    !!product &&
+    priceChangeNeedsReason(
+      { price: product.price, cost: (product as any)?.cost_price ?? null },
+      {
+        price: formData.price ? parseFloat(formData.price.toString()) : null,
+        cost: formData.costPrice === '' ? null : parseFloat(formData.costPrice.toString()),
+      },
+    )
 
   // Fills SKU or barcode with a generated code (category prefix / in-store EAN-13).
   const autoFill = async (kind: 'sku' | 'barcode') => {
@@ -274,6 +286,11 @@ function ProductFormModal({
       }
 
       if (product) {
+        if (needsPriceReason && !priceReason.trim()) {
+          setFormError(t('products.form.priceReasonRequired'))
+          return
+        }
+        if (needsPriceReason) data.priceReason = priceReason.trim()
         await updateProduct.mutateAsync({ id: product.id, ...data } as any)
         showToast(t('products.form.updated'), 'success')
       } else {
@@ -495,6 +512,20 @@ function ProductFormModal({
                 fullWidth
               />
               <p className="-mt-1 text-xs text-muted sm:col-span-2">{marginNote}</p>
+              {needsPriceReason && (
+                <div className="sm:col-span-2">
+                  <Input
+                    label={t('products.form.priceReason')}
+                    value={priceReason}
+                    onChange={(e) => setPriceReason(e.target.value)}
+                    placeholder={t('products.form.priceReasonPlaceholder')}
+                    maxLength={PRICE_REASON_MAX}
+                    data-testid="product-price-reason"
+                    required
+                    fullWidth
+                  />
+                </div>
+              )}
               <div className="sm:col-span-2">
                 <label htmlFor="product-pricing-model" className="mb-2 block text-sm font-semibold text-muted">
                   {t('products.form.model')}

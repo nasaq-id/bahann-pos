@@ -4,6 +4,7 @@ import {
   type ProductFilters,
   type CreateProductData,
   type UpdateProductData,
+  type PriceChangeMeta,
   type ProductRow,
 } from '@/domain/repositories/ProductRepository'
 import { Product } from '@/domain/entities/Product'
@@ -178,6 +179,8 @@ export class SupabaseProductRepository implements ProductRepository {
       updatePayload.image_url = data.imageUrl ?? data.image_url ?? null
     }
 
+    if (data.priceChange) Object.assign(updatePayload, priceChangeColumns(data.priceChange))
+
     const { data: result, error } = await supabase.from('products').update(updatePayload).eq('id', id).select().single()
 
     if (error) throw new Error(`Failed to update product: ${error.message}`)
@@ -254,5 +257,16 @@ export class SupabaseProductRepository implements ProductRepository {
       counts.set(pid, (counts.get(pid) || 0) + 1)
     }
     return counts
+  }
+}
+
+/** The helper columns the price-history trigger reads in the same UPDATE and clears (migration 087). */
+export function priceChangeColumns(meta: PriceChangeMeta): Record<string, unknown> {
+  return {
+    price_change_by: meta.by,
+    price_change_actor: meta.actor ?? meta.by,
+    price_change_reason: meta.reason?.trim() || null,
+    price_change_source: meta.source,
+    price_change_batch: meta.batchId ?? null,
   }
 }

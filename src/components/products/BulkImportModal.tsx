@@ -128,12 +128,15 @@ export function BulkImportModal({ onClose, onSuccess }: BulkImportModalProps) {
     setProgress(0)
     const results: Outcome[] = []
     let stockCount = 0
+    // One id for the whole import, so its price changes reach the owner as one notice.
+    const importId = crypto.randomUUID()
     try {
       for (let i = 0; i < valid.length; i += BATCH) {
         const batch = valid.slice(i, i + BATCH)
         const res = await importCatalog.mutateAsync({
           outletId: withStock > 0 ? outletId : undefined,
           existing,
+          importId,
           rows: batch.map((r) => ({
             row: r.row,
             sku: r.sku,

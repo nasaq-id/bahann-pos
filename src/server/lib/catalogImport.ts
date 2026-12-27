@@ -13,6 +13,9 @@ import { BUSINESS_TYPE_DEFAULTS } from '@/domain/entities/BusinessProfile'
 import { formatSku, skuPrefix } from '@/domain/catalog/productCodes'
 import { businessDate } from '@/lib/business/timezone'
 import { assertOutletAccessible } from '@/server/lib/tenant'
+import { randomUUID } from 'node:crypto'
+import { priceChangeColumns } from '@/infra/repositories/SupabaseProductRepository'
+import { getRequestContext } from '@/lib/impersonation/requestContext'
 
 const PAGE = 1000
 const CHUNK = 100
@@ -21,6 +24,8 @@ export const catalogImportInput = z.object({
   /** Outlet that receives the initial stock; required when any row has stock. */
   outletId: z.string().uuid().optional(),
   existing: z.enum(['skip', 'update']),
+  /** The same for every batch of one import: its price changes are one notice for the owner. */
+  importId: z.string().uuid().optional(),
   rows: z
     .array(
       z.object({
@@ -196,9 +201,20 @@ export async function importCatalog(
   }
   for (let i = 0; i < toCreate.length; i += CHUNK) await insert(toCreate.slice(i, i + CHUNK))
 
-  // Updates change only the cells that were filled in.
+  // Updates change only the cells that were filled in. A changed price or cost is kept per product in
+  // product_price_history by the trigger (migration 087), under one batch id: the owner sees the import as one notice.
+  const batchId = input.importId ?? randomUUID()
   const updateOne = async ({ row, id, sku }: (typeof toUpdate)[number]) => {
-    const patch: Record<string, unknown> = { name: row.name }
+    const patch: Record<string, unknown> = {
+      name: row.name,
+      ...priceChangeColumns({
+        by: userId,
+        actor: getRequestContext()?.actorUserId ?? userId,
+        reason: 'Import Excel',
+        source: 'catalog_import',
+        batchId,
+      }),
+    }
     if (row.category) patch.category = row.category
     if (row.price != null) patch.price = row.price
     if (row.costPrice != null) patch.cost_price = row.costPrice

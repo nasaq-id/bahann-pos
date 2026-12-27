@@ -2455,5 +2455,12 @@
   "pos.cart.noPrice": "Harga {name} belum diisi. Isi harganya dulu di halaman Produk.",
   "workshop.offline.kind.stockFill": "Isi stok",
   "movements.reference.counter_fill": "Isi stok dari kasir",
-  "notices.stock_fill": "Isi stok dari kasir: {name} +{n} (stok {from} → {to})"
+  "notices.stock_fill": "Isi stok dari kasir: {name} +{n} (stok {from} → {to})",
+  "products.form.priceReason": "Alasan ubah harga",
+  "products.form.priceReasonPlaceholder": "Mis. harga dari supplier naik",
+  "products.form.priceReasonRequired": "Isi alasan perubahan harga jual atau harga modal.",
+  "notices.price_change.title": "Harga {name} diubah",
+  "notices.price_change.price": "jual {from} → {to}",
+  "notices.price_change.cost": "modal {from} → {to}",
+  "notices.price_change.import": "Import Excel mengubah harga {n} produk"
 }

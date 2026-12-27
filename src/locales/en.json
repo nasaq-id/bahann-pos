@@ -2455,5 +2455,12 @@
   "pos.cart.noPrice": "{name} has no price yet. Set its price on the Products page first.",
   "workshop.offline.kind.stockFill": "Stock fill",
   "movements.reference.counter_fill": "Filled in at the counter",
-  "notices.stock_fill": "Filled in at the counter: {name} +{n} (stock {from} → {to})"
+  "notices.stock_fill": "Filled in at the counter: {name} +{n} (stock {from} → {to})",
+  "products.form.priceReason": "Reason for the price change",
+  "products.form.priceReasonPlaceholder": "E.g. the supplier raised its price",
+  "products.form.priceReasonRequired": "Give a reason for changing the selling price or cost.",
+  "notices.price_change.title": "{name} price changed",
+  "notices.price_change.price": "selling {from} → {to}",
+  "notices.price_change.cost": "cost {from} → {to}",
+  "notices.price_change.import": "An Excel import changed the price of {n} products"
 }

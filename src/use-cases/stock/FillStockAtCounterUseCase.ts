@@ -19,6 +19,8 @@ export interface FillStockAtCounterInput {
    * so it is accepted even when the stock is no longer empty; the owner sees it among the notices either way.
    */
   offline?: boolean
+  /** The fill's own id, sent by the device: the database applies the same id once (migration 088). */
+  fillId?: string
 }
 
 export interface FillStockAtCounterResult {
@@ -63,6 +65,7 @@ export class FillStockAtCounterUseCase {
       userId: input.userId,
       kind: 'counter_fill',
       reason: input.note?.trim() || null,
+      referenceId: input.fillId ?? null,
     })
     return { productName: product.name, ...moved }
   }
