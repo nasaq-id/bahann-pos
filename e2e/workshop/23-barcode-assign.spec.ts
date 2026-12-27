@@ -5,8 +5,17 @@ import { trpcMutation } from './trpc'
 
 /** A USB scanner: the code typed a few ms per key, then Enter. */
 async function scan(page: Page, code: string, { blur = false } = {}) {
-  // With no text field focused, as at a counter between customers.
-  if (blur) await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  if (blur) {
+    // With no text field focused, as at a counter between customers. The keys go in one run, as a scanner's do:
+    // a scanner's keys carry the time they were pressed, but keyboard.type waits for the page between keys, and on
+    // a busy CI runner that wait passed the wedge's 50 ms gap and the first digits were dropped (27 Dec 2026).
+    await page.evaluate((c) => {
+      ;(document.activeElement as HTMLElement | null)?.blur()
+      for (const key of [...c.split(''), 'Enter'])
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    }, code)
+    return
+  }
   await page.keyboard.type(code, { delay: 5 })
   await page.keyboard.press('Enter')
 }
