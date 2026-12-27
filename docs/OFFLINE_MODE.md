@@ -32,6 +32,7 @@ whatever was not yet replicated when that disk dies. Instead:
 | Take **cash** and print the receipt (number printed = transaction number on the server) | New member code (shows "kode menyusul") |
 | Reload the page / reopen the browser (service worker serves the page) | Reports, settings, products page |
 | Quick cashier `/pos/sales` cash sales | |
+| Fill in the stock of a product with none ("Isi stok dulu", both screens) | |
 
 ## Rules on the server for sales made offline
 
@@ -44,6 +45,15 @@ whatever was not yet replicated when that disk dies. Instead:
   on the sale). A sale past that is refused like an online one (`INSUFFICIENT_STOCK`) and stays on
   the device as refused: the `offline` flag comes from the client, so on its own it never lifts the
   stock check (before 26 Dec 2026 it did). Only a little past the plan limit (`offlinePlanCeiling`).
+- A tracked product never counted at the outlet counts as none in stock (since 28 Dec 2026; before,
+  such a sale went through without moving stock). The cashier screens still list a product with no
+  stock; picking it opens "Isi stok dulu", where any cashier fills its stock in
+  (`stock.fillAtCounter`, migration 086). Offline the fill is kept on the device and counts at once:
+  the quick cashier keeps it in IndexedDB `stockFills` and sends it before the sales, holding the
+  sales back while a fill is still waiting; the station sends it as a `stock.fill` outbox operation
+  ahead of the note's payment. Each fill is applied once per id, accepted even if someone filled the
+  stock meanwhile (online it is refused once the product has stock), recorded as a `counter_fill`
+  stock movement under the cashier and an audit entry, and listed in the owner's notices.
 - Accepted on a shift the same cashier has closed meanwhile; the EOD page refuses to close a shift
   while offline work is still waiting, so this is only a fallback.
 

@@ -495,7 +495,7 @@ export default function SalesTransactionPage() {
     product.stock_behavior === 'UNTRACKED' || product.stock_behavior === 'CONSUMED'
   const soldOut = (product: Product) => !isUntracked(product) && stockOf(product.id) === 0
 
-  // What can be sold first; out-of-stock items last, still listed so the cashier can tell the customer.
+  // What can be sold first; out-of-stock items last, still listed: picking one asks for its stock (StockFillModal).
   const orderedProducts = [...filteredProducts.filter((p) => !soldOut(p)), ...filteredProducts.filter(soldOut)]
   // A page at a time, back to the first page whenever the search, category or outlet changes.
   const productListKey = `${productSearch}|${selectedCategory}|${selectedOutletId}`
@@ -1455,7 +1455,6 @@ export default function SalesTransactionPage() {
                       <button
                         key={product.id}
                         onClick={() => addProduct(product)}
-                        disabled={soldOut(product)}
                         title={product.name}
                         className="min-h-9 max-w-[12rem] shrink-0 truncate rounded-full border border-cat-gold/40 bg-cat-gold/10 px-3 text-xs font-semibold text-warning-fg transition-colors hover:bg-cat-gold/20 disabled:opacity-40"
                       >
@@ -1511,8 +1510,7 @@ export default function SalesTransactionPage() {
                       >
                         <button
                           onClick={() => addProduct(product)}
-                          disabled={outOfStock}
-                          className="btn-tile flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-left disabled:cursor-not-allowed"
+                          className="btn-tile flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-left"
                         >
                           <span
                             className={`hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br text-xs font-extrabold sm:flex ${getCategoryGradient(product.category)}`}
@@ -1566,7 +1564,6 @@ export default function SalesTransactionPage() {
                             <span className="w-6 text-center text-sm font-bold tabular-nums text-primary">{qty}</span>
                             <button
                               onClick={() => addProduct(product)}
-                              disabled={outOfStock}
                               aria-label={`Tambah ${product.name}`}
                               className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white hover:bg-primary-hover disabled:opacity-50"
                             >
@@ -1576,7 +1573,6 @@ export default function SalesTransactionPage() {
                         ) : (
                           <button
                             onClick={() => addProduct(product)}
-                            disabled={outOfStock}
                             aria-label={`Tambah ${product.name}`}
                             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-white text-primary transition-colors hover:bg-primary hover:text-white disabled:opacity-50"
                           >
@@ -1608,12 +1604,11 @@ export default function SalesTransactionPage() {
                       <button
                         key={product.id}
                         onClick={() => addProduct(product)}
-                        disabled={outOfStock}
                         className={`btn-tile group relative flex flex-col overflow-hidden rounded-xl border text-left transition-all duration-150 ${
                           qty > 0
                             ? 'border-primary bg-primary-soft shadow-sm ring-2 ring-primary/15'
                             : outOfStock
-                              ? 'cursor-not-allowed border-neutral-200 bg-neutral-50 opacity-50'
+                              ? 'border-neutral-200 bg-neutral-50 opacity-50 hover:opacity-80'
                               : 'border-neutral-200 bg-white hover:border-neutral-300 hover:shadow-md active:scale-[0.98]'
                         }`}
                       >
@@ -1940,7 +1935,7 @@ export default function SalesTransactionPage() {
                         key={line.id}
                         type="button"
                         onClick={() => again && addProduct(again)}
-                        disabled={!again || soldOut(again)}
+                        disabled={!again}
                         title={again ? t('pos.recent.addAgain') : undefined}
                         className="btn-tile glass-tint block w-full rounded-lg border border-white/70 bg-white/55 p-2 text-left transition-colors hover:border-primary/40 hover:bg-white/80 disabled:cursor-default disabled:hover:border-white/70 disabled:hover:bg-white/55"
                       >
