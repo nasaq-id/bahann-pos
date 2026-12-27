@@ -122,7 +122,7 @@ a store manager and a cashier created by its admin through `users.create`); Play
 
 ## 2026-12-21 · Barcodes put on items by scanning: Pasang Barcode, and the counter learns unknown codes
 
-Why: Mr Bengkel's 1,408 items came in from the spreadsheet with no barcodes; the shop has a USB laser scanner.
+Why: the client's 1,408 items came in from the spreadsheet with no barcodes; the shop has a USB laser scanner.
 
 - **Pasang Barcode** (`/products/barcodes`, from the products page): one item is ready, a scan puts its code on it
   (`products.assignBarcode`) and the next item without a code becomes ready; the last scan can be undone
@@ -139,14 +139,14 @@ code; the counter dialog on the quick cashier and a service note, and a cashier 
 full workshop suite **25/25 passed** (5.2 min); Jest 402 passed; tsc, lint (0 errors) and format clean.
 Spec 06 now makes the store codes from the Pasang Barcode page.
 
-Also: the Mr Bengkel try-out store's logo set to the shop's mascot (square crop of the owner's logo) through
-`businessProfile.uploadLogo` as the owner; shown on the mrbengkel.com login page. Revised the same day at the
+Also: the Bengkel Klien try-out store's logo set to the shop's mascot (square crop of the owner's logo) through
+`businessProfile.uploadLogo` as the owner; shown on the klien.example login page. Revised the same day at the
 owner's request: yellow background instead of black, and the login page no longer puts a white frame around a
 store's logo (only this store had one).
 
 ## 2026-12-21 · Try-out store cleared of test data; a styled Excel writer; the activity log
 
-- Mr Bengkel (Uji Coba) held 1,423 products while the shop expects about 900. Breakdown: 893 from the Inventory
+- Bengkel Klien (Uji Coba) held 1,423 products while the shop expects about 900. Breakdown: 893 from the Inventory
   file (BRG codes), 515 from the BARANG BENGKEL file (the "Konfirmasi" sheet, all marked still sold by the shop) and
   15 sample items from the store's setup. A name check found the BARANG BENGKEL list overlaps the Inventory list
   under other spellings (5 identical once spacing and punctuation are ignored, 27 sharing 80% of their words); left
@@ -169,7 +169,7 @@ store's logo (only this store had one).
 
 ---
 
-## 2026-12-21 · The rest of Mr Bengkel's catalogue imported into the try-out store
+## 2026-12-21 · The rest of the client's catalogue imported into the try-out store
 
 - The shop sent back "Lengkapi-Data-Barang-Mr-Bengkel" (the 2 Dec "Perlu Dilengkapi" 324 + "Konfirmasi" 524 sheets).
   Compared with the file we sent: prices, costs and stock filled in, 15 names corrected per sheet, all 524
@@ -391,7 +391,7 @@ desk (30 pages, 10 open states) and phone (30 pages, 9 open states).
 ## 2026-12-07 · Login goes back to the page that sent you there
 
 - Opened the store home preview on production signed out: `superAdmin.storeHomePreview` → 401, the app sent the browser
-  to `/login?redirect=/beranda?toko=mrbengkel.com`, but the login page ignored `redirect` and every role landed on its
+  to `/login?redirect=/beranda?toko=klien.example`, but the login page ignored `redirect` and every role landed on its
   home (`/admin` for the superadmin), so the preview link had to be opened again. Login now follows `redirect` when it
   is a path inside the app (starts with one `/`); anything else goes to the role's home as before.
 - Local dev as the test tenant: `?redirect=/products` → `/products`; `?redirect=//evil.example/x` → `/dashboard`; none
@@ -400,8 +400,8 @@ desk (30 pages, 10 open states) and phone (30 pages, 9 open states).
 
 ## 2026-12-07 · Photos back on the landing page; the old landing page as a store home page, switched off (081)
 
-- Owner: the new landing page is good but lost its photos; the previous version should go to mrbengkel.com, locked
-  until Mr Bengkel agrees. Photos: one wide street-workshop band after the hero and one per hour of the workshop day
+- Owner: the new landing page is good but lost its photos; the previous version should go to klien.example, locked
+  until Bengkel Klien agrees. Photos: one wide street-workshop band after the hero and one per hour of the workshop day
   (motor on the lift, a mechanic's hands, a QRIS payment, the owner's phone). The old page lives on in
   `src/app/beranda/` with the store's name and logo (header, hero and footer wordmarks shrink for names longer than
   8 letters); the copy under the hero is still Laku POS's.
@@ -409,9 +409,9 @@ desk (30 pages, 10 open states) and phone (30 pages, 9 open states).
   Smoke right after: spec 01 first stopped at its own guard ("Stock of BUSI-NGK-C7 on the test tenant is 1"); recorded
   stock in on the test tenant (receive, "Isi ulang stok uji E2E": spark plugs 1 → 51, oil 38 → 58), then spec 01
   **passed** (`E2EWC3SMXY`, `cf9f3c64-df7e-4226-9926-2d51cc97961f`). `businessProfile.storeBranding` for
-  mrbengkel.com on production still answered.
-- Local dev with a `Host` header: mrbengkel.com `/` → 307 `/login` (switch off), `/beranda` there → 307 `/login`;
-  `/beranda` on the Laku POS host → 404, with `?toko=mrbengkel.com` → 200 (the superadmin preview loads in the page;
+  klien.example on production still answered.
+- Local dev with a `Host` header: klien.example `/` → 307 `/login` (switch off), `/beranda` there → 307 `/login`;
+  `/beranda` on the Laku POS host → 404, with `?toko=klien.example` → 200 (the superadmin preview loads in the page;
   checked signed in as the superadmin by the owner later that day, see the entry above). Switched on for the test tenant only, with a
   made-up domain `bengkel-uji.test` (no Vercel change): `/` → 200 with the store's name, screenshots desk and phone, no
   console errors or broken images; then put back (domain null, switch off).
@@ -519,7 +519,7 @@ desk (30 pages, 10 open states) and phone (30 pages, 9 open states).
 
 ## 2026-12-04 · Service reminders by the cashier's WhatsApp (080)
 
-- Bu Mayang's request: remind customers who had a service, without WhatsApp API cost. Design and research in
+- The owner's request: remind customers who had a service, without WhatsApp API cost. Design and research in
   docs/BENGKEL_MODULE.md "Service reminders": a motor is due by its own mileage (odometer on two visits, the store's
   2,000 km), else its own rhythm (median gap), else the store's 60 days; personal intervals kept within 21–120 days.
   Member → Pengingat Servis lists motors from 3 days before due to 180 days late, with the last work and "Kirim WA"
@@ -557,7 +557,7 @@ desk (30 pages, 10 open states) and phone (30 pages, 9 open states).
 - The database gave STORE_MANAGER approvals, stock, reports and the audit log, but not the counter's own void and
   refund requests nor the catalogue, while the app showed both; and every catalogue, promotion, shift-check, stock
   alert and expense-void action was `adminProcedure` (settings.manage), so a manager was refused anyway. Production
-  has one manager account, on the real Mr. Bengkel store; their data was not touched, only the role's rules.
+  has one manager account, on the real Bengkel Klien store; their data was not touched, only the role's rules.
 - Rules (Square's default Manager role): everything a cashier does, request and approve voids and refunds, the
   catalogue, prices, promotions and stock, the reports, checking shift differences, voiding expenses, the audit log;
   not the store's settings, payment details, team, billing or outlets.
@@ -695,7 +695,7 @@ desk (30 pages, 10 open states) and phone (30 pages, 9 open states).
     overview, trend, export, summary, reorder settings and plan payments refused; no `cost_price`; top products ≤ 10;
     only own shifts; only own outlets' stock.
   - Owner evidence: 25 pages (sidebar plus tabs) all HTTP 200 on their own path.
-  - Unit tests 298 passed. Contrast QA (Mr Bengkel try-out owner) **0** desk and phone, routes updated to `/reports/*`.
+  - Unit tests 298 passed. Contrast QA (Bengkel Klien try-out owner) **0** desk and phone, routes updated to `/reports/*`.
     Screenshots opened: owner Laporan Penjualan tabs (desk) and Stok tabs (phone, the tab row scrolls sideways),
     try-out cashier on Kasir (desk) and `/dashboard` landing back on Kasir.
 - Still open (not cashier-facing or low risk): `posDevices.list` and `outletGroups.list` are tenant-wide;
@@ -722,7 +722,7 @@ desk (30 pages, 10 open states) and phone (30 pages, 9 open states).
   /settings/subscriptions, /settings/users, /settings/workshop, /transactions, /warehouse/inventory,
   /warehouse/movements, /warehouse/reports, /warehouse/stock). Full workshop suite **15/15 passed** (3.4 min, peak
   RAM 1.56G).
-- Contrast QA on the Mr Bengkel try-out owner: **0** on desk (31 pages, 11 open states) and phone (31 pages,
+- Contrast QA on the Bengkel Klien try-out owner: **0** on desk (31 pages, 11 open states) and phone (31 pages,
   10 open states). Screenshots of the sidebar on desk (fold open) and phone opened and checked; the first desk shot
   showed the open fold squeezing the menu to six rows, fixed with the 30vh cap before commit.
 - Not covered: pages with no sidebar link (the spec only follows what the sidebar offers).
@@ -818,7 +818,7 @@ The workshop test account's password was reset on 2 Dec (the old one was never s
 
 ---
 
-## 2026-12-02 · Mr Bengkel's own catalogue imported into the try-out store
+## 2026-12-02 · The client's own catalogue imported into the try-out store
 
 - The shop sent two partial Excel files ("BARANG BENGKEL", 609 rows with costs but few prices; "Inventory Barang Mr.
   Bengkel", 901 rows with codes, stock and prices but few costs). Merged outside the repo into
@@ -826,7 +826,7 @@ The workshop test account's password was reset on 2 Dec (the old one was never s
   the other file by exact name, categories suggested from the name; sheets "Siap Import" (577), "Perlu Dilengkapi"
   (324: no or zero price, cost above price, duplicate names, negative stock) and "Konfirmasi (BARANG BENGKEL)" (524
   items only in the other file). The client still has to fill the rest.
-- "Siap Import" imported into the try-out store (Mr Bengkel (Uji Coba)) through Produk → Import Excel, as the shop
+- "Siap Import" imported into the try-out store (Bengkel Klien (Uji Coba)) through Produk → Import Excel, as the shop
   will use it.
 
 | # | Environment | Scenario | Expected | Result |
@@ -1004,7 +1004,7 @@ After it: 0 rows of the two stores, audit-log trigger enabled, 7 tenants left.
 
 - Inventori (and the stock pickers that use `stock.getInventoryList`) listed services with stock 0 "Habis". The list now
   holds TRACKED products only, as the stock page already promised. It also read products with `limit 10000` (the
-  database returns 1000; Mr Bengkel has ~900 parts) and made one stock query per product: products are now read 1000 at
+  database returns 1000; Bengkel Klien has ~900 parts) and made one stock query per product: products are now read 1000 at
   a time and every level comes from one paged `current_stock_levels` call (migration 057). Riwayat shows "—" as the
   stock of an untracked product instead of a red "0 unit".
 - `auth.refresh` answered 500 for a missing, unknown, expired, reused or revoked refresh token, and cleared the
@@ -1014,7 +1014,7 @@ After it: 0 rows of the two stores, audit-log trigger enabled, 7 tenants left.
 | # | Environment | Scenario | Expected | Result |
 |---|---|---|---|---|
 | S1 | Unit (Jest) | Refresh use case: accepted, no cookie, rejected, server failure | tokens set / missing / rejected + cleared / thrown, cookies kept | ✅ 4/4; suite 284 pass |
-| S2 | Local app → production DB, try-out owner (Mr Bengkel Uji Coba: 15 products, 10 tracked, 5 services) | `stock.getInventoryList` against the database | the 10 tracked products, no service, each stock = latest `daily_stock` rows | ✅ 10/10, 0 services, 0 differences |
+| S2 | Local app → production DB, try-out owner (Bengkel Klien Uji Coba: 15 products, 10 tracked, 5 services) | `stock.getInventoryList` against the database | the 10 tracked products, no service, each stock = latest `daily_stock` rows | ✅ 10/10, 0 services, 0 differences |
 | S3 | same | `auth.refresh` with the session's token, then without a cookie, then with an unknown token; the session after | 200 + new cookie; 401; 401 UNAUTHORIZED; still works | ✅ (was 500 for the two rejections) |
 | S4 | same, browser | Inventori; Riwayat (Semua); Kasir: tap "Jasa Ganti Kampas Rem" | no services; "—" as a service's stock; the service is not "out of stock" and goes in the cart | ✅ Keranjang 1, Rp 20.000 |
 | S5 | same | `pnpm qa:contrast` desk and phone | 0 | ✅ 0 / 0 |
@@ -1177,12 +1177,12 @@ that check now applies only to stores in **Wajibkan PIN** mode and also covers s
 |---|---|---|---|
 | 51.1 | Production DB (read) | Which roles hold the discount permissions | CASHIER `apply_small` only; OWNER also `apply_large`. No registered devices, no sale with a device id in 30 days (the device check refuses nothing today) |
 | 51.2 | Jest | Audit branch alone, then with the PIN-setting change: offline time window, plan headroom, discount tiers incl. note prices, no check in a no-PIN store | ✅ 262/264, then 264/266 pass (2 skipped as before) |
-| 51.3 | API, localhost app → production DB, try-out store "Mr Bengkel (Uji Coba)" (no PIN), **cashier** account | Cash sale with 30% off (`OTHER`, with a note) on the cashier screen | ✅ accepted, discount and reason recorded (`E2E-DISC-MX4FJ4Z6`, Rp 73.500 off Rp 245.000), then voided at once |
+| 51.3 | API, localhost app → production DB, try-out store "Bengkel Klien (Uji Coba)" (no PIN), **cashier** account | Cash sale with 30% off (`OTHER`, with a note) on the cashier screen | ✅ accepted, discount and reason recorded (`E2E-DISC-MX4FJ4Z6`, Rp 73.500 off Rp 245.000), then voided at once |
 | 51.4 | — | Cashier refused above 10% in a Wajibkan PIN store | Unit tests only (no cashier account on the PIN-mode test tenant) |
 
 ---
 
-## 2026-12-01 · Cash drawer through the XS80 (laptop, Linux/CUPS, mrbengkel.com)
+## 2026-12-01 · Cash drawer through the XS80 (laptop, Linux/CUPS, klien.example)
 
 The drawer is plugged into the XS80's drawer port; the printer gives it the pulse. Setup as in the 27 Nov printer
 entry (queue `XS80`, zj-58 driver), plus the queue options `OptionCash1=True` and `CashDrawer1Setting=1BeforePrinting`
@@ -1193,7 +1193,7 @@ itself, so the drawer opens on every receipt that prints (cash or not, and repri
 |---|---|---|---|
 | 50.1 | Raw ESC/POS `ESC p 0 25 250` through CUPS (`lp -o raw`, job XS80-14) | Drawer opens, nothing prints | ✅ user confirmed |
 | 50.2 | Short text job through the driver after setting the queue options (XS80-15) | Drawer opens, then the text prints | ✅ user confirmed |
-| 50.3 | mrbengkel.com, try-out store "Mr Bengkel (Uji Coba)", cashier account, new Chromium profile (`~/.local/share/lakupos-kasir-chromium`): cash sale, Print Struk through the dialog (XS80, margins None) | Drawer opens, receipt prints and cuts | ✅ user confirmed |
+| 50.3 | klien.example, try-out store "Bengkel Klien (Uji Coba)", cashier account, new Chromium profile (`~/.local/share/lakupos-kasir-chromium`): cash sale, Print Struk through the dialog (XS80, margins None) | Drawer opens, receipt prints and cuts | ✅ user confirmed |
 
 On the workshop PC the same lives in the printer driver: "open drawer before printing" (`deployment/kasir-windows/README.md`).
 
@@ -1231,25 +1231,25 @@ records (A @ 76.76.21.21, CNAME www cname.vercel-dns.com).
 | # | Environment | Scenario | Result |
 |---|---|---|---|
 | 48.1 | Jest (`storeHosts.test.ts`) | Platform hosts, store domains with www and port, normalising typed domains | ✅ 3/3 |
-| 48.2 | Live DNS/HTTPS (`domainStatus`) | mrbengkel.com: Vercel addresses, HTTPS answers; example.com: not Vercel | ✅ |
-| 48.3 | Browser, local app with mrbengkel.com mapped to it | Store without a logo shows the Laku POS mark next to "Mr Bengkel" (desk and phone); earlier checks still pass | ✅ 6/6 |
+| 48.2 | Live DNS/HTTPS (`domainStatus`) | klien.example: Vercel addresses, HTTPS answers; example.com: not Vercel | ✅ |
+| 48.3 | Browser, local app with klien.example mapped to it | Store without a logo shows the Laku POS mark next to "Bengkel Klien" (desk and phone); earlier checks still pass | ✅ 6/6 |
 | 48.4 | Superadmin card | Not run in a browser: needs the owner's superadmin account (the owner tests the superadmin panel) | ⏳ |
 
 ---
 
-## 2026-11-29 · mrbengkel.com: the store's own domain and login page, migration 072
+## 2026-11-29 · klien.example: the store's own domain and login page, migration 072
 
-mrbengkel.com (Rumahweb) attached to the Vercel project with www; DNS A @ 216.198.79.1 / 64.29.17.1 and CNAME www;
+klien.example (Rumahweb) attached to the Vercel project with www; DNS A @ 216.198.79.1 / 64.29.17.1 and CNAME www;
 Let's Encrypt certificate issued by Vercel. `tenants.custom_domain` links the domain to its store (now the try-out
-store "Mr Bengkel (Uji Coba)", display name "Mr Bengkel"; move to the real store at go-live).
+store "Bengkel Klien (Uji Coba)", display name "Bengkel Klien"; move to the real store at go-live).
 Store domains are listed in `src/lib/business/storeHosts.ts`.
 
 | # | Environment | Scenario | Result |
 |---|---|---|---|
 | 47.1 | Production | `vercel domains verify` both names: configured correctly; https 200 with a certificate for both names; http → https 308 | ✅ |
 | 47.2 | Production | Apply 072, record; checkout smoke test 7/7 | ✅ |
-| 47.3 | Browser, local app with mrbengkel.com mapped to it (`store-login.mjs`) | `/` goes to `/login`; the page shows "Mr Bengkel" and its mark, no Laku POS product panel, no sign-up link or tab, "Didukung oleh Laku POS" at the bottom; `/register` goes to `/login`; the Laku POS login is unchanged on other hosts | ✅ 6/6, desk and phone |
-| 47.4 | same | The Next.js "1 Issue" badge seen in the screenshots | Dev only: Next warns about cross-origin dev requests from mrbengkel.com to the local server |
+| 47.3 | Browser, local app with klien.example mapped to it (`store-login.mjs`) | `/` goes to `/login`; the page shows "Bengkel Klien" and its mark, no Laku POS product panel, no sign-up link or tab, "Didukung oleh Laku POS" at the bottom; `/register` goes to `/login`; the Laku POS login is unchanged on other hosts | ✅ 6/6, desk and phone |
+| 47.4 | same | The Next.js "1 Issue" badge seen in the screenshots | Dev only: Next warns about cross-origin dev requests from klien.example to the local server |
 
 ---
 
@@ -1271,9 +1271,9 @@ The test tenant was put back to the Laku POS name and logo afterwards.
 
 ## 2026-11-29 · Corrections without a PIN, notices for the owner, migration 070 (local Postgres, then production DB and localhost app)
 
-Asked by the client (Mr Bengkel): the owner is rarely in the store, so voids, refunds and exchanges should not wait
+Asked by the client (Bengkel Klien): the owner is rarely in the store, so voids, refunds and exchanges should not wait
 for the owner's PIN; everything stays recorded and the owner always gets a copy. Per store setting
-`tenants.corrections_need_approval` (default true, as before); Mr Bengkel (Uji Coba) set to false on production.
+`tenants.corrections_need_approval` (default true, as before); Bengkel Klien (Uji Coba) set to false on production.
 
 | # | Environment | Scenario | Result |
 |---|---|---|---|
@@ -1850,7 +1850,7 @@ Not yet checked: the page in a browser (layout, charts, phone width).
 
 ## 2026-11-27 · Label preview dialog and smaller corner radii (local app → production DB)
 
-Headless Chromium as `pemilik@mrbengkel.test`, screenshots checked by eye.
+Headless Chromium as `pemilik@klien.test`, screenshots checked by eye.
 
 | # | Step | Expected | Actual |
 |---|---|---|---|
@@ -1870,7 +1870,7 @@ vector bars (EAN-13, or Code 128 for a SKU) with equal quiet zones, then the cod
 |---|---|---|---|
 | 19.1 | Unit tests: EAN-13 and Code 128 patterns, page breaks, skipped positions, every preset sheet with/without price and guides | Pass | ✅ 9/9 |
 | 19.2 | Sample PDFs (3×7 and 5×13) of the try-out tenant's products, rendered to PNG | Labels inside their cells, bars centred, text readable at 5×13 | ✅ first render had EAN bars shifted right (JsBarcode's white leading-digit area); trimmed |
-| 19.3 | Headless Chromium as `pemilik@mrbengkel.test`: Produk → select all → Cetak Label → Unduh PDF | A4 PDF downloads with every product | ✅ `label-produk-….pdf`, 1 page A4, all 15 products |
+| 19.3 | Headless Chromium as `pemilik@klien.test`: Produk → select all → Cetak Label → Unduh PDF | A4 PDF downloads with every product | ✅ `label-produk-….pdf`, 1 page A4, all 15 products |
 
 Not yet done: printing the PDF on A4 paper and scanning the printed bars.
 
@@ -1879,7 +1879,7 @@ Not yet done: printing the PDF on A4 paper and scanning the printed bars.
 ## 2026-11-27 · Barcode scanner, cart in checkout, receipt text, member list, single outlet (local app → production DB)
 
 Scanner: Metrologic USB (`0c2e:0901`), a HID keyboard. Test barcodes printed on the XS80 with its own ESC/POS barcode
-commands (EAN-13 of four try-out products, Code128 of the SKU `JAS-00001`). Tenant: "Mr Bengkel (Uji Coba)", cashier.
+commands (EAN-13 of four try-out products, Code128 of the SKU `JAS-00001`). Tenant: "Bengkel Klien (Uji Coba)", cashier.
 
 | # | Step | Expected | Actual |
 |---|---|---|---|
@@ -1910,8 +1910,8 @@ too many attempts, invalid input, not found, a list of specific server messages,
 
 | # | Step | Expected | Actual |
 |---|---|---|---|
-| 17.1 | `products.myActions` as `kasir@mrbengkel.test` | `canManage: false` | ✅ |
-| 17.2 | Same as `pemilik@mrbengkel.test` | `canManage: true` | ✅ |
+| 17.1 | `products.myActions` as `kasir@klien.test` | `canManage: false` | ✅ |
+| 17.2 | Same as `pemilik@klien.test` | `canManage: true` | ✅ |
 | 17.3 | Unit tests for `friendlyError` (permission, Indonesian server text kept, session, offline, specific message, Zod, fallback, English users) | Pass | ✅ 9/9; all unit tests 198 passed |
 
 Not yet checked in the browser: the cashier's read-only products page and a real error toast.
@@ -1920,8 +1920,8 @@ Not yet checked in the browser: the cashier's read-only products page and a real
 
 ## 2026-11-27 · Receipt printer Iware XS80 and scanner on Linux (local app → production DB)
 
-Hardware bought for Mr Bengkel, tested on the laptop (CachyOS) before it goes to the workshop. Tenant: the client
-try-out tenant "Mr Bengkel (Uji Coba)", cashier account; the test sales below are visible to the client there.
+Hardware bought for Bengkel Klien, tested on the laptop (CachyOS) before it goes to the workshop. Tenant: the client
+try-out tenant "Bengkel Klien (Uji Coba)", cashier account; the test sales below are visible to the client there.
 
 Setup on the laptop:
 - Printer: USB `0418:5011` "POS-80" (`usblp`, `/dev/usb/lp0`). Scanner: USB `0c2e:0901` (Metrologic), a HID
@@ -1989,7 +1989,7 @@ Fix be0b3f6: the check moved into `createRefreshToken`, which login and refresh 
 account's flag, then the tenant owner's. Unit test `src/lib/__tests__/refreshTokenSuspension.test.ts` (3 cases).
 Unit tests 189 passed, build passed.
 
-Probe on production after deploy, on the try-out tenant "Mr Bengkel (Uji Coba)"; the owner was flagged for a few
+Probe on production after deploy, on the try-out tenant "Bengkel Klien (Uji Coba)"; the owner was flagged for a few
 seconds and unflagged in a `finally`:
 
 | # | Step | Expected | Actual |
@@ -2005,7 +2005,7 @@ Still by design: a request with an access token issued before the suspension wor
 
 ---
 
-## 2026-11-26 · Try-out tenant for Mr Bengkel (production)
+## 2026-11-26 · Try-out tenant for Bengkel Klien (production)
 
 For the client's progress report: a separate tenant the client can log in to before go-live, so their tries do not
 touch the test tenant above. Created with `scripts/client-demo-tenant.mjs create` (tRPC calls the UI makes, SQL
@@ -2014,14 +2014,14 @@ to a mode-600 file outside the repo and into the report PDF; they are not in the
 
 | # | Step | Expected | Actual |
 |---|---|---|---|
-| 13.1 | Register `pemilik@mrbengkel.test`, store "Mr Bengkel (Uji Coba)", HYBRID; verify email; plan `custom`; workshop module on | Owner can log in, plan custom | ✅ |
+| 13.1 | Register `pemilik@klien.test`, store "Bengkel Klien (Uji Coba)", HYBRID; verify email; plan `custom`; workshop module on | Owner can log in, plan custom | ✅ |
 | 13.2 | Set the owner's approval PIN (`users.setPin`) | Accepted | ✅ |
 | 13.3 | `products.importCatalog`: 5 labour items, 10 parts with opening stock, no SKUs given | 15 created, SKUs generated, stock for 10 | ✅ 15 created, stocked 10 |
 | 13.4 | Rerun the script | Nothing duplicated | ✅ 0 created, 15 skipped; mechanics, members and notes reused |
 | 13.5 | `products.assignMissingBarcodes`; label page with 2 parts | EAN-13 barcodes, A4 preview | ✅ (screenshot in the report) |
 | 13.6 | 2 mechanics, stamp card 10 → 1 free service, members M0001/M0002 with motors | Saved | ✅ |
 | 13.7 | Open notes B1234ABC (member, 3 items, Rp150.000) and B9012DEF (walk-in, 2 items) | Both in the queue | ✅ |
-| 13.8 | Create `kasir@mrbengkel.test` (CASHIER, outlet scope) and log in | Login works | ✅ |
+| 13.8 | Create `kasir@klien.test` (CASHIER, outlet scope) and log in | Login works | ✅ |
 | 13.9 | `transactions.myActions` as cashier and owner | Cashier: request void/refund only. Owner: request and approve | ✅ |
 | 13.10 | Cashier `workshop.notes.listOpen` | Sees both notes | ✅ 2 |
 
@@ -2032,7 +2032,7 @@ Bugs found:
 - ~~`users.is_suspended` is not checked at login~~ **Wrong, corrected the same day:** login did check it (a grep
   cut short by `head` hid `auth.ts`). The real gaps were narrower; see "Suspension at login and refresh" above.
 
-Evidence: tenant "Mr Bengkel (Uji Coba)", notes B1234ABC and B9012DEF, deploy 64cc2e8 (Vercel success).
+Evidence: tenant "Bengkel Klien (Uji Coba)", notes B1234ABC and B9012DEF, deploy 64cc2e8 (Vercel success).
 To take access away: `SUPABASE_PROJECT_REF=… node scripts/client-demo-tenant.mjs revoke` (open sessions end
 within 15 minutes, when their access token expires; the data stays).
 
@@ -2201,7 +2201,7 @@ Production `https://lakupos.vercel.app`:
 
 ## 2026-11-25 · Excel catalogue import (local app → production DB)
 
-Rebuilt for the ±900-SKU import promised to Mr Bengkel (contract Pasal 2: harga jual, harga modal, barcode, stok
+Rebuilt for the ±900-SKU import promised to Bengkel Klien (contract Pasal 2: harga jual, harga modal, barcode, stok
 awal). The old import read only SKU/name/category/price, upserted existing SKUs (wiping a barcode with an empty cell,
 turning services into goods) while reporting them as "skipped", dropped 100 rows when one failed, and stopped at 500.
 
@@ -2515,7 +2515,7 @@ collapsed sidebar; labour icon missing in search results (`products.getAll` retu
 "Kasir Cepat" on notes; new-note dialog stayed open after opening a note.
 
 Found, not fixed: `/pos/sales` loads only the first 50 products (`products.getAll` default limit), so most of a
-900-SKU workshop's parts cannot be searched or scanned there. Must be fixed before Mr Bengkel goes live.
+900-SKU workshop's parts cannot be searched or scanned there. Must be fixed before Bengkel Klien goes live.
 
 ---
 
