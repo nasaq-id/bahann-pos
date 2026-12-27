@@ -55,7 +55,6 @@ import {
   Pencil,
   Plus,
   Printer,
-  RefreshCw,
   ScanLine,
   Search,
   ShoppingCart,
@@ -353,7 +352,7 @@ export default function SalesTransactionPage() {
   const utils = trpc.useUtils()
   const { showToast } = useToast()
 
-  const { isOnline, syncStatus, pendingTransactions } = useOffline()
+  const { isOnline } = useOffline()
   const isOffline = !isOnline
 
   const products: Products = productsResponse?.products ?? cachedProducts

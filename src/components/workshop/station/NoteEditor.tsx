@@ -16,7 +16,6 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input, Select, Textarea } from '@/components/ui/Input'
-import { Modal } from '@/components/ui/Modal'
 import { SectionCard } from '@/components/ui/SectionCard'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { BarcodeScanner } from '@/components/barcode/BarcodeScanner'
