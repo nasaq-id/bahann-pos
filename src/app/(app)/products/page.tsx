@@ -243,7 +243,7 @@ function ProductFormModal({
   const needsPriceReason =
     !!product &&
     priceChangeNeedsReason(
-      { price: product.price, cost: (product as any)?.cost_price ?? null },
+      { price: product.price, cost: (product as { cost_price?: number | null }).cost_price ?? null },
       {
         price: formData.price ? parseFloat(formData.price.toString()) : null,
         cost: formData.costPrice === '' ? null : parseFloat(formData.costPrice.toString()),
