@@ -18,7 +18,9 @@ import { printHtmlDocument } from '@/lib/print/printHtmlDocument'
 import { formatCurrency, generateTransactionId } from '@/lib/utils'
 import { offlineDb } from '@/lib/offline/database'
 import { readPosCache, writePosCache } from '@/lib/offline/posCache'
-import { useUnsentQuantities } from '@/lib/offline/unsentStock'
+import { useUnsentFills, useUnsentQuantities } from '@/lib/offline/unsentStock'
+import { StockFillModal, type StockFillTarget } from '@/components/pos/StockFillModal'
+import { canOpenRoute } from '@/lib/rbac/routes'
 import { useOffline } from '@/hooks/useOffline'
 import { cancelPendingCheckout } from '@/lib/offline/pendingCancels'
 import {
@@ -445,6 +447,8 @@ export default function SalesTransactionPage() {
   // Sales made offline and not yet sent are not in that stock: taken off, so several offline sales cannot sell the
   // same goods twice. When some are sent, the server's figure is read again.
   const unsentQuantities = useUnsentQuantities(selectedOutletId || undefined)
+  // Stock filled in here while offline and not sent yet: already on the shelf, so it counts at once.
+  const unsentFills = useUnsentFills(selectedOutletId || undefined)
   const unsentTotal = [...unsentQuantities.values()].reduce((sum, q) => sum + q, 0)
   const [lastUnsentTotal, setLastUnsentTotal] = useState(unsentTotal)
   useEffect(() => {
@@ -477,9 +481,16 @@ export default function SalesTransactionPage() {
   }
 
   type Product = NonNullable<typeof products>[number]
-  const stockOf = (productId: string) => {
+  /** Stock as the screen counts it: the server's (or cached) figure, plus unsent fills, minus unsent sales. */
+  const rawStockOf = (productId: string) => {
     const known = effectiveInventoryList?.find((p) => p.id === productId)?.currentStock
-    return known === undefined ? undefined : Math.max(0, known - (unsentQuantities.get(productId) ?? 0))
+    return known === undefined
+      ? undefined
+      : known + (unsentFills.get(productId) ?? 0) - (unsentQuantities.get(productId) ?? 0)
+  }
+  const stockOf = (productId: string) => {
+    const raw = rawStockOf(productId)
+    return raw === undefined ? undefined : Math.max(0, raw)
   }
   const isUntracked = (product: Product) =>
     product.stock_behavior === 'UNTRACKED' || product.stock_behavior === 'CONSUMED'
@@ -665,6 +676,12 @@ export default function SalesTransactionPage() {
   const withinStock = (product: Product, current: number, next: number) => {
     const stock = selectedOutletId ? stockOf(product.id) : undefined
     if (quantityAllowed(current, next, stock, !isUntracked(product))) return true
+    // Nothing in stock (or never counted): offer to fill it in rather than only saying no.
+    if (stock === 0 && current === 0) {
+      setFillError(null)
+      setFillTarget({ id: product.id, name: product.name, stock: rawStockOf(product.id) ?? 0 })
+      return false
+    }
     setError(t('pos.cart.stockLimit').replace('{name}', product.name).replace('{n}', String(stock)))
     setTimeout(() => setError(''), 3000)
     return false
@@ -672,8 +689,70 @@ export default function SalesTransactionPage() {
 
   /** One more of a product in the cart: a tap on the product, a scan, or Enter in the search all land here. */
   const addProduct = (product: Product) => {
+    // No price yet (a service waiting for the owner's price): never sold for nothing by accident.
+    if (!(Number(product.price) > 0)) {
+      setError(t('pos.cart.noPrice').replace('{name}', product.name))
+      setTimeout(() => setError(''), 4000)
+      return
+    }
     const inCart = inCartQty.get(product.id) ?? 0
     if (!withinStock(product, inCart, inCart + 1)) return
+    pushToCart(product)
+  }
+
+  /** Stock filled in from the "fill in stock first" dialog, then the product goes into the cart. */
+  const [fillTarget, setFillTarget] = useState<StockFillTarget | null>(null)
+  const [fillBusy, setFillBusy] = useState(false)
+  const [fillError, setFillError] = useState<string | null>(null)
+  const fillAtCounter = trpc.stock.fillAtCounter.useMutation()
+  const fillStock = async (quantity: number, note: string) => {
+    const product = fillTarget ? products?.find((p) => p.id === fillTarget.id) : undefined
+    if (!product || !selectedOutletId) return
+    setFillBusy(true)
+    setFillError(null)
+    // Offline (or the request never got an answer): kept on this device and sent before the sales that need it.
+    const keepOnDevice = () =>
+      offlineDb.stockFills.add({
+        fillId: crypto.randomUUID(),
+        outletId: selectedOutletId,
+        productId: product.id,
+        productName: product.name,
+        quantity,
+        note: note || null,
+        at: Date.now(),
+        userId: userProfile?.id ?? null,
+        synced: 0,
+      })
+    try {
+      if (isOffline) {
+        await keepOnDevice()
+      } else {
+        try {
+          await fillAtCounter.mutateAsync({ productId: product.id, outletId: selectedOutletId, quantity, note })
+          await utils.stock.getInventoryList.invalidate()
+        } catch (err) {
+          if ((err as { data?: { httpStatus?: number } })?.data?.httpStatus) throw err
+          await keepOnDevice()
+        }
+      }
+      setFillTarget(null)
+      showToast(t('pos.stockFill.done').replace('{name}', product.name).replace('{n}', String(quantity)), 'success')
+      pushToCart(product)
+    } catch (err) {
+      const conflict = (err as { data?: { code?: string } })?.data?.code === 'CONFLICT'
+      setFillError(
+        conflict
+          ? t('pos.stockFill.notEmpty')
+          : t('pos.stockFill.failed').replace('{reason}', friendlyError(err, t('common.error'))),
+      )
+      if (conflict) void utils.stock.getInventoryList.invalidate()
+    } finally {
+      setFillBusy(false)
+    }
+  }
+
+  /** Puts one more in the cart; the checks are the caller's. */
+  const pushToCart = (product: Product) => {
     const unitPrice = product.price || 0
     setCart((current) =>
       current.some((item) => item.productId === product.id)
@@ -2428,6 +2507,15 @@ export default function SalesTransactionPage() {
           onClose={() => setIsDiscountOpen(false)}
         />
       )}
+      <StockFillModal
+        target={fillTarget}
+        offline={isOffline}
+        busy={fillBusy}
+        error={fillError}
+        stockPageHref={canOpenRoute(userProfile?.role, '/warehouse/stock') ? '/warehouse/stock' : null}
+        onClose={() => setFillTarget(null)}
+        onSubmit={(quantity, note) => void fillStock(quantity, note)}
+      />
       {isScannerOpen && <BarcodeScanner onScan={handleBarcodeScan} onClose={() => setIsScannerOpen(false)} />}
       {unknownCode && (
         <AssignBarcodeModal

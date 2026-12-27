@@ -188,21 +188,25 @@ export class SyncManager {
     logger.info('Starting sync...')
 
     try {
-      // 1. Sync pending transactions (highest priority)
-      const syncedTransactions = await this.syncTransactions()
+      // 1. Stock filled in offline goes first: the sales that follow need it, and the server refuses a sale of a
+      // product with no stock. While one is still waiting, the sales wait too, or they would be refused for good.
+      const fillsSent = await this.syncStockFills()
 
-      // 2. Cancel quick-cashier QRIS/transfer checkouts left unpaid while offline (returns their stock)
+      // 2. Sync pending transactions (highest priority)
+      const syncedTransactions = fillsSent ? await this.syncTransactions() : 0
+
+      // 3. Cancel quick-cashier QRIS/transfer checkouts left unpaid while offline (returns their stock)
       await flushPendingCancels().catch((error) =>
         logger.warn('Kept checkout cancellations not sent', { error: getErrorMessage(error) }),
       )
 
-      // 3. Sync queue items
+      // 4. Sync queue items
       const syncedQueue = await this.syncQueue()
 
-      // 4. Pull latest product data (if needed)
+      // 5. Pull latest product data (if needed)
       await this.pullProducts()
 
-      // 5. Cleanup old data
+      // 6. Cleanup old data
       await offlineDb.cleanup()
 
       logger.success(`Sync completed: ${syncedTransactions} transactions, ${syncedQueue} queue items`)
@@ -233,6 +237,38 @@ export class SyncManager {
         }
       }, 3000)
     }
+  }
+
+  /**
+   * Stock filled in on the quick cashier while offline, oldest first, the signed-in cashier's only (the server
+   * records the fill under the caller). Returns false while one of them is still waiting for a resend.
+   */
+  private async syncStockFills(): Promise<boolean> {
+    const me = signedInUserId()
+    const fills = await offlineDb.stockFills
+      .where('synced')
+      .equals(0)
+      .filter((f) => f.failed !== 1 && (!me || !f.userId || f.userId === me))
+      .sortBy('at')
+    let allSent = true
+    for (const fill of fills) {
+      try {
+        await vanillaTrpc.stock.fillAtCounter.mutate({
+          productId: fill.productId,
+          outletId: fill.outletId,
+          quantity: fill.quantity,
+          note: fill.note,
+          offline: { fillId: fill.fillId, occurredAt: new Date(fill.at).toISOString(), deviceId: await stationId() },
+        })
+        await offlineDb.stockFills.update(fill.id!, { synced: 1, error: undefined })
+      } catch (error: unknown) {
+        const refused = isRefusal(error)
+        await offlineDb.stockFills.update(fill.id!, { error: getErrorMessage(error), failed: refused ? 1 : 0 })
+        logger.error(`Failed to send stock fill ${fill.fillId}:`, undefined, { error: getErrorMessage(error), refused })
+        if (!refused) allSent = false
+      }
+    }
+    return allSent
   }
 
   /**

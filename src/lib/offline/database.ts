@@ -222,6 +222,28 @@ export interface WsMeta {
 /**
  * Main Offline Database
  */
+/**
+ * Stock filled in on the quick cashier while offline (stock.fillAtCounter): kept here and sent before the sales,
+ * which the server would otherwise refuse for want of stock. `fillId` makes a resend count once.
+ */
+export interface OfflineStockFill {
+  id?: number
+  fillId: string
+  outletId: string
+  productId: string
+  productName: string
+  quantity: number
+  note: string | null
+  /** When it was filled in on the device (ms). */
+  at: number
+  userId: string | null
+  /** 0 = waiting, 1 = on the server. */
+  synced: 0 | 1
+  /** 1 = refused by the server for good; it stays for the record and no longer counts as stock. */
+  failed?: 0 | 1
+  error?: string
+}
+
 class OfflineDatabase extends Dexie {
   // Tables
   transactions!: Table<OfflineTransaction, number>
@@ -239,6 +261,7 @@ class OfflineDatabase extends Dexie {
   wsOutbox!: Table<WsOutboxItem, number>
   wsMeta!: Table<WsMeta, string>
   posCache!: Table<PosCacheEntry, string>
+  stockFills!: Table<OfflineStockFill, number>
 
   constructor() {
     super('LakuPOSOfflineDB')
@@ -277,6 +300,11 @@ class OfflineDatabase extends Dexie {
     // v3: the quick cashier's offline copy of products, outlets and stock (was localStorage).
     this.version(3).stores({
       posCache: 'key',
+    })
+
+    // v4: stock filled in on the quick cashier while offline.
+    this.version(4).stores({
+      stockFills: '++id, fillId, outletId, synced',
     })
   }
 

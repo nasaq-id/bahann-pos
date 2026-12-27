@@ -1,13 +1,13 @@
 'use client'
 
-import { BadgePercent, Ban, QrCode, Repeat, Undo2 } from 'lucide-react'
+import { BadgePercent, Ban, PackagePlus, QrCode, Repeat, Undo2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { formatCurrency } from '@/lib/utils'
 
 export interface Notice {
   at: string
-  kind: 'void' | 'refund' | 'exchange' | 'discount' | 'qris'
+  kind: 'void' | 'refund' | 'exchange' | 'discount' | 'qris' | 'stock_fill'
   transactionId: string
   saleNumber: string
   outletName: string | null
@@ -21,6 +21,11 @@ export interface Notice {
     reasons?: string[]
     reference?: string
     uniqueCode?: number
+    /** Stock filled in from the cashier screen. */
+    productName?: string
+    quantity?: number
+    previousStock?: number | null
+    newStock?: number | null
   }
   unread: boolean
 }
@@ -31,6 +36,7 @@ const ICONS: Record<Notice['kind'], ReactNode> = {
   exchange: <Repeat className="h-4 w-4" />,
   discount: <BadgePercent className="h-4 w-4" />,
   qris: <QrCode className="h-4 w-4" />,
+  stock_fill: <PackagePlus className="h-4 w-4" />,
 }
 
 /** What cashiers did to sales, one line each: what, how much, who, where, when, why, and whether a PIN was used. */
@@ -50,6 +56,12 @@ export function NoticeList({ notices }: { notices: Notice[] }) {
         n.amount > 0 ? 'notices.exchange.paid' : n.amount < 0 ? 'notices.exchange.back' : 'notices.exchange.even'
       return t(key).replace('{number}', n.saleNumber).replace('{amount}', amount)
     }
+    if (n.kind === 'stock_fill')
+      return t('notices.stock_fill')
+        .replace('{n}', String(n.details.quantity ?? 0))
+        .replace('{name}', n.details.productName ?? '')
+        .replace('{from}', String(n.details.previousStock ?? 0))
+        .replace('{to}', String(n.details.newStock ?? 0))
     return t(`notices.${n.kind}`).replace('{number}', n.saleNumber).replace('{amount}', amount)
   }
   const reason = (n: Notice) =>

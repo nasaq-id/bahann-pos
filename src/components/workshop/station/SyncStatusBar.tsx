@@ -22,6 +22,7 @@ const KIND_LABEL: Record<string, string> = {
   'note.setItem': 'workshop.offline.kind.item',
   'note.cancel': 'workshop.offline.kind.cancel',
   'note.payCash': 'workshop.offline.kind.pay',
+  'stock.fill': 'workshop.offline.kind.stockFill',
 }
 
 /** Online/offline, what is waiting to be sent, and what the server refused. */

@@ -44,6 +44,8 @@ import { PriceOverrideModal, type PriceChange } from '@/components/discount/Pric
 import { ManualDiscountModal } from '@/components/discount/ManualDiscountModal'
 import type { DiscountJustification, ManualDiscount } from '@/domain/sales/manualDiscount'
 import { matchesSearch, searchWords } from '@/lib/products/productSearch'
+import { StockFillModal, type StockFillTarget } from '@/components/pos/StockFillModal'
+import { canOpenRoute } from '@/lib/rbac/routes'
 
 interface Props {
   noteId: string
@@ -72,6 +74,9 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
   // A note paid here leaves the open list on the next sync while its receipt is still on screen: the editor keeps
   // showing it, paid, behind the receipt instead of an empty page.
   const [paidNote, setPaidNote] = useState<WsNote | null>(null)
+  // The part being filled in from the "fill in stock first" dialog.
+  const [fillTarget, setFillTarget] = useState<StockFillTarget | null>(null)
+  const [fillBusy, setFillBusy] = useState(false)
   const n: WsNote | undefined = station.notes.find((x) => x.id === noteId) ?? paidNote ?? undefined
   const unsynced = station.unsyncedNoteIds.has(noteId)
   // Parts on other notes paid on this station but not yet confirmed by the server: the cached stock does not count
@@ -270,6 +275,20 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
 
   const addProduct = async (productId: string) => {
     const existing = n.items.find((i) => i.productId === productId)
+    const product = catalog.lookups.products.get(productId)
+    if (product && !existing) {
+      // No price yet (a service waiting for the owner's price): never charged as nothing by accident.
+      if (!(product.price > 0)) {
+        showToast(t('pos.cart.noPrice').replace('{name}', product.name), 'error')
+        return
+      }
+      // A part with nothing in stock, or never counted here, is filled in first; the server refuses it otherwise.
+      const left = product.stockBehavior === 'TRACKED' ? stockLeft(productId) : 1
+      if (left === undefined || left <= 0) {
+        setFillTarget({ id: product.id, name: product.name, stock: left ?? 0 })
+        return
+      }
+    }
     await setItem(
       productId,
       (existing?.quantity ?? 0) + 1,
@@ -280,6 +299,35 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
     setSearch('')
     setTerm('')
     setAddedLine(productId)
+  }
+
+  /** Stock filled in from the "fill in stock first" dialog: an outbox operation, sent before the note's lines. */
+  const fillAndAdd = async (quantity: number, note: string) => {
+    if (!fillTarget || !outletId) return
+    const target = fillTarget
+    setFillBusy(true)
+    try {
+      await enqueue({
+        kind: 'stock.fill',
+        opId: newId(),
+        at: now(),
+        outletId,
+        productId: target.id,
+        quantity,
+        note: note || null,
+      })
+      // The station's copy of the stock, until the next snapshot brings the server's.
+      const cached = await offlineDb.wsStock.get([target.id, outletId])
+      await offlineDb.wsStock.put({ productId: target.id, outletId, stock: (cached?.stock ?? 0) + quantity })
+      setFillTarget(null)
+      showToast(t('pos.stockFill.done').replace('{name}', target.name).replace('{n}', String(quantity)), 'success')
+      await setItem(target.id, 1, null)
+      setSearch('')
+      setTerm('')
+      setAddedLine(target.id)
+    } finally {
+      setFillBusy(false)
+    }
   }
 
   const savePrice = async (i: Line, change: PriceChange) => {
@@ -855,6 +903,15 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
             !priceEdit &&
             !unknownCode
           }
+        />
+        <StockFillModal
+          target={fillTarget}
+          offline={!online}
+          busy={fillBusy}
+          error={null}
+          stockPageHref={canOpenRoute(profile?.role, '/warehouse/stock') ? '/warehouse/stock' : null}
+          onClose={() => setFillTarget(null)}
+          onSubmit={(quantity, note) => void fillAndAdd(quantity, note)}
         />
         {unknownCode && (
           <AssignBarcodeModal
