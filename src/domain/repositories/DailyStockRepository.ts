@@ -17,8 +17,8 @@ export interface DailyStockRepository {
     stockIn: number
     stockOut: number
     userId: string
-    /** 'receive' (goods in) or 'adjustment' (taken out by hand), kept on the stock movement. */
-    kind?: 'receive' | 'adjustment'
+    /** 'receive' (goods in), 'adjustment' (taken out by hand) or 'counter_fill' (filled in from the cashier screen). */
+    kind?: 'receive' | 'adjustment' | 'counter_fill'
     /** Why, or a note (supplier, invoice, "rusak"), kept on the stock movement. */
     reason?: string | null
   }): Promise<{ previousStock: number; newStock: number }>

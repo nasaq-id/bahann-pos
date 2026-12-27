@@ -73,6 +73,15 @@ export const offlineOpSchema = z.discriminatedUnion('kind', [
   }),
   z.object({
     ...base,
+    /** Stock filled in on the station for a part with none left, before it goes on a note. */
+    kind: z.literal('stock.fill'),
+    outletId: uuid,
+    productId: uuid,
+    quantity: z.number().int().min(1).max(999),
+    note: text(200),
+  }),
+  z.object({
+    ...base,
     kind: z.literal('note.cancel'),
     noteId: uuid,
     reason: z.string().trim().min(1).max(500),

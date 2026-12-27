@@ -8,6 +8,7 @@ import { logger } from '@/lib/logger'
 import { assertOutletAccessible, getUserOutletIds } from '@/server/lib/tenant'
 import { run, workshopProcedure } from '@/server/lib/workshopProcedures'
 import { runCheckout } from '@/server/routers/payments'
+import { fillStockAtCounter } from '@/server/lib/counterFill'
 import { offlinePushSchema, type OfflineOp, type OfflineOpResult } from '@/shared/schemas/workshopOffline'
 
 /**
@@ -144,6 +145,20 @@ async function applyOp(ctx: OpContext, op: OfflineOp): Promise<unknown> {
         uc().setServiceOrderDiscount(tenantId, op.noteId, { amount: op.amount, reason: op.reason, note: op.note }),
       )
       return null
+    }
+
+    case 'stock.fill': {
+      // push already runs each opId once; the fill is accepted even if someone filled the stock meanwhile.
+      return fillStockAtCounter(
+        { userId, tenantId, email: ctx.session.email },
+        {
+          outletId: op.outletId,
+          productId: op.productId,
+          quantity: op.quantity,
+          note: op.note,
+          offline: { fillId: op.opId, occurredAt: op.at },
+        },
+      )
     }
 
     case 'note.cancel': {

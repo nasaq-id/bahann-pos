@@ -84,7 +84,7 @@ export class SupabaseStockMovementRepository implements StockMovementRepository 
     if (filters.source === 'sales') query = query.in('reference_type', ['sale', 'void', 'refund'])
     // Warehouse: written on the stock page (goods in, adjustments; older rows have no type).
     if (filters.source === 'warehouse')
-      query = query.or('reference_type.is.null,reference_type.in.(receive,adjustment)')
+      query = query.or('reference_type.is.null,reference_type.in.(receive,adjustment,counter_fill)')
 
     // An empty list matches nothing rather than every outlet.
     if (filters.outletIds) {

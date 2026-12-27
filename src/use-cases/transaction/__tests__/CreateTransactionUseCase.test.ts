@@ -131,14 +131,26 @@ describe('CreateTransactionUseCase stock check', () => {
     expect(transactionRepo.checkout.mock.calls[0][0].allowShortStock).toBe(false)
   })
 
-  it('does not check stock for untracked items or products with no stock record', async () => {
+  it('does not check stock for untracked items', async () => {
     const untracked = makeUseCase({ products: [product({ stock_behavior: 'UNTRACKED' })] })
     await untracked.useCase.execute({ ...baseInput, payment: qris, items: [{ productId: 'prod-1', quantity: 500 }] })
     expect(untracked.dailyStockRepo.getLatestByProduct).not.toHaveBeenCalled()
+  })
 
+  it('refuses a tracked product never counted at the outlet: its stock has to be filled in first', async () => {
     const unrecorded = makeUseCase({ stockAkhir: null })
-    await unrecorded.useCase.execute({ ...baseInput, payment: qris, items: [{ productId: 'prod-1', quantity: 500 }] })
-    expect(unrecorded.transactionRepo.checkout).toHaveBeenCalled()
+    await expect(
+      unrecorded.useCase.execute({ ...baseInput, payment: qris, items: [{ productId: 'prod-1', quantity: 1 }] }),
+    ).rejects.toThrow(InsufficientStockError)
+    expect(unrecorded.transactionRepo.checkout).not.toHaveBeenCalled()
+  })
+
+  it('refuses an offline sale of a product never counted, unless stock was filled in since the shift opened', async () => {
+    const never = makeUseCase({ stockAkhir: null, ledger: { before: null, after: [] } })
+    await expect(
+      never.useCase.execute({ ...offlineSale, items: [{ productId: 'prod-1', quantity: 1 }] }),
+    ).rejects.toThrow(InsufficientStockError)
+    expect(never.transactionRepo.checkout).not.toHaveBeenCalled()
   })
 
   const shift = { openedAt: new Date(Date.now() - 60 * 60_000), closedAt: null }

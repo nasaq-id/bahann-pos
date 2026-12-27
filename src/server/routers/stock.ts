@@ -8,6 +8,8 @@ import {
   getUserOutletIds,
   requirePermission,
 } from '@/server/lib/tenant'
+import { fillStockAtCounter, fillStockAtCounterOnce } from '@/server/lib/counterFill'
+import { COUNTER_FILL_MAX } from '@/use-cases/stock/FillStockAtCounterUseCase'
 
 export const stockRouter = router({
   record: protectedProcedure
@@ -45,6 +47,35 @@ export const stockRouter = router({
         reason: input.reason,
       })
 
+      return { success: true, ...result }
+    }),
+
+  /**
+   * Stock filled in from the cashier screen for a product with nothing in stock, by anyone who may sell at the
+   * outlet (src/server/lib/counterFill.ts). An offline fill carries its id and is applied once.
+   */
+  fillAtCounter: protectedProcedure
+    .input(
+      z.object({
+        productId: z.string().uuid(),
+        outletId: z.string().uuid(),
+        quantity: z.number().int().min(1).max(COUNTER_FILL_MAX),
+        note: z.string().trim().max(200).nullish(),
+        offline: z
+          .object({
+            fillId: z.string().uuid(),
+            occurredAt: z.string().datetime({ offset: true }),
+            deviceId: z.string().max(100).nullish(),
+          })
+          .optional(),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      const fillCtx = { userId: ctx.userId, tenantId: ctx.session.tenantId!, email: ctx.session.email }
+      const { offline, ...request } = input
+      const result = offline
+        ? await fillStockAtCounterOnce(fillCtx, { ...request, offline })
+        : await fillStockAtCounter(fillCtx, request)
       return { success: true, ...result }
     }),
 

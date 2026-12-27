@@ -35,7 +35,7 @@ export class SupabaseDailyStockRepository implements DailyStockRepository {
     stockIn: number
     stockOut: number
     userId: string
-    kind?: 'receive' | 'adjustment'
+    kind?: 'receive' | 'adjustment' | 'counter_fill'
     reason?: string | null
   }): Promise<{ previousStock: number; newStock: number }> {
     const { data, error } = await supabase.rpc('stock_record_movement', {

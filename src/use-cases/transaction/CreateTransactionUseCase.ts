@@ -463,16 +463,18 @@ export class CreateTransactionUseCase {
     const wanted = await this.trackedQuantities(items, input.tenantId)
     for (const [productId, line] of wanted) {
       const latest = await this.dailyStockRepo.getLatestByProduct(input.outletId, productId)
-      if (!latest || latest.stockAkhir >= line.quantity) continue
+      // Never counted at the outlet: nothing the device could have seen, unless a fill came in since.
+      const current = latest?.stockAkhir ?? 0
+      if (current >= line.quantity) continue
       const ledger = await this.stockLedger.ledgerSince(input.tenantId, input.outletId, productId, openedAt)
-      const allowance = offlineStockAllowance(ledger, latest.stockAkhir, input.cashierId)
+      const allowance = offlineStockAllowance(ledger, current, input.cashierId)
       if (line.quantity > allowance) {
         logger.warn('Offline sale refused: more than the cashier could have seen in stock', {
           productId,
           outletId: input.outletId,
           cashierId: input.cashierId,
           wanted: line.quantity,
-          stock: latest.stockAkhir,
+          stock: current,
           allowance,
         })
         return false
@@ -508,10 +510,12 @@ export class CreateTransactionUseCase {
     const wanted = await this.trackedQuantities(items, tenantId)
 
     for (const [productId, line] of wanted) {
-      // No stock record at all: the product is not counted at this outlet.
+      // No stock record at all counts as none in stock: a tracked product is sold only after its stock is filled
+      // in (the stock page, or the cashier screen's fill, stock.fillAtCounter).
       const latest = await this.dailyStockRepo.getLatestByProduct(outletId, productId)
-      if (latest && latest.stockAkhir < line.quantity) {
-        throw new InsufficientStockError(productId, latest.stockAkhir, line.quantity, line.name)
+      const available = latest?.stockAkhir ?? 0
+      if (available < line.quantity) {
+        throw new InsufficientStockError(productId, available, line.quantity, line.name)
       }
     }
   }

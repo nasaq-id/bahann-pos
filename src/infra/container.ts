@@ -29,6 +29,7 @@ import { CreateProductUseCase } from '@/use-cases/product/CreateProductUseCase'
 import { UpdateProductUseCase } from '@/use-cases/product/UpdateProductUseCase'
 import { DeleteProductUseCase } from '@/use-cases/product/DeleteProductUseCase'
 import { AdjustStockUseCase } from '@/use-cases/stock/AdjustStockUseCase'
+import { FillStockAtCounterUseCase } from '@/use-cases/stock/FillStockAtCounterUseCase'
 import { ListStockUseCase } from '@/use-cases/stock/ListStockUseCase'
 import { GetProfileUseCase } from '@/use-cases/auth/GetProfileUseCase'
 import { UpdateProfileUseCase } from '@/use-cases/auth/UpdateProfileUseCase'
@@ -119,6 +120,7 @@ export const container = {
 
   // ── Stock Use Cases ──
   adjustStockUseCase: () => new AdjustStockUseCase(container.dailyStockRepo(), container.productRepo()),
+  fillStockAtCounterUseCase: () => new FillStockAtCounterUseCase(container.dailyStockRepo(), container.productRepo()),
   listStockUseCase: () =>
     new ListStockUseCase(container.productRepo(), container.dailyStockRepo(), container.stockMovementRepo()),
 
