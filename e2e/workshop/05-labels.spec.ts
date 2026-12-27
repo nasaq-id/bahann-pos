@@ -3,7 +3,9 @@ import { ITEMS, t } from './helpers'
 
 test('select products, print A4 labels, and lay out a custom sheet', async ({ page }) => {
   await page.goto('/products')
+  // Searched first: the list is 25 a page by name, and products other specs leave can push these off page one.
   for (const item of [ITEMS.oil, ITEMS.sparkPlug]) {
+    await page.getByPlaceholder(t('products.filter.search')).fill(item.name)
     await page.locator('tr', { hasText: item.name }).getByRole('checkbox').check()
   }
   await page.getByRole('button', { name: t('products.labels.print') }).click()

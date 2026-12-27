@@ -19,7 +19,8 @@ whatever was not yet replicated when that disk dies. Instead:
 - **The server applies operations in order, once each** (`workshop.offline.push`,
   `src/server/routers/workshopOffline.ts`). `offline_ops` (migration 057) records every op id; a
   replay after a lost response gets the stored outcome. Notes, customers and sales carry the ids
-  made on the PC, so nothing is created twice.
+  made on the PC, so nothing is created twice. A stock fill carries its op id down to the stock movement
+  (migration 088), so it counts once even if the server stopped between applying it and marking it done.
 - **The server stays the source of truth** for stock, stamps, reports and member codes.
 
 ## What works without internet

@@ -20,6 +20,34 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-28 · Price history with reasons, an offline fill applied once, notices shown once
+
+**Environment:** local Supabase (Docker) with migrations 087 and 088, `next dev -p 3123` in the E2E worktree,
+`playwright.workshop.config.ts --workers=1`.
+
+**What changed:** `product_price_history` (087) is written by a trigger on `products` in the same transaction as the
+price or cost change (who, the real person behind an impersonation, why, from where, old and new; append-only).
+The product form asks for a reason when an amount already set changes; an Excel import records each product under
+one import id; the owner's notices list both. 088 keys an offline stock fill on its id (F12 in
+`docs/ACID_AUDIT_REPORT.md`).
+
+**Checks in SQL (local):** a price change through the helper columns wrote one row (`product_form`, reason, +1000)
+and left the helper columns empty; a name-only update wrote none; an UPDATE of the history was refused
+(`append-only`); `price_change_notices` gave one line per form change and one per import (3 products);
+`stock_record_movement` with the same fill id twice returned `3 → 7` both times and kept one movement; a fill id on
+a `receive` was refused (`INVALID_STOCK_CHANGE`).
+
+**Spec 25** (`25-price-history`): 3/3 passed. Spec 23, 24 and 08 rerun: passed.
+
+**Bugs found:**
+- CI on 59522d8 (release of 086): spec 23 "counter" failed: the dialog showed `2106490`, the last 7 of 13 digits.
+  `keyboard.type` waits for the page between keys; on a busy runner the wait passed the wedge's 50 ms gap. A real
+  scanner's keys carry the time they were pressed, so the counter is not affected. The spec now sends a blurred
+  scan as one burst of key events (1f1b051).
+- Tembusan Kasir showed every notice twice: the older-page query without `before` shares the first page's cache key,
+  so the first page was appended again (since 070). Fixed in 48df2dd; spec 25 checks the line shows once.
+- The edit dialog's save button is "Simpan perubahan" (`products.form.update`), not `products.form.save`.
+
 ## 2026-12-26 · Offline sales: the offline flag alone no longer lifts the stock check
 
 Why: found while checking the 24 Dec cashier fixes: `transactions.create` with `offline: true` skipped the stock

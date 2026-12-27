@@ -18,7 +18,7 @@ test('offline: two sales cannot sell the same last units twice', async ({ page, 
   await page.goto('/pos/sales')
   // Tiles are buttons in the grid view; the view a previous spec chose is kept in the browser.
   await page.getByRole('button', { name: t('pos.view.grid') }).click()
-  const tile = page.locator('button.btn-tile', { hasText: ITEMS.sparkPlug.name.split(' ')[0] }).first()
+  const tile = page.locator('button.btn-tile', { hasText: ITEMS.sparkPlug.name }).first()
   await expect(tile).toContainText(/Sisa 2|Stok 2/)
 
   await context.setOffline(true)

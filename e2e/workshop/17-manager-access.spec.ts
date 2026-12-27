@@ -84,7 +84,13 @@ test('store manager: runs the store (catalogue, reports, approvals) but not its 
     itemType: 'PRODUCT',
     stockBehavior: 'TRACKED',
   })
-  await trpcMutation(r, 'products.update', { id: created.id, sku, name: 'Produk uji kepala toko', price: 13_000 })
+  await trpcMutation(r, 'products.update', {
+    id: created.id,
+    sku,
+    name: 'Produk uji kepala toko',
+    price: 13_000,
+    priceReason: 'Uji kepala toko',
+  })
   await trpcMutation(r, 'products.delete', { id: created.id })
 
   // ... and not the store's settings, team or outlets.

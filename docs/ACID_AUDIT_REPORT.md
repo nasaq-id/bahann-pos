@@ -288,6 +288,7 @@ Semua hanya bisa dipanggil `service_role`. Hak akses ini dicek di skema dan di p
 - Lokasi: `workshopOffline.ts:225–257`.
 - Kalau proses mati setelah commit tetapi sebelum ditandai `done`, operasi diambil alih setelah 2 menit dan dijalankan ulang.
 - Saat ini aman karena tiap operasi aman diulang, misalnya `payCash` mengecek nota sudah `paid` di `:121`. Pengecualiannya kasus F2.
+- **Pembaruan 28 Des 2026:** isi stok offline (`stock.fill`, migrasi 086) ternyata tidak aman diulang: setelah diambil alih, barangnya tercatat masuk dua kali. Ditutup oleh migrasi 088: id isian dikirim ke `stock_record_movement` sebagai `reference_id`, isian dengan id yang sama mengembalikan hasil yang sudah tercatat, dan indeks unik menolak yang kedua. Penandaan `done` yang gagal kini dicatat di log, bukan diam. Operasi lain tetap aman diulang (dicek satu per satu).
 
 **F13. `audit_logs` best-effort** — Low, [Kode].
 
