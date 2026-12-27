@@ -140,12 +140,13 @@ test('product form: a changed price asks for a reason, and is saved with it', as
   await expect(reason).toBeVisible()
 
   // The field is required: an empty one keeps the dialog open.
-  await form.getByRole('button', { name: t('products.form.save') }).click()
-  await expect(form).toBeVisible()
+  await form.getByRole('button', { name: t('products.form.update') }).click()
+  await expect(form.getByText(t('products.form.priceReasonRequired'))).toBeVisible()
+  await expect(reason).toBeFocused()
 
   await reason.fill('Harga pesaing turun')
   await page.screenshot({ path: 'test-results/screens/alasan-ubah-harga.png' })
-  await form.getByRole('button', { name: t('products.form.save') }).click()
+  await form.getByRole('button', { name: t('products.form.update') }).click()
   await expect(form).toBeHidden()
 
   const notice = (await priceNotices(page)).find((n) => n.details.productName === product.name)
@@ -153,6 +154,9 @@ test('product form: a changed price asks for a reason, and is saved with it', as
 
   // The owner's notices page shows it.
   await page.goto('/notices')
-  await expect(page.getByText(new RegExp(`Harga ${product.name} diubah`))).toBeVisible()
-  await expect(page.getByText('Harga pesaing turun')).toBeVisible()
+  // Once: the first page used to be shown again as the older one.
+  await expect(page.getByText(new RegExp(`Harga ${product.name} diubah`))).toHaveCount(1)
+  await expect(
+    page.getByRole('listitem').filter({ hasText: product.name }).getByText('Harga pesaing turun'),
+  ).toBeVisible()
 })

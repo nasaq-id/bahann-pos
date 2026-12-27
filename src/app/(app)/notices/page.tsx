@@ -22,6 +22,9 @@ export default function NoticesPage() {
   const [older, setOlder] = useState<Notice[]>([])
   const { data, isLoading, error, refetch } = trpc.notices.list.useQuery({ limit: 50 }, { retry: false })
   const more = trpc.notices.list.useQuery({ limit: 50, before }, { enabled: !!before, retry: false })
+  // Without `before` this query's key is the first page's ({ before: undefined } drops out of the key), so its
+  // cached data is the first page: read it only once an older page was asked for, or every notice shows twice.
+  const olderPage = before ? more.data : undefined
   const markSeen = trpc.notices.markSeen.useMutation({ onSuccess: () => utils.notices.unread.invalidate() })
   const loaded = !!data
 
@@ -32,18 +35,18 @@ export default function NoticesPage() {
   }, [loaded])
 
   useEffect(() => {
-    if (more.data)
+    if (olderPage)
       setOlder((list) => [
         ...list,
-        ...more.data.notices.filter(
+        ...olderPage.notices.filter(
           (n) => !list.some((o) => o.at === n.at && o.transactionId === n.transactionId && o.kind === n.kind),
         ),
       ])
-  }, [more.data])
+  }, [olderPage])
 
   const notices = [...(data?.notices ?? []), ...older]
   const last = notices[notices.length - 1]
-  const lastPage = more.data ?? data
+  const lastPage = olderPage ?? data
   return (
     <div className="space-y-4 md:space-y-6">
       <PageHeader title={t('notices.title')} subtitle={t('notices.subtitle')} />

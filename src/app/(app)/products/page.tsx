@@ -238,6 +238,7 @@ function ProductFormModal({
   const isPending = createProduct.isPending || updateProduct.isPending
   const [formError, setFormError] = useState('')
   const [priceReason, setPriceReason] = useState('')
+  const [priceReasonError, setPriceReasonError] = useState('')
   // Changing a selling price or cost already set needs a reason, kept in the price history (migration 087).
   const needsPriceReason =
     !!product &&
@@ -287,7 +288,8 @@ function ProductFormModal({
 
       if (product) {
         if (needsPriceReason && !priceReason.trim()) {
-          setFormError(t('products.form.priceReasonRequired'))
+          setPriceReasonError(t('products.form.priceReasonRequired'))
+          document.querySelector<HTMLInputElement>('[data-testid="product-price-reason"]')?.focus()
           return
         }
         if (needsPriceReason) data.priceReason = priceReason.trim()
@@ -515,13 +517,16 @@ function ProductFormModal({
               {needsPriceReason && (
                 <div className="sm:col-span-2">
                   <Input
-                    label={t('products.form.priceReason')}
+                    label={`${t('products.form.priceReason')} *`}
                     value={priceReason}
-                    onChange={(e) => setPriceReason(e.target.value)}
+                    onChange={(e) => {
+                      setPriceReason(e.target.value)
+                      setPriceReasonError('')
+                    }}
+                    error={priceReasonError || undefined}
                     placeholder={t('products.form.priceReasonPlaceholder')}
                     maxLength={PRICE_REASON_MAX}
                     data-testid="product-price-reason"
-                    required
                     fullWidth
                   />
                 </div>
