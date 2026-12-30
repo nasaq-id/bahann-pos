@@ -77,6 +77,7 @@ import { useToast } from '@/components/ui/Toast'
 import { AssignBarcodeModal } from '@/components/products/AssignBarcodeModal'
 import { matchesSearch, searchWords } from '@/lib/products/productSearch'
 import { CLEAR_UNDO_MS, canUndoClear, quantityAllowed, type ClearedCart } from '@/lib/pos/cartRules'
+import { scanFeedback } from '@/lib/scanFeedback'
 
 /** Product cards drawn at once; the rest are reached by searching or scanning. */
 // The product list shows a page of this many at a time; search and scan still cover the whole catalogue.
@@ -803,6 +804,7 @@ export default function SalesTransactionPage() {
   const handleBarcodeScan = (barcode: string) => {
     setIsScannerOpen(false)
     const product = findByCode(barcode)
+    scanFeedback(product ? 'found' : 'unknown')
     if (!product) {
       // Online, an unknown code can be put on its item here and now (AssignBarcodeModal); offline only the message.
       if (typeof navigator === 'undefined' || navigator.onLine) {

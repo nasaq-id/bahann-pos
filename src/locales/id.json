@@ -2542,5 +2542,8 @@
   "products.stats.filter": "Filter",
 
   "opname.onNotes": "+{n} di nota servis terbuka (sudah terpasang, jangan dihitung)",
-  "opname.unsent": "{devices} perangkat kasir masih menyimpan {items} transaksi offline yang belum terkirim. Sambungkan perangkat itu ke internet dulu sampai terkirim, baru selesaikan opname, supaya stoknya tidak terpotong dua kali."
+  "opname.unsent": "{devices} perangkat kasir masih menyimpan {items} transaksi offline yang belum terkirim. Sambungkan perangkat itu ke internet dulu sampai terkirim, baru selesaikan opname, supaya stoknya tidak terpotong dua kali.",
+
+  "shift.stale": "Shift ini dibuka sejak {date} ({days} hari lalu) dan belum ditutup. Tutup shift dan hitung kas dulu, lalu buka shift baru untuk hari ini, supaya uang kas tiap hari tidak tercampur.",
+  "shift.staleShort": "belum ditutup sejak {days} hari lalu"
 }

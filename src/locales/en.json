@@ -2542,5 +2542,8 @@
   "products.stats.filter": "Filter",
 
   "opname.onNotes": "+{n} on open service notes (already fitted, do not count them)",
-  "opname.unsent": "{devices} cashier device(s) still hold {items} offline transaction(s) not sent yet. Bring them online until they are sent before you finish the count, so their stock is not taken twice."
+  "opname.unsent": "{devices} cashier device(s) still hold {items} offline transaction(s) not sent yet. Bring them online until they are sent before you finish the count, so their stock is not taken twice.",
+
+  "shift.stale": "This shift has been open since {date} ({days} day(s) ago). Close it and count the cash, then open a new shift for today, so each day's cash stays apart.",
+  "shift.staleShort": "open since {days} day(s) ago"
 }

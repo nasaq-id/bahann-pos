@@ -45,6 +45,7 @@ import type { DiscountJustification, ManualDiscount } from '@/domain/sales/manua
 import { matchesSearch, searchWords } from '@/lib/products/productSearch'
 import { StockFillModal, type StockFillTarget } from '@/components/pos/StockFillModal'
 import { canOpenRoute } from '@/lib/rbac/routes'
+import { scanFeedback } from '@/lib/scanFeedback'
 
 interface Props {
   noteId: string
@@ -376,8 +377,11 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
 
   const submitSearch = async () => {
     const pick = findByCode(search)
-    if (pick) await addProduct(pick.id)
-    else if (/^[0-9A-Za-z-]{8,}$/.test(search.trim()) && /\d/.test(search)) {
+    if (pick) {
+      scanFeedback('found')
+      await addProduct(pick.id)
+    } else if (/^[0-9A-Za-z-]{8,}$/.test(search.trim()) && /\d/.test(search)) {
+      scanFeedback('unknown')
       notFound(search)
       setSearch('')
     } else if (search.trim()) showToast(t('workshop.note.notFound').replace('{code}', search.trim()), 'error')
@@ -386,6 +390,7 @@ export function NoteEditor({ noteId, catalog, station, online, onBack, inModal =
   const onScan = async (code: string) => {
     setScannerOpen(false)
     const p = findByCode(code)
+    scanFeedback(p ? 'found' : 'unknown')
     if (p) await addProduct(p.id)
     else notFound(code)
   }

@@ -20,6 +20,7 @@ import { formatDateTime } from '@/lib/utils'
 import { friendlyError } from '@/lib/errors/friendlyError'
 import { businessDate } from '@/lib/business/timezone'
 import { opnameDifference, parseCount } from '@/domain/stock/opname'
+import { scanFeedback } from '@/lib/scanFeedback'
 
 type Status = 'counting' | 'posted' | 'cancelled'
 const STATUS_PILL: Record<Status, string> = {
@@ -497,6 +498,9 @@ function OpnameDetail({ id, onBack }: { id: string; onBack: () => void }) {
     const exact = list.filter((p) => (p.sku ?? '').toLowerCase() === code)
     const found = list.filter((p) => p.name.toLowerCase().includes(code) || (p.sku ?? '').toLowerCase().includes(code))
     const target = exact.length === 1 ? exact[0] : found.length === 1 ? found[0] : null
+    // Several matches for a typed name is not a failed scan: only no match at all sounds wrong.
+    if (target) scanFeedback('found')
+    else if (found.length === 0) scanFeedback('unknown')
     if (!target) return
     setFilter('all')
     // The row may be drawn a few frames later (the list just arrived, the filter just changed). The table (desktop)

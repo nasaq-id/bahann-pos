@@ -20,6 +20,21 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-30 · Cashier audit leftovers: quick cash, scan beep, shift left open, local
+
+From the same audit, each checked in the code first; all three were real.
+
+- **Quick cash** stopped at 200rb (`CashPaymentDisplay`, fixed 20rb/50rb/100rb/200rb, greyed out below the total), so a
+  workshop bill of Rp325.000 only had "Uang Pas". Now `cashSuggestions` (`src/lib/payment/cashSuggestions.ts`) offers the
+  total rounded up to the notes (325rb → 330rb, 340rb, 350rb, 400rb), at most five times the bill. Unit tests; specs 01,
+  10, 12, 13, 19 (cash payments) passed, 7/7.
+- **Scan sound**: none anywhere. `scanFeedback` (`src/lib/scanFeedback.ts`, Web Audio, no file) beeps once for a known
+  code and twice low for an unknown one, with a short vibration on phones: quick cashier, service note, stock opname.
+- **Shift left open**: nothing warned. `shiftOpenDays` (`src/domain/shift/staleShift.ts`, store days in WIB) puts a
+  warning in the shift modal and an amber "!" with the label "belum ditutup sejak n hari lalu" on the top-bar button.
+  Checked on the local test owner, whose shift opened 24 Dec: "Shift ini dibuka sejak 24 Des, 20.42 (6 hari lalu)…".
+  The local dev service worker kept serving an old chunk until it was unregistered.
+
 ## 2026-12-30 · Stock opname takes nothing twice (migration 090), local
 
 **Found by** an audit by another agent (code reading, not run): goods that left the shelf before it was counted were

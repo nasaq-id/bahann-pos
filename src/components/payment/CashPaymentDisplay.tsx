@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/Button'
 import { ModalFooter } from '@/components/ui/ModalFooter'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { cashLabel, cashSuggestions } from '@/lib/payment/cashSuggestions'
 
 interface CashPaymentDisplayProps {
   amount: number
@@ -11,8 +12,6 @@ interface CashPaymentDisplayProps {
   onCancel?: () => void
   loading?: boolean
 }
-
-const QUICK_AMOUNTS = [20000, 50000, 100000, 200000]
 
 function formatRupiah(n: number) {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(n)
@@ -29,13 +28,8 @@ export function CashPaymentDisplay({ amount, onConfirm, onCancel, loading }: Cas
   const exact = Math.ceil(amount)
   const isEnough = cashGiven >= amount
 
-  // Smart quick amounts: show denominations >= amount, plus extras
-  const smartQuickAmounts = QUICK_AMOUNTS.filter((d) => d >= amount)
-  // Also add the exact amount if not already in the list
-  const displayAmounts =
-    smartQuickAmounts.length > 0
-      ? smartQuickAmounts
-      : QUICK_AMOUNTS.filter((_, i) => i >= QUICK_AMOUNTS.findIndex((d) => d >= amount / 2))
+  // Round amounts above this total (a fixed 20rb–200rb row left a workshop bill with "Uang Pas" only).
+  const quickAmounts = cashSuggestions(amount)
 
   function selectQuick(val: number) {
     setCashGiven(val)
@@ -80,15 +74,9 @@ export function CashPaymentDisplay({ amount, onConfirm, onCancel, loading }: Cas
           >
             Uang Pas
           </button>
-          {QUICK_AMOUNTS.map((val) => (
-            <button
-              type="button"
-              key={val}
-              onClick={() => selectQuick(val)}
-              disabled={val < amount}
-              className={tile(cashGiven === val)}
-            >
-              {val >= 1000 ? `${val / 1000}rb` : val}
+          {quickAmounts.map((val) => (
+            <button type="button" key={val} onClick={() => selectQuick(val)} className={tile(cashGiven === val)}>
+              {cashLabel(val)}
             </button>
           ))}
         </div>

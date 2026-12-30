@@ -13,6 +13,8 @@ import { formatCurrency, formatDateTime } from '@/lib/utils'
 import { friendlyError } from '@/lib/errors/friendlyError'
 import { hasPermission, PERMISSIONS } from '@/lib/rbac/permissions'
 import { useSavedRole } from '@/lib/rbac/useSavedRole'
+import { shiftOpenDays } from '@/domain/shift/staleShift'
+import { Banner } from '@/components/ui/Banner'
 
 interface PendingShift {
   id: string
@@ -328,6 +330,13 @@ export function ShiftModal({ open, onClose }: { open: boolean; onClose: () => vo
 
             {active && (
               <>
+                {shiftOpenDays(active.opened_at) > 0 && (
+                  <Banner tone="warning">
+                    {t('shift.stale')
+                      .replace('{date}', formatDateTime(active.opened_at))
+                      .replace('{days}', String(shiftOpenDays(active.opened_at)))}
+                  </Banner>
+                )}
                 <div className="grid grid-cols-3 gap-2 text-sm">
                   <div className="rounded-xl bg-surface-soft p-3">
                     <p className="flex items-center gap-1 text-xs text-muted">
