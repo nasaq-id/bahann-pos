@@ -122,6 +122,9 @@ test('quick cashier: an empty product opens "fill in stock first", online and of
   // Offline: kept on the device, counts at once, and sent before the sale when back online.
   await page.evaluate(() => localStorage.removeItem('lakupos-cart'))
   await page.reload()
+  // The reload resolves before the app has its store profile; cut the connection only once the counter is drawn,
+  // or the layout waits for the profile forever (CI run 52783062243 went offline 1.8 s after the reload).
+  await expect(page.getByPlaceholder(t('pos.search.placeholder'))).toBeVisible()
   await context.setOffline(true)
   await searchAndPick(page, offline.name)
   await expect(modal).toContainText(t('pos.stockFill.recordedOffline').slice(0, 30))

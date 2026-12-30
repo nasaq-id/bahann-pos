@@ -34,6 +34,12 @@ From the same audit, each checked in the code first; all three were real.
   warning in the shift modal and an amber "!" with the label "belum ditutup sejak n hari lalu" on the top-bar button.
   Checked on the local test owner, whose shift opened 24 Dec: "Shift ini dibuka sejak 24 Des, 20.42 (6 hari lalu)…".
   The local dev service worker kept serving an old chunk until it was unregistered.
+- **CI run 52783062243** (commit 2231460): every job green but E2E, where `24-counter-stock-fill` "quick cashier: an
+  empty product…" timed out on a blank spinner. The trace shows the test cut the connection 1.8 s after `page.reload()`,
+  before `businessProfile.getMyProfile` answered, and the layout waits for that profile. A race in the test, not in the
+  change: it now waits for the counter's search field before going offline (the other offline specs already wait for the
+  page). Locally afterwards 8 of 9 runs passed; the one failure came in the first batch right after a cold dev-server
+  start, on a `toContainText`, and its report was overwritten before it was read.
 
 ## 2026-12-30 · Stock opname takes nothing twice (migration 090), local
 
