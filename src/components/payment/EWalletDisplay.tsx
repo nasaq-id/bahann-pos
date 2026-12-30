@@ -12,6 +12,8 @@ import { formatCurrency } from '@/lib/utils'
 const EXPIRED = 'expired'
 
 interface EWalletDisplayProps {
+  /** The store's e-wallet number from the checkout's answer (`displayDetails.phone`), there as soon as it opens. */
+  phone?: string | null
   amount: number
   transactionId: string
   expiresAt?: Date
@@ -24,10 +26,12 @@ const WALLETS = [
   { name: 'DANA', dot: 'bg-blue-500', color: 'from-blue-500 to-blue-600' },
 ]
 
-export function EWalletDisplay({ amount, transactionId, expiresAt, onCancel, onConfirm }: EWalletDisplayProps) {
+export function EWalletDisplay({ phone, amount, transactionId, expiresAt, onCancel, onConfirm }: EWalletDisplayProps) {
   const { t } = useLanguage()
   const { data: settings } = trpc.payments.getSettings.useQuery()
-  const ewalletPhone = settings?.ewallet.phone || process.env.NEXT_PUBLIC_SUPPORT_WA || '-'
+  // Only the store's own number: never another number while the settings load or when they fail (the customer would
+  // send the money there).
+  const ewalletPhone = phone?.trim() || settings?.ewallet.phone?.trim() || ''
 
   const [copied, setCopied] = useState<string | null>(null)
   const [timeRemaining, setTimeRemaining] = useState<string>('')
@@ -85,23 +89,29 @@ export function EWalletDisplay({ amount, transactionId, expiresAt, onCancel, onC
             <p className="mb-1 text-sm text-white/85">
               {t('payment.ewallet.sendTo').replace('{wallet}', selectedWallet)}
             </p>
-            <div className="flex items-center justify-between bg-white/10 rounded-lg p-3">
-              <p className="text-base md:text-2xl font-mono font-bold tracking-wider">{ewalletPhone}</p>
-              <button
-                onClick={() => copyToClipboard(ewalletPhone, 'phone')}
-                className="inline-flex items-center gap-1.5 min-h-10 rounded-full bg-white/20 px-3 transition-colors hover:bg-white/30 text-sm"
-              >
-                {copied === 'phone' ? (
-                  <>
-                    <Check className="w-4 h-4" /> {t('payment.copied')}
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-4 h-4" /> {t('payment.copy')}
-                  </>
-                )}
-              </button>
-            </div>
+            {!ewalletPhone ? (
+              <p className="rounded-lg bg-white/10 p-3 text-sm font-semibold" role="alert">
+                {t('payment.ewallet.noPhone')}
+              </p>
+            ) : (
+              <div className="flex items-center justify-between bg-white/10 rounded-lg p-3">
+                <p className="text-base md:text-2xl font-mono font-bold tracking-wider">{ewalletPhone}</p>
+                <button
+                  onClick={() => copyToClipboard(ewalletPhone, 'phone')}
+                  className="inline-flex items-center gap-1.5 min-h-10 rounded-full bg-white/20 px-3 transition-colors hover:bg-white/30 text-sm"
+                >
+                  {copied === 'phone' ? (
+                    <>
+                      <Check className="w-4 h-4" /> {t('payment.copied')}
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4" /> {t('payment.copy')}
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -173,7 +183,7 @@ export function EWalletDisplay({ amount, transactionId, expiresAt, onCancel, onC
           </Button>
         )}
         {onConfirm && (
-          <Button variant="primary" size="xl" onClick={onConfirm}>
+          <Button variant="primary" size="xl" onClick={onConfirm} disabled={!ewalletPhone}>
             {t('payment.transfer.confirm')}
           </Button>
         )}

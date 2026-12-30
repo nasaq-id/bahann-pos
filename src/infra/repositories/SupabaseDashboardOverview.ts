@@ -1,4 +1,5 @@
 import { supabaseAdmin as supabase } from '../supabase/server'
+import { saleMethod, type SalePaymentCode } from '@/domain/sales/saleMethod'
 import { buildOverview, type DashboardOverview, type SaleRow } from '@/domain/dashboard/overview'
 import { BUSINESS_TIMEZONE, addDays, businessDate, startOfBusinessDay } from '@/lib/business/timezone'
 
@@ -10,6 +11,15 @@ const hourFormatter = new Intl.DateTimeFormat('en-GB', {
   hour: '2-digit',
   hourCycle: 'h23',
 })
+
+/** The method codes of a sale's embedded payments (`payments(status, method:payment_methods(code))`). */
+function paymentCodes(embedded: unknown): SalePaymentCode[] {
+  const one = <T>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null))
+  return ((embedded as Row[] | null) ?? []).map((p) => ({
+    code: (one(p.method as Row | Row[] | null)?.code as string | null | undefined) ?? null,
+    status: (p.status as string | null) ?? null,
+  }))
+}
 
 function fail(what: string, error: { message: string }): never {
   throw new Error(`Failed to ${what}: ${error.message}`)
@@ -23,6 +33,7 @@ async function fetchSales(tenantId: string, outletIds: string[], fromIso: string
       .from('transactions')
       .select(
         `id, transaction_id, total_amount, payment_method, created_at, customer_id, service_order_id,
+        payments(status, method:payment_methods(code)),
         items:transaction_items(product_id, product_name, quantity, line_total, unit_cost, product:products(item_type, category))`,
       )
       .eq('tenant_id', tenantId)
@@ -38,7 +49,7 @@ async function fetchSales(tenantId: string, outletIds: string[], fromIso: string
         id: t.id as string,
         number: (t.transaction_id as string | null) ?? '',
         total: Number(t.total_amount ?? 0),
-        paymentMethod: (t.payment_method as string | null) ?? null,
+        paymentMethod: saleMethod(t.payment_method as string | null, paymentCodes(t.payments)),
         createdAt: t.created_at as string,
         customerId: (t.customer_id as string | null) ?? null,
         serviceOrderId: (t.service_order_id as string | null) ?? null,
@@ -72,7 +83,8 @@ async function fetchRefunds(tenantId: string, outletIds: string[], fromIso: stri
       .from('transaction_refunds')
       .select(
         `id, amount, created_at,
-        sale:transactions!transaction_id!inner(transaction_id, payment_method, customer_id, outlet_id),
+        sale:transactions!transaction_id!inner(transaction_id, payment_method, customer_id, outlet_id,
+          payments(status, method:payment_methods(code))),
         items:transaction_refund_items(quantity, amount, restock,
           item:transaction_items!transaction_item_id(product_id, product_name, unit_cost, product:products(item_type, category)))`,
       )
@@ -92,7 +104,7 @@ async function fetchRefunds(tenantId: string, outletIds: string[], fromIso: stri
       id: r.id as string,
       number: (sale.transaction_id as string | null) ?? '',
       total: -Number(r.amount ?? 0),
-      paymentMethod: (sale.payment_method as string | null) ?? null,
+      paymentMethod: saleMethod(sale.payment_method as string | null, paymentCodes(sale.payments)),
       createdAt: r.created_at as string,
       customerId: (sale.customer_id as string | null) ?? null,
       serviceOrderId: null,

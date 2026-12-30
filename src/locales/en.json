@@ -1874,6 +1874,7 @@
   "payment.transfer.checkFirst": "Confirm only once the money has arrived (check the account statement or the bank notification). The customer's screen alone is not enough.",
   "payment.transfer.confirm": "Money received, confirm",
   "payment.ewallet.sendTo": "Send to the {wallet} number",
+  "payment.ewallet.noPhone": "The store's e-wallet number is not set. Fill it in under Settings → Payments, or pick another method.",
   "payment.ewallet.step1": "The customer opens {wallet}",
   "payment.ewallet.step2": "Send to number",
   "receipt.method": "Payment",

@@ -1874,6 +1874,7 @@
   "payment.transfer.checkFirst": "Konfirmasi hanya setelah dana benar-benar masuk (cek mutasi rekening atau notifikasi bank). Bukti di HP pelanggan saja belum cukup.",
   "payment.transfer.confirm": "Dana masuk, konfirmasi",
   "payment.ewallet.sendTo": "Kirim ke nomor {wallet}",
+  "payment.ewallet.noPhone": "Nomor e-wallet toko belum diisi. Isi di Pengaturan → Pembayaran, atau pilih metode lain.",
   "payment.ewallet.step1": "Pelanggan membuka aplikasi {wallet}",
   "payment.ewallet.step2": "Kirim ke nomor",
   "receipt.method": "Metode Bayar",

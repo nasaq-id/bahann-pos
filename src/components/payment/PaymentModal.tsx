@@ -551,6 +551,7 @@ export function PaymentModal({
       {/* Step: E-Wallet Display */}
       {step === 'ewallet' && paymentResult && (
         <EWalletDisplay
+          phone={typeof paymentResult.displayDetails?.phone === 'string' ? paymentResult.displayDetails.phone : null}
           amount={amount}
           transactionId={transactionId}
           expiresAt={paymentResult.expiresAt}

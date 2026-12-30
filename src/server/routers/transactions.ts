@@ -25,7 +25,8 @@ import {
   canViewReports,
 } from '@/server/lib/tenant'
 import { withoutCostFields } from '@/server/lib/costFields'
-import { cardKindBySale, serviceNoteOfSale } from '@/server/lib/saleMethodDetail'
+import { methodDetailBySale, serviceNoteOfSale } from '@/server/lib/saleMethodDetail'
+import { REFINABLE_KINDS } from '@/domain/sales/saleMethod'
 import { offlinePlanCeiling } from '@/domain/sales/offlineSale'
 import { container } from '@/infra/container'
 import { endOfBusinessDay, startOfBusinessDay, toRangeEnd, toRangeStart } from '@/lib/business/timezone'
@@ -588,11 +589,12 @@ export const transactionsRouter = router({
     } catch {
       throw new TRPCError({ code: 'NOT_FOUND', message: 'Transaction not found' })
     }
-    const cardKind =
-      sale.paymentMethod === 'card' ? (await cardKindBySale(tenantId, [sale.id])).get(sale.id) : undefined
+    const detail = REFINABLE_KINDS.has(sale.paymentMethod)
+      ? (await methodDetailBySale(tenantId, [sale.id])).get(sale.id)
+      : undefined
     // A service note's sale reprints with its plate, mechanic and member, as the receipt at payment did.
     const workshop = await serviceNoteOfSale(tenantId, sale.id)
-    return { ...sale, paymentMethod: cardKind ?? sale.paymentMethod, workshop }
+    return { ...sale, paymentMethod: detail ?? sale.paymentMethod, workshop }
   }),
 
   /**
@@ -712,16 +714,16 @@ export const transactionsRouter = router({
           if (pendingError) throw new Error(`Failed to read pending approvals: ${pendingError.message}`)
           for (const p of pending ?? []) if (p.transaction_id) waiting.set(p.transaction_id, p.action_type)
         }
-        // A card sale says which card (debit / credit) its payment was.
-        const cardKinds = await cardKindBySale(
+        // A card sale says which card (debit / credit) its payment was, an e-wallet sale whether it was QRIS.
+        const details = await methodDetailBySale(
           tenantId,
-          page.transactions.filter((tx) => tx.paymentMethod === 'card').map((tx) => tx.id),
+          page.transactions.filter((tx) => REFINABLE_KINDS.has(tx.paymentMethod)).map((tx) => tx.id),
         )
         return {
           ...page,
           transactions: page.transactions.map((tx) => ({
             ...tx,
-            paymentMethod: cardKinds.get(tx.id) ?? tx.paymentMethod,
+            paymentMethod: details.get(tx.id) ?? tx.paymentMethod,
             pendingApproval: waiting.get(tx.id) ?? null,
           })),
         }

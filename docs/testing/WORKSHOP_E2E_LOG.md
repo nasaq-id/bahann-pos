@@ -20,6 +20,45 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-30 · Every payment method on production, through the cashier screen
+
+**Environment.** Production (https://lakupos.vercel.app), Chrome driven over CDP (chrome-devtools MCP, visible tab),
+a new throwaway store "Uji Pembayaran Produksi (test)" registered through the app (`ci+bayar-prod-…@lakupos.test`,
+RETAIL, plan free, email verified with its own link). Set up through the API: one tracked item "Barang Uji Bayar"
+Rp12.000 with 50 in stock, bank "BANK UJI", e-wallet 081200000000, a made-up static QRIS (tag 26 `ID.UJI.LAKUPOS`,
+valid CRC), all six methods switched on, a shift opened with Rp100.000. The database was only read.
+
+| # | Flow (Kasir → Bayar) | Expected | Result |
+|---|---|---|---|
+| P1 | Tunai, 20rb handed over | receipt TUNAI, change 8.000, stock −1 | ✅ TRX-MY9Y3U9E-8B5X6, 50 → 49, shift cash +12.000 |
+| P2 | Kartu Debit, approval code 123456 | receipt KARTU DEBIT, stock −1 | ✅ TRX-MY9Y4YA4-OZM2L, 1,8 s |
+| P3 | Kartu Kredit, no code | receipt KARTU KREDIT, stock −1 | ✅ TRX-MY9Y53JN-ZURZB, 1,8 s |
+| P4 | Transfer: account shown, "Dana masuk, konfirmasi" | stock held while waiting, then paid | ✅ TRX-MY9Y57FM-AXSJB, BANK UJI shown, held 47 → 46 before confirming |
+| P5 | E-Wallet: number shown, confirm | the store's number, stock held, paid | ⚠️ TRX-MY9Y5E0I-YLCAY paid and stock right, **but the first screen showed the support WhatsApp number** (see below) |
+| P6 | QRIS: QR with the amount, confirm locked until a reference is typed | paid with the reference | ✅ TRX-MY9Y5IWQ-6P9A6, reference UJIY5K44, unique code 0 |
+| P7 | QRIS opened then Batal | stock back, sale not counted, cart kept | ✅ TRX-MY9Y5NYZ-QZSEY voided, 44 → 43 → 44, cart still 1 item |
+| P8 | E-Wallet opened again then Batal | the store's number; stock back | ✅ TRX-MY9Y5PFL-H07QM, 081200000000 shown, stock back |
+| P9 | Production DB after the run | 6 completed + 2 voided, every payment with its own method, stock chain unbroken | ✅ payments: cash, debit_card, credit_card, bank_transfer, ewallet_manual, qris_static paid; 2 cancelled; 11 movements 50 → 44; daily sales 6 / Rp72.000 |
+
+Found and fixed (this commit):
+- `EWalletDisplay` showed `settings?.ewallet.phone || NEXT_PUBLIC_SUPPORT_WA`: until `payments.getSettings` had loaded
+  (first e-wallet payment after the page opens) the screen told the customer to send money to Laku POS's support
+  number, and kept it if the query failed. Now the number comes with the checkout's answer
+  (`displayDetails.phone`, as the bank account does), the settings are only a second source, and without a store
+  number the screen says so and the confirm button stays off; the support number is never shown
+  (`src/components/payment/__tests__/EWalletDisplay.test.tsx`).
+- A QRIS sale is stored with `transactions.payment_method = 'ewallet'` (and a debit or credit card as `card`), so
+  Transaksi listed QRIS as "E-wallet" and the dashboard's payment methods merged QRIS into e-wallet and both cards
+  into "Kartu". `saleMethod` (`src/domain/sales/saleMethod.ts`) names the method from the sale's payment row
+  (`qris_static` → qris, `debit_card` / `credit_card` → debit / credit, the paid payment first): the transactions list
+  and its export and the reprinted receipt through `methodDetailBySale`, the dashboard through an embed
+  `payments(status, method:payment_methods(code))` (one foreign key between the tables; checked read-only on
+  production). Older sales show right too; nothing stored changes.
+- A headless Playwright version of these flows (`e2e/payments-prod/`, not committed) failed on its own selectors
+  (dialog name), not on the app; the run above replaced it.
+
+---
+
 ## 2026-12-28 · Price history with reasons, an offline fill applied once, notices shown once
 
 **Environment:** local Supabase (Docker) with migrations 087 and 088, `next dev -p 3123` in the E2E worktree,
