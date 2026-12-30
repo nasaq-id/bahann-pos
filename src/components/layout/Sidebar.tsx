@@ -196,6 +196,7 @@ const PLAN_BADGE: Record<string, string> = {
   professional: 'bg-purple-100 text-purple-700',
   business: 'bg-orange-100 text-orange-700',
   enterprise: 'bg-red-100 text-red-700',
+  custom: 'bg-primary/10 text-primary',
 }
 const PLAN_LABEL: Record<string, string> = {
   free: 'Gratis',
@@ -204,6 +205,7 @@ const PLAN_LABEL: Record<string, string> = {
   professional: 'Pro',
   business: 'Business',
   enterprise: 'Enterprise',
+  custom: 'Custom',
 }
 
 interface SidebarProps {
