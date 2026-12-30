@@ -227,7 +227,10 @@ function OpnameDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const [confirm, setConfirm] = useState<'post' | 'cancel' | null>(null)
   const [exporting, setExporting] = useState(false)
   // What was typed for each product, kept here so the list answers at once; the server has the saved value.
-  const [counts, setCounts] = useState<Record<string, { counted: number; systemAtCount: number | null }>>({})
+  // onNotes: what the outlet's open service notes held of the product when it was counted (on motors, not on the shelf).
+  const [counts, setCounts] = useState<
+    Record<string, { counted: number; systemAtCount: number | null; onNotes: number }>
+  >({})
   const [saving, setSaving] = useState<Record<string, 'saving' | 'error'>>({})
   const seeded = useRef<string | null>(null)
 
@@ -236,7 +239,10 @@ function OpnameDetail({ id, onBack }: { id: string; onBack: () => void }) {
     seeded.current = opname.id
     setCounts(
       Object.fromEntries(
-        opname.lines.map((l) => [l.productId, { counted: l.counted, systemAtCount: l.systemAtCount }]),
+        opname.lines.map((l) => [
+          l.productId,
+          { counted: l.counted, systemAtCount: l.systemAtCount, onNotes: l.onNotesAtCount },
+        ]),
       ),
     )
   }, [opname])
@@ -257,7 +263,12 @@ function OpnameDetail({ id, onBack }: { id: string; onBack: () => void }) {
       setCounts((c) => {
         const next = { ...c }
         if (result.counted === null) delete next[productId]
-        else next[productId] = { counted: result.counted, systemAtCount: result.systemAtCount }
+        else
+          next[productId] = {
+            counted: result.counted,
+            systemAtCount: result.systemAtCount,
+            onNotes: result.onNotesAtCount,
+          }
         return next
       })
       setSaving((s) => {
@@ -460,7 +471,7 @@ function OpnameDetail({ id, onBack }: { id: string; onBack: () => void }) {
     : products
   const differs = (id: string) => {
     const c = counts[id]
-    return c !== undefined && opnameDifference(c.counted, c.systemAtCount) !== 0
+    return c !== undefined && opnameDifference(c.counted, c.systemAtCount, c.onNotes) !== 0
   }
   const rows = matched.filter((p) =>
     filter === 'todo'
@@ -471,6 +482,9 @@ function OpnameDetail({ id, onBack }: { id: string; onBack: () => void }) {
           ? differs(p.id)
           : true,
   )
+  // Parts on the outlet's open notes now (the field's own value once counted): the counter leaves them out of the
+  // count, they are on motors.
+  const onNotes = (id: string) => counts[id]?.onNotes ?? opname.onNotes[id] ?? 0
   const countedTotal = Object.keys(counts).length
   const changedTotal = Object.keys(counts).filter(differs).length
 
@@ -504,6 +518,13 @@ function OpnameDetail({ id, onBack }: { id: string; onBack: () => void }) {
     <div className="space-y-4 md:space-y-6">
       {header}
       <Banner tone="info">{t('opname.howTo')}</Banner>
+      {opname.unsent && (
+        <Banner tone="warning">
+          {t('opname.unsent')
+            .replace('{devices}', n(opname.unsent.devices))
+            .replace('{items}', n(opname.unsent.sales + opname.unsent.operations))}
+        </Banner>
+      )}
       <FilterRow>
         <div
           className="md:flex-1"
@@ -571,10 +592,19 @@ function OpnameDetail({ id, onBack }: { id: string; onBack: () => void }) {
               align: 'right',
               cell: (p) => {
                 const l = level(p)
-                return l ? (
-                  <span className="tabular-nums">{n(l.stock)}</span>
-                ) : (
-                  <span className="text-xs text-muted">{t('opname.notCounted')}</span>
+                return (
+                  <>
+                    {l ? (
+                      <span className="tabular-nums">{n(l.stock)}</span>
+                    ) : (
+                      <span className="text-xs text-muted">{t('opname.notCounted')}</span>
+                    )}
+                    {onNotes(p.id) > 0 && (
+                      <span className="block whitespace-nowrap text-xs text-warning-fg">
+                        {t('opname.onNotes').replace('{n}', n(onNotes(p.id)))}
+                      </span>
+                    )}
+                  </>
                 )
               },
             },
@@ -598,7 +628,7 @@ function OpnameDetail({ id, onBack }: { id: string; onBack: () => void }) {
               align: 'right',
               cell: (p) => {
                 const c = counts[p.id]
-                return <Difference value={c ? opnameDifference(c.counted, c.systemAtCount) : null} />
+                return <Difference value={c ? opnameDifference(c.counted, c.systemAtCount, c.onNotes) : null} />
               },
             },
           ]}
@@ -612,7 +642,12 @@ function OpnameDetail({ id, onBack }: { id: string; onBack: () => void }) {
                   <p className="text-xs text-muted">
                     {t('opname.col.system')} {l ? n(l.stock) : t('opname.notCounted')}
                     {c ? ' · ' : ''}
-                    {c ? <Difference value={opnameDifference(c.counted, c.systemAtCount)} /> : null}
+                    {c ? <Difference value={opnameDifference(c.counted, c.systemAtCount, c.onNotes)} /> : null}
+                    {onNotes(p.id) > 0 && (
+                      <span className="block text-warning-fg">
+                        {t('opname.onNotes').replace('{n}', n(onNotes(p.id)))}
+                      </span>
+                    )}
                   </p>
                 </div>
                 <CountInput

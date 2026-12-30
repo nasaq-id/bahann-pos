@@ -41,6 +41,7 @@ interface LineRow {
   product_id: string
   counted: number
   system_at_count: number | null
+  reserved_at_count: number
   counted_at: string
   counted_by: string
   previous_stock: number | null
@@ -51,7 +52,7 @@ interface LineRow {
 const OPNAME_COLUMNS =
   'id, tenant_id, outlet_id, status, note, created_by, created_at, posted_by, posted_at, cancelled_by, cancelled_at, lines_count, lines_changed, units_in, units_out'
 const LINE_COLUMNS =
-  'product_id, counted, system_at_count, counted_at, counted_by, previous_stock, new_stock, difference'
+  'product_id, counted, system_at_count, reserved_at_count, counted_at, counted_by, previous_stock, new_stock, difference'
 
 function fail(message: string): never {
   throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message })
@@ -163,6 +164,7 @@ async function describe(opname: OpnameRow, withLines: boolean) {
         category: product?.category ?? null,
         counted: l.counted,
         systemAtCount: l.system_at_count,
+        onNotesAtCount: l.reserved_at_count,
         countedAt: l.counted_at,
         countedBy: person(l.counted_by),
         previousStock: l.previous_stock,
@@ -170,6 +172,46 @@ async function describe(opname: OpnameRow, withLines: boolean) {
         difference: l.difference,
       }
     }),
+  }
+}
+
+/**
+ * Units per product on the outlet's open service notes: parts on motors whose stock is taken when the note is paid.
+ * The count adds them to what is on the shelf (migration 090).
+ */
+async function partsOnOpenNotes(tenantId: string, outletId: string): Promise<Record<string, number>> {
+  const { data, error } = await supabaseAdmin
+    .from('service_order_items')
+    .select('product_id, quantity, service_orders!inner(outlet_id, status)')
+    .eq('tenant_id', tenantId)
+    .eq('service_orders.outlet_id', outletId)
+    .eq('service_orders.status', 'open')
+  if (error) fail(error.message)
+  const out: Record<string, number> = {}
+  for (const row of (data ?? []) as { product_id: string; quantity: number }[]) {
+    out[row.product_id] = (out[row.product_id] ?? 0) + Number(row.quantity)
+  }
+  return out
+}
+
+/** Devices seen in the last week at the outlet that still hold sales or note operations made offline. */
+const UNSENT_SEEN_WITHIN_MS = 7 * 24 * 60 * 60 * 1000
+
+async function unsentDeviceWork(tenantId: string, outletId: string) {
+  const { data, error } = await supabaseAdmin
+    .from('device_sync_status')
+    .select('pending_sales, pending_ops')
+    .eq('tenant_id', tenantId)
+    .eq('outlet_id', outletId)
+    .gte('last_seen_at', new Date(Date.now() - UNSENT_SEEN_WITHIN_MS).toISOString())
+    .or('pending_sales.gt.0,pending_ops.gt.0')
+  if (error) fail(error.message)
+  const rows = (data ?? []) as { pending_sales: number; pending_ops: number }[]
+  if (rows.length === 0) return null
+  return {
+    devices: rows.length,
+    sales: rows.reduce((n, r) => n + r.pending_sales, 0),
+    operations: rows.reduce((n, r) => n + r.pending_ops, 0),
   }
 }
 
@@ -219,8 +261,15 @@ export const stockOpnameRouter = router({
 
   /** One count with every line. */
   get: protectedProcedure.input(z.object({ id: z.string().uuid() })).query(async ({ input, ctx }) => {
-    const opname = await loadOpname(ctx.userId, ctx.session.tenantId!, input.id)
-    return describe(opname, true)
+    const tenantId = ctx.session.tenantId!
+    const opname = await loadOpname(ctx.userId, tenantId, input.id)
+    const counting = opname.status === 'counting'
+    const [detail, onNotes, unsent] = await Promise.all([
+      describe(opname, true),
+      counting ? partsOnOpenNotes(tenantId, opname.outlet_id) : Promise.resolve<Record<string, number>>({}),
+      counting ? unsentDeviceWork(tenantId, opname.outlet_id) : Promise.resolve(null),
+    ])
+    return { ...detail, onNotes, unsent }
   }),
 
   /** Starts a count at an outlet; one open count per outlet. */
@@ -264,23 +313,29 @@ export const stockOpnameRouter = router({
           .eq('opname_id', opname.id)
           .eq('product_id', input.productId)
         if (error) throw refusal(error.message) ?? fail(error.message)
-        return { productId: input.productId, counted: null, systemAtCount: null }
+        return { productId: input.productId, counted: null, systemAtCount: null, onNotesAtCount: 0 }
       }
 
       const systemAtCount = await currentLevel(tenantId, opname.outlet_id, input.productId)
-      const { error } = await supabaseAdmin.from('stock_opname_lines').upsert(
-        {
-          opname_id: opname.id,
-          tenant_id: tenantId,
-          product_id: input.productId,
-          counted: input.counted,
-          system_at_count: systemAtCount,
-          counted_by: ctx.userId,
-        },
-        { onConflict: 'opname_id,product_id' },
-      )
+      const { data, error } = await supabaseAdmin
+        .from('stock_opname_lines')
+        .upsert(
+          {
+            opname_id: opname.id,
+            tenant_id: tenantId,
+            product_id: input.productId,
+            counted: input.counted,
+            system_at_count: systemAtCount,
+            counted_by: ctx.userId,
+          },
+          { onConflict: 'opname_id,product_id' },
+        )
+        .select('reserved_at_count')
+        .single()
       if (error) throw refusal(error.message) ?? fail(error.message)
-      return { productId: input.productId, counted: input.counted, systemAtCount }
+      // Stamped by the database with the count: what the outlet's open notes held of the product then.
+      const onNotesAtCount = Number((data as { reserved_at_count: number }).reserved_at_count ?? 0)
+      return { productId: input.productId, counted: input.counted, systemAtCount, onNotesAtCount }
     }),
 
   /** Sets every counted product to what was found, in one transaction; a count is posted once. */

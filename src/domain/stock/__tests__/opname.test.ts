@@ -15,6 +15,12 @@ describe('opnameDifference', () => {
   it('brings a level below zero back to what is on the shelf', () => {
     expect(opnameDifference(0, -3)).toBe(3)
   })
+
+  it('counts the parts on open service notes as still owned', () => {
+    // 10 on the books, 1 on a motor's open note, 9 on the shelf: nothing is missing.
+    expect(opnameDifference(9, 10, 1)).toBe(0)
+    expect(opnameDifference(8, 10, 1)).toBe(-1)
+  })
 })
 
 describe('parseCount', () => {

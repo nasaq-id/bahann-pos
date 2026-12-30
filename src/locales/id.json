@@ -2539,5 +2539,8 @@
   "products.stats.noCostSub": "Labanya belum terhitung",
   "products.stats.noBarcode": "Belum ada barcode",
   "products.stats.noBarcodeSub": "Belum bisa di-scan",
-  "products.stats.filter": "Filter"
+  "products.stats.filter": "Filter",
+
+  "opname.onNotes": "+{n} di nota servis terbuka (sudah terpasang, jangan dihitung)",
+  "opname.unsent": "{devices} perangkat kasir masih menyimpan {items} transaksi offline yang belum terkirim. Sambungkan perangkat itu ke internet dulu sampai terkirim, baru selesaikan opname, supaya stoknya tidak terpotong dua kali."
 }

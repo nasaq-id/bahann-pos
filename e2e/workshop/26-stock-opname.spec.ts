@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
-import { api, t } from './helpers'
+import { api, freshPlate, t } from './helpers'
 import { ensureStaff, staffAccount, staffPage } from './cashier'
 
 // Stock opname (migration 089): a count per outlet, saved product by product while the store keeps selling, posted
@@ -111,6 +112,87 @@ test('API: a count is posted once, keeps sales made after counting, and leaves u
     { outletId, productId: less.id, source: 'warehouse', limit: 5 },
   )
   expect(movements[0]).toMatchObject({ reference_type: 'opname', quantity: 2 })
+})
+
+test('API: a part already on an open service note and an offline sale made before the count are not taken twice', async ({
+  page,
+}) => {
+  const a = api(page)
+  await page.goto('/pos/notes')
+  const outletId = await a.outletId()
+  await clearOpenCount(page, outletId)
+
+  // 10 on the books each. A part goes onto a motor's note (its stock is taken when the note is paid), and a unit is
+  // sold offline before the count; its sale only reaches the server after the shelf was counted.
+  const part = await newProduct(page, 'NOTE', 10, outletId)
+  const offline = await newProduct(page, 'OFFL', 10, outletId)
+  const snapshot = await a.q<{ shifts: { id: string; outletId: string; deviceId: string | null }[] }>(
+    'workshop.offline.snapshot',
+  )
+  const shift = snapshot.shifts.find((s) => s.outletId === outletId)!
+  const noteId = randomUUID()
+  const push = (ops: unknown[]) =>
+    a.m<{ results: { status: string; error?: string }[] }>('workshop.offline.push', { deviceId: 'e2e-opname', ops })
+  const at = new Date().toISOString()
+  const opened = await push([
+    {
+      kind: 'note.open',
+      opId: randomUUID(),
+      at,
+      note: { id: noteId, outletId, plate: freshPlate('O'), brand: 'Honda' },
+    },
+    { kind: 'note.setItem', opId: randomUUID(), at, noteId, productId: part.id, quantity: 1, unitPrice: null },
+  ])
+  expect(opened.results.map((r) => r.status)).toEqual(['done', 'done'])
+  const soldOfflineAt = new Date(Date.now() - 60_000).toISOString()
+
+  // The shelves hold 9 of each.
+  const { id } = await a.m<{ id: string }>('stockOpname.open', { outletId, note: 'E2E pending' })
+  await a.m('stockOpname.setCount', { opnameId: id, productId: part.id, counted: 9 })
+  await a.m('stockOpname.setCount', { opnameId: id, productId: offline.id, counted: 9 })
+  // The count screen is told the part is on a note, and the line keeps it.
+  const counting = await a.q<{
+    onNotes: Record<string, number>
+    lines: { productId: string; onNotesAtCount: number }[]
+  }>('stockOpname.get', { id })
+  expect(counting.onNotes[part.id]).toBe(1)
+  expect(counting.lines.find((l) => l.productId === part.id)?.onNotesAtCount).toBe(1)
+
+  // The offline sale arrives now, with the time it was made.
+  await a.m('transactions.create', {
+    transactionId: `E2E-OPNAME-OFF-${Date.now()}`,
+    outletId,
+    shiftId: shift.id,
+    items: [{ productId: offline.id, quantity: 1 }],
+    paymentMethod: 'cash',
+    amountPaid: 10000,
+    offline: { occurredAt: soldOfflineAt },
+  })
+
+  await a.m('stockOpname.post', { opnameId: id })
+  // The part on the note is still owed by the note: the books keep it until the note is paid.
+  expect(await a.stock(part.sku, outletId)).toBe(10)
+  expect(await a.stock(offline.sku, outletId)).toBe(9)
+
+  const paid = await push([
+    {
+      kind: 'note.payCash',
+      opId: randomUUID(),
+      at: new Date().toISOString(),
+      noteId,
+      outletId,
+      shiftId: shift.id,
+      deviceId: shift.deviceId,
+      transactionNumber: `E2E-OPNAME-NOTE-${Date.now()}`,
+      amountPaid: 10000,
+      lines: [{ productId: part.id, quantity: 1, unitPrice: 10000 }],
+      total: 10000,
+    },
+  ])
+  expect(paid.results[0].status).toBe('done')
+  // What is on the shelf, once.
+  expect(await a.stock(part.sku, outletId)).toBe(9)
+  expect(await a.stock(offline.sku, outletId)).toBe(9)
 })
 
 test('store manager counts by barcode on the screen and posts; a cashier is kept out', async ({

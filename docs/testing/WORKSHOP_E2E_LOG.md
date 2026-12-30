@@ -20,6 +20,26 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-30 · Stock opname takes nothing twice (migration 090), local
+
+**Found by** an audit by another agent (code reading, not run): goods that left the shelf before it was counted were
+taken off twice. Checked here before fixing, with a new API test in `26-stock-opname.spec.ts` on the local database:
+
+| Case | Expected | Before (089) |
+|---|---|---|
+| 10 on the books, 1 part on an open service note, shelf counted 9, posted, note paid | 9 | posted 9, paid **8** |
+| 10 on the books, 1 sold offline a minute before the count, sale sent after counting 9, posted | 9 | **8** |
+
+**Fix** (`090_opname_pending_stock.sql`): the line keeps `reserved_at_count` (open-note units of the product at the
+outlet, stamped with the count) and posting sets `counted + reserved_at_count + moved since`; a sale movement after the
+count whose sale was made at or before it is left out, unless the part was on that sale's note at the count. The count
+screen shows "+n di nota servis terbuka" under the app's stock and counts it in the difference, and warns when a device
+at the outlet still holds unsent offline work. A sale still on a device when the count is posted cannot be seen: the
+warning asks to send it first.
+
+**After**: both cases end at 9 (the note part posts 10, then 9 once paid). Specs 26, 01, 08, 24: 10/10 passed. Jest 466
+passed. Screen checked with a note holding 2 spark plugs (app 2, counted 0, difference 0) and the warning for 2 devices.
+
 ## 2026-12-30 · Stock opname (migration 089), local
 
 **Environment.** Local Supabase stack (production's schema + migrations to 089), `next dev` on :3123 pointed at it,

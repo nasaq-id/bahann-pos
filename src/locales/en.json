@@ -2539,5 +2539,8 @@
   "products.stats.noCostSub": "Profit not counted yet",
   "products.stats.noBarcode": "No barcode",
   "products.stats.noBarcodeSub": "Cannot be scanned yet",
-  "products.stats.filter": "Filter"
+  "products.stats.filter": "Filter",
+
+  "opname.onNotes": "+{n} on open service notes (already fitted, do not count them)",
+  "opname.unsent": "{devices} cashier device(s) still hold {items} offline transaction(s) not sent yet. Bring them online until they are sent before you finish the count, so their stock is not taken twice."
 }
