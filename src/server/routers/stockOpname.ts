@@ -176,20 +176,21 @@ async function describe(opname: OpnameRow, withLines: boolean) {
 }
 
 /**
- * Units per product on the outlet's open service notes: parts on motors whose stock is taken when the note is paid.
- * The count adds them to what is on the shelf (migration 090).
+ * Units per product the outlet's open service notes still owe the books: parts on motors whose stock is taken when
+ * the note is paid, less those of a checkout waiting for its money (taken already). The count adds them to what is
+ * on the shelf (migrations 090, 091).
  */
 async function partsOnOpenNotes(tenantId: string, outletId: string): Promise<Record<string, number>> {
-  const { data, error } = await supabaseAdmin
-    .from('service_order_items')
-    .select('product_id, quantity, service_orders!inner(outlet_id, status)')
-    .eq('tenant_id', tenantId)
-    .eq('service_orders.outlet_id', outletId)
-    .eq('service_orders.status', 'open')
+  // What the open notes still owe: a note waiting for its QRIS / transfer money has taken its stock already
+  // (migration 091), the same figure the count's trigger stamps on each line.
+  const { data, error } = await supabaseAdmin.rpc('opname_owed_by_notes', {
+    p_tenant_id: tenantId,
+    p_outlet_id: outletId,
+  })
   if (error) fail(error.message)
   const out: Record<string, number> = {}
   for (const row of (data ?? []) as { product_id: string; quantity: number }[]) {
-    out[row.product_id] = (out[row.product_id] ?? 0) + Number(row.quantity)
+    out[row.product_id] = Number(row.quantity)
   }
   return out
 }

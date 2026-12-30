@@ -195,6 +195,70 @@ test('API: a part already on an open service note and an offline sale made befor
   expect(await a.stock(offline.sku, outletId)).toBe(9)
 })
 
+test('API: a note waiting for its transfer has taken its stock already, so the count does not add it back', async ({
+  page,
+}) => {
+  const a = api(page)
+  await page.goto('/pos/notes')
+  const outletId = await a.outletId()
+  await clearOpenCount(page, outletId)
+  // A transfer account for the test store, so a note can be paid by transfer.
+  await a.m('payments.updateBankTransfer', {
+    bankName: 'BCA',
+    accountNumber: '1234567890',
+    accountHolder: 'E2E Uji',
+    isActive: true,
+  })
+
+  const part = await newProduct(page, 'WAIT', 10, outletId)
+  const snapshot = await a.q<{ shifts: { id: string; outletId: string; deviceId: string | null }[] }>(
+    'workshop.offline.snapshot',
+  )
+  const shift = snapshot.shifts.find((s) => s.outletId === outletId)!
+  const noteId = randomUUID()
+  const at = new Date().toISOString()
+  const opened = await a.m<{ results: { status: string }[] }>('workshop.offline.push', {
+    deviceId: 'e2e-opname',
+    ops: [
+      {
+        kind: 'note.open',
+        opId: randomUUID(),
+        at,
+        note: { id: noteId, outletId, plate: freshPlate('W'), brand: 'Honda' },
+      },
+      { kind: 'note.setItem', opId: randomUUID(), at, noteId, productId: part.id, quantity: 1, unitPrice: 10000 },
+    ],
+  })
+  expect(opened.results.map((r) => r.status)).toEqual(['done', 'done'])
+
+  // The customer pays by transfer: the note stays open until the money is confirmed, but its stock is taken at once.
+  const checkout = await a.m<{ paymentId: string }>('payments.startCheckout', {
+    transactionId: `E2E-OPNAME-TRF-${Date.now()}`,
+    outletId,
+    shiftId: shift.id,
+    method: 'bank_transfer',
+    items: [{ productId: part.id, quantity: 1, unitPrice: 10000 }],
+    serviceOrderId: noteId,
+  })
+  expect(await a.stock(part.sku, outletId)).toBe(9)
+
+  // The shelf holds 9, and nothing more is owed by the note.
+  const { id } = await a.m<{ id: string }>('stockOpname.open', { outletId, note: 'E2E transfer waiting' })
+  await a.m('stockOpname.setCount', { opnameId: id, productId: part.id, counted: 9 })
+  const counting = await a.q<{
+    onNotes: Record<string, number>
+    lines: { productId: string; onNotesAtCount: number }[]
+  }>('stockOpname.get', { id })
+  expect(counting.onNotes[part.id] ?? 0).toBe(0)
+  expect(counting.lines.find((l) => l.productId === part.id)?.onNotesAtCount).toBe(0)
+  await a.m('stockOpname.post', { opnameId: id })
+  expect(await a.stock(part.sku, outletId)).toBe(9)
+
+  // The transfer arrives: the sale is done and the stock stays what is on the shelf.
+  await a.m('payments.confirmCheckout', { paymentId: checkout.paymentId })
+  expect(await a.stock(part.sku, outletId)).toBe(9)
+})
+
 test('store manager counts by barcode on the screen and posts; a cashier is kept out', async ({
   page,
   browser,

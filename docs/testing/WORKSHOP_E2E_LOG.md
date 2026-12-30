@@ -20,6 +20,22 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-31 · Stock opname and a note waiting for its transfer (migration 091), local
+
+**Found by** the same agent's re-check (code reading): a note paid by QRIS / transfer / e-wallet stays open until the
+money is confirmed, but its checkout has taken the stock already (083, `stock_reserved`); 090 added every unit on open
+notes back. New API test in `26-stock-opname.spec.ts`, before the fix: 10 on the books, transfer checkout started (9),
+shelf counted 9: the count screen said 1 on notes (test failed there), and posting the leftover count by hand gave
+**10**.
+
+**Fix**: `opname_owed_by_notes(tenant, outlet, product?)` = open notes' units less the units of their checkouts waiting
+with the stock taken; the count's trigger stamps it and `stockOpname.get` shows it. After: on notes 0, posted 9,
+transfer confirmed 9. Spec 26: 4/4; specs 01, 08, 24: passed; Jest 473 passed.
+
+**Also seen**: `21-offline-stock` fails locally (the spark plug tile does not read "Habis" after the two offline
+sales), also on 2446cef without this change; it passed on CI's fresh database in the last two runs. The local test
+store holds 181 products and many earlier test sales; the exact cause was not looked into further.
+
 ## 2026-12-30 · Cashier audit leftovers: quick cash, scan beep, shift left open, local
 
 From the same audit, each checked in the code first; all three were real.
