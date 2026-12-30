@@ -46,6 +46,14 @@ the focus. Counted times are stamped by the database clock (the one stock moveme
 
 **Spec 26** (`26-stock-opname`): 2/2 passed. Specs 15, 17, 24: 7/7. Jest 460 passed; typecheck, lint, format clean.
 
+**CI after the push (run 52740068355, commit 663542e): E2E (workshop) failed** on spec 26's screen test, the other 34
+passed. The trace showed the count field found but never focused ("inactive"): on the CI runner the code was typed
+and Enter pressed before the count screen's product list had loaded, so the scan matched nothing and was dropped. The
+same can happen at the counter (a scan right after the screen opens). Fixed: Enter waits for the product list (the
+request already in flight) and then focuses the field, retrying a few frames until its row is drawn. The spec now
+holds the product list back 2 s so the scan always comes first: with the old page it fails as in CI, with the fix it
+passes (3 runs).
+
 ## 2026-12-30 · Every payment method on production, through the cashier screen
 
 **Environment.** Production (https://lakupos.vercel.app), Chrome driven over CDP (chrome-devtools MCP, visible tab),

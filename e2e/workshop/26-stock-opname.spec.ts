@@ -128,6 +128,11 @@ test('store manager counts by barcode on the screen and posts; a cashier is kept
   const { context, page: manager } = await staffPage(browser, baseURL!, 'manager')
   try {
     await manager.goto('/warehouse/opname')
+    // The count screen's product list answers 2 s late.
+    await manager.route('**/api/trpc/**stock.getInventoryList**', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+      await route.continue()
+    })
     await manager.getByRole('button', { name: t('opname.start') }).click()
     await manager
       .getByRole('dialog')
@@ -135,7 +140,8 @@ test('store manager counts by barcode on the screen and posts; a cashier is kept
       .click()
     await expect(manager.getByRole('heading', { level: 1 })).toContainText(t('opname.title'))
 
-    // A scanner types the code and Enter: the count field of that product takes the focus.
+    // A scanner types the code and Enter: the count field of that product takes the focus, even when the scan comes
+    // while the product list is still loading (held back above so the scan always comes first, as it did in CI).
     const search = manager.getByPlaceholder(t('opname.searchPlaceholder'))
     await search.fill(product.sku)
     await search.press('Enter')

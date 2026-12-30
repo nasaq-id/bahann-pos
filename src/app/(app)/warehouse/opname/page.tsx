@@ -474,20 +474,30 @@ function OpnameDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const countedTotal = Object.keys(counts).length
   const changedTotal = Object.keys(counts).filter(differs).length
 
-  // A scanned barcode or a typed code that names one product jumps to its count field.
-  const jumpToMatch = () => {
-    const exact = products.filter((p) => (p.sku ?? '').toLowerCase() === term)
-    const target = exact.length === 1 ? exact[0] : matched.length === 1 ? matched[0] : null
+  // A scanned barcode or a typed code that names one product jumps to its count field. A scan made while the list
+  // is still loading waits for it (the same request, not a second one) instead of being lost.
+  const jumpToMatch = async () => {
+    const code = term
+    const list = inventory.data ?? (await utils.stock.getInventoryList.fetch({ outletId: opname.outletId }))
+    if (!code) return
+    const exact = list.filter((p) => (p.sku ?? '').toLowerCase() === code)
+    const found = list.filter((p) => p.name.toLowerCase().includes(code) || (p.sku ?? '').toLowerCase().includes(code))
+    const target = exact.length === 1 ? exact[0] : found.length === 1 ? found[0] : null
     if (!target) return
     setFilter('all')
-    requestAnimationFrame(() => {
-      // The table (desktop) and the cards (phone) both draw the field; the one on screen takes the focus.
-      const input = [...document.querySelectorAll<HTMLInputElement>(`input[data-count-for="${target.id}"]`)].find(
-        (el) => el.offsetParent !== null,
-      )
-      input?.focus()
-      input?.select()
-    })
+    // The row may be drawn a few frames later (the list just arrived, the filter just changed). The table (desktop)
+    // and the cards (phone) both draw the field; the one on screen takes the focus.
+    const focus = (framesLeft: number) =>
+      requestAnimationFrame(() => {
+        const input = [...document.querySelectorAll<HTMLInputElement>(`input[data-count-for="${target.id}"]`)].find(
+          (el) => el.offsetParent !== null,
+        )
+        if (input) {
+          input.focus()
+          input.select()
+        } else if (framesLeft > 0) focus(framesLeft - 1)
+      })
+    focus(30)
   }
 
   return (
@@ -500,7 +510,7 @@ function OpnameDetail({ id, onBack }: { id: string; onBack: () => void }) {
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault()
-              jumpToMatch()
+              void jumpToMatch()
             }
           }}
         >
