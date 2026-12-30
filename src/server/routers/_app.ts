@@ -1,6 +1,7 @@
 import { router } from '../trpc'
 import { authRouter } from './auth'
 import { stockRouter } from './stock'
+import { stockOpnameRouter } from './stockOpname'
 import { salesRouter } from './sales'
 import { productsRouter } from './products'
 import { outletsRouter } from './outlets'
@@ -35,6 +36,7 @@ export const appRouter = router({
   auth: authRouter,
   contact: contactRouter,
   stock: stockRouter,
+  stockOpname: stockOpnameRouter,
   sales: salesRouter,
   products: productsRouter,
   outlets: outletsRouter,

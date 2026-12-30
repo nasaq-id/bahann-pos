@@ -119,6 +119,9 @@ function approvalCode(message: string, language: Language): string | null {
 
 /** Business rules the server states in English (use cases, promotions, stock), in the reader's language. */
 const RULE_KEYS: Record<string, string> = {
+  OPNAME_ALREADY_OPEN: 'errors.opnameAlreadyOpen',
+  OPNAME_NOT_OPEN: 'errors.opnameNotOpen',
+  OPNAME_EMPTY: 'errors.opnameEmpty',
   'Invalid promotion code': 'errors.promoInvalid',
   'Promotion has not started yet': 'errors.promoNotStarted',
   'Promotion has expired': 'errors.promoExpired',

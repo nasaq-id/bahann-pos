@@ -20,6 +20,32 @@ stale CSS and JS under `next dev`. Unregister it and clear caches in the test br
 
 ---
 
+## 2026-12-30 · Stock opname (migration 089), local
+
+**Environment.** Local Supabase stack (production's schema + migrations to 089), `next dev` on :3123 pointed at it,
+the workshop test tenant (`ci+bengkel-uji@lakupos.test`, store manager `ci+bengkel-kepala@…`, cashier
+`ci+bengkel-kasir@…`). Chrome over CDP for the screen, then Playwright.
+
+**SQL, in a rolled-back transaction.** P1 10 in stock counted 8, then 2 went out after the count → posted 6 (the later
+sale stays); P2 5 counted 5 → no movement; P3 never counted, counted 4 → first row 0 → 4. A second open count at the
+outlet: unique index `stock_opnames_one_open`. Second post, editing a posted line, deleting a posted count: `OPNAME_NOT_OPEN`.
+
+**Screen, as the store manager.** Stok → Stock Opname; started with a note; 65 products listed with the app's stock.
+Typing a code (`BUSI-NGK-C7`) + Enter focused that product's field (scanner flow); counted Busi 2 → 5, E2E-FILL-API-
+MY63BOXC 3 → 3, E2E-FILL-API-MY63GFLZ 3 → 1, E2E-PRICE-MY64FCS3 never counted → 7. Then a cash sale of 1 MY63BOXC
+(`E2E-OPNAME-1798629416285`). Selesai: "4 barang dihitung, 3 disesuaikan", +10 / −2; MY63BOXC ended at 2 with
+"1 terjual/keluar setelah dihitung". Stock history shows three `opname` movements ("Stock opname: Uji lokal akhir
+bulan"); `reconcile_tenant` reports only an older negative stock of another product (26 Dec). Excel export:
+`stock-opname-2026-12-30.xlsx`. Through the API: second post / later count / cancel → `OPNAME_NOT_OPEN`, a second
+open count → `OPNAME_ALREADY_OPEN`, posting an empty count → `OPNAME_EMPTY`. The cashier: `stockOpname.*` refused
+(`inventory.opname`), the page sends them to `/pos/sales`.
+
+**Found and fixed before commit.** The count field is drawn twice (table and phone card) with the same id, so on a
+phone the scanned code would focus the hidden one: the field now carries `data-count-for` and the visible one takes
+the focus. Counted times are stamped by the database clock (the one stock movements use), not the app server's.
+
+**Spec 26** (`26-stock-opname`): 2/2 passed. Specs 15, 17, 24: 7/7. Jest 460 passed; typecheck, lint, format clean.
+
 ## 2026-12-30 · Every payment method on production, through the cashier screen
 
 **Environment.** Production (https://lakupos.vercel.app), Chrome driven over CDP (chrome-devtools MCP, visible tab),
