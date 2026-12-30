@@ -259,6 +259,73 @@ test('API: a note waiting for its transfer has taken its stock already, so the c
   expect(await a.stock(part.sku, outletId)).toBe(9)
 })
 
+test('API: a transfer cancelled after the count, then paid in cash, ends at what is on the shelf', async ({ page }) => {
+  const a = api(page)
+  await page.goto('/pos/notes')
+  const outletId = await a.outletId()
+  await clearOpenCount(page, outletId)
+  await a.m('payments.updateBankTransfer', {
+    bankName: 'BCA',
+    accountNumber: '1234567890',
+    accountHolder: 'E2E Uji',
+    isActive: true,
+  })
+
+  const part = await newProduct(page, 'CANC', 10, outletId)
+  const snapshot = await a.q<{ shifts: { id: string; outletId: string; deviceId: string | null }[] }>(
+    'workshop.offline.snapshot',
+  )
+  const shift = snapshot.shifts.find((s) => s.outletId === outletId)!
+  const noteId = randomUUID()
+  const at = new Date().toISOString()
+  const opened = await a.m<{ results: { status: string }[] }>('workshop.offline.push', {
+    deviceId: 'e2e-opname',
+    ops: [
+      {
+        kind: 'note.open',
+        opId: randomUUID(),
+        at,
+        note: { id: noteId, outletId, plate: freshPlate('C'), brand: 'Honda' },
+      },
+      { kind: 'note.setItem', opId: randomUUID(), at, noteId, productId: part.id, quantity: 1, unitPrice: 10000 },
+    ],
+  })
+  expect(opened.results.map((r) => r.status)).toEqual(['done', 'done'])
+  const line = [{ productId: part.id, quantity: 1, unitPrice: 10000 }]
+
+  // Transfer started: the stock is taken (9). The shelf is counted: 9.
+  const transfer = await a.m<{ paymentId: string }>('payments.startCheckout', {
+    transactionId: `E2E-OPNAME-CXL-${Date.now()}`,
+    outletId,
+    shiftId: shift.id,
+    method: 'bank_transfer',
+    items: line,
+    serviceOrderId: noteId,
+  })
+  expect(await a.stock(part.sku, outletId)).toBe(9)
+  const { id } = await a.m<{ id: string }>('stockOpname.open', { outletId, note: 'E2E transfer cancelled' })
+  await a.m('stockOpname.setCount', { opnameId: id, productId: part.id, counted: 9 })
+
+  // The customer pays in cash instead: the transfer is cancelled before the count is posted, its stock comes back.
+  await a.m('payments.cancelCheckout', { paymentId: transfer.paymentId, reason: 'E2E bayar tunai' })
+  expect(await a.stock(part.sku, outletId)).toBe(10)
+  await a.m('stockOpname.post', { opnameId: id })
+  // The part is on the motor again, owed by the note: the books keep it.
+  expect(await a.stock(part.sku, outletId)).toBe(10)
+
+  await a.m('payments.startCheckout', {
+    transactionId: `E2E-OPNAME-CASH-${Date.now()}`,
+    outletId,
+    shiftId: shift.id,
+    method: 'cash',
+    amountPaid: 10000,
+    items: line,
+    serviceOrderId: noteId,
+  })
+  // What is on the shelf, once.
+  expect(await a.stock(part.sku, outletId)).toBe(9)
+})
+
 test('store manager counts by barcode on the screen and posts; a cashier is kept out', async ({
   page,
   browser,

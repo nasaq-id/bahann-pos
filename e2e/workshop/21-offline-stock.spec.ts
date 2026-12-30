@@ -18,6 +18,9 @@ test('offline: two sales cannot sell the same last units twice', async ({ page, 
   await page.goto('/pos/sales')
   // Tiles are buttons in the grid view; the view a previous spec chose is kept in the browser.
   await page.getByRole('button', { name: t('pos.view.grid') }).click()
+  // Searched, so the tile stays on the first page: a sold-out product moves to the end of the list, 60 a page, and a
+  // test store with many products would page it out of sight.
+  await page.getByPlaceholder(t('pos.search.placeholder')).fill(ITEMS.sparkPlug.name)
   const tile = page.locator('button.btn-tile', { hasText: ITEMS.sparkPlug.name }).first()
   await expect(tile).toContainText(/Sisa 2|Stok 2/)
 
@@ -40,6 +43,7 @@ test('offline: two sales cannot sell the same last units twice', async ({ page, 
   await context.setOffline(false)
   await expect.poll(() => a.stock(ITEMS.sparkPlug.sku, outletId), { timeout: 60_000, intervals: [2_000] }).toBe(0)
   await page.reload()
+  await page.getByPlaceholder(t('pos.search.placeholder')).fill(ITEMS.sparkPlug.name)
   await expect(tile).toContainText('Habis')
   await a.m('stock.record', {
     productId,

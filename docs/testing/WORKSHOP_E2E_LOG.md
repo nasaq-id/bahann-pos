@@ -33,8 +33,17 @@ with the stock taken; the count's trigger stamps it and `stockOpname.get` shows 
 transfer confirmed 9. Spec 26: 4/4; specs 01, 08, 24: passed; Jest 473 passed.
 
 **Also seen**: `21-offline-stock` fails locally (the spark plug tile does not read "Habis" after the two offline
-sales), also on 2446cef without this change; it passed on CI's fresh database in the last two runs. The local test
-store holds 181 products and many earlier test sales; the exact cause was not looked into further.
+sales), also on 2446cef without this change; it passed on CI's fresh database in the last two runs.
+
+**Follow-up, same day.** Production checked read-only: `091` in `_migrations`, `opname_owed_by_notes` executable by the
+service role only, the count trigger calls it, and the REST call the count screen makes answers 200. Added the case
+the re-check named but no test covered: transfer started (9), shelf counted 9, transfer cancelled before posting
+(back to 10), posted 10 (the note still owes it), note paid in cash: 9. Spec 26: 5/5.
+
+`21-offline-stock` locally: not a bug. The cashier grid lists sold-out products last, 60 a page; the local test store
+has 181 products, so once the two spark plugs are sold the tile moves to the last page and the test cannot see it (CI's
+store has fewer than 60). The spec now searches for the spark plug first, and again after its reload: 3/3 locally,
+with specs 10, 24, 26: 12/12.
 
 ## 2026-12-30 · Cashier audit leftovers: quick cash, scan beep, shift left open, local
 
