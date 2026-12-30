@@ -13,6 +13,9 @@ interface StatCardProps {
   color?: StatCardColor
   sub?: ReactNode
   loading?: boolean
+  /** Makes the card a button (a filter): pressed while `active`. */
+  onClick?: () => void
+  active?: boolean
 }
 
 const RING = {
@@ -39,9 +42,17 @@ const colorRing: Record<StatCardColor, string> = {
 }
 
 /** A stat in the dashboard's style: label, big number, an icon in a soft coloured ring, an optional note. */
-export function StatCard({ icon, label, value, color = 'gray', sub, loading }: StatCardProps) {
+export function StatCard({ icon, label, value, color = 'gray', sub, loading, onClick, active }: StatCardProps) {
+  const Tag = onClick ? 'button' : 'div'
   return (
-    <div className="glass-panel flex flex-col justify-between rounded-xl p-3.5 md:p-4">
+    <Tag
+      {...(onClick ? { type: 'button' as const, onClick, 'aria-pressed': !!active } : {})}
+      className={`glass-panel flex flex-col justify-between rounded-xl p-3.5 text-left md:p-4 ${
+        onClick
+          ? 'cursor-pointer outline-offset-[-2px] transition hover:outline-2 hover:outline-primary/30 focus-visible:outline-2 focus-visible:outline-primary'
+          : ''
+      } ${active ? 'outline-2 outline-primary' : ''}`}
+    >
       <div className="flex items-start justify-between gap-2">
         <p className="min-w-0 text-[13px] font-semibold leading-snug text-muted md:text-sm">{label}</p>
         <span
@@ -56,6 +67,6 @@ export function StatCard({ icon, label, value, color = 'gray', sub, loading }: S
         <p className="mt-1 text-lg font-bold tracking-tight text-fg tabular-nums md:text-2xl">{value}</p>
       )}
       {sub && <p className="mt-1 line-clamp-2 text-xs text-muted">{sub}</p>}
-    </div>
+    </Tag>
   )
 }

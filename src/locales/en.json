@@ -2525,5 +2525,19 @@
   "errors.opnameNotOpen": "This stock count is already done or cancelled.",
   "errors.opnameEmpty": "No product has been counted yet.",
   "opname.movedOut": "{n} sold or out after counting",
-  "opname.movedIn": "{n} in after counting"
+  "opname.movedIn": "{n} in after counting",
+
+  "products.stats.total": "All items",
+  "products.stats.totalSub": "{goods} goods · {services} services",
+  "products.stats.noStock": "No stock",
+  "products.stats.noStockSub": "Empty or not filled in",
+  "products.stats.lowStock": "Running low",
+  "products.stats.lowStockSub": "Fewer than {n} left",
+  "products.stats.noPrice": "No price",
+  "products.stats.noPriceSub": "Cannot be sold yet",
+  "products.stats.noCost": "No cost",
+  "products.stats.noCostSub": "Profit not counted yet",
+  "products.stats.noBarcode": "No barcode",
+  "products.stats.noBarcodeSub": "Cannot be scanned yet",
+  "products.stats.filter": "Filter"
 }

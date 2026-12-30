@@ -36,12 +36,24 @@ import {
   Image as ImageIcon,
   FileSpreadsheet,
   ScanLine,
+  PackageX,
+  TrendingDown,
+  BadgeDollarSign,
+  Coins,
 } from 'lucide-react'
 import { BarcodeScanner } from '@/components/barcode/BarcodeScanner'
 import { useBarcodeWedge } from '@/hooks/useBarcodeWedge'
 import { LABEL_SELECTION_KEY } from '@/lib/labels/sheets'
 import { CATALOG_KIND_LABEL, CATALOG_TEMPLATE_HEADER, type ImportKind } from '@/lib/products/catalogImport'
 import { FilterRow, FilterSearch, FilterSelect } from '@/components/ui/FilterBar'
+import { StatCard } from '@/components/ui/StatCard'
+import {
+  LOW_STOCK_BELOW,
+  applyCatalogFilter,
+  catalogStats,
+  type CatalogFilter,
+  type CatalogItem,
+} from '@/lib/products/catalogStats'
 import { friendlyError } from '@/lib/errors/friendlyError'
 import { businessDate } from '@/lib/business/timezone'
 import { PRICE_REASON_MAX, priceChangeNeedsReason } from '@/domain/catalog/priceChange'
@@ -784,15 +796,14 @@ function BatchDeleteModal({
   )
 }
 
-// "Tanpa harga" sits in the category select as one more choice; it filters the loaded list.
-const NO_PRICE = '__no_price__'
-
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export default function ProductsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingProduct, setEditingProduct] = useState<Product | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('')
+  // A stat card pressed above the list: it narrows the loaded list (search and category still apply).
+  const [quickFilter, setQuickFilter] = useState<CatalogFilter | null>(null)
   const [selectedProducts, setSelectedProducts] = useState<Set<string>>(new Set())
   const [isBatchModalOpen, setIsBatchModalOpen] = useState(false)
   const [isBatchDeleteOpen, setIsBatchDeleteOpen] = useState(false)
@@ -831,7 +842,6 @@ export default function ProductsPage() {
   })
   const typeDefaults = profile ? BUSINESS_TYPE_DEFAULTS[profile.businessType] : undefined
 
-  const noPriceOnly = categoryFilter === NO_PRICE
   const {
     data: productsResponse,
     isLoading,
@@ -839,7 +849,7 @@ export default function ProductsPage() {
     refetch,
   } = trpc.products.getAll.useQuery({
     search: searchTerm || undefined,
-    category: categoryFilter && !noPriceOnly ? categoryFilter : undefined,
+    category: categoryFilter || undefined,
     all: true,
   })
   const { data: categories } = trpc.products.getCategories.useQuery()
@@ -847,9 +857,19 @@ export default function ProductsPage() {
   const { data: myActions } = trpc.products.myActions.useQuery(undefined, { staleTime: 5 * 60 * 1000 })
   const canManage = myActions?.canManage === true
 
-  const loaded = productsResponse?.products || []
-  const products = noPriceOnly ? loaded.filter((p) => !p.price) : loaded
-  const withoutPrice = loaded.filter((p) => !p.price).length
+  // Stock for the stock cards and column; people who may not read stock see neither.
+  const inventory = trpc.stock.getInventoryList.useQuery({}, { retry: false, staleTime: 60 * 1000 })
+  const stock = inventory.data ? new Map(inventory.data.map((p) => [p.id, p.currentStock])) : undefined
+
+  const loaded = (productsResponse?.products || []) as (NonNullable<typeof productsResponse>['products'][number] &
+    CatalogItem)[]
+  const stats = catalogStats(loaded, stock)
+  const showCost = loaded.some((p) => 'cost_price' in p)
+  const products = applyCatalogFilter(loaded, quickFilter, stock)
+  const pickFilter = (f: CatalogFilter) => {
+    setQuickFilter((current) => (current === f ? null : f))
+    setSelectedProducts(new Set())
+  }
 
   // Export: the list as shown (search and category), in the import template's columns, so it can be edited in
   // Excel and imported back. Stock is today's total over all outlets for tracked items.
@@ -874,8 +894,8 @@ export default function ProductsPage() {
       const [sku, name, kind, category, price, cost, barcode] = CATALOG_TEMPLATE_HEADER
       const lines = [
         searchTerm && `${t('movements.export.search')}: ${searchTerm}`,
-        categoryFilter &&
-          `${t('products.export.category')}: ${noPriceOnly ? t('products.filter.noPrice') : categoryFilter}`,
+        categoryFilter && `${t('products.export.category')}: ${categoryFilter}`,
+        quickFilter && `${t('products.stats.filter')}: ${t(`products.stats.${quickFilter}`)}`,
       ].filter((l): l is string => !!l)
       await downloadXlsx(
         `produk-${businessDate()}.xlsx`,
@@ -958,6 +978,7 @@ export default function ProductsPage() {
   const clearFilters = () => {
     setSearchTerm('')
     setCategoryFilter('')
+    setQuickFilter(null)
   }
 
   type ProductRow = (typeof products)[number]
@@ -976,6 +997,15 @@ export default function ProductsPage() {
         )}
       </span>
     )
+  }
+
+  // Tracked items show their stock (red when none, amber when low); services and other untracked items a dash.
+  const stockCell = (product: ProductRow) => {
+    const p = product as ProductRow & CatalogItem
+    if ((p.stock_behavior ?? 'TRACKED') !== 'TRACKED') return <span className="text-xs text-muted">—</span>
+    const level = stock?.get(p.id) ?? 0
+    const tone = level <= 0 ? 'text-danger' : level < LOW_STOCK_BELOW ? 'text-warning' : 'text-fg'
+    return <span className={`whitespace-nowrap font-semibold tabular-nums ${tone}`}>{num(level)}</span>
   }
 
   // Row Hapus is never a filled red button: outline with a red icon, and a confirm dialog after it.
@@ -1050,12 +1080,10 @@ export default function ProductsPage() {
       </>
     ) : undefined
 
-  const categoryOptions = [
-    ...(categories?.map((cat) => ({ value: cat, label: cat })) ?? []),
-    ...(withoutPrice > 0 || noPriceOnly
-      ? [{ value: NO_PRICE, label: `${t('products.filter.noPrice')} (${withoutPrice})` }]
-      : []),
-  ]
+  const categoryOptions = categories?.map((cat) => ({ value: cat, label: cat })) ?? []
+  const num = (n: number) => n.toLocaleString('id-ID')
+  const statsLoading = isLoading && !productsResponse
+  const stockLoading = statsLoading || inventory.isLoading
 
   return (
     <div className="space-y-4 md:space-y-6">
@@ -1119,6 +1147,78 @@ export default function ProductsPage() {
 
       {myActions && !canManage && <Banner tone="info">{t('products.readOnly')}</Banner>}
 
+      {/* What the store has and what still needs doing; each card filters the list below, pressed again to undo. */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <StatCard
+          icon={<Package />}
+          color="blue"
+          label={t('products.stats.total')}
+          value={num(stats.total)}
+          sub={t('products.stats.totalSub')
+            .replace('{goods}', num(stats.goods))
+            .replace('{services}', num(stats.services))}
+          loading={statsLoading}
+          active={!quickFilter}
+          onClick={() => setQuickFilter(null)}
+        />
+        {!inventory.isError && (
+          <StatCard
+            icon={<PackageX />}
+            color="red"
+            label={t('products.stats.noStock')}
+            value={num(stats.noStock)}
+            sub={t('products.stats.noStockSub')}
+            loading={stockLoading}
+            active={quickFilter === 'noStock'}
+            onClick={() => pickFilter('noStock')}
+          />
+        )}
+        {!inventory.isError && (
+          <StatCard
+            icon={<TrendingDown />}
+            color="yellow"
+            label={t('products.stats.lowStock')}
+            value={num(stats.lowStock)}
+            sub={t('products.stats.lowStockSub').replace('{n}', String(LOW_STOCK_BELOW))}
+            loading={stockLoading}
+            active={quickFilter === 'lowStock'}
+            onClick={() => pickFilter('lowStock')}
+          />
+        )}
+        <StatCard
+          icon={<BadgeDollarSign />}
+          color="pink"
+          label={t('products.stats.noPrice')}
+          value={num(stats.noPrice)}
+          sub={t('products.stats.noPriceSub')}
+          loading={statsLoading}
+          active={quickFilter === 'noPrice'}
+          onClick={() => pickFilter('noPrice')}
+        />
+        {showCost && (
+          <StatCard
+            icon={<Coins />}
+            color="purple"
+            label={t('products.stats.noCost')}
+            value={num(stats.noCost)}
+            sub={t('products.stats.noCostSub')}
+            loading={statsLoading}
+            active={quickFilter === 'noCost'}
+            onClick={() => pickFilter('noCost')}
+          />
+        )}
+        <StatCard
+          icon={<Barcode />}
+          color="gray"
+          label={t('products.stats.noBarcode')}
+          value={num(stats.noBarcode)}
+          sub={t('products.stats.noBarcodeSub')}
+          loading={statsLoading}
+          active={quickFilter === 'noBarcode'}
+          onClick={() => pickFilter('noBarcode')}
+        />
+      </div>
+
       <FilterRow>
         <FilterSearch
           value={searchTerm}
@@ -1140,7 +1240,7 @@ export default function ProductsPage() {
       {isError && !productsResponse ? (
         <ErrorState onRetry={() => refetch()} />
       ) : !isLoading && products.length === 0 ? (
-        searchTerm || categoryFilter ? (
+        searchTerm || categoryFilter || quickFilter ? (
           <EmptyState
             variant="filtered"
             title={t('common.noMatch')}
@@ -1235,6 +1335,16 @@ export default function ProductsPage() {
               cell: (product) => fmtCurrency(product.price),
               className: 'whitespace-nowrap font-semibold tabular-nums text-fg',
             },
+            ...(stock
+              ? [
+                  {
+                    key: 'stock',
+                    header: t('inventory.col.stock'),
+                    align: 'right' as const,
+                    cell: (product: (typeof products)[number]) => stockCell(product),
+                  },
+                ]
+              : []),
             ...(canManage
               ? [
                   {
@@ -1264,6 +1374,7 @@ export default function ProductsPage() {
               </div>
               <div className="shrink-0 text-right">
                 <p className="text-sm font-semibold tabular-nums text-fg">{fmtCurrency(product.price)}</p>
+                {stock && <p className="text-xs">{stockCell(product)}</p>}
                 {canManage && <div className="mt-1">{productActions(product)}</div>}
               </div>
             </div>

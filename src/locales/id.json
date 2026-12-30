@@ -2525,5 +2525,19 @@
   "errors.opnameNotOpen": "Stock opname ini sudah selesai atau dibatalkan.",
   "errors.opnameEmpty": "Belum ada barang yang dihitung.",
   "opname.movedOut": "{n} terjual/keluar setelah dihitung",
-  "opname.movedIn": "{n} masuk setelah dihitung"
+  "opname.movedIn": "{n} masuk setelah dihitung",
+
+  "products.stats.total": "Total barang",
+  "products.stats.totalSub": "{goods} barang · {services} jasa",
+  "products.stats.noStock": "Belum ada stok",
+  "products.stats.noStockSub": "Kosong atau belum diisi",
+  "products.stats.lowStock": "Stok menipis",
+  "products.stats.lowStockSub": "Sisa kurang dari {n}",
+  "products.stats.noPrice": "Belum ada harga",
+  "products.stats.noPriceSub": "Belum bisa dijual",
+  "products.stats.noCost": "Belum ada modal",
+  "products.stats.noCostSub": "Labanya belum terhitung",
+  "products.stats.noBarcode": "Belum ada barcode",
+  "products.stats.noBarcodeSub": "Belum bisa di-scan",
+  "products.stats.filter": "Filter"
 }
